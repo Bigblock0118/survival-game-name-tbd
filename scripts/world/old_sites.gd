@@ -251,8 +251,11 @@ static func _open_blocks(gen: WorldGenerator, s: Dictionary, kc: Dictionary, k: 
 		"pit_kiln":
 			# The pit dug one block down, its spoil banked along the back.
 			var fwd: Vector3i = s["fwd"]
+			# One corner on the spoil side has slumped back in.
+			var slump := _ahead(cx, cz, fwd, -1 if _roll(gen, k, 19, 0) < 0.5 else 1, 0)
 			for q: Vector2i in _pit_cells(cx, cz, fwd):
-				out.append([Vector3i(q.x, y0 - 1, q.y), "air"])
+				out.append([Vector3i(q.x, y0 - 1, q.y),
+					GROUND + str(kc.get("earth", "dirt")) if q == slump else "air"])
 			for u in range(-1, 2):
 				if _roll(gen, k, 20 + u, 0) < float(kc.get("gap", 0.25)):
 					continue
@@ -446,6 +449,14 @@ static func _trench_at(gen: WorldGenerator, x: int, h: int, z: int, iron: int, f
 	return []
 
 
+## Whether column (x, z) lies in region r with room round it for a site's heap
+## and loose things: entities outside their region's columns are dropped.
+static func _well_inside(r: Vector2i, x: int, z: int) -> bool:
+	var lx := x - r.x * WorldGenerator.REGION
+	var lz := z - r.y * WorldGenerator.REGION
+	return mini(lx, lz) >= 8 and maxi(lx, lz) < WorldGenerator.REGION - 8
+
+
 ## Level dry ground for the shaft within "shaft_m" of the trench at (x, z),
 ## near its own height (h): the nearest such, ring by ring.
 static func _shaft_near(gen: WorldGenerator, r: Vector2i, trees: Array, mine: Array, kc: Dictionary, x: int, h: int, z: int) -> Dictionary:
@@ -455,6 +466,8 @@ static func _shaft_near(gen: WorldGenerator, r: Vector2i, trees: Array, mine: Ar
 			var ang := TAU * i / 12.0
 			var px := x + roundi(cos(ang) * rr)
 			var pz := z + roundi(sin(ang) * rr)
+			if not _well_inside(r, px, pz):
+				continue   # a region keeps only what lies in it
 			var y := gen._surface(px, pz)
 			var top := gen.gen_ground(px, y, pz)
 			if absi(y - h) > 2 or (top != VoxelDefs.GRASS and top != VoxelDefs.DIRT) or gen._wdist(px, pz) < 4.0:
@@ -567,7 +580,7 @@ static func stamp(w: VoxelWorld, cols: Array = []) -> void:
 			if name.begins_with(GROUND):
 				if cur == VoxelDefs.AIR or cur == VoxelDefs.WATER:
 					continue
-				var half := "_half" if w.is_half_block(b.x, b.y, b.z) else ""
+				var half := "_half" if w.is_half_block(b.x, b.y, b.z) and not name.ends_with("_half") else ""
 				w.set_block(b.x, b.y, b.z, BlockRegistry.state_of(name.trim_prefix(GROUND) + half))
 			elif name == "air":
 				if cur == VoxelDefs.AIR or cur == VoxelDefs.WATER:
@@ -656,8 +669,12 @@ static func _entities(gen: WorldGenerator, s: Dictionary, kc: Dictionary, k: int
 	# A firing pit's floor, where its sherds lie.
 	var floor_cells: Array[Vector3] = []
 	if kind == "pit_kiln":
+		var slumped := {}
+		for pair in s["blocks"]:
+			if (pair[0] as Vector3i).y == y0 - 1 and pair[1] != "air":
+				slumped[Vector2i((pair[0] as Vector3i).x, (pair[0] as Vector3i).z)] = true
 		for q in _pit_cells(floori(g.x), floori(g.z), s["fwd"]):
-			if q != Vector2i(floori(g.x), floori(g.z)):
+			if q != Vector2i(floori(g.x), floori(g.z)) and not slumped.has(q):
 				floor_cells.append(Vector3(q.x + 0.5, float(y0 - 1), q.y + 0.5))
 	var cells: Array = []
 	if kind == "adit":

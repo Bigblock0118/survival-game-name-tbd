@@ -552,7 +552,7 @@
         ],
         "tree_clear_m": 4.0,
         "clay_m": 32,
-        "earth": "dirt",
+        "earth": "dirt_half",
         "gap": 0.25,
         "ash": 1.0,
         "loot": [

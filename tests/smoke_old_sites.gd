@@ -33,8 +33,9 @@ static func run(t) -> void:
 	for s in sites:
 		for pair in s["blocks"]:
 			var b: Vector3i = pair[0]
-			var cur := w.get_block(b.x, b.y, b.z)
-			var want := VoxelDefs.AIR if str(pair[1]) == "air" else BlockRegistry.state_of(str(pair[1]))
+			var cur := w.get_block_raw(b.x, b.y, b.z)   # half blocks read as themselves
+			var name := str(pair[1]).trim_prefix(OldSites.GROUND)   # "ground:X" replaces the ground's block
+			var want := VoxelDefs.AIR if name == "air" else BlockRegistry.state_of(name)
 			if cur != want:
 				laid = false
 				why = "%s at %s is %d, not %s" % [s["kind"], b, cur, pair[1]]

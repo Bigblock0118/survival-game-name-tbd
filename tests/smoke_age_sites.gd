@@ -39,9 +39,11 @@ static func _make(t, sd: int, r: Vector2i, kind: String) -> Array:
 			mine.append(s)
 	var ents: Array = []
 	var site := {}
+	var natural := false
 	for s in OldSites.sites_of(w):
 		if _region(s["pos"]) == r and str(s["kind"]) == kind:
 			site = s   # the region rolled it by itself
+			natural = true
 	if site.is_empty():
 		ents = OldSites.try_kind(w.gen, r, [], mine, kind)
 		if not ents.is_empty():
@@ -54,6 +56,14 @@ static func _make(t, sd: int, r: Vector2i, kind: String) -> Array:
 	if site.is_empty():
 		w.free()
 		return []
+	t.check(_region(site["pos"]) == r, "the %s lies in its own region (%s)" % [kind, site["pos"]])
+	# What lies there is in the world, not only in what the search gave back.
+	var there := 0
+	for e in w.generated_entities:
+		if e is Dictionary and str(e["type"]) == "fire" and (e["pos"] as Vector3).distance_to(site["pos"]) < 6.0:
+			there += 1
+	if OldSites.sites_of(w).has(site) and not ents.is_empty() and natural:
+		t.check(there > 0, "the %s's hearth is among the region's entities" % kind)
 	var cols: Array = w.columns_near(site["pos"], 16.0)
 	if site.has("trench"):
 		var tr: Vector3i = site["trench"]
@@ -109,10 +119,15 @@ static func _pit(t, sd: int) -> void:
 	var y0: int = s["y0"]
 	var g: Vector3 = s["pos"]
 	var holes := 0
+	var slumped := 0
 	for q in OldSites._pit_cells(floori(g.x), floori(g.z), s["fwd"]):
-		if w.get_block(q.x, y0 - 1, q.y) == VoxelDefs.AIR and w.get_block(q.x, y0 - 2, q.y) != VoxelDefs.AIR:
+		if w.get_block(q.x, y0 - 2, q.y) == VoxelDefs.AIR:
+			continue
+		if w.get_block(q.x, y0 - 1, q.y) == VoxelDefs.AIR:
 			holes += 1
-	t.check(holes == 6, "the firing pit is a pit one block deep with a floor (%d of 6)" % holes)
+		elif w.is_half_block(q.x, y0 - 1, q.y):
+			slumped += 1
+	t.check(holes == 5 and slumped == 1, "the firing pit is a pit one block deep with a floor, a corner slumped in (%d open, %d slumped)" % [holes, slumped])
 	var got := _items(made[2])
 	t.check(got.has("fire") and got.has("potsherd") and got.has("charcoal") and got.has("wood_ash"), "a cold fire, sherds, charcoal and ash (%s)" % [got.keys()])
 	if got.has("fire") and got.has("potsherd"):
