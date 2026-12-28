@@ -426,8 +426,13 @@ static func _find_bloomery(gen: WorldGenerator, r: Vector2i, trees: Array, mine:
 		for lump: Array in [[-1, -3], [0, -2], [1, -3]]:
 			var q := _ahead(floori(g.x), floori(g.z), fwd, int(lump[0]), int(lump[1]))
 			var hq := gen._surface(q.x, q.y)
-			if gen.gen_block(q.x, hq + 1, q.y) == VoxelDefs.AIR and not gen.gen_is_half(q.x, hq, q.y):
-				(s["blocks"] as Array).append([Vector3i(q.x, hq + 1, q.y), str(kc.get("rubble", "basalt_rubble"))])
+			if gen.gen_block(q.x, hq + 1, q.y) != VoxelDefs.AIR:
+				continue
+			var rubble := str(kc.get("rubble", "basalt_rubble"))
+			if gen.gen_is_half(q.x, hq, q.y):   # fills the half step: a low lump
+				(s["blocks"] as Array).append([Vector3i(q.x, hq, q.y), GROUND + rubble])
+			else:
+				(s["blocks"] as Array).append([Vector3i(q.x, hq + 1, q.y), rubble])
 		return s
 	return {}
 
@@ -585,7 +590,7 @@ static func stamp(w: VoxelWorld, cols: Array = []) -> void:
 			if name.begins_with(GROUND):
 				if cur == VoxelDefs.AIR or cur == VoxelDefs.WATER:
 					continue
-				var half := "_half" if w.is_half_block(b.x, b.y, b.z) and not name.ends_with("_half") else ""
+				var half := "_half" if w.is_half_block(b.x, b.y, b.z) and BlockRegistry.state_of(name.trim_prefix(GROUND) + "_half") >= 0 else ""
 				w.set_block(b.x, b.y, b.z, BlockRegistry.state_of(name.trim_prefix(GROUND) + half))
 			elif name == "air":
 				if cur == VoxelDefs.AIR or cur == VoxelDefs.WATER:
@@ -616,7 +621,8 @@ static func _entities(gen: WorldGenerator, s: Dictionary, kc: Dictionary, k: int
 	var y0: int = s["y0"]
 	var taken := {}
 	for pair in s["blocks"]:
-		if not str(pair[1]).begins_with(GROUND):   # things lie on a gravel scrape
+		var laid := str(pair[1])
+		if not laid.begins_with(GROUND) or laid.ends_with("rubble"):   # things lie on a gravel scrape, not in a lump
 			taken[Vector2i((pair[0] as Vector3i).x, (pair[0] as Vector3i).z)] = true
 	var fwd := Vector3(s["fwd"])
 	var right := Vector3(-fwd.z, 0.0, fwd.x)
