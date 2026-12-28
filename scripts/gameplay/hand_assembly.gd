@@ -735,10 +735,13 @@ static func work(a: GameAuthority, pid: int, spot := -1) -> Dictionary:
 	if hits == 0:
 		a.feedback.emit(pid, "Working in your hands: %s." % str(GameData.recipe(rid)["name"]).get_slice(" (", 0).to_lower())
 	var worked := 1   # places worked with this swing: each wears the tool and is practice
+	var untidy := false   # a place left loose by being worked out of turn
 	if not look.is_empty():
 		if spot >= 0:
 			worked = clampi(HandMoves.pace(a.skill_level(pid, Skills.kind_of(cur["sg"]))), 1, n - (hits - before))
-		j["rough"] = int(j.get("rough", 0)) + HandMoves.stroke(did, n, spot, worked, bool(look.get("order", false)))
+		var loose := HandMoves.stroke(did, n, spot, worked, bool(look.get("order", false)))
+		untidy = loose > 0
+		j["rough"] = int(j.get("rough", 0)) + loose
 		j["spots"] = did
 	hits += worked
 	j["hits"] = hits
@@ -746,6 +749,7 @@ static func work(a: GameAuthority, pid: int, spot := -1) -> Dictionary:
 	var out := {"ok": true, "action": "hand_craft", "recipe": rid, "progress": float(hits) / float(p["total"])}
 	if not look.is_empty():
 		out["move"] = str(look["move"])   # its sound and chips
+		out["untidy" if untidy else "tidy"] = true
 	if not tool.is_empty():
 		_wear_carried(a, pid, str(tool["addr"]), out, float(worked))
 	Workpieces._practice(a, pid, Skills.kind_of(cur["sg"]), float(Skills.cfg()["xp_per_action"]) * worked)

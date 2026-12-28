@@ -127,6 +127,14 @@ static func going(e: Dictionary) -> bool:
 	return str(e["stage"]) == "fuel" or (str(e["stage"]) == "kindling" and float(e["stage_h"]) * 60.0 >= catch_minutes(e))
 
 
+## Green or punky wood lies on the fire waiting to catch.
+static func has_damp(e: Dictionary) -> bool:
+	for pc in e.get("lay", []):
+		if not piece_dry(pc):
+			return true
+	return false
+
+
 ## Minutes the kindling must burn before green or punky wood catches on it.
 static func damp_catch_minutes(e: Dictionary) -> float:
 	return catch_minutes(e) * float(cfg().get("damp_catch_mult", 2.0))
@@ -288,7 +296,8 @@ static func drill(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 		need = Sparks.strokes(a, pid, tool_id, need)
 	need = maxi(1, roundi(float(need) * Classes.mult(a, pid, "drill")))   # a firekeeper's knack (Classes)
 	e["drill"] = int(e.get("drill", 0)) + 1
-	var res := {"ok": true, "action": "drill", "progress": float(e["drill"]) / need}
+	var res := {"ok": true, "action": "drill", "progress": float(e["drill"]) / need, "position": e["pos"],
+		"damp": has_damp(e)}   # its smoke, and green wood's hiss (MaterialCues)
 	a._wear_held(pid, tool_id, -1, res)
 	if int(e["drill"]) < need:
 		if int(e["drill"]) == 1:
@@ -554,7 +563,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	else:
 		text = "Laid the %s on the fire%s." % [nm, "" if piece_dry(pc) or kind == "fuel" else " (it's green: it won't catch from tinder)"]
 	a.feedback.emit(pid, text)
-	return {"ok": true, "action": "feed", "id": id, "position": e["pos"], "pieces": n}
+	return {"ok": true, "action": "feed", "id": id, "position": e["pos"], "pieces": n, "dry": piece_dry(pc)}
 
 
 ## E on a fire: take cooked food off it, otherwise take back the last unlit

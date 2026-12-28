@@ -18,6 +18,10 @@ var _players: Array[AudioStreamPlayer3D] = []
 var _next_player := 0
 var _particles: Array[CPUParticles3D] = []
 var _next_particles := 0
+var _puffs: Array[CPUParticles3D] = []   # dust, steam and smoke (MaterialCues)
+var _next_puff := 0
+var _sparks: Array[CPUParticles3D] = []
+var _next_spark := 0
 var _tool_root: Node3D
 var _tool_pivot: Node3D
 var _tool_id := ""
@@ -94,6 +98,24 @@ func setup(camera: Camera3D) -> void:
 		cp.top_level = true
 		add_child(cp)
 		_particles.append(cp)
+	for i in 4:
+		var sm := _puff_emitter()
+		add_child(sm)
+		_puffs.append(sm)
+	for i in 3:
+		var sk := FireModels.sparks(i + 1.0)
+		sk.emitting = false
+		sk.one_shot = true
+		sk.preprocess = 0.0
+		sk.lifetime = 0.25
+		sk.explosiveness = 0.95
+		sk.spread = 60.0
+		sk.initial_velocity_min = 1.2
+		sk.initial_velocity_max = 2.8
+		sk.gravity = Vector3(0, -6.0, 0)
+		sk.top_level = true
+		add_child(sk)
+		_sparks.append(sk)
 	_tool_root = Node3D.new()
 	_tool_root.position = TOOL_ROOT
 	camera.add_child(_tool_root)
@@ -157,11 +179,14 @@ static func _synth_heart() -> AudioStreamWAV:
 
 
 func play(sound: String, at: Vector3, volume_db := 0.0) -> void:
-	if not _sounds.has(sound):
+	var stream: AudioStream = _sounds.get(sound)
+	if stream == null:
+		stream = MaterialSounds.stream(sound)
+	if stream == null:
 		return
 	var p := _players[_next_player]
 	_next_player = (_next_player + 1) % _players.size()
-	p.stream = _sounds[sound]
+	p.stream = stream
 	WorldOrigin.place(p, at)
 	p.volume_db = volume_db
 	p.pitch_scale = randf_range(0.9, 1.1)
@@ -177,6 +202,55 @@ func burst(at: Vector3, normal: Vector3, color: Color, amount := 12) -> void:
 	cp.amount = amount
 	cp.restart()
 	cp.emitting = true
+
+
+## A soft little cloud: pale dust, white steam or smoke, drifting up.
+static func _puff_emitter() -> CPUParticles3D:
+	var p := FireModels.smoke(0.5, 3.0)
+	p.remove_from_group(FireModels.SMOKE_GROUP)
+	p.emitting = false
+	p.one_shot = true
+	p.preprocess = 0.0
+	p.lifetime = 1.3
+	p.explosiveness = 0.75
+	p.emission_sphere_radius = 0.06
+	p.spread = 35.0
+	p.gravity = Vector3(0, 0.1, 0)
+	p.scale_amount_min = 0.35
+	p.scale_amount_max = 0.65
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1, 1, 1, 0.75))
+	ramp.set_color(1, Color(1, 1, 1, 0.0))
+	p.color_ramp = ramp
+	p.top_level = true
+	return p
+
+
+func puff(at: Vector3, color: Color, amount: int, rise: float) -> void:
+	if _puffs.is_empty():
+		return
+	var p := _puffs[_next_puff]
+	_next_puff = (_next_puff + 1) % _puffs.size()
+	WorldOrigin.place(p, at)
+	p.color = color
+	p.amount = maxi(1, amount)
+	p.initial_velocity_min = rise * 0.6
+	p.initial_velocity_max = rise
+	p.restart()
+	p.emitting = true
+
+
+func sparks(at: Vector3, normal: Vector3, color: Color, amount: int) -> void:
+	if _sparks.is_empty():
+		return
+	var p := _sparks[_next_spark]
+	_next_spark = (_next_spark + 1) % _sparks.size()
+	WorldOrigin.place(p, at)
+	p.direction = normal if normal != Vector3.ZERO else Vector3.UP
+	p.color = color
+	p.amount = amount
+	p.restart()
+	p.emitting = true
 
 
 ## Rebuild the off-hand model when what it holds changes ("" = empty):
@@ -610,15 +684,21 @@ func effects(res: Dictionary, target: Dictionary) -> void:
 			var m: int = res.get("material", VoxelDefs.DIRT)
 			var stony: bool = VoxelDefs.harvest_class(m) == VoxelDefs.CLASS_STONE
 			var col: Color = VoxelDefs.color(m)
+			# Stone being worked rings or thuds by what it is (rubble picked
+			# up by hand doesn't).
+			var stone_feel := MaterialCues.feel(VoxelDefs.material_name(m)) if stony and res.get("action", "") != "scoop" else ""
+			var spoke := MaterialCues.struck(self, stone_feel, at, normal, MaterialCues.sparks_with(_tool_id))
 			if res.get("completed", false):
 				play("crumble", at, -2.0)
 				burst(at, normal, col, 24)
 			else:
-				play("chip" if stony else "thud", at, -4.0)
+				if not spoke:
+					play("chip" if stony else "thud", at, -4.0)
 				burst(at, normal, col, 8)
 		"strike_stone":   # a cobble struck on rock in the hand (StoneStriking): chips off the stone and the face
 			var face: Color = VoxelDefs.color(int(res.get("material", VoxelDefs.DIRT)))
-			play("chip", at, -3.0)
+			if not MaterialCues.struck(self, MaterialCues.feel(VoxelDefs.material_name(int(res.get("material", VoxelDefs.DIRT)))), at, normal, true, -3.0):
+				play("chip", at, -3.0)
 			burst(at, normal, face, 8)
 			burst(at, normal, face.lightened(0.35), 6)
 			if res.get("completed", false):   # the last blow, or a soft stone crumbling
@@ -632,9 +712,13 @@ func effects(res: Dictionary, target: Dictionary) -> void:
 				play("whiff", at, -6.0)
 		"strike":   # knapping or carving a workpiece where it lies
 			var stony := str(res.get("look", "")) == "stone"
-			play("chip" if stony else "chop", at, -6.0)
+			if not MaterialCues.struck(self, MaterialCues.feel(str(res.get("stone", ""))), at, Vector3.UP, true, -6.0):
+				play("chip" if stony else "chop", at, -6.0)
 			burst(at, Vector3.UP, res.get("color", Color(0.7, 0.6, 0.5)), 6 if stony else 4)
+		"drill", "drill_light":   # smoke from a fire or torch drill
+			MaterialCues.drilled(self, res, at)
 		"craft", "hand_craft":   # a place on a piece worked by hand moves (HandMoves)
+			MaterialCues.worked(self, res, at)
 			match str(res.get("move", "")):
 				"cut":
 					play("chop", at, -11.0)

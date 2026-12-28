@@ -943,6 +943,7 @@ func _rebuild_models() -> void:
 			if e["type"] == "plant":
 				# Seaweed stands no higher than the water (SeaweedDroop).
 				reach = Sea.plant_reach(world, e)
+			var look := MaterialLook.tint(e) if e["type"] == "item" else Color.WHITE   # green wood, wet clay
 			for mp0 in shown:
 				var mp := mp0
 				if reach < INF:
@@ -950,7 +951,7 @@ func _rebuild_models() -> void:
 				if not models.has(mp):
 					models[mp] = []
 				for xf in xfs:
-					(models[mp] as Array).append([xf, Color.WHITE, model_band(pair, mp0), anchor])
+					(models[mp] as Array).append([xf, look, model_band(pair, mp0), anchor])
 		# Pack trees: every one the dithered hand-over could show before the
 		# camera next moves MODEL_REFOCUS_M (the shaders pick by distance).
 		for e in entities.within_xz(_focus, TREE_MODEL_M + MODEL_REFOCUS_M, ["tree"]):
@@ -1743,7 +1744,8 @@ static func item_color(st: Dictionary) -> Color:
 		elif not parts.is_empty() and parts[0]["condition"] == "punky":
 			col = col.darkened(0.3)
 		if d.has("greenware"):
-			col = col.darkened(0.3 * (1.0 - Pottery.dryness(st)))   # wet clay is darker; it pales as it dries
+			var wet_clay := MaterialLook.tint(st)   # wet clay is darker; it dries to pale buff
+			col *= Color(wet_clay.r, wet_clay.g, wet_clay.b)
 		return col
 	if not st.get("state", {}).get("parts", []).is_empty():
 		return ItemSlot._part_color(st, 0)

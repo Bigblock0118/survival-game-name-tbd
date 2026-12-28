@@ -362,6 +362,7 @@ func _tap_e(stack := false) -> void:
 	if stack and t.get("kind", "") == "entity":
 		t = t.merged({"stack": true})   # Shift+E on a pile: one inventory stack's worth (Interactions.take_count)
 	var r := authority.request_interact(player_id, t)
+	MaterialCues.after(feedback, r, t.get("position", position))   # a fired pot rings or thuds
 	if r.get("action", "") == "workpiece":
 		workpiece_opened.emit(int(r["id"]))
 	elif r.get("action", "") == "open_storage":
@@ -1672,6 +1673,7 @@ func _place() -> void:
 		# Not every right-click use says where it happened (storing, treating,
 		# smoking bees...): the sound then comes from what was aimed at.
 		feedback.play("place", place_sound_at(res, pt, position), -4.0)
+		MaterialCues.after(feedback, res, place_sound_at(res, pt, position))   # wood snaps or hisses
 		feedback.play_motion("place", 0.3)
 		acted.emit("request_place", res, pt)
 		_last_hl_key = ""
