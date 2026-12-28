@@ -200,6 +200,9 @@ func setup() -> void:
 	_tech_panel.visible = false
 	right.add_child(_tech_panel)
 	_tech_panel.setup()
+	# the tree's one Filter menu stands beside the search box
+	_tech_panel.filter_button.visible = false
+	top.add_child(_tech_panel.filter_button)
 	_tech_panel.open_page.connect(func(pg: String) -> void: open_page(pg))
 	_tech_panel.list_requested.connect(func() -> void:
 		_tech_list = true
@@ -501,6 +504,7 @@ func _show_text() -> void:
 	var tree_on := _page == TECH and tech_text.is_valid() and tech_state.is_valid() and not _tech_list
 	_text.visible = not tree_on
 	_tech_panel.visible = tree_on
+	_tech_panel.filter_button.visible = tree_on
 	# The drawn tree takes the whole book (Block, 2026-12-28: it "needs a lot
 	# more polishing"): the page list comes back for a search, or with Contents.
 	var list_on := not tree_on or searching()

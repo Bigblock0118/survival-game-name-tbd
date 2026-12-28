@@ -21,6 +21,9 @@ var key_hint := ""         # "1".."6" on hotbar slots
 var interactive := false  # inventory screen: drag, drop and click
 var dim := false          # e.g. pack slots when no basket is worn
 var slot_px := SIZE          # how big it is drawn (set_side)
+var drag_hint := DragHints.NONE   # what this slot would do with the carried stack
+var heavy := false           # one of the heaviest carried (LoadCulprits)
+var heavy_tag := ""          # its weight, when it is really heavy
 
 
 func _init() -> void:
@@ -95,7 +98,7 @@ func _get_drag_data(_at: Vector2) -> Variant:
 	holder.add_child(preview)
 	preview.position = -Vector2(slot_px, slot_px) * 0.5
 	set_drag_preview(holder)
-	return {"slot_from": addr, "count": 1 if one else -1, "store": store_id, "from_key": shown_key}
+	return {"slot_from": addr, "count": 1 if one else -1, "store": store_id, "from_key": shown_key, "preview": preview}
 
 
 func _can_drop_data(_at: Vector2, data: Variant) -> bool:
@@ -141,6 +144,7 @@ func _draw() -> void:
 		else:
 			draw_string(font, Vector2(4, 13), KeyBinds.badge(key_hint), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.55))
 	if stack == null:
+		_draw_hints(font)
 		return
 	var st: Dictionary = stack
 	var id: String = st["item"]
@@ -184,6 +188,42 @@ func _draw() -> void:
 		var used := Inventory.used_slots(st)
 		var total := (st["contents"] as Array).size()
 		draw_string(font, Vector2(slot_px - 26, 24), "%d/%d" % [used, total], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1, 1, 1, 0.8))
+	# Wet or rotting wood, damp clay, a soak part done, a container's contents.
+	# The corner mark sits above the name where the slot shows one.
+	SlotMarks.draw(self, st, slot_px, slot_px - (14 if interactive else 24))
+	_draw_hints(font)
+
+
+## Over everything else: what a carried stack would do here, and the heaviest
+## stacks while the Load line is pointed at.
+func _draw_hints(font: Font) -> void:
+	var r := Rect2(Vector2.ZERO, size)
+	if drag_hint == DragHints.NO:
+		draw_rect(r, Color(0, 0, 0, 0.55))
+	elif drag_hint == DragHints.GOOD:
+		draw_rect(r, Color(1.0, 0.93, 0.70, 0.16))
+		draw_rect(r.grow(-1.5), Color(1.0, 0.90, 0.55, 0.95), false, 2.0)
+	if heavy:
+		draw_rect(r, Color(1.0, 0.62, 0.20, 0.14))
+		draw_rect(r.grow(-1.5), Color(1.0, 0.62, 0.20, 0.90), false, 2.0)
+	if heavy_tag != "":
+		var w := font.get_string_size(heavy_tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		var at := Vector2((slot_px - w) * 0.5, slot_px - 8)
+		draw_string_outline(font, at, heavy_tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 5, Color.BLACK)
+		draw_string(font, at, heavy_tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.0, 0.86, 0.55))
+
+
+func set_drag_hint(hint: int) -> void:
+	if drag_hint != hint:
+		drag_hint = hint
+		queue_redraw()
+
+
+func set_heavy(on: bool, tag := "") -> void:
+	if heavy != on or heavy_tag != tag:
+		heavy = on
+		heavy_tag = tag
+		queue_redraw()
 
 
 ## Placeholder icons until the visual pass: a pile for loose material, a

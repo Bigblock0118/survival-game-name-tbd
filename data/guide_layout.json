@@ -197,12 +197,13 @@
 			"id": "hunting",
 			"title": "Hunting and fishing",
 			"tab": "guides",
-			"about": "The animals, how to hunt and trap them, butchering, and the fish in every water.",
+			"about": "The animals, the ravens, adders, wolverines and other wild ones to know, how to hunt and trap them, butchering, and the fish in every water.",
 			"takes": [
 				"hunting_chapter"
 			],
 			"pages": [
 				"animals",
+				"wild_animals",
 				"hunting",
 				"weapons",
 				"shields_armour",
@@ -643,6 +644,7 @@
 		"butchery": "Skinning, gutting and jointing a carcass.",
 		"traps": "Snares, deadfalls, pits and lures, and a table of what every trap catches.",
 		"fishing": "Fish traps and nets, baited lines, chum, fishing through ice, and weirs.",
+		"wild_animals": "Ravens to follow to meat, adders to step round, thieving wolverines and the other wild ones: where each lives and what it is good for.",
 		"tidal_weirs": "Low dry-stone arms built on the sea flats at low water that steer sea fish into traps on the falling tide.",
 		"river_fish": "Which fish live in fast, slow, stony and cold water, and the salmon and sturgeon runs.",
 		"sea_life": "Sea fish, crabs, seaweed and shellfish, and what the tide uncovers.",
