@@ -1241,6 +1241,7 @@ func _update_lighting(delta: float) -> void:
 ## pass, 2026-12-19). The rest of the HUD follows every frame.
 const HUD_SLOW_S := 0.2
 var _hud_slow_t := 0.0
+var _badges: Array = []   # the HUD badges showing, by name
 var _losing_heat := false   # the Losing heat badge, for the warm clothes hint (ProgressHints.cold_hint)
 
 
@@ -1258,8 +1259,12 @@ func _update_hud(slow := true) -> void:
 		_losing_heat = felt < Survival.comfort_c(v, worn) - 0.05
 		hud.set_vitals(v, authority.air_c(local_pid), felt, warmth, worn)
 		one_life_hud.set_state(OneLife.is_on(authority), OneLife.is_over(authority), spectator.status_text())
-		hud.set_status(HudStatus.badges(v, felt, warmth, authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false)),
-			PlayerSurvival.cold_causes(authority, local_pid)))
+		var badges := HudStatus.badges(v, felt, warmth, authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false)),
+			PlayerSurvival.cold_causes(authority, local_pid))
+		_badges = badges.map(func(b): return str(b[0]))
+		if FoodPoisoning.is_ill(v):
+			_badges.append("ill")   # one name for every poisoning badge
+		hud.set_status(badges)
 	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs %.0f times as fast.  %s  Z to get up." % [
 		clock.label(), clock.time_scale, ("Rested; sleep on or get up." if float(v["awake"]) <= 0.0 else "%.0f h of exhaustion left." % float(v["awake"]))])
 	hud.set_inventory(inv)
@@ -1274,6 +1279,8 @@ func _update_hud(slow := true) -> void:
 	hud.set_target(info[0], info[1], info[2])
 	var hf := ProgressHints.facts(authority, local_pid, player.target, _structure)
 	hf["cold"] = _losing_heat
+	hf["status"] = _badges   # the HUD badges' names, for the first-time tips
+	hf["now"] = Time.get_ticks_msec() / 1000.0   # they run only on the live HUD's clock
 	goals.observe(hf)
 	hf["asleep"] = bool(v.get("asleep", false))
 	var step := start_tips.update(hf, inv)
