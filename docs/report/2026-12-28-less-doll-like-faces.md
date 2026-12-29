@@ -23,6 +23,8 @@ None of its files, textures or models are used.
   Face paint moved to fit the shorter forehead.
 - **Fair and light skin** were a little too blue: the tint is now a ratio in linear light. That was a small part of the chalky look (0.015 of blue at most), so both tones are also a little deeper and warmer, and draining the colour keeps the warmth.
 
+- **Most men of the bands have a beard or a moustache** (Block), about 80 in 100 where it was 71; one helper, `BandLooks`, picks every band person's look instead of three copies of the same lines.
+
 Nothing changes in the save, in what co-op sends or in the character creator's choices.
 
 Checks changed on purpose: skin now shines less than leather (Block's brief), so the shine check's order is bone, leather, skin, fur; the eye check in `tests/smoke_people_paint.gd` reads both faces of `player_face.png`, and the sheet's list of parts has the woman's head.

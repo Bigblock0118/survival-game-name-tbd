@@ -85,6 +85,7 @@ static func validate(errors: Array[String]) -> void:
 			errors.append("trade.json items: unknown item '%s'" % id)
 		if en.size() != 2 or not kinds.has(str(en[0])) or float(en[1]) <= 0.0:
 			errors.append("trade.json items: '%s' needs [kind from needs.kinds, hours above 0]" % id)
+	BandLooks.validate(errors)
 	var band := cfg("band")
 	for list_key in ["goods"]:
 		for g in band.get(list_key, []):
@@ -319,10 +320,7 @@ static func make_record(world_seed: int, sid: String) -> Dictionary:
 	for i in n:
 		var role := "elder" if i == 0 and roles.has("elder") else str(roles[rng.randi() % roles.size()])
 		var body := "female" if rng.randf() < 0.5 else "male"
-		var look := {"skin": rng.randi_range(1, PlayerLook.SKIN_TONES.size() - 1), "hair": rng.randi() % PlayerLook.HAIR_COLOURS.size(),
-			"style": str(PlayerLook.STYLES[rng.randi() % 6]), "eyes": rng.randi() % PlayerLook.EYE_COLOURS.size(),
-			"beard": "none" if body == "female" else str(PlayerLook.BEARDS[rng.randi() % PlayerLook.BEARDS.size()]),
-			"height": rng.randi_range(1, 3), "build": str(PlayerLook.BUILDS[rng.randi() % PlayerLook.BUILDS.size()])}
+		var look := BandLooks.pick(rng, body)
 		people.append({"name": _name(rng), "role": role, "body": body, "look": look, "fur": str(furs[rng.randi() % furs.size()])})
 	return {"sid": sid, "name": "%s's band" % str(people[0]["name"]), "start_people": people.size(),
 		"people": people, "stores": [], "season": -1, "goodwill": {}, "met": {}}
