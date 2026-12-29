@@ -363,6 +363,7 @@ func _on_net_joined(pid: int) -> void:
 	# A player new to this world (no look chosen yet) gets the start tips too (Block, 2026-12-25).
 	start_tips.start(hud, "", PlayerLook.needs_choice(authority, pid), bool(GameSettings.get_value("gameplay", "start_tips")))
 	CharacterCreator.open_if_needed(self)   # the first time in this world: choose a look (question 3201)
+	hud.reset_gains()
 	hud.message("Joined as %s. The host saves the game." % str(authority.players[pid].get("name", "")), 8.0)
 	# The first frames make the land around where the host has us, which can
 	# take seconds: they still belong to the loading screen.
@@ -401,6 +402,9 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 				_open_trade(int(res["id"]))
 			elif res.has("lie_at"):
 				player.lie_at(res["lie_at"])
+		"request_board":
+			if res.get("ok", false) and args[0] == true and inv_panel.visible:
+				_close_panels()   # seated from the boat's panel: back to the game, as at the host
 
 
 ## Another player swung, scooped, struck, placed, threw, ate or drank: play
@@ -534,9 +538,15 @@ var _one_life_shown := false   # the end of a one-life world is on screen
 ## The world is saved once more first, with its end in it, so looking round
 ## it later shows it as it ended (question 1391); then no more saves.
 func _note_one_life_end(_pid: int, _cause: String, _at: Vector3) -> void:
-	if OneLife.is_over(authority) and not net.is_client() and world_id != "" and not SaveSlots.info(world_id)["ended"]:
-		_save(SaveSlots.save_path(world_id), "The world has ended. Last save", false, true)
-		SaveSlots.mark_ended(world_id, OneLife.ended(authority))
+	if OneLife.is_over(authority) and not net.is_client():
+		_save_the_end()
+
+
+## The ended world's last save and the closing of its folder, tried again by
+## each later save until the save works.
+func _save_the_end() -> bool:
+	return OneLife.close_world(authority, world_id,
+		_save.bind(SaveSlots.save_path(world_id), "The world has ended. Last save", false, true))
 
 
 ## Every frame: another player's death ended the one-life world we are in, so
@@ -679,7 +689,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if hud.death.visible or CharacterCreator.is_open(self):   # only the death screen's or the character creator's buttons while up
 		return
-	if KeyBinds.hit(event, "inventory") and not _menu_open:
+	if KeyBinds.hit(event, "inventory") and not _menu_open and not spectator.active:   # out of a one-life world there is no pack to open
 		if get_viewport().gui_get_focus_owner() is LineEdit:
 			return
 		_toggle_panel(inv_panel)
@@ -937,7 +947,9 @@ func _jump_far(at: Vector3, title: String, on_ground := false) -> void:
 
 ## M: read the map in hand (or in the map slot) full-screen (Maps).
 func _toggle_map() -> void:
-	if _menu_open or map_panel.visible:
+	if _menu_open:
+		return   # closing panels would hand the player their legs back behind the menu
+	if map_panel.visible:
 		_close_panels()
 		return
 	_close_panels()
@@ -1015,8 +1027,8 @@ func _open_workpiece(id: int) -> void:
 ## A recipe taken from the short list: say how to go on in the world.
 func _on_pick_chosen(id: int, rid: String) -> void:
 	var res := authority.request_craft_choose(local_pid, id, rid)
-	if not res.get("ok", false):
-		return
+	if not res.get("ok", false) or res.get("pending", false):
+		return   # a joined player's choice waits for the host, who may refuse it (Block, 2026-12-28)
 	var r := GameData.recipe(rid)
 	if Weaving.is_weave(r):
 		hud.tip("Weave one row at a time. At each crossing, left-click passes the weft (the strand you weave in) over, and right-click passes it under. In the marked row, gold bars mean over and blue marks mean under.", 10.0)
@@ -1083,19 +1095,20 @@ func _player_view() -> Dictionary:
 
 
 ## `final`: the one save made as a one-life world ends (question 1391).
-func _save(path: String, label: String, quick := false, final := false) -> bool:
+## `before_swap`: SaveSystem.save_game's.
+func _save(path: String, label: String, quick := false, final := false, before_swap := Callable()) -> bool:
 	if net.is_client():
 		hud.message("Only the host saves the game.")
 		return false
 	if OneLife.is_over(authority) and not final:   # an ended one-life world keeps the save it ended with (question 1062)
-		return true
-	var r := SaveSystem.save_game(path, world, entities, authority, clock, _player_view(), quick)
+		return _save_the_end()
+	var r := SaveSystem.save_game(path, world, entities, authority, clock, _player_view(), quick, before_swap)
 	if r["ok"]:
 		hud.message("%s: %d edited chunks, %.1f KB, %.0f ms" % [label, r["chunks"], r["bytes"] / 1024.0, r["ms"]])
 		SaveSlots.note_saved(world_id, clock.hours, _played_s)
 		_played_s = 0.0
 	else:
-		hud.message(r["error"])
+		hud.message(r["error"], 4.0, true)
 	return bool(r["ok"])
 
 
@@ -1116,7 +1129,7 @@ func _quickload() -> bool:
 		return false
 	var refusal := OneLife.reload_refusal(authority)
 	if refusal != "":
-		hud.message(refusal)
+		hud.message(refusal, 4.0, true)
 		return false
 	var path := SaveSlots.newest_save(world_id)
 	var err := "No save yet: Esc → Save (F5) makes one."
@@ -1129,7 +1142,7 @@ func _quickload() -> bool:
 		err = _load_save(path)
 		loading.finish()
 	if err != "":
-		hud.message(err)
+		hud.message(err, 4.0, true)
 		return false
 	if _menu_open:
 		_set_paused(false)
@@ -1143,8 +1156,12 @@ func _load_save(path: String) -> String:
 	var r := SaveSystem.load_game(path, world, entities, authority, clock)
 	if not r["ok"]:
 		return str(r["error"])
+	hud.reset_gains()   # what the save carries was not picked up just now
 	NetSync.park_absent(authority, [1])   # the save's other players wait aside until they join, playing alone too: standing in the world they got hungry, were hunted and kept land round them (2026-12-28)
 	_unlock_notes = UnlockNotes.new()   # what the save hasn't unlocked yet is news again
+	player.forget()   # a beam half laid, a job half begun: they were the world before's
+	goals.forget()
+	hints.forget()
 	var pv: Dictionary = r["player_view"]
 	_ready_regions(pv["pos"])
 	player.position = pv["pos"]
@@ -1237,8 +1254,8 @@ func _process(delta: float) -> void:
 		var every := GameSettings.autosave_s()
 		if every > 0.0 and _autosave_timer >= every and not net.is_client():
 			_autosave_timer = 0.0
-			SaveSlots.rotate_autosaves(world_id)   # keep the last few (Block, question 753)
-			_save(SaveSlots.autosave_path(world_id), "Autosaved", true)
+			# The last few are kept (Block, question 753), moved along once the new one is written.
+			_save(SaveSlots.autosave_path(world_id), "Autosaved", true, false, SaveSlots.rotate_autosaves.bind(world_id))
 			t = FrameTimes.lap("autosave", t)
 	elif CharacterCreator.is_open(self) and not net.online():
 		authority.step_background_land()

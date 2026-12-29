@@ -1,5 +1,7 @@
 # Questions 3490 to 3499: pre-launch promotion and Steam release research
 
+Unanswered questions here are open as issue #1231: answer there.
+
 Raised by Codex in response to Block's 2026-12-23 side-task direction; see [pre-launch promotion](../roadmap/prelaunch-promotion.md).
 All options are proposals, not publishing authorization or a decision to release.
 

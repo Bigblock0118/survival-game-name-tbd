@@ -94,6 +94,8 @@ static func spots(e: Dictionary) -> PackedVector3Array:
 		return ClayMoveModels.spots(e, _hits(e))
 	if VesselMoveModels.handles(e):
 		return VesselMoveModels.spots(e, _hits(e))
+	if PieceMoveModels.handles(e):
+		return PieceMoveModels.spots(e, _hits(e))
 	var out := PackedVector3Array()
 	var lk := HandMoves.stage_look(e)
 	var rods: Array = _spec(e).get("rods", [])
@@ -191,8 +193,8 @@ static func near(e: Dictionary, origin: Vector3, dir: Vector3) -> bool:
 static func aabb(e: Dictionary) -> AABB:
 	var h := HideMoveModels.half(e) if HideMoveModels.handles(e) else Vector2(0.2, 0.1)
 	var tall := 0.14
-	if ClayMoveModels.handles(e) or VesselMoveModels.handles(e):
-		var size := ClayMoveModels.size(e) if ClayMoveModels.handles(e) else VesselMoveModels.size(e)
+	if ClayMoveModels.handles(e) or VesselMoveModels.handles(e) or PieceMoveModels.handles(e):
+		var size := ClayMoveModels.size(e) if ClayMoveModels.handles(e) else VesselMoveModels.size(e) if VesselMoveModels.handles(e) else PieceMoveModels.size(e)
 		h = Vector2(size.x, size.z)
 		tall = maxf(tall, size.y)
 	var rods: Array = _spec(e).get("rods", [])
@@ -218,7 +220,7 @@ static func draw_marks(im: ImmediateMesh, e: Dictionary, xf: Transform3D, aimed:
 	var nxt := HandMoves.next_spot(did, pts.size())
 	if nxt < 0:
 		return
-	var big := clampf(snap(pts, HIDE_SNAP) / 0.09, 1.0, 2.0)   # easy to see on a wide hide too
+	var big := clampf(snap(pts, HIDE_SNAP) / 0.09, 0.6 if PieceMoveModels.handles(e) else 1.0, 2.0)   # easy to see on a wide hide too
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	if hand != Vector3.INF and not did.is_empty() and str(HandMoves.stage_look(e)["look"]) == "wrap":
 		_bar(im, xf, pts[int(did[-1])], xf.affine_inverse() * hand, 0.004, EntityViews.item_color(_used(e, int(e["stage"]))))
@@ -238,6 +240,10 @@ static func draw_marks(im: ImmediateMesh, e: Dictionary, xf: Transform3D, aimed:
 			c = Color(1, 1, 1, 1)
 			h *= 1.3
 		var p := pts[k] + Vector3(0, 0.006, 0)
+		if PieceMoveModels.handles(e):   # a dark line round it, or it is lost on bone and pale stone
+			for q in [Vector3(-1, 0, 0), Vector3(1, 0, 0)]:
+				_bar(im, xf, p + Vector3(q.x * h, -0.001, -h - 0.007), p + Vector3(q.x * h, -0.001, h + 0.007), 0.009, Color(0.1, 0.07, 0.04, c.a))
+				_bar(im, xf, p + Vector3(-h - 0.007, -0.001, q.x * h), p + Vector3(h + 0.007, -0.001, q.x * h), 0.009, Color(0.1, 0.07, 0.04, c.a))
 		for s in [[Vector3(-h, 0, -h), Vector3(h, 0, -h)], [Vector3(h, 0, -h), Vector3(h, 0, h)],
 				[Vector3(h, 0, h), Vector3(-h, 0, h)], [Vector3(-h, 0, h), Vector3(-h, 0, -h)]]:
 			_bar(im, xf, p + s[0], p + s[1], 0.005, c)
@@ -433,13 +439,15 @@ static func mesh(e: Dictionary) -> ArrayMesh:
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
 	var seed := int(e.get("id", 0))
-	var sheet := HideMoveModels.handles(e) or ClayMoveModels.handles(e) or VesselMoveModels.handles(e)
+	var sheet := HideMoveModels.handles(e) or ClayMoveModels.handles(e) or VesselMoveModels.handles(e) or PieceMoveModels.handles(e)
 	if HideMoveModels.handles(e):
 		HideMoveModels.build(verts, norms, cols, e, _did(e), _hits(e))
 	elif ClayMoveModels.handles(e):
 		ClayMoveModels.build(verts, norms, cols, e, _did(e), _hits(e))
 	elif VesselMoveModels.handles(e):
 		VesselMoveModels.build(verts, norms, cols, e, _did(e), _hits(e))
+	elif PieceMoveModels.handles(e):
+		PieceMoveModels.build(verts, norms, cols, e, _did(e), _hits(e))
 	else:
 		var rods := _build(e)
 		for i in rods.size():

@@ -11,6 +11,11 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 Block asked for a better HUD and a player inventory and equipment screen that shows the player model with its worn clothes, bags and belts.
 The plan below is a proposal in three steps; what Block hasn't confirmed is listed under "Open questions" (40–43).
 
+- **Smaller popups (asked for by Block, 2026-12-28; first draft on main (pull request 1160); Block OK'd the look from before and after pictures).**
+  The crosshair prompt hugs its text on a see-through pill with one or two actions on a line and a short work bar.
+  Pickups become small icon lines, refusals get a coloured edge, and thoughts sit unboxed above the hotbar.
+  The step and tip card moves to the bottom right and shows one tip at a time.
+  The health, food and water bars always show, not just their pictures (Block, 2026-12-29: "the health bar is still intended to show top left not just the icons").
 - **HUD pass (first draft built).** Every exact number first stayed on the meters (Kyle, question 5); Block and Kyle agreed to the simpler meters below (question 113001, 2026-12-28).
   A meter at its normal stage fades back; one that reaches a stage lights up.
   Status badges under the meters show what is acting on you now (`HudStatus`): losing heat or warming up, each warmth source with its degrees, a heavy load, a low nutrient group, asleep.

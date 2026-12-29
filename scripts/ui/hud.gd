@@ -81,7 +81,8 @@ Craft       right mouse with material (stick, knapping stone, raw timber, stalks
             knap/carve it where it lies: R turns the outline, right
             mouse moves it, left mouse strikes the aimed cell off
             Assembly: hold left mouse on it, one step after another;
-            where it shows gold marks, sweep along them
+            where it shows gold marks, sweep along them. At a step you
+            may leave out it asks: right mouse does it, hold left skips it
 Repair      right mouse with a worn stone tool or digging stick lays it
             down; hold left mouse on it to re-edge (a bit worse each time)
 Resin       hold left mouse on a spruce with a sharp flake to scrape
@@ -120,8 +121,9 @@ Torches     right mouse a torch onto a burning fire to light it; hold it
             it goes out. A lit one lights laid tinder
 Lamps       set a fat lamp down, right mouse tallow, fat or beeswax onto
             it, then light it from a fire or a torch: small, steady light
-Laying      Shift+right mouse lays dual-use building material such as clay
-            or rubble down to craft with instead of placing it as a block or cell.
+Laying      Shift+right mouse lays material that has another use (clay,
+            rubble, beams, slabs, a copper spear) down to craft with
+            instead of placing or throwing it, in tall grass too.
 
 Green wood seasons in 2 days; nettle rets lying on the ground for 1.
 ## Fire, water and food
@@ -130,7 +132,8 @@ Fire        right mouse with a tinder bundle lays a fire on the ground;
             raw timber (fuel) the same way,
             then hold left mouse on it with a fire drill to light it
 Cook        right mouse with raw food at a lit fire; E takes it off
-Eat         right mouse with food selected (at a fire it cooks instead)
+Eat         hold right mouse with food selected (a quick click lays it down,
+            or puts it on the fire or in the basket you aim at)
 Drink       hold E while looking at water
 Container   right mouse with a bark water container: at water it fills,
             anywhere else you drink a sip from it
@@ -183,8 +186,16 @@ a fire's warmth, a heavy load, a nutrient running low. Tab spells out
 what each one means and what to do about it."""
 
 const PANEL_BG := UiStyle.LEATHER
-const TIPS_W := 340.0
-const MAX_TIPS := 4          # tips shown at once; a new one pushes out the oldest
+const TIPS_W := 260.0        # the step and tip card, bottom right (Block, 2026-12-28)
+const TIP_QUEUE := 4         # one tip shows; this many may wait, oldest dropped
+const TIP_S := 6.0           # how long one tip shows at most
+const MSG_W := 340.0         # a message wraps past this
+const MAX_MESSAGES := 3
+const ACTION_W := 300.0      # an action's words wrap past this
+const WORK_BAR := Vector2(100, 6)
+const HOVER_S := 0.07        # a new target waits this long before fading in
+const FADE_S := 0.12
+const SLIDE := 4.0
 
 var _root: Control
 var _target_box: PanelContainer
@@ -194,6 +205,13 @@ var _heat: HeatGauge
 var _actions: VBoxContainer
 var _actions_key := ""
 var _target_title := ""
+var _target_kind := ""       # the title without its numbers: a new one fades in
+var _target_age := 0.0
+var _more: Label             # "hold Shift for more", while something is left out
+var _digits := RegEx.create_from_string("[0-9]+")
+var _tips_age := 0.0
+var _gains: HudGains         # pickups, over the messages
+var _thought: HudThought     # the character's thoughts, above the hotbar
 ## Drop the crosshair box lower, clear of a piece being knapped or carved
 ## under the crosshair (main sets it while one is aimed at).
 var target_low := false
@@ -206,7 +224,7 @@ var _step_card: StepCard        # the start step (StartTips), above the hint
 var _hint: Label
 var _tips_box: PanelContainer   # top right: the next-step hint and help tips
 var _tips_list: VBoxContainer
-var _tips: Array = []           # [label, seconds left, text]
+var _tips: Array = []           # [label, seconds left, text]; only the first shows
 var _progress: ProgressBar
 var _bottom: HBoxContainer
 var _hotbar: HBoxContainer
@@ -234,9 +252,9 @@ var _help: PanelContainer
 var _pause: PanelContainer
 var _world_pause_btn: Button
 var _world_pause_note: Label
+var _messages: Array = []    # [Label, time_left, text, times, age]
 var _cheats_box: CheckButton
 var pin_box: HudPin   # the pinned tech tree project, bottom right
-var _messages: Array = []    # [Label, time_left]
 var _clock_panel: HudDateBox   # the date and time box, bottom left
 var _vitals_panel: HudMeters   # the meters, top left
 var _hotbar_plate: PanelContainer
@@ -351,36 +369,40 @@ func _build_vitals() -> void:
 
 func _build_target() -> void:
 	_target_box = _panel(_root)
-	_target_box.custom_minimum_size = Vector2(380, 0)
+	_target_box.add_theme_stylebox_override("panel", UiStyle.pill(0.5))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 2)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_target_box.add_child(box)
-	_target = _label(box, 15, false)
+	_target = _label(box, 15)
 	_target.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_target_sub = _label(box, 12, false)
+	_target_sub = _label(box, 12)
 	_target_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_target_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_target_sub.custom_minimum_size = Vector2(360, 0)
-	_target_sub.modulate = Color(1, 1, 1, 0.75)
+	_target_sub.modulate = Color(1, 1, 1, 0.8)
 	_heat = HeatGauge.new()
 	box.add_child(_heat)
 	_actions = VBoxContainer.new()
 	_actions.add_theme_constant_override("separation", 3)
 	_actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(_actions)
+	_more = _label(box, 10)
+	_more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_more.modulate = Color(1, 1, 1, 0.5)
+	KeyBinds.label(_more, "hold Shift for more")
+	_more.visible = false
 	_progress = ProgressBar.new()
-	_progress.custom_minimum_size = Vector2(360, 8)
+	_progress.custom_minimum_size = WORK_BAR
+	_progress.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_progress.max_value = 1.0
 	_progress.show_percentage = false
-	_progress.custom_minimum_size = Vector2(360, 10)
 	_progress.add_theme_stylebox_override("fill", UiStyle.meter_fill("Food"))   # the gold fill
 	_progress.add_theme_stylebox_override("background", UiStyle.meter_track())
 	box.add_child(_progress)
 	_target_box.visible = false
 
 
-## The tips box, top right (asked for by Block): the next-step hint
-## (ProgressHints) and help tips (`tip`), kept off the crosshair.
+## The card, bottom right, away from the minimap (Block, 2026-12-28): the start
+## step or the next-step hint (ProgressHints), and one help tip (`tip`).
 func _build_tips() -> void:
 	_tips_box = _panel(_root)
 	_tips_box.custom_minimum_size = Vector2(TIPS_W, 0)
@@ -488,11 +510,14 @@ func _build_hotbar() -> void:
 
 func _build_messages() -> void:
 	_msg_box = VBoxContainer.new()
-	_msg_box.custom_minimum_size = Vector2(520, 0)
 	_msg_box.alignment = BoxContainer.ALIGNMENT_END
 	_msg_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_msg_box)
 	ShotPrivacy.mark(_msg_box)   # left out of bug report screenshots
+	_gains = HudGains.new()
+	_root.add_child(_gains)
+	_thought = HudThought.new()
+	_root.add_child(_thought)
 
 
 ## The minimap and the block coordinates, top right (HudMinimap).
@@ -613,13 +638,16 @@ func _process_step(delta: float) -> void:
 	var i := 0
 	while i < _messages.size():
 		_messages[i][1] -= delta
+		_messages[i][4] += delta
 		var l: Label = _messages[i][0]
 		if _messages[i][1] <= 0.0:
 			l.queue_free()
 			_messages.remove_at(i)
 		else:
-			l.modulate.a = clampf(_messages[i][1] / 0.6, 0.0, 1.0)
+			l.modulate.a = clampf(_messages[i][1] / 0.6, 0.0, 1.0) * clampf(_messages[i][4] / FADE_S, 0.0, 1.0)
 			i += 1
+	_gains.step(delta)
+	_thought.step(delta)
 	var vs := _root.get_viewport_rect().size
 	# HUD width: the edge panels keep inside a centred box on wide screens.
 	var inset := GameSettings.hud_inset(vs)
@@ -634,6 +662,12 @@ func _process_step(delta: float) -> void:
 	_target_box.size = _target_box.get_combined_minimum_size()
 	var drop := vs.y * 0.5 if target_bottom else (34.0 if not target_low else vs.y * 0.17)   # kept above the hotbar below
 	_target_box.position = Vector2(roundf((vs.x - _target_box.size.x) * 0.5), roundf(minf(vs.y * 0.5 + drop, vs.y - _target_box.size.y - _bottom.size.y - 16.0)))
+	# A new target waits a moment, then fades and slides in, so panning over
+	# grass and pebbles doesn't flicker (Block, 2026-12-28).
+	_target_age += delta
+	var shown := clampf((_target_age - HOVER_S) / FADE_S, 0.0, 1.0)
+	_target_box.modulate.a = shown
+	_target_box.position.y += roundf((1.0 - shown) * SLIDE)
 	_hotbar_plate.visible = _bottom.visible
 	_hotbar_plate.position = _bottom.position - Vector2(14, 8)
 	_hotbar_plate.size = _bottom.size + Vector2(28, 14)
@@ -653,20 +687,18 @@ func _process_step(delta: float) -> void:
 	if chat_height > 0.0:
 		msg_floor = minf(msg_floor, above_clock - chat_height - 10.0)
 	_msg_box.position = Vector2(left, msg_floor - _msg_box.size.y)
+	if not _messages.is_empty():
+		_msg_box.position.y += roundf((1.0 - clampf(float(_messages[-1][4]) / FADE_S, 0.0, 1.0)) * SLIDE)
+	_gains.size = _gains.get_combined_minimum_size()
+	_gains.position = Vector2(left, msg_floor - _msg_box.size.y - _gains.size.y - 4.0)
 	if target_bottom and _msg_box.size.y > 8.0:
 		_target_box.position.x = maxf(_target_box.position.x, left + _msg_box.size.x + 8.0)   # a small window: beside the messages, off the piece
 	_step_tips(delta)
-	_tips_box.size = _tips_box.get_combined_minimum_size()
-	var tips_y := 12.0
-	if _minimap.visible:
-		tips_y = _minimap.position.y + _minimap.size.y + 6.0
-	if _perf.visible:
-		# Below the F3 overlay, which shares the top right (the Stone Age playtest, 2026-12-24).
-		tips_y = maxf(tips_y, perf_bottom() + 6.0)
-	_tips_box.position = Vector2(right - _tips_box.size.x - 14.0, tips_y)
 	_captions.size = _captions.get_combined_minimum_size()
 	_captions.position = Vector2(right - _captions.size.x - 14.0, _bottom.position.y - _captions.size.y - 16.0)
 	_place_pin(vs, right)
+	_place_card(vs, right, delta)
+	_place_thought(vs)
 	# The held item stays readable; it brightens for a moment when it changes.
 	_held_time = maxf(0.0, _held_time - delta)
 	# The held item's name and use show when it changes, then fade out (the
@@ -675,22 +707,93 @@ func _process_step(delta: float) -> void:
 	_held_use.modulate.a = 0.75 * _held.modulate.a
 
 
+## The card sits in the bottom right corner, above the pinned project when it
+## shows and above the hotbar row in a window too narrow for both, and never up
+## over the minimap or the F3 overlay. The sound captions keep above it.
+func _place_card(vs: Vector2, right: float, delta: float) -> void:
+	if not _tips_box.visible:
+		return
+	_tips_box.size = _tips_box.get_combined_minimum_size()
+	var x := right - _tips_box.size.x - 14.0
+	var floor_y := vs.y - 12.0
+	if x < _bottom.position.x + _bottom.size.x + 16.0:
+		floor_y = _bottom.position.y - 16.0
+	if pin_box.visible:
+		floor_y = minf(floor_y, pin_box.position.y - 8.0)   # the pinned project keeps the corner
+	var y := floor_y - _tips_box.size.y
+	if _minimap.visible:
+		y = maxf(y, _minimap.position.y + _minimap.size.y + 6.0)
+	if _perf.visible:
+		y = maxf(y, perf_bottom() + 6.0)   # the F3 overlay shares the right side (the Stone Age playtest, 2026-12-24)
+	_tips_age += delta
+	var shown := clampf(_tips_age / FADE_S, 0.0, 1.0)
+	_tips_box.modulate.a = shown
+	_tips_box.position = Vector2(x, y + roundf((1.0 - shown) * SLIDE))
+	_captions.position.y = minf(_captions.position.y, y - _captions.size.y - 8.0)
+
+
+## A thought sits centred just above the hotbar, or above the crosshair box
+## when that reaches down there.
+func _place_thought(vs: Vector2) -> void:
+	if not _thought.visible:
+		return
+	var at := Vector2(roundf((vs.x - _thought.size.x) * 0.5), _bottom.position.y - _thought.size.y - 14.0)
+	if _target_box.visible and Rect2(at, _thought.size).intersects(Rect2(_target_box.position, _target_box.size)):
+		at.y = _target_box.position.y - _thought.size.y - 6.0
+	_thought.position = at
+
+
 func _step_tips(delta: float) -> void:
-	var i := 0
-	while i < _tips.size():
-		_tips[i][1] -= delta
-		var l: Label = _tips[i][0]
-		if _tips[i][1] <= 0.0:
-			l.queue_free()
-			_tips.remove_at(i)
+	if not _tips.is_empty():
+		_tips[0][1] -= delta
+		if _tips[0][1] <= 0.0:
+			_drop_tip(0)
 		else:
-			l.modulate.a = clampf(_tips[i][1] / 0.6, 0.0, 1.0)
-			i += 1
+			(_tips[0][0] as Label).modulate.a = clampf(_tips[0][1] / 0.6, 0.0, 1.0)
+	_sync_card()
+
+
+func _drop_tip(i: int) -> void:
+	var l := _tips[i][0] as Label
+	_tips_list.remove_child(l)
+	l.queue_free()
+	_tips.remove_at(i)
+
+
+## One card: the start step or else the hint, and the first waiting tip.
+func _sync_card() -> void:
+	for i in _tips.size():
+		var l := _tips[i][0] as Label
+		if l.visible != (i == 0):
+			l.visible = i == 0
+			_tips_age = 0.0
 	_tips_list.visible = not _tips.is_empty()
-	_tips_box.visible = _hint_row.visible or _step_card.visible or _tips_list.visible
+	_hint_row.visible = _hint.text != "" and not _step_card.visible
+	var on := _hint_row.visible or _step_card.visible or _tips_list.visible
+	if on and not _tips_box.visible:
+		_tips_age = 0.0
+		_tips_box.modulate.a = 0.0
+	_tips_box.visible = on
 
 
-func message(text: String, seconds := 4.0) -> void:
+## `l` as wide as its own words, wrapping past `max_w`.
+static func fit_label(l: Label, max_w: float) -> void:
+	var font := l.get_theme_font("font")
+	var px := l.get_theme_font_size("font_size")
+	var widest := 0.0
+	for line in l.text.split("\n"):
+		widest = maxf(widest, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	var wrap := widest > max_w
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
+	l.custom_minimum_size.x = max_w if wrap else 0.0
+
+
+## A line bottom left that fades out. `warn`: a refusal or warning, with a
+## coloured edge (`GameAuthority.refusing`; a co-op host marks its text).
+func message(text: String, seconds := 4.0, warn := false) -> void:
+	if text.begins_with(GameAuthority.WARN_MARK):
+		warn = true
+		text = text.substr(GameAuthority.WARN_MARK.length())
 	if text == "":
 		return
 	text = PadPrompts.words(text)
@@ -701,27 +804,38 @@ func message(text: String, seconds := 4.0) -> void:
 		last[3] = int(last[3]) + 1
 		last[1] = maxf(float(last[1]), seconds)
 		(last[0] as Label).text = "%s  x%d" % [text, int(last[3])]
+		fit_label(last[0], MSG_W)
 		return
 	var l := _label(_msg_box, 14, false)
 	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(520, 0)
-	l.add_theme_stylebox_override("normal", UiStyle.chip(0.85))
-	_messages.append([l, seconds, text, 1])
-	while _messages.size() > 5:
-		(_messages[0][0] as Label).queue_free()
+	l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN   # the chip hugs its words
+	fit_label(l, MSG_W)
+	l.add_theme_stylebox_override("normal", UiStyle.warn_chip() if warn else UiStyle.chip(0.85))
+	l.modulate.a = 0.0
+	_messages.append([l, seconds, text, 1, 0.0])
+	while _messages.size() > MAX_MESSAGES:
+		var old := _messages[0][0] as Label
+		_msg_box.remove_child(old)
+		old.queue_free()
 		_messages.remove_at(0)
 
 
-## The character's own remark (inspect thoughts): a message in a warmer,
-## quieter style so it reads as a thought, not a system line.
+## The character's own remark (inspect thoughts): apart from the messages,
+## above the hotbar with no box (HudThought).
 func thought(text: String) -> void:
 	if text == "":
 		return
-	message(text, 7.0)
-	if not _messages.is_empty() and _messages[-1][2] == text:
-		var l: Label = _messages[-1][0]
-		l.add_theme_color_override("font_color", Color(0.93, 0.86, 0.68))
+	_thought.show_thought(PadPrompts.words(text))
+
+
+## The thought showing ("" when none), for tests.
+func thought_text() -> String:
+	return _thought.text if _thought.visible else ""
+
+
+## A load or a join: what is carried now was not picked up.
+func reset_gains() -> void:
+	_gains.reset()
 
 
 func message_count() -> int:
@@ -901,7 +1015,8 @@ func status_count() -> int:
 
 
 func vital_faded(key: String) -> bool:
-	return ((_vitals_panel.rows[key] as Array)[3] as Control).modulate.a < 0.99
+	var row := (_vitals_panel.rows[key] as Array)[3] as Control
+	return not row.visible or row.modulate.a < 0.99
 
 
 ## The meters from the player's vitals, and in the date box how warm the air
@@ -931,21 +1046,54 @@ func set_sleeping(asleep: bool, text := "") -> void:
 ## possible]. An impossible action is greyed and its text says why.
 func set_target(title: String, detail := "", actions: Array = []) -> void:
 	_target_title = title
+	var kind := _digits.sub(title, "", true)
+	if title != "" and (not _target_box.visible or kind != _target_kind):
+		_target_age = 0.0
+		_target_box.modulate.a = 0.0
+	_target_kind = kind
 	_target_box.visible = title != ""
+	# Everything while Shift is held, and while working a piece (its lines say how).
+	var full := target_low or target_bottom or KeyBinds.held("sprint") or _heat.visible   # and at the forge
+	var first := detail.get_slice("\n", 0)
+	var shown := detail if full else first
+	var list := actions if full else compact_actions(actions)
+	_more.visible = title != "" and (shown != detail or list.size() < actions.size())
 	_target.visible = title != ""
-	_target.text = title
-	_target_sub.text = detail
-	_target_sub.visible = detail != ""
-	var key := str(actions) + str(PadPrompts.active()) + PadPrompts.style() + str(KeyBinds.stamp())   # pad pictures follow the pad, key badges a changed key
+	if _target.text != title:
+		_target.text = title
+		fit_label(_target, ACTION_W + 60.0)
+	_target_sub.visible = shown != ""
+	if _target_sub.text != shown:
+		_target_sub.text = shown
+		fit_label(_target_sub, ACTION_W + 40.0)
+	var key := str(list) + str(PadPrompts.active()) + PadPrompts.style() + str(KeyBinds.stamp())   # pad pictures follow the pad, key badges a changed key
 	if key == _actions_key:
 		return
 	_actions_key = key
 	for c in _actions.get_children():
 		_actions.remove_child(c)   # at once: counted with the new ones, they made the box jump up for a frame
 		c.queue_free()
-	for a in actions:
-		_actions.add_child(_action_row(str(a[0]), str(a[1]), bool(a[2])))
-	_actions.visible = not actions.is_empty()
+	var line: HBoxContainer = null
+	var used := 0
+	for a in list:
+		var long := str(a[1]).length()
+		if line == null or line.get_child_count() >= 2 or used + long > 44:
+			line = HBoxContainer.new()
+			line.alignment = BoxContainer.ALIGNMENT_CENTER
+			line.add_theme_constant_override("separation", 14)
+			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_actions.add_child(line)
+			used = 0
+		used += long
+		line.add_child(_action_row(str(a[0]), str(a[1]), bool(a[2])))
+	_actions.visible = not list.is_empty()
+
+
+## What the box shows without Shift: the first two things you can do now, or,
+## when nothing can be done, the first one with its reason.
+static func compact_actions(actions: Array) -> Array:
+	var can := actions.filter(func(a): return bool(a[2]))
+	return actions.slice(0, 1) if can.is_empty() else can.slice(0, 2)
 
 
 ## Is the box under the crosshair up?
@@ -958,16 +1106,14 @@ func set_heat(gauge: Dictionary) -> void:
 	_heat.show_heat(gauge)
 
 
-## The next-step hint in the tips box, top right ("" hides it).
+## The next-step hint in the card, bottom right ("" hides it).
 func set_hint(text: String) -> void:
 	text = PadPrompts.words(text)   # keys named as the pad's buttons while it is in use
-	_hint_row.visible = text != ""
 	_hint.text = text
-	_hint_key.visible = not _step_card.visible   # H skips the step while one shows
-	_tips_box.visible = _hint_row.visible or _step_card.visible or not _tips.is_empty()
+	_sync_card()
 
 
-## The start step in the tips box, above the hint ("" hides it): it stays
+## The start step in the card, in place of the hint ("" hides it): it stays
 ## until its task is done or H skips it (StartTips; Block, 2026-12-25). `card`
 ## is its pictures and keys (StepNeeds.card), `more` the line for a player who
 ## is stuck (StepGuide).
@@ -975,21 +1121,22 @@ func set_step(text: String, card: Dictionary = {}, number := 0, total := 0, more
 	if text != _step_card.text and text != "":
 		PlaytestLog.event("tip", {"text": text})
 	_step_card.show_step(text, card, number, total, more)
-	_tips_box.visible = _hint_row.visible or _step_card.visible or not _tips.is_empty()
+	_sync_card()
 
 
 func step_text() -> String:
 	return _step_card.text if _step_card.visible else ""
 
 
-## A help tip in the tips box, top right, under the hint; it fades out after
-## `seconds` (scaled by the message-time option). The same tip again while it
-## still shows only keeps it longer.
+## A help tip in the card, bottom right, under the step or hint. One shows at
+## a time and the others wait, so none is lost under a newer one; it fades out
+## after `seconds`, at most TIP_S (scaled by the message-time option). The same
+## tip again while it shows or waits only keeps it longer.
 func tip(text: String, seconds := 12.0) -> void:
 	if text == "":
 		return
 	text = PadPrompts.words(text)
-	seconds *= GameSettings.message_mult()
+	seconds = minf(seconds, TIP_S) * GameSettings.message_mult()
 	for t in _tips:
 		if t[2] == text:
 			t[1] = maxf(float(t[1]), seconds)
@@ -999,12 +1146,11 @@ func tip(text: String, seconds := 12.0) -> void:
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(TIPS_W - 20, 0)
+	l.visible = false
 	_tips.append([l, seconds, text])
-	while _tips.size() > MAX_TIPS:
-		(_tips[0][0] as Label).queue_free()
-		_tips.remove_at(0)
-	_tips_list.visible = true
-	_tips_box.visible = true
+	while _tips.size() > 1 + TIP_QUEUE:
+		_drop_tip(1)   # the oldest still waiting; the one being read stays
+	_sync_card()
 
 
 func tip_count() -> int:
@@ -1023,15 +1169,14 @@ func _action_row(key: String, text: String, possible: bool) -> HBoxContainer:
 	var badge := PanelContainer.new()
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.add_theme_stylebox_override("panel", UiStyle.keycap(possible))
-	badge.custom_minimum_size = Vector2(78, 0)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var pad := PadPrompts.badge(key, 12, possible) if PadPrompts.active() else null
 	if pad != null:   # a gamepad in use: its button pictures (PadPrompts)
 		badge.add_child(pad)
 		row.add_child(badge)
-		var pl := _label(row, 13, false)
+		var pl := _label(row, 13)
 		pl.text = PadPrompts.words(text)
-		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		pl.custom_minimum_size = Vector2(300, 0)
+		fit_label(pl, ACTION_W)
 		if not possible:
 			pl.modulate = Color(1, 1, 1, 0.5)
 		return row
@@ -1041,9 +1186,8 @@ func _action_row(key: String, text: String, possible: bool) -> HBoxContainer:
 	kl.add_theme_color_override("font_color", Color(0.08, 0.07, 0.05) if possible else UiStyle.TEXT_DIM)
 	row.add_child(badge)
 	var tl := _label(row, 13, false)
-	tl.text = KeyBinds.words(text)
-	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tl.custom_minimum_size = Vector2(300, 0)
+	tl.text = PadPrompts.words(text)
+	fit_label(tl, ACTION_W)
 	if not possible:
 		tl.modulate = Color(1, 1, 1, 0.5)
 	return row
@@ -1056,6 +1200,7 @@ func set_progress(value: float) -> void:
 
 ## Hotbar, held-item caption and basket from the player's inventory.
 func set_inventory(inv: Dictionary) -> void:
+	_gains.watch(inv)
 	var n := Inventory.hotbar_size(inv)
 	while _slots.size() < n:
 		var s := ItemSlot.new().setup("hotbar:%d" % _slots.size(), false, str(_slots.size() + 1))

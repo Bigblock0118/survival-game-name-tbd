@@ -1,5 +1,7 @@
 # Questions 98301 to 98306: hot springs and steaming ground
 
+Unanswered questions here are open as issue #1272: answer there.
+
 Raised while planning `docs/roadmap/hot-springs.md` (Block's go-ahead on the missing blocks and terrain list, 2026-12-27).
 The first draft is built to the recommendations until Block answers; any can change after a playtest.
 

@@ -23,6 +23,7 @@ const FORWARDED := {
 	"request_throw_ready": [TYPE_BOOL],
 	"request_thrust": [TYPE_VECTOR3],
 	"request_haul_line": [],
+	"request_join_parts": [TYPE_STRING, TYPE_STRING],
 	"request_scoop": [TYPE_DICTIONARY],
 	"request_interact": [TYPE_DICTIONARY],
 	"request_take_up": [TYPE_DICTIONARY],
@@ -64,6 +65,7 @@ const FORWARDED := {
 	"request_paddle": [TYPE_BOOL],
 	"request_cut_loose": [],
 	"request_craft_choose": [TYPE_INT, TYPE_STRING],
+	"request_craft_again": [TYPE_DICTIONARY],
 	"request_craft_orient": [TYPE_INT, TYPE_STRING],
 	"request_craft_strike": [TYPE_INT, TYPE_INT],
 	"request_craft_weave": [TYPE_INT, TYPE_INT, TYPE_BOOL],
@@ -312,6 +314,10 @@ func request_move(pid: int, from: String, to: String, count := -1, selection := 
 	return _send("request_move", [from, to, count, chosen])
 
 
+func request_join_parts(_pid: int, from: String, to: String) -> Dictionary:
+	return _send("request_join_parts", [from, to])
+
+
 func request_select(pid: int, index: int) -> Dictionary:
 	# Show the new slot at once; the host's answer confirms it.
 	if players.has(pid):
@@ -467,6 +473,10 @@ func request_hand_take_apart(_pid: int) -> Dictionary:
 
 func request_mend(_pid: int, addr := "") -> Dictionary:
 	return _send("request_mend", [addr])
+
+
+func request_craft_again(_pid: int, target: Dictionary) -> Dictionary:
+	return _send("request_craft_again", [target])
 
 
 func request_craft_orient(_pid: int, id: int, op: String) -> Dictionary:

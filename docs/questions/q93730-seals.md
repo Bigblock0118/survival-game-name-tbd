@@ -1,5 +1,7 @@
 # Open questions 93731–93736: seals, walrus and otters
 
+Unanswered questions here are open as issue #1270: answer there.
+
 Part of the open questions in `ROADMAP.md`; the plan is in `docs/roadmap/ocean-and-coasts.md` (stage 5, part 2) and the design in `docs/design/sea-animals.md`.
 Claimed by the seals branch (Claude Code, 2026-12-24).
 

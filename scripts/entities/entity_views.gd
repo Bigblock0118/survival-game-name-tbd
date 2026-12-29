@@ -487,6 +487,11 @@ func _trees_first(want: Array, least: int) -> bool:
 	return budget > 0
 
 
+## The node thing `id` is drawn as now, or null.
+func node_of(id: int) -> Node3D:
+	return _nodes.get(id)
+
+
 ## Build every tile in range now (startup), instead of a few per frame.
 func build_near_now() -> void:
 	if _streaming():

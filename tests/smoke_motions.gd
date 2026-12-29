@@ -224,5 +224,5 @@ static func _rig(t) -> void:
 	# Weaving and coiling where the piece lies (the crafting window is gone,
 	# Block, question 782): each crossing or coil plays the hands' motion.
 	var src: String = FileAccess.get_file_as_string("res://scripts/player/player.gd")
-	t.check(src.contains("feedback.play_motion(ActionMotions.pick(\"hands\", \"gather\"), secs)"),
+	t.check(src.contains("feedback.craft_stroke(move, secs,"),
 		"each crossing woven or coil laid on the piece plays the hands' motion")

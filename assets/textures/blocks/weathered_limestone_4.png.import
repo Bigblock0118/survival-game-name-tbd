@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ih1lweldshnh"
+path="res://.godot/imported/weathered_limestone_4.png-d50c2bfff44477369769ada5dbfc6c66.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/weathered_limestone_4.png"
+dest_files=["res://.godot/imported/weathered_limestone_4.png-d50c2bfff44477369769ada5dbfc6c66.image"]
+
+[params]
+

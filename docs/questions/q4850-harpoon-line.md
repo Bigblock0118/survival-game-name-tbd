@@ -1,5 +1,7 @@
 # Questions 4850 to 4859: the harpoon on a line
 
+Unanswered questions here are open as issue #1257: answer there.
+
 Raised by the harpoon on a line (asked for by Kyle, 2026-12-24; `docs/design/harpoon-lines.md`).
 The numbers below are this branch's suggestion, built so they can be seen and played; none of them is decided.
 Answered questions stay, marked answered, so their numbers are never reused.

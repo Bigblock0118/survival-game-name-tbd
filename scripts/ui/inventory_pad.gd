@@ -161,7 +161,7 @@ func act(t: Control) -> void:
 			cancel()
 		else:
 			var to := s.addr
-			panel._on_dropped(carry, to, -1, _selection(s))
+			panel._on_let_go(carry, to, -1, _selection(s))
 			cancel()
 	elif t is InventoryPanel.DropZone and carry != "":
 		panel.drop_from(carry, -1)

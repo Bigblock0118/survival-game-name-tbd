@@ -10,7 +10,7 @@ A new item in the recipe also walks skill `add-item`.
 
 ## The data
 
-- Recipes are in `data/recipes.json` under "recipes" (only mods add them from other files).
+- Recipes are in `data/recipes/`, a file for each goal of the pick list, `{"recipes": {...}}`; a new feature's go in a file of its own there, and `data/recipes.json` keeps only what all recipes share.
   Each has `name`, `input`, `output`, `kind` (pattern, steps, repair, weave or coil), `tool`, `surfaces`, `parts`, and either `stages` or `seconds`; `GameData._validate_recipe` says the rest.
 - A new kind goes in `GameData.RECIPE_KINDS`, a new workpiece tool in `CRAFT_TOOLS`, a new tool action in `TOOL_ACTIONS`, each with the code that handles it.
 - A group for the pick list's goal tiles is `data/recipes.json` "choices".
@@ -23,6 +23,7 @@ Most of these read the data by themselves, so check each rather than add to it.
 | What | Where (`scripts/`) | Check |
 |---|---|---|
 | Rules of a strike or stage | `gameplay/crafting.gd` | a new kind of work is here, not in the authority |
+| What it needs: stock, parts, tools, a fire | `gameplay/recipe_requirements.gd` | the list, the strike and the two hands give the same reason |
 | Laying stock and working it | `gameplay/workpieces.gd` (`gameplay/weaving.gd` for weaves) | it lays on each of its `surfaces` |
 | Both hands, hold R | `gameplay/hand_assembly.gd`, `gameplay/craft_why.gd` | the two hands find it, or say what is missing |
 | Worked place by place | `gameplay/hand_moves.gd`, `data/hand_moves.json`, `data/hand_moves/` | a steps recipe listed there has a look for each stage |

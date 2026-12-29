@@ -1,10 +1,11 @@
 class_name StepCard
 extends VBoxContainer
-## The start step in the tips box: its number and name, pictures of what it
-## takes and makes, the keys to press, one short line, and the exact line once
-## the player is stuck, or where to switch that help on (Block, 2026-12-28: "each step shows the item's picture
-## and the key to press, so there's less to read"; what is on it is
-## StepNeeds.card's and StartTips'). With a gamepad in use the keys are drawn
+## The start step in the card: its number and name, pictures of what it takes
+## and makes, and the keys to press (Block, 2026-12-28: "each step shows the
+## item's picture and the key to press, so there's less to read"; what is on it
+## is StepNeeds.card's and StartTips'). The sentence shows only when the card
+## has no pictures and keys to say it, or once the player is stuck, with the
+## exact line or where to switch that help on (Block, 2026-12-28). With a gamepad in use the keys are drawn
 ## as its buttons (PadPrompts), otherwise as the keys the player chose (KeyBinds).
 
 const PIC := 40.0
@@ -48,12 +49,13 @@ func show_step(line: String, card: Dictionary, number: int, total: int, more: St
 	var title := _words(head, 14, TITLE, str(card.get("title", "")))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.custom_minimum_size.x = _width - 90.0
-	var skip := _words(head, 11, Color(1, 1, 1, 0.45), KeyBinds.words(("%d/%d  H skips" % [number, total]) if total > 0 else "H skips"))
+	var skip := _words(head, 11, Color(1, 1, 1, 0.45), PadPrompts.words(("%d/%d  H skips" % [number, total]) if total > 0 else "H skips"))
 	skip.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_pictures(card.get("pics", []))
 	for k: Array in card.get("keys", []):
 		_key_row(str(k[0]), str(k[1]))
-	_words(self, 13, BODY, PadPrompts.words(body(line)))
+	if more != "" or (card.get("pics", []) as Array).is_empty() or (card.get("keys", []) as Array).is_empty():
+		_words(self, 13, BODY, PadPrompts.words(body(line)))
 	if more != "":
 		_words(self, 13, MORE, PadPrompts.words(more))
 	var note := str(card.get("note", ""))

@@ -34,6 +34,7 @@ const METER_ART := {"Health": "health", "Body": "body", "Water": "water", "Food"
 # Leather (HUD and menus); the pack's palette.
 const LEATHER := Color(0.176, 0.161, 0.133, 0.86)   # #2D2922
 const LEATHER_SOLID := Color(0.176, 0.161, 0.133, 0.97)
+const WARN_EDGE := Color(0.85, 0.45, 0.26)   # terracotta, down a warning's left side
 const LEATHER_EDGE := Color(0.42, 0.33, 0.2)
 const TEXT := Color(0.941, 0.894, 0.804)            # #F0E4CD
 const TEXT_DIM := Color(0.796, 0.741, 0.639)        # #CBBDA3
@@ -123,6 +124,34 @@ static func chip(alpha := 0.92) -> StyleBox:
 	var sb := art_box("chip", Vector4(9, 3, 9, 3))
 	if sb is StyleBoxTexture:
 		(sb as StyleBoxTexture).modulate_color = Color(1, 1, 1, alpha)
+	return sb
+
+
+## A soft see-through box for words over the world, the crosshair prompt
+## (Block, 2026-12-28): no frame, `alpha` of near-black brown.
+static func pill(alpha := 0.5) -> StyleBox:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.09, 0.07, 0.04, alpha)
+	sb.set_corner_radius_all(9)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 5
+	return sb
+
+
+## A refusal or warning message: a dark box with a terracotta bar down its left
+## edge (Block, 2026-12-28).
+static func warn_chip() -> StyleBox:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.12, 0.09, 0.06, 0.85)
+	sb.border_color = WARN_EDGE
+	sb.border_width_left = 4
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 11
+	sb.content_margin_right = 9
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 3
 	return sb
 
 
