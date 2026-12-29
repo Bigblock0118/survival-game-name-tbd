@@ -8791,6 +8791,8 @@ func _work_with(wid: int, tools: Dictionary, n := 60) -> Dictionary:
 	var r := {}
 	if Weaving.is_weave(Crafting.recipe_of(entities.get_entity(wid))):
 		return _twist(wid)   # cord is twisted a turn at a time, like weaving (question 1493)
+	if BuildSites.is_site(entities.get_entity(wid)):
+		return load("res://tests/build_helper.gd").put_up(self, authority, wid, tools)   # big things go up piece by piece (question 109104)
 	for i in n:
 		var e := entities.get_entity(wid)
 		if e.is_empty():
@@ -8841,6 +8843,8 @@ func _lay_and_choose(item: String, recipe: String, at: Vector3i) -> int:
 	var w := authority.request_place(1, "", _top_target(at))
 	var wid: int = w.get("id", -1)
 	authority.request_craft_choose(1, wid, recipe)
+	if BuildSites.plan_of(authority, 1) == recipe:
+		return load("res://tests/build_helper.gd").start(self, authority, at)
 	return wid
 
 

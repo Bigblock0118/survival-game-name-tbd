@@ -853,7 +853,7 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 	_practice(a, pid, kind, float(Skills.cfg()["xp_per_finish"]))
 	out["completed"] = true
 	out["output"] = st
-	var stood := BuildSites.stand(a, pid, e, st) if BuildSites.is_site(e) else {}   # it stays where it was put up
+	var stood := BuildSites.stand(a, pid, e, st.duplicate(true)) if BuildSites.is_site(e) else {}   # it stays where it was put up
 	var dropped := int(stood.get("item_entity", -1)) if not stood.is_empty() else _give_or_drop(a, pid, st, e["pos"])
 	if dropped >= 0:
 		out["item_entity"] = dropped
