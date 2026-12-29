@@ -110,6 +110,10 @@ Where these differ from the text above, these stand.
 - **Carrying a lantern (117402):** in either hand or on the belt, a bit dimmer and swinging on the belt; torches and candles stay off-hand.
 - **Mounting and hanging (117403):** wall sconces and beam hanging first, then lantern hooks on ox carts.
 - **Candles (117404):** dipped by a fire in the Copper age, then clay or metal moulds in Bronze and Iron.
+- **Indoor smoke (117405):** depends on the light; torches smoke a lot indoors, tallow candles and rushlights a little when crowded; beeswax, oil lamps and lanterns burn clean.
+- **Fuels (117406):** each light has its own; fat dishes take fats or oils, spouted and hanging iron lamps run best on oil, lanterns take a candle or an oil cup.
+- **Wind and rain (117407):** wind snuffs weak flames, rushlights first, then candles, then torches; clay lanterns block a breeze, horn lanterns block wind and rain.
+- **Lantern panes (117408):** aurochs horn, plus cheaper oiled parchment or bladder panes that are dimmer and leak in heavy rain.
 
 ## Open questions
 
