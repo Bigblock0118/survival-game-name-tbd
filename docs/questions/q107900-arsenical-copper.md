@@ -1,5 +1,7 @@
 # Questions 107901 to 107903: arsenical copper
 
+Unanswered questions here are open as issue #1207: answer there.
+
 Raised by building arsenical copper (question 332, Block: "soon"; [plan](../roadmap/arsenical-copper.md)).
 See "Open questions" in `ROADMAP.md` for the rules.
 

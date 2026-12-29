@@ -1,5 +1,7 @@
 # Questions 103900 to 103902: hunter track reading
 
+Unanswered questions here are open as issue #1203: answer there.
+
 Raised while building Block's answer to [question 3553 (c)](q3550-footprints.md) (pull request 1039).
 The design is `docs/design/footprints.md`.
 Answered questions stay, marked answered, so their numbers are never reused.

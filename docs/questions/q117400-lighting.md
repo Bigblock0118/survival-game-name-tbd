@@ -1,5 +1,7 @@
 # Questions 117401 to 117414: lighting through the ages
 
+Unanswered questions here are open as issue #1222: answer there.
+
 Raised by the lighting through the ages plan (T-0246; pull request 1174, `docs/roadmap/lighting.md`).
 Each stays open until Block or Kyle answers it.
 Answered questions stay, marked answered, so their numbers are never reused.

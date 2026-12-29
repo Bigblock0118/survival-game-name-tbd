@@ -1,5 +1,7 @@
 # Questions 4620 to 4629: chum, fish ponds and tidal weirs
 
+Unanswered questions here are open as issue #1252: answer there.
+
 Raised while building Kyle's fishing work (2026-12-24: "maybe fish farms as well", "fish traps", "with chum bait"; `docs/design/animals-hunting-traps.md`).
 These are suggestions, not decisions: each is built as its recommended option until Block or Kyle answers it.
 Answered questions stay, marked answered, so their numbers are never reused.

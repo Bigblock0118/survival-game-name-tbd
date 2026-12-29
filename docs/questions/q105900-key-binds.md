@@ -1,5 +1,7 @@
 # Questions 105900 to 105999
 
+Unanswered questions here are open as issue #1205: answer there.
+
 Raised by changeable keys (asked for by Block, 2026-12-28; pull request 1059, `docs/design/key-binds.md`).
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
