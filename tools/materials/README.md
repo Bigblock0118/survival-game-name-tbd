@@ -11,6 +11,8 @@ A comment box in each graph says what its main nodes do.
 3. From the repository root, put the exports into the game: `python3 -I tools/materials/pack.py EXPORT_DIR assets/textures/blocks NAME...`
 
 `pack.py` scales each face to 64 pixels and puts the height in the alpha channel.
+Over the made faces (its `WORN` list and the dry stone walls) it also lays the "used" wear of `wear.py`: dirt in the joints, stains, specks, runs and rubbed spots (Block, 2026-12-29).
+The graphs draw those faces clean, so a change of wear is one edit there and a repack.
 It packs `joint_clay` and `joint_moss` between the stones of each dry stone wall, and lays `dirt_1` under the grass, forest floor, heath, trail and packed earth sides.
 A wall needs its own export and both joints in the same folder.
 
@@ -22,5 +24,5 @@ Don't run the older scripts in `tools/ground/` over a face drawn here: they woul
 The sinter block's sides have no graph: the packer lays a lip of the sinter crust over dirt for them.
 The framed walls have no graphs either: after changing the daub, the plank block top or the beam side, run `python3 tools/items/timber_frame_art.py --faces`, then `python3 tools/items/wood_frame_art.py` to recolour them for each wood.
 
-After changing the plank block, run `python3 tools/items/wood_block_art.py`, which tints it for each wood.
+After changing a plank, log or rough log block face, run `python3 tools/items/wood_block_art.py`, which makes the grey `wood_*` pictures that each wood tints.
 After changing the limestone side, run `python3 tools/caves/speleothem_texture.py assets/textures/blocks/limestone_side.png assets/textures/blocks/speleothem.png`.
