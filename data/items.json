@@ -230,7 +230,7 @@
 			"look": {"shape": "bundle", "color": [0.74, 0.64, 0.38]}},
 		"boughs": {"name": "Boughs", "category": "material", "stage": "raw", "weight": 0.8, "stack": 32,
 			"_about": "Early building (Block, 2026-12-20): the low branches lopped off a standing tree or a felled log with a blade or an axe (E, Boughs). Laid on rafters as a quick roof (roof_cover) and piled between stakes as a brush wall.",
-			"roof_cover": {"roof": "bough", "per_block": 3, "reach": 1},
+			"roof_cover": {"roof": "bough", "per_block": 3, "reach": 1, "flat": "bough_flat"},
 			"lop": {"per_tree": 6, "per_log": 4, "regrow_days": 12, "seconds": 1.2, "tools": ["carve", "chop"]},
 			"parts": [{"role": "haft", "weight": 1.0, "default": "spruce", "default_condition": "green"}],
 			"look": {"shape": "bundle", "color": [0.27, 0.4, 0.24]}},

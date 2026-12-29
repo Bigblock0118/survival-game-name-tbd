@@ -21,6 +21,12 @@ var _in_flight := {}             # item id -> true: still in the air (ThrownView
 var _hauler_look := {}           # hauler id -> 1 when it shows a load (Haulers)
 var _sys_views := {}             # view script -> its helper, one per registered system view (Systems.view_scripts: mills, shafts and machines)
 var _tree_cache := {}            # tree id -> [shape signature, {part list: packed instance data}]
+var _looks := PlantLooks.new(self)   # how each plant near the camera is drawn, kept until the hour turns or it changes
+var _warm_key := NO_TILE           # the tile _warm_tile is finding looks for, for which game hour, its things and how far it is
+var _warm_hour := 0
+var _warm_ids: Array = []
+var _warm_at := 0
+var _looks_left: Array[int] = []   # ids of near plants whose looks are still to be found (_step_looks)
 var _warm_left: Array = []       # ids of built trees still to have their shapes built ahead of the camera (_step_warm_trees)
 
 ## Most layers a pile on the ground is drawn in (_pile_xfs; GroundSpots).
@@ -41,6 +47,9 @@ const TREES_FIRST_MIN_US := 3000 # and at least this in a frame that builds no w
 const TILE_CLOSE_M := 64.0       # tiles nearer than this always get TILE_BUDGET_US
 const NEAR_NOW_PASSES := 400     # the most passes build_near_now makes to draw the models close by (each makes at least one)
 const LOG_BUDGET_US := 2000      # time a frame spends joining the blocks of batched logs
+const NEW_TILE_MIN_US := 3000    # and at least this on a tile not drawn yet, whose plants' looks are found first (PlantLooks)
+const NO_TILE := Vector2i(-99999, -99999)
+const LOOKS_MIN_US := 1000       # time a frame spends at least on the looks of near plants (PlantLooks)
 const MODEL_BUDGET_US := 3000    # time a frame spends building the meshes of near models not drawn before
 var _tile_budget_us := TILE_BUDGET_US   # this frame's share for tiles (FrameBudget.take)
 var _part_mesh := {}             # tree part or scatter shape -> shared Mesh
@@ -295,6 +304,7 @@ func _unindex(id: int) -> void:
 	(_tile_ids[old] as Dictionary).erase(id)
 	_id_tile.erase(id)
 	_tree_cache.erase(id)
+	_looks.forget(id)
 	_dirty_tiles[old] = true
 	_restyle_tiles.erase(old)
 
@@ -316,6 +326,7 @@ func _on_unloaded(ids: Array) -> void:
 			_tile_ids.erase(old)
 		_id_tile.erase(id)
 		_tree_cache.erase(id)
+		_looks.forget(int(id))
 		if _tiles.has(old):
 			_dirty_tiles[old] = true
 			_restyle_tiles.erase(old)
@@ -325,6 +336,7 @@ func _free_tile(k: Vector2i) -> void:
 	# Its trees' packed parts are rebuilt when the tile comes back.
 	for id in _tile_ids.get(k, {}):
 		_tree_cache.erase(id)
+		_looks.forget(int(id))
 	if _tiles.has(k) or _tree_tiles.has(k):
 		_batches.drop_tile(k)
 	_tiles.erase(k)
@@ -430,6 +442,8 @@ func _rebuild_tiles(all := false) -> void:
 	_tile_budget_us = FrameBudget.take(TILE_BUDGET_US)   # from the frame's shared background budget
 	if not want.is_empty() and _tile_dist(want[0], p) < TILE_CLOSE_M:
 		_tile_budget_us = TILE_BUDGET_US   # trees missing right by the player don't wait for what the land left over
+	elif not want.is_empty() and not _tiles.has(want[0]):
+		_tile_budget_us = maxi(_tile_budget_us, NEW_TILE_MIN_US)   # nor do the plants of land not drawn yet
 	for i in want.size():
 		if all:
 			LoadProgress.at(float(i) / want.size())
@@ -493,9 +507,9 @@ func build_near_now() -> void:
 		_focus = WorldOrigin.world_of(focus_node)
 		_models_dirty = true
 		for i in NEAR_NOW_PASSES:
-			if not _models_dirty:
+			if not _models_dirty and _looks_left.is_empty():
 				break
-			_rebuild_models()
+			_rebuild_models()   # each pass finds more of the plants' looks (PlantLooks) too
 
 
 ## The scatter thins out toward the view distance, where the ground ends.
@@ -773,6 +787,8 @@ func _process_step(delta: float) -> void:
 	FrameBudget.spend(lt0)
 	if _models_dirty:
 		_rebuild_models()
+	elif not _looks_left.is_empty():
+		_step_looks()
 	elif not _warm_left.is_empty():
 		_step_warm_trees()
 	FloatingItems.draw_waves(world, _batches.riders)
@@ -925,6 +941,9 @@ func _model_top(mp: String, xf: Transform3D) -> float:
 ## A plant's transform with its foot at p and its middle `half` above it,
 ## seaweed tipped over so its top stays under the water (Sea.plant_reach).
 func _tide_leaned(e: Dictionary, b: Basis, p: Vector3, half: float, yaw: float, height_m: float) -> Transform3D:
+	if e.has("wall"):   # on the side of a boulder (a boulder reef)
+		var wb := PlantPlacement.wall_basis(e)
+		return Transform3D(wb * b, p + wb * Vector3(0, half, 0))
 	if not Sea.tide_plant(e):
 		return Transform3D(b, p + Vector3(0, half, 0))
 	_tide_seen = true
@@ -946,6 +965,11 @@ static func shape_of(item_id: String) -> String:
 	return "box"
 
 
+## How far (radians) scatter entity `id`'s sprite or shape is turned.
+static func scatter_yaw(id: int) -> float:
+	return float(id * 2654435761 % 6283) / 1000.0
+
+
 ## Scatter instances ([Transform3D, colour, custom data]) by shape for these
 ## item and plant entities.
 func _scatter_lists(scatter: Array) -> Dictionary:
@@ -955,17 +979,18 @@ func _scatter_lists(scatter: Array) -> Dictionary:
 	for e in scatter:
 		var t: String = e["type"]
 		var p: Vector3 = e["pos"]
-		var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
+		if t == "plant":
+			var look := _looks.far(e)
+			var key := String(look[1])
+			if key != "":
+				if not lists.has(key):
+					lists[key] = []
+				(lists[key] as Array).append(look[2])
+			continue
+		var yaw := scatter_yaw(int(e["id"]))
 		# Something with an art-pack model is drawn as that near the camera
 		# (_rebuild_models); its sprite or shape fades in where it ends.
 		var pre := "" if _model_pair(e).is_empty() else FADE_PREFIX
-		if t == "plant":
-			if Mushrooms.hidden(e, clock.hours if clock != null else GameClock.START_HOUR):
-				continue   # a mushroom stand out of season shows nothing
-			if not lists.has(pre + "plant"):
-				lists[pre + "plant"] = []
-			lists[pre + "plant"].append(_plant_instance(e, p, yaw))
-			continue
 		if _in_flight.has(int(e["id"])):
 			continue   # a thrown spear still on its way
 		var shape := shape_of(e["item"])
@@ -1015,34 +1040,41 @@ func _scatter_lists(scatter: Array) -> Dictionary:
 ## the tiles' sprites and shapes fade in beyond.
 func _rebuild_models() -> void:
 	_models_dirty = false
+	var looks_t0 := Time.get_ticks_usec()
+	var looks_budget := maxi(LOOKS_MIN_US, FrameBudget.take(MODEL_BUDGET_US)) if _streaming() else -1   # for plants not looked at yet, or not since the hour turned
+	_looks_left.clear()
 	var models := {}   # model path -> [Transform3D], or [[Transform3D, white, band]] (as _pack takes them) for plants and items
 	if _focus.x != INF:
 		var slack := MODEL_REFOCUS_M + MODEL_JITTER_M
 		for e in entities.within_xz(_focus, MODEL_FAR_M + slack, SCATTER_TYPES):
 			var p: Vector3 = e["pos"]
+			if e["type"] == "plant":
+				var look := _looks.near(int(e["id"]))
+				if look.is_empty() or int(look[0]) != _looks.hour():
+					if looks_budget < 0 or Time.get_ticks_usec() - looks_t0 < looks_budget:
+						look = _looks.find_near(e)
+					else:
+						_looks_left.append(int(e["id"]))   # drawn as it was (or not yet), and found on the next frames
+						if look.is_empty():
+							continue
+				_place_plant(e, look, p.distance_to(_focus), slack, models)
+				continue
 			var pair := _model_pair(e)
 			if pair.is_empty() or _in_flight.has(int(e["id"])):
 				continue
 			var shown := model_paths_at(pair, p.distance_to(_focus), slack)
 			if shown.is_empty():
 				continue
-			var xfs: Array[Transform3D] = [_scatter_model_xf(e, pair)]
-			if e["type"] == "item":
-				xfs = _pile_xfs(e, pair)   # a pile is drawn growing
-			var anchor := FloatingItems.wave_anchor(world, e) if e["type"] == "item" else Vector3.INF
-			var reach := INF
-			if e["type"] == "plant":
-				# Seaweed stands no higher than the water (SeaweedDroop).
-				reach = Sea.plant_reach(world, e)
-			var look := MaterialLook.tint(e) if e["type"] == "item" else Color.WHITE   # green wood, wet clay
-			for mp0 in shown:
-				var mp := mp0
-				if reach < INF:
-					mp = SeaweedDroop.path(mp0, reach / _model_top(mp0, xfs[0]))
+			var xfs := _pile_xfs(e, pair)   # a pile is drawn growing
+			var anchor := FloatingItems.wave_anchor(world, e)
+			var look := MaterialLook.tint(e)   # green wood, wet clay
+			for mp in shown:
 				if not models.has(mp):
 					models[mp] = []
 				for xf in xfs:
-					(models[mp] as Array).append([xf, look, model_band(pair, mp0), anchor])
+					(models[mp] as Array).append([xf, look, model_band(pair, mp), anchor])
+		if looks_budget >= 0:
+			FrameBudget.spend(looks_t0)
 		# Pack trees: every one the dithered hand-over could show before the
 		# camera next moves MODEL_REFOCUS_M (the shaders pick by distance).
 		for e in entities.within_xz(_focus, _tree_model_m + MODEL_REFOCUS_M, ["tree"]):
@@ -1105,6 +1137,33 @@ func _rebuild_models() -> void:
 	_rebuild_near_trees()
 
 
+## Find the looks the last _rebuild_models had no time for, a few a frame;
+## the models are placed again once they are all in.
+func _step_looks() -> void:
+	var t0 := Time.get_ticks_usec()
+	var budget := maxi(LOOKS_MIN_US, FrameBudget.take(MODEL_BUDGET_US))
+	while not _looks_left.is_empty() and Time.get_ticks_usec() - t0 < budget:
+		var e := entities.get_entity(_looks_left.pop_back())
+		if not e.is_empty():
+			_looks.find_near(e)
+	FrameBudget.spend(t0)
+	_models_dirty = _models_dirty or _looks_left.is_empty()
+
+
+## Adds plant `e`, `d` metres from the focus, to `models` (_rebuild_models)
+## by its kept look (PlantLooks.find_near).
+func _place_plant(e: Dictionary, look: Array, d: float, slack: float, models: Dictionary) -> void:
+	for part: Array in look[1]:
+		if d < float(part[2]) - slack or d > float(part[3]) + slack:
+			continue
+		var mp: String = part[0]
+		if look[2]:   # seaweed stands no higher than the water (SeaweedDroop)
+			mp = _looks.drooped(e, part, snappedf(world.tide_m, 0.05) if world != null else 0.0)
+		if not models.has(mp):
+			models[mp] = []
+		(models[mp] as Array).append(part[1])
+
+
 ## Where the near model of a plant or ground item `e` (its models `pair`)
 ## is drawn: turned by its id, a plant varied in size, an item laid flat
 ## when its model was made standing and drawn larger when small (GroundLook).
@@ -1119,6 +1178,8 @@ func _scatter_model_xf(e: Dictionary, pair: Array[String]) -> Transform3D:
 		ms = 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
 		hs = _one_look_height(e, clock.hours if clock != null else GameClock.START_HOUR)
 	var b := Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms * hs, ms))
+	if e.has("wall"):
+		b = PlantPlacement.wall_basis(e) * b
 	var at := p
 	if e["type"] == "item":
 		var md := BlockTextures.model("item." + str(e.get("item", "")))
@@ -1967,6 +2028,7 @@ func _on_changed(id: int) -> void:
 		_on_added(id, false)   # parked far away: made now if it came into range
 		return
 	if e["type"] in SCATTER_TYPES or e["type"] == "tree":
+		_looks.stale(id)
 		_index(id, e)
 		if e["type"] == "tree" and int(e.get("chops", 0)) > 0:
 			_chopping[id] = e.duplicate(true)
@@ -2010,6 +2072,8 @@ func _on_reset() -> void:
 		v.clear()
 	for k in _tiles.keys() + _tree_tiles.keys():
 		_free_tile(k)
+	_looks.clear()
+	_looks_left.clear()
 	_tile_ids.clear()
 	_id_tile.clear()
 	_dirty_tiles.clear()
@@ -2065,20 +2129,38 @@ func _tree_packed(e: Dictionary) -> Dictionary:
 	return cached[1]
 
 
-## Build the shapes of tile k's trees that aren't in the cache yet, until
-## TILE_BUDGET_US has gone since `t0` (always at least one). True when the
-## tile's trees are all in, so `_build_tile` only joins them.
+## Build the shapes of tile k's trees, and find the looks of its plants
+## (PlantLooks), that aren't kept yet, until TILE_BUDGET_US has gone since
+## `t0` (always at least one). True when they are all in, so `_build_tile`
+## only joins them. The next frame goes on where this one stopped: looking
+## at every plant again first took a full tile's whole budget, leaving time
+## for one new look a frame.
 func _warm_tile(k: Vector2i, t0: int) -> bool:
-	for id in _tile_ids.get(k, {}):
+	if k != _warm_key or _warm_hour != _looks.hour():
+		_warm_key = k
+		_warm_hour = _looks.hour()
+		_warm_ids = (_tile_ids.get(k, {}) as Dictionary).keys()
+		_warm_at = 0
+	while _warm_at < _warm_ids.size():
+		var id: int = _warm_ids[_warm_at]
+		_warm_at += 1
 		var e := entities.get_entity(id)
+		if not e.is_empty() and e["type"] == "plant":
+			if not _looks.far_ready(id):
+				_looks.far(e)
+				if Time.get_ticks_usec() - t0 >= _tile_budget_us:
+					return false
+			continue
 		if e.is_empty() or e["type"] != "tree" or not _tree_pack(e).is_empty() or not _far_variants(e).is_empty():
 			continue
-		var cached: Array = _tree_cache.get(int(id), [])
+		var cached: Array = _tree_cache.get(id, [])
 		if not cached.is_empty() and String(cached[0]) == _tree_sig(e):
 			continue
 		_tree_packed(e)
 		if Time.get_ticks_usec() - t0 >= _tile_budget_us:
 			return false
+	_warm_key = NO_TILE
+	_warm_ids = []
 	return true
 
 

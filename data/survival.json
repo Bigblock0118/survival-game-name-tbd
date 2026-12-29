@@ -244,6 +244,7 @@
 			"in_m": 0.9,
 			"sea": {"lag_share": 0.17, "swing": 0.5, "min_c": 1.0, "max_c": 18.0},
 			"fresh": {"lag_share": 0.05, "swing": 0.8, "min_c": 0.5, "max_c": 22.0},
+			"lagoon": {"_about": "A lagoon behind its pebble bar (SeaPlaces; Kyle, 2026-12-28): a few feet of still water the sun warms through, the warmest water in summer and quick to cool.", "lag_share": 0.04, "swing": 1.0, "min_c": 0.0, "max_c": 24.0},
 			"shock": {"below_c": 15.0, "full_c": 5.0, "minutes": 15.0, "breath_cut": 0.75},
 			"tire": {"below_c": 20.0, "full_c": 5.0, "minutes_cold": 90.0, "minutes_warm": 300.0, "recover_minutes": 60.0, "slow_from": 50.0, "slow_mult": 0.35, "no_climb": 100.0},
 			"clothes": {"keep_per_c": 0.03, "keep_max": 0.35, "free_kg": 1.5, "slow_per_kg": 0.06, "slow_max": 0.3}
@@ -679,7 +680,7 @@
 		"hang_reach": {
 			"stone_block": 1, "brick_block": 1, "mud_brick_block": 1, "wattle_daub_block": 1,
 			"framed_wall": 1, "framed_braced_wall": 1, "framed_plank_wall": 1,
-			"log_block": 2, "rough_log_block": 2, "plank_block": 2, "plank_floor": 2
+			"log_block": 2, "rough_log_block": 2, "plank_block": 2, "plank_floor": 2, "bough_flat": 1
 		}
 	},
 	"trail_markers": {

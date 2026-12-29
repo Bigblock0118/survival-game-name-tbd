@@ -11,7 +11,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 
 - There was no ocean, sea or coast in the generator, the data or the plan before this work.
 - Past the first 1024 m the land is drainage basins 2 km across, each with a lake that its rivers and streams run into (`Basins`, `docs/design/world.md`).
-- A lake spills into a lower side neighbour through an outflow river, and each chain of lakes ends in a closed lake at level 16 (`Basins.SINK_LEVEL`); about a third of lakes are closed (decided by Block, question 640).
+- (Until pull request 1083:) a lake spills into a lower side neighbour through an outflow river, and each chain of lakes ends in a closed lake at level 16 (`Basins.SINK_LEVEL`); about a third of lakes are closed (decided by Block, question 640).
 - The start basin's lake neither spills nor receives (decided by Block, question 642).
 - The map opens about 8 km on every side of the start and then stops (`WorldGenerator.SPAN_REGIONS`); pull request 910 takes that to about 65 km, 65,536 blocks (Block, 2026-12-26, `docs/roadmap/far-world.md`).
 
@@ -19,7 +19,12 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 
 - **Rivers lead to the ocean (asked for by Kyle, 2026-12-23):** following a river downstream should end at the sea, so the water system joins up.
 - **Most lakes drain, a few stay closed (Kyle's view, 2026-12-23: "most drain"):** most chains of lakes run on to the sea, and a few lakes far inland stay closed.
-  Block agreed (question 2451, 2026-12-23), replacing his answer to question 640 (keep closed lakes, about a third of them); not built yet.
+  Block agreed (question 2451, 2026-12-23), replacing his answer to question 640 (keep closed lakes, about a third of them); first draft on main (pull request 1083).
+- **Longer rivers and a bigger ocean (asked for by Kyle, 2026-12-28, who passed on that Block agrees), first draft on main (pull request 1083):**
+  most rivers lead to the ocean, the first lake's too (question 642); the ocean takes about 35% of the map (question 2453); rivers are long and like real ones, small in the hills, joining, bending in the lowlands and widening to the sea.
+  "The rivers that lead to the sea should always flow towards where it's connected to the ocean": the current runs downstream everywhere, lakes included.
+- **River mouths (picked by Kyle, 2026-12-28), first draft on main (pull request 1083):** wide, muddy deltas with reeds, birds and lots of fish (`docs/design/deltas.md`).
+- **Nothing on land stands in the sea (Kyle's report, 2026-12-28), fixed in pull request 1083:** a hot spring stood on a stone pillar in the sea; springs, ponds and river sources keep to the land.
 
 - **Where the sea lies (decided by Kyle, 2026-12-23, question 2450):** seas and bays placed by the seed, so each world has its own coastline.
 - **The sea's first stage (decided by Kyle, 2026-12-23, question 2452):** a coast with beaches, river mouths that widen into the sea, and salt water that can't be drunk and boils down to salt.
@@ -114,6 +119,13 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 9. **Later:** boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
    Onshore gales raise the sea over high tide, real water comes up over low shores and drains after, fires under it go out and loose things wash off, and a warning comes an hour ahead.
    Built to the recommended answers of questions 4810 to 4812 (`docs/questions/q4810-storm-surges.md`), open until Kyle answers; how it works is in `docs/design/storm-surge.md`.
+7. **More sea biomes: fishing banks, boulder reefs and lagoons (asked for by Kyle, 2026-12-28).**
+   Kyle said the sea "feels empty" and picked three from the coordinator's list: "Fishing banks: shallow spots far out with huge fish shoals, diving seabirds, porpoises and seals", "Boulder reefs: big rocks covered in anemones, sponges and sea fans, with lobsters and conger eels", "Lagoons: calm warm water behind a pebble bar, with young fish and swans".
+   First draft on main (pull request 1045), new worlds only: the three places, what lives and grows on them, the birds and the shoal at a bank, F6 buttons to jump to each and a field guide page (`docs/design/sea-places.md`).
+   This answers question 93711 for now (Kyle chose these three as the next biomes) and puts sea fans and sponges on boulder reefs near the shore; the bare reefs past 24 m (question 93715) stay as they are.
+   Crab numbers are left to Kyle's thread on sea fish, crabs and seaweed.
+   Open questions 108311 to 108314 in `docs/questions/q108310-sea-places.md`.
+   Next: Kyle looks at all three on his graphics card, then the save version bump and the full test run before it is marked ready.
 7. **Later:** bigger boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
 8. **Coast survival (asked for by Kyle, 2026-12-24).**
    Kyle picked eight coast features from the coordinator's list: salt making from sea water, driftwood and flotsam after storms, shell tools and beads, sea caves and tide pools, tides that cut you off, sea fog, fishing from canoes, and bird cliffs with eggs; he left out shell middens.

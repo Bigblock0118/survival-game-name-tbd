@@ -82,9 +82,10 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     The HUD's load bar shows the exact weight against the heaviest load (`HUD.load_text`; Block, Q2).
 - The Tab screen (Block, 2026-12-28, kept in its own style and polished; `InventoryPanel`):
   - Dragging one part of a two-handed join onto the other puts one in each hand and closes the screen ([craft cues](craft-cues.md)).
-  - The title and the how-to line stay put, and everything under them is in a `FitScroll` (`scripts/ui/fit_scroll.gd`), which is as large as its content until the window runs out and scrolls after that, so nothing is cut off.
-    A pad's D-pad scrolls the slot it moves to into view.
-    In a window too small for it, the whole panel is first drawn smaller, down to three quarters size (`PanelFit`, `scripts/ui/panel_fit.gd`), so a 1280×720 window shows the hotbar without scrolling; it was cut off before.
+  - Nothing on it scrolls (Block, 2026-12-28: "inventory menu should never require scrolling").
+    A panel bigger than the window is drawn smaller until all of it fits (`PanelFit`, `scripts/ui/panel_fit.gd`), down to about half size in an 800×600 window.
+    The item details take no height of their own, and ones longer than their column are drawn smaller (`ShrinkBox`, `scripts/ui/shrink_box.gd`), so hovering never moves a slot.
+    The top bar's words wrap, so a long forecast doesn't widen the screen.
   - Three columns (Block, 2026-12-28): your figure with what you wear at the top left, what you carry in the middle, and the hovered item's details down the whole right side.
   - The middle, from the top:
     `GlanceBar`, small pictures for the time, season, weather, wind, temperature and shelter (the shared `GlanceIcons`, also for the HUD), each with the short answer large and the exact figures small under it;
@@ -93,9 +94,9 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     then your slots in a frame, bigger (76 px) than the worn ones: back, off-hand and map with the "Drop item" square at the right, the basket and pouches, and the hotbar at the very bottom.
   - Packs of any size fit (Block, 2026-12-28: "it will still work with larger packs, as we intend more later game additions").
     When packs, pouches or an open box make more than two rows of slots, the slots draw at 62 px and the square at 1.75 of one; past 16 slots a grid goes 10 across; an open box takes the place of the words above the slots.
-    What still doesn't fit scrolls in the pack's or the box's own list (`InventoryPanel._fit_lists`), and the drop square and the hotbar stay where they are; a controller's D-pad walks and scrolls the lists.
-    Measured with three leather pouches as well: a 40 slot pack needs no scrolling at 1920x1080, an 80 slot one scrolls its list.
-  - Under your figure: "Shelter and camp" (the next step; "All shelter needs" lists every tier, cellar and smokehouse) and "Current goals".
+    A pack or box of any size shows every slot; a bigger one only draws the whole screen smaller.
+    Measured with three leather pouches as well: an 80 slot pack is drawn at about 70% at 1600x900.
+  - Under your figure: "Shelter and camp" (the next step; "All shelter needs" lists every tier, cellar and smokehouse).
     `InventoryPanel.surroundings_text()` still gives the whole report in words.
   - Dragging a stack onto the "Drop item" square (128 px), or letting go of it off the inventory screen, drops it (Block, 2026-12-28); a cancelled drag keeps it.
   - An item's details show what it is and does; "How the quality is worked out" opens the parts' figures and how its materials rank (`DetailLines`).

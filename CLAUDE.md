@@ -129,9 +129,11 @@ Skill `start-work` has the commands.
 - The description says what changed, why and how it was tested; it and the git history are the build log, so write no per-change report file.
 - Keep the plan, design and `STATUS.md` lines current in the same branch (only Block or Kyle choose `STATUS.md`'s priorities).
 - **Split as you go (Block, 2026-12-28):** a feature added to a very large script (`entity_views`, `animal_models`, `world_generator`, `game_data`, `tall_grass_view`, `voxel_world`, `guide_book`, `player`) moves that slice into its own helper, under 400 lines, in the same pull request.
-- **Test what will merge:** merge `origin/main` in before asking for a look or marking ready, and name the commit tested.
+- **Merge `origin/main` into a branch only when it conflicts, when it needs a change that is on `main`, or as the last step before it merges (Block, 2026-12-29).**
+  Marking ready is that last step, since a ready pull request merges once green.
+  Never only because the branch is behind, another pull request merged, a session is starting or a look is coming.
+- **Test what will merge:** run the tests after that last merge and name the commit tested.
   A bug found in a combined test copy is fixed on the branch that caused it.
-- Don't merge `main` into a waiting pull request unless it conflicts, depends on a change there, or is about to merge.
 - Only conflict-free pull requests with green required checks merge; fix conflicts on the branch and read the overlap report after each push.
 - **Drafts are sorted by risk:** a tested gameplay or data draft is marked ready once green; only one that changes how the game is drawn waits for Block's or Kyle's look, in a shared test build.
 - **Look at the visual sheet before a UI or drawing change merges (Block, 2026-12-28: "never merge a UI or visual PR without inspecting its rendered PNG first"):** CI's `visual sheet (not required)` job takes seven pictures of the real game on a pull request that changes how it is drawn.

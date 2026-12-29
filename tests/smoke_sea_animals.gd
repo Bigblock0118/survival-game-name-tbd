@@ -10,19 +10,16 @@ extends RefCounted
 
 const SWIMMERS := ["harbour_porpoise", "white_beaked_dolphin", "basking_shark"]
 
+const SeaShore := preload("res://tests/sea_shore.gd")
 
 static func run(t) -> void:
 	print("-- sea animals: porpoises, dolphins, basking sharks, whales")
 	_data(t)
 	var seed: int = t.world.world_seed
-	var sb := Basins._near_sea(seed)
-	var lk := Basins.lake(sb, seed)
-	var toward := (Vector2(512.0, 512.0) - Vector2(lk.x, lk.y)).normalized()
-	var shore := Vector2(lk.x, lk.y)
-	for i in 400:
-		shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
-		if Basins.sea_dist_at(shore.x, shore.y, seed) >= 0.0:
-			break
+	# An open stretch of coast, then spots out from it.
+	var coast := SeaShore.open_shore(seed)
+	var shore := coast[0]
+	var toward := coast[1]
 	var w := VoxelWorld.new()
 	w.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS + 2, WorldGenerator.SPAN_REGIONS + 2)
 	w.generate(seed, true, [Vector3(shore.x, 0, shore.y)])
@@ -323,5 +320,14 @@ static func _sightings(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> voi
 			break
 	t.check(found != Vector2.INF and Sea.shore_dist(w, found.x, found.y) < -float(WhaleSightings.cfg()["open_m"]),
 		"whales are seen over open sea well out from the shore")
-	var inland := Vector3(shore.x + toward.x * 2000.0, 20.0, shore.y + toward.y * 2000.0)
-	t.check(WhaleSightings.pick_spot(w, inland, rng) == Vector2.INF, "no whale is seen from far inland")
+	# Inland is farther from any sea than a whale is ever looked for: the seas
+	# are wide, so straight on from one shore can come out at another.
+	var clear := float((WhaleSightings.cfg()["dist_m"] as Array)[1]) + 80.0
+	var inland := Vector3.INF
+	for m in range(300, 6000, 50):
+		var p := shore + toward * float(m)
+		if Sea.shore_dist(w, p.x, p.y) > clear:
+			inland = Vector3(p.x, 20.0, p.y)
+			break
+	t.check(inland != Vector3.INF, "there is land far from any sea")
+	t.check(inland != Vector3.INF and WhaleSightings.pick_spot(w, inland, rng) == Vector2.INF, "no whale is seen from far inland")

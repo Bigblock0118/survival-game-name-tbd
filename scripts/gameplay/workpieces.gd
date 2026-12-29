@@ -474,7 +474,7 @@ static func _worn(a: GameAuthority, pid: int, id: int, e: Dictionary, look: Dict
 	elif got == "thin":
 		a.feedback.emit(pid, str(look.get("worn", "You wore that patch thin: a little less quality.")))
 		a.entities.changed(id)
-	return {"ok": false, "reason": "spot"} if got == "" else {"ok": true, "action": "craft", "progress": Crafting.progress(e), "stage": int(e.get("stage", 0)), "move": str(look["move"])}
+	return {"ok": false, "reason": "spot"} if got == "" else {"ok": true, "action": "craft", "progress": Crafting.progress(e), "stage": int(e.get("stage", 0)), "move": str(look["move"]), "of": ProcessSounds.material_of(e)}
 
 
 ## Steps and repair work: one swing (hold LMB on the workpiece) on the
@@ -555,7 +555,7 @@ static func swing(a: GameAuthority, pid: int, id: int, spot := -1, over := false
 	ColdWork.hit(e, sg, maxi(1, step))
 	if iron:
 		IronHeat.after_hit(a, pid, e, sg, maxi(1, step))   # the piece heats in the fire or cools under the hammer (question 99804)
-	var out := {"ok": true, "action": "craft", "progress": Crafting.progress(e), "stage": int(e.get("stage", 0))}
+	var out := {"ok": true, "action": "craft", "progress": Crafting.progress(e), "stage": int(e.get("stage", 0)), "of": ProcessSounds.material_of(e)}
 	if not look.is_empty():
 		out["move"] = str(look["move"])   # its sound and chips
 		out["untidy" if untidy else "tidy"] = true

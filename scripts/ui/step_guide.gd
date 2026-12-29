@@ -6,7 +6,7 @@ extends Node3D
 ## (docs/design/progression-hints.md). What is needed is StepNeeds'.
 ##
 ## Things lying about are outlined round their drawn shape (a shell of their
-## own mesh, a little larger, only its far side drawn), trunks and logs with a
+## own mesh, a little larger, only its far side drawn), trunks with a
 ## sleeve that shows at its edges (step_rim.gdshader), and solid rock with a
 ## soft rim on its top.
 ## Read only: it never changes the world, so it needs no request_*.
@@ -22,8 +22,6 @@ const ITEM_M := 18.0
 const MAX_ITEMS := 10
 const TREE_M := 18.0
 const MAX_TREES := 3
-const LOG_M := 20.0
-const MAX_LOGS := 2
 const TRUNK_SHOWN_M := 1.6    # the foot of a trunk that is outlined
 const TRUNK_FIT := 0.85       # a drawn trunk is a little thinner than the one walked into
 const ROCK_M := 10            # rock is outlined this near
@@ -194,9 +192,6 @@ func show_near(pos: Vector3) -> void:
 				"tree":
 					for e: Dictionary in _nearest(pos, TREE_M, want, MAX_TREES):
 						used = _trunk(used, e)
-				"log":
-					for e: Dictionary in _nearest(pos, LOG_M, want, MAX_LOGS):
-						used = _log(used, e)
 		if not items.is_empty():
 			var near := []
 			for e: Dictionary in entities.within_xz(pos, ITEM_M, ["item"]):
@@ -275,14 +270,6 @@ func _cylinder(radius: float, length: float) -> Mesh:
 func _trunk(used: int, e: Dictionary) -> int:
 	var p: Vector3 = e["pos"]
 	return _shell(used, _cylinder(float(e["radius"]) * TRUNK_FIT + WIDTH, TRUNK_SHOWN_M), Transform3D(Basis(), p + Vector3(0, TRUNK_SHOWN_M * 0.5, 0)), _sleeve_mat)
-
-
-func _log(used: int, e: Dictionary) -> int:
-	var dir: Vector3 = (e["dir"] as Vector3).normalized()
-	var length := float(e["length"])
-	var side := dir.cross(Vector3.UP).normalized()
-	var basis := Basis(side, dir, side.cross(dir))
-	return _shell(used, _cylinder(float(e["radius"]) + WIDTH * 2.0, length), Transform3D(basis, (e["pos"] as Vector3) + dir * length * 0.5), _sleeve_mat)
 
 
 ## The shell of `src` standing `grow` out from it, built once; null when
@@ -420,8 +407,6 @@ func far_target(pos: Vector3, want: String) -> Vector3:
 		if not near.is_empty():
 			var e: Dictionary = near[0]
 			var p: Vector3 = e["pos"]
-			if str(e["type"]) == "log":
-				p += (e["dir"] as Vector3) * float(e["length"]) * 0.5
 			return p
 	return Vector3.INF
 
@@ -432,13 +417,6 @@ func where_line(pos: Vector3, look: Vector3) -> String:
 	if wants.is_empty():
 		return "Hold left mouse on the laid tinder with the fire drill in hand. Green or rotting wood won't light." if step == "fire" else ""
 	var want: String = wants[0]
-	if want == "shelter_stuff":   # earth walls are the fastest way (Block, question 105101)
-		if wants.has("stick") and int(_seen.get("boughs", 0)) + int(_seen.get("stake", 0)) + int(_seen.get("pole", 0)) > 0:
-			want = "stick"   # part way to a brush wall
-		elif int(_seen.get("sod_block", 0)) + int(_seen.get("dirt_block", 0)) > 0:
-			return "Right-click your blocks into walls two high round you, then roof over. G shows how."
-		else:
-			return "Fastest: cut sod or dirt with a wooden spade (hold left mouse) and wall yourself in. G shows how."
 	# The place is looked for now and then; the way there is said afresh, so
 	# it follows the player turning.
 	if _to_t <= 0.0:
@@ -470,8 +448,6 @@ static func line_for(want: String, place: String, by_water: bool) -> String:
 			return "Dry sticks lie under trees: walk on through the woods." if place == "" else "A stick lies %s, under the trees." % place
 		"birch":
 			return "Look for a birch, the tree with white bark." if place == "" else "A birch, the tree with white bark, stands %s." % place
-		"dead_log":
-			return "Look in the woods for a fallen dead log." if place == "" else "A dead fallen log lies %s." % place
 	return ""
 
 
