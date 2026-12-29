@@ -43,7 +43,8 @@ Two tries came first: one with wrinkles, cheekbones and a shaped nose (Block: "t
   Decided by Block on a card (2026-12-28), of four head sizes: "3, smaller all round", about a tenth shorter and a fifth narrower.
 - Part 1 of Block's face brief (2026-12-28, "gritty, weathered industrial survival style"), paint and shading only: warmer fair skin, eyes closer together with duller whites and no shine, flat planes for brow, cheekbones and jaw, calmer and rougher skin, a shorter mouth, and face paint as smudges.
   Block on part 1 (2026-12-28): "Strip out the overly realistic portrait anatomy"; so its planes, furrows and lips are gone again, for clean matt skin, heavy-lidded tired eyes, straight relaxed brows, a plain block of a nose, a flat mouth and a fringe in chunkier locks.
-  Decided by Block on a card (2026-12-28), of two eyes shown: "B, muted off-white corners", an iris block between dull corners, over one with no white at all.
+  Block picked eyes with muted off-white corners on a card (2026-12-28), then sent a reference sheet with every feature on a grid of cells: larger eyes and brows, a short forehead and nose, a wider flat mouth and warmer skin.
+  Built to that sheet's Style B, one muted corner on each eye's outer side.
   The earlier brief's part 2 (a brow ridge, a tapered jaw, a thicker join of neck and collar) is replaced by this one and not built.
   Its narrower head is already in, from Block's pick above.
 - The Wanderer's ash mark moved from under the eyes, where it read as eye bags, to a faint smudge on the cheeks.

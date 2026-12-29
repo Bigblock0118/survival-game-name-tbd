@@ -47,21 +47,21 @@ Open questions: `docs/questions/q3200-character-look.md`.
 - **Face**: plain and blocky, all eyes and brows (Block, 2026-12-28: the first faces "look too much like dolls", the second try was "to realistic", the third "closer but still looks wrong, use vintage story as reference").
   Vintage Story is the reference for the look only: proportions, how much a face carries and how hair sits, seen in public screenshots; every shape and texel is this repository's own.
   The head is a plain box, which only the chosen jaw changes at its foot; the nose is a plain block (`NOSES` in `people_shapes.py`), each brow two thick blocks, straight or a little weary and never angled inward, and the ears lie flat (in the `nose_<nose>` layer).
-  The eyes are heavy-lidded and tired: a flat lid six texels wide over an eye two texels high, centred and looking straight ahead, with no glint and no wet shine (Block, 2026-12-28).
-  The iris is a block two texels wide between muted off-white corners, with no pupil of its own (picked by Block on a card, 2026-12-28, over a block of the iris alone with no white).
-  The skin is clean and matt, with soft shading only: the hair's shadow, the sides and the jaw a little darker, a faint warmth over cheeks and nose, and a thin shadow under each eye; no lines, planes or lips (Block, 2026-12-28: "Strip out the overly realistic portrait anatomy").
-  The mouth is a flat line of six texels in darker skin, darker at its ends, over a one-texel chin shadow.
+  The face is laid out in cells two texels square, 18 rows of them, from a reference sheet Block sent (2026-12-28, its Style B; `head()` in `player_sheet_art.py`): hair to row 3, forehead rows 4 and 5, brows row 6, the lid's shadow row 7, eyes rows 8 and 9, a tired shade row 10, the nose rows 9 to 11 with its shadow in row 12, the mouth row 13.
+  Each eye is two cells of iris, nearly black under the lid and the iris's own colour below, with one muted grey corner on the outer side only, dimmer in darker skin; there is no pupil, glint or wet shine.
+  The skin is clean and matt, with soft shading only: under the hair, down the sides and at the foot of the jaw, whose corners are cut a little; no lines, planes or lips (Block, 2026-12-28: "Strip out the overly realistic portrait anatomy").
+  The mouth is a flat line six cells wide in darker skin, darker at its ends, over a shadow on the chin.
   Face paint is rubbed on: strongest in the middle, fading at its edges, with the skin's shading showing through.
   The head is drawn on a box 36 texels a side and then fitted to the body with everything worn on it (`HEAD_FIT` in `people_shapes.py`), narrower and a little lower, since it looked "out of proportion" (Block, 2026-12-28).
-  Skin and hair are squares of three texels on the sheet, with only part of their tile showing over the plain colour (`PlayerModel.TILE_SHARE`).
+  Skin and hair are cells of two texels on the sheet, with only part of their tile showing over the plain colour (`PlayerModel.TILE_SHARE`).
   A woman's face (`head_f` on the sheet, the lower half of `player_face.png`) is the same with calmer skin.
   `PlayerFace.head_material` paints the eyes, stubble and a class's face paint on the head; the short, full and shaggy beards have stubble under them too, so no bare skin shows between their locks.
   `PlayerFace.set_blink(model, amount)` shuts the eyes (0 open, 1 shut) through a per-instance value, so it needs no material of its own.
 - **Sharing**: everyone wears the same layer meshes (kept on the scene tree for the session, `PeopleRig.layers`), and `PlayerMesh.shared` keeps one material per look and one mesh per stiff box while anything on screen uses it, by weak references in `Engine` metadata.
   A bare body is 6 draws, one in the starting clothes 16 and a fully dressed one 41 (31, 55 and 88 with the stiff parts of pull request 1145's first step).
-- **Dreary, not cheerful** (Block, 2026-12-28): `GRIM` in `player_surface.gdshaderinc` drains and darkens everything a person is made of by one amount, and `soot` in `player_sheet_art.py` rubs dirt into the sheet in clumps of three texels, most at hands, feet and hems (`SOOT`, `GRIME`).
+- **Dreary, not cheerful** (Block, 2026-12-28): `grim` in `player_surface.gdshaderinc` drains and darkens what a person is made of, clothes and hair by 0.45 and skin by 0.18 so faces stay warm (`PlayerModel.GRIM`), and `soot` in `player_sheet_art.py` rubs dirt into the sheet in clumps of three texels, most at hands, feet and hems (`SOOT`, `GRIME`).
   Clothes keep enough colour to tell hides, fibres and dyes apart.
-- **Hair and beards** are built of straight blocks in tufts (`strands` on the sheet), with a fringe of six locks, each about five texels wide: a layer for each style (`hair_short`, `hair_braids`, ...) and beard (`beard_full`, ...); a bun or top knot is left off under a hat (`hair_tied_hat`, `hair_topknot_hat`), and stubble is painted on the head, not a mesh.
+- **Hair and beards** are built of straight blocks in tufts (`strands` on the sheet), with a fringe of seven wide locks (`FRINGE`), long at the temples: a layer for each style (`hair_short`, `hair_braids`, ...) and beard (`beard_full`, ...); a bun or top knot is left off under a hat (`hair_tied_hat`, `hair_topknot_hat`), and stubble is painted on the head, not a mesh.
 - Every face of the head, hair and beard sits clear of the others' planes, or they flicker; `smoke_player_look`'s face check runs over every body, style and beard, with and without the fur hat.
 - The model carries `get_meta("look")`, `PlayerLook.key(look)`; `RemotePlayers` and `EquipmentView` redraw when the key changes.
 - Your first-person hands are drawn in your skin tone (`FpHands.look_of(inv, skin)`).

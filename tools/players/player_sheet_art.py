@@ -210,66 +210,75 @@ def part(*args, **kw):
 # --- the body ---------------------------------------------------------------
 
 def head(name="head", worn=1.0):
-    """A plain blocky face, all eyes and brows (Block, 2026-12-28: the first
-    looked like a doll's, the second too real; "use vintage story as
-    reference", for the look only: every texel here is drawn by this script).
-    Skin in big flat squares, large square eyes under a heavy lid, and a mouth
-    that is a bar. worn: how deep the shade goes (a woman's face, head_f)."""
+    """A plain, tired face on a grid of cells two texels square, laid out from
+    Block's own reference sheet (2026-12-28): a short forehead, thick flat
+    brows, eyes four cells wide under a heavy lid, a short nose and a flat
+    mouth. worn: how deep the shade goes (a woman's face, head_f)."""
     p = part(name, 36, 36, 36, skin=True)
     fine = worn < 1.0
-    c = 18
     F = FRONT
-    for f in range(4):                            # skin in squares of three texels
-        for y in range(0, 36, 3):
-            for x in range(0, 36, 3):
-                p.shade(f, x, y, 3, 3, float(p.rng.choice([-0.008, 0.0, 0.0, 0.0, 0.01])) * (0.7 if fine else 1.0))
-    # Clean and plain: soft shade under the hair, down the sides and along the
-    # jaw, a weathered warmth across cheeks and nose, and tired eyes (Block,
-    # 2026-12-28: no "realistic portrait anatomy", no lines, no lips).
-    p.shade(None, 0, 0, p.w, 6, 0.2)
-    p.shade(None, 0, 6, p.w, 3, 0.1)
-    p.shade(None, 0, 9, p.w, 3, 0.04)
-    p.shade(None, 0, 30, p.w, 3, 0.05)
-    p.shade(None, 0, 33, p.w, 3, 0.13)
-    p.tint(F, 6, 19, 24, 5, [0.99, 0.955, 0.94])
-    for s in (-1, 1):
-        at = lambda x, w=1: int(c + x) if s > 0 else int(c - x - w)
-        p.shade(F, at(15, 3), 0, 3, 36, 0.11)
-        p.shade(F, at(4, 6), 17, 6, 1, 0.2)       # tired: a thin soft shadow
-        p.shade(F, at(4, 6), 18, 6, 1, 0.07)
-    p.tint(F, c - 2, 19, 4, 7, [0.95, 0.9, 0.87])  # the nose a little ruddier than the cheeks
-    p.shade(F, c - 2, 26, 4, 1, 0.2)              # the nose's own shadow
-    # A straight, deadpan mouth: the skin gone darker, and the chin's shadow.
-    p.tint(F, c - 3, 28, 6, 1, [0.66, 0.59, 0.57])
-    for x in (c - 3, c + 2):
-        p.tint(F, x, 28, 1, 1, [0.86, 0.85, 0.85])
-    p.shade(F, c - 2, 30, 4, 1, 0.12)
+    for f in range(4):                            # skin all but flat, in cells
+        for y in range(0, 36, 2):
+            for x in range(0, 36, 2):
+                p.shade(f, x, y, 2, 2, float(p.rng.choice([-0.008, 0.0, 0.0, 0.0, 0.01])) * (0.7 if fine else 1.0))
+    p.shade(None, 0, 0, p.w, 8, 0.19)             # under the hair
+    p.shade(None, 0, 8, p.w, 2, 0.07)
+    p.shade(None, 0, 34, p.w, 2, 0.17)            # the foot of the jaw
+
+    def cell(x, y, w, h, rgb):
+        """The same cells on both halves: x counts out from the nose."""
+        for left in (18 + x * 2, 18 - (x + w) * 2):
+            p.tint(F, left, y * 2, w * 2, h * 2, rgb)
+
+    cell(7, 0, 2, 18, [0.89, 0.865, 0.85])        # the sides turn away
+    cell(6, 16, 1, 1, [0.93, 0.915, 0.905])
+    cell(5, 17, 2, 1, [0.92, 0.905, 0.9])
+    cell(2, 7, 3, 1, [0.71, 0.65, 0.62])          # the brow's shadow on the lid
+    cell(5, 7, 1, 1, [0.82, 0.78, 0.76])
+    cell(2, 8, 1, 1, [0.76, 0.70, 0.67])
+    cell(5, 8, 1, 1, [0.76, 0.73, 0.72])
+    cell(2, 9, 1, 1, [0.88, 0.85, 0.84])
+    cell(3, 10, 2, 1, [0.82, 0.74, 0.74])         # tired, under the eye
+    cell(2, 10, 1, 1, [0.87, 0.83, 0.81])
+    cell(5, 10, 1, 1, [0.92, 0.86, 0.86])
+    cell(3, 11, 3, 1, [1.02, 0.965, 0.95])        # weathered cheeks
+    # A short nose, lit from one side, and its shadow.
+    p.tint(F, 16, 18, 2, 6, [1.01, 1.01, 1.02])
+    p.tint(F, 18, 18, 2, 6, [0.95, 0.94, 0.93])
+    p.tint(F, 16, 24, 4, 2, [0.83, 0.79, 0.77])
+    # The mouth: a flat line six cells wide in darker skin, and its shadow.
+    p.tint(F, 12, 26, 12, 2, [0.64, 0.57, 0.54])
+    for x in (12, 22):
+        p.tint(F, x, 26, 2, 2, [0.86, 0.83, 0.82])
+    p.tint(F, 14, 28, 8, 2, [0.88, 0.85, 0.83])
     for f in (OUT, IN):
         ear = 19.5 if f == OUT else 16.5
         # The ear itself (people_shapes.nose lays it over this place).
-        p.shade(f, int(ear) - 3, 14, 6, 9, -0.08)
-        p.shade(f, int(ear) - 1, 16, 2, 4, 0.16)
-    p.grain(0.006)
+        p.shade(f, int(ear) - 3, 16, 6, 9, -0.08)
+        p.shade(f, int(ear) - 1, 18, 2, 4, 0.16)
+    p.grain(0.004)
 
-    # The masks: small eyes under a heavy, flat lid, no glint, looking ahead.
+    # The masks. Each eye is two cells of iris, nearly black under the lid,
+    # with one muted corner on the outer side only (Block's Style B). Red is
+    # the corner, green the iris, blue the dark, alpha the stubble.
     m = np.zeros((36, p.w, 4), np.float32)
     for s in (-1, 1):
-        out = lambda i: c + 4 + i if s > 0 else c - 5 - i   # texels out from the nose
-        for i in range(0, 6):
-            m[14, out(i), 2] = 0.8                # the lid, flat across the top
-        for i in range(0, 6):
-            for y, k in ((15, 0.7), (16, 1.0)):
-                if i in (2, 3):                   # the iris between dim corners
-                    m[y, out(i), 1] = 0.8 * k
+        for i in range(6, 12):
+            x = 18 + i if s > 0 else 17 - i
+            for y in range(16, 20):
+                if i >= 10:
+                    m[y, x, 0] = 1.0 if y > 17 else 0.0
+                elif y < 18:
+                    m[y, x, 1:3] = (0.1, 0.8)
                 else:
-                    m[y, out(i), 0] = (0.62 if i in (1, 4) else 0.78) * k
+                    m[y, x, 1] = 1.0
     rng = np.random.default_rng(5)
     for f in (FRONT, OUT, IN):
         for y in range(23, 36):
             for x in range(36):
                 d = 1.0
                 if f == FRONT:
-                    if 26 < y < 31 and abs(x - 17.5) < 5.5:
+                    if 25 < y < 28 and abs(x - 17.5) < 6.5:
                         d = 0.0
                     elif y < 26:
                         d = 0.0 if abs(x - 17.5) < 12 else 0.5
@@ -278,7 +287,7 @@ def head(name="head", worn=1.0):
                     d = 1.0 if near < 17 and y > 24 else 0.0
                 m[y, p.x0(f) + x, 3] = d * (0.6 + 0.4 * rng.random())
         if f == FRONT:
-            m[26, 12:24, 3] = 0.8
+            m[24:26, 12:24, 3] = 0.8
     return m
 
 
@@ -622,20 +631,13 @@ def lock():
 
 
 def strands():
-    """Hair (tools/players/rig, slot "hair"): short tufts in squares, no two
-    beside each other alike, a little darker toward the tips."""
+    """Hair (tools/players/rig, slot "hair"): cells two texels square, a few of
+    them lighter, a little darker toward the tips."""
     p = part("strands", 26, 6, 60)
-    for y in range(p.h):
-        p.shade(None, 0, y, p.w, 1, 0.2 * min(1.0, y / 34.0))
-    for i, x in enumerate(range(0, p.w, 3)):
-        y = -int(p.rng.integers(0, 5))
-        was = 9.0
-        while y < p.h:
-            n = int(p.rng.integers(4, 7))
-            k = float(p.rng.choice([v for v in (-0.17, -0.07, 0.03, 0.13, 0.22) if v != was]))
-            p.shade(None, x, y, 3, n, k) if y >= 0 else p.shade(None, x, 0, 3, n + y, k)
-            was = k
-            y += n
+    for y in range(0, p.h, 2):
+        p.shade(None, 0, y, p.w, 2, 0.14 * min(1.0, y / 34.0))
+        for x in range(0, p.w, 2):
+            p.shade(None, x, y, 2, 2, float(p.rng.choice([0.0, 0.0, 0.0, 0.07, 0.07, -0.2])))
 
 
 def pack():

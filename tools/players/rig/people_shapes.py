@@ -744,7 +744,7 @@ def head(rig, jaw):
     elif jaw == "pointed":
         rows += [(-0.08, x, z), (foot, x - 0.05, z - 0.016)]
     else:
-        rows += [(foot, x, z)]
+        rows += [(-0.108, x, z), (foot, x - 0.022, z - 0.008)]   # corners cut a little
     p.stack("face", face_of(rig), "neck", [(HY + h, w, d, 0.01 + (z - d) * 0.5) for h, w, d in rows])
     return p
 
@@ -768,11 +768,11 @@ def on_side(rig, c):
 
 
 # A plain block: its width, how far it stands out, its top and its foot.
-NOSES = {"straight": (0.032, 0.018, -0.006, -0.056), "small": (0.026, 0.016, -0.018, -0.053),
-         "broad": (0.048, 0.02, -0.016, -0.056), "hooked": (0.03, 0.03, -0.004, -0.06)}
+NOSES = {"straight": (0.032, 0.018, 0.0, -0.0485), "small": (0.026, 0.013, -0.012, -0.0465),
+         "broad": (0.048, 0.02, -0.01, -0.0485), "hooked": (0.032, 0.03, 0.002, -0.052)}
 # Height above the eye, thickness, length and slope outward (below 0: weary).
-BROWS = {"straight": (0.0, 0.016, 0.056, -0.03), "heavy": (-0.001, 0.021, 0.06, -0.02),
-         "arched": (0.005, 0.014, 0.056, 0.0), "thin": (0.002, 0.01, 0.052, -0.03)}
+BROWS = {"straight": (0.0, 0.0158, 0.0625, -0.02), "heavy": (-0.001, 0.021, 0.0655, -0.01),
+         "arched": (0.005, 0.0145, 0.0625, -0.02), "thin": (0.001, 0.0105, 0.058, -0.02)}
 
 
 def nose(rig, which):
@@ -786,7 +786,7 @@ def nose(rig, which):
     p.repaint(0, lambda c: on_face(rig, (c[0], c[1] - base[1], c[2])))
     k = len(p.faces)
     for sx in (-1.0, 1.0):
-        p.box("skin", "neck", (sx * (HEAD[0] * 0.5 + 0.003), HY - 0.004, -0.012), (0.012, 0.056, 0.04))
+        p.box("skin", "neck", (sx * (HEAD[0] * 0.5 + 0.003), HY - 0.02, -0.012), (0.012, 0.056, 0.04))
     p.repaint(k, lambda c: on_side(rig, (c[0], c[1] - base[1], c[2])))
     return p
 
@@ -796,9 +796,14 @@ def brow(rig, which):
     up, h, w, a = BROWS[which]
     for sx in (-1.0, 1.0):
         # Two blocks: thick and low by the nose, thinner and level outside.
-        p.box("hair", "neck", (sx * (0.0265 + w * 0.29), HY + 0.0445 + up, HF + 0.0045), (w * 0.58, h, 0.011), turn=rot("z", sx * a))
-        p.box("hair", "neck", (sx * (0.0265 + w * 0.77), HY + 0.0449 + up + w * 0.3 * a, HF + 0.0035), (w * 0.5, h * 0.72, 0.0108), turn=rot("z", sx * (a - 0.03)))
+        p.box("hair", "neck", (sx * (0.031 + w * 0.375), HY + 0.0384 + up, HF + 0.0045), (w * 0.75, h, 0.011), turn=rot("z", sx * a))
+        p.box("hair", "neck", (sx * (0.031 + w * 0.86), HY + 0.0386 + up + w * 0.4 * a, HF + 0.0035), (w * 0.28, h * 0.62, 0.0108), turn=rot("z", sx * (a - 0.03)))
     return p
+
+
+# The locks of a fringe, in texels: middle, width, length (Block's reference
+# sheet, 2026-12-28: "chunky 2-3 cell clustered hair").
+FRINGE = ((-16.25, 4.5, 14.3), (-12.0, 4.0, 8.2), (-8.0, 4.0, 6.2), (-3.0, 6.0, 8.2), (4.0, 8.0, 6.2), (11.0, 6.0, 8.2), (16.25, 4.5, 14.3))
 
 
 def hair(rig, style, hatted=False):
@@ -810,11 +815,11 @@ def hair(rig, style, hatted=False):
         b((0, TOP + 0.012, 0.01), (x + 0.018, 0.04, z + 0.022))
         b((-0.004, TOP + 0.034, -0.012), (x * 0.9, 0.014, z * 0.88))
         b((0, HY + 0.0175, -z * 0.5 + 0.002), (x + 0.018, y * 0.85, 0.04))
-        # A fringe cut in squares, longer toward the sides.
-        for i, l in enumerate((0.109, 0.062, 0.036, 0.062, 0.036, 0.085)):
+        # A fringe cut in a few wide steps, down the temples at its ends.
+        for i, (at, w, l) in enumerate(FRINGE):
             if style in ("tied", "braids"):
-                l = l * 0.4 + 0.012   # combed back
-            lay((i - 2.5) * 0.0483, l, 0.0489, i)
+                l = 6.0 if abs(at) < 14 else 9.0   # combed back
+            lay(at / PX, l / PX + 0.004, w / PX + 0.0006, i)
         for sx in (-1.0, 1.0):
             if style == "long":
                 b((sx * (x * 0.5 + 0.006), HY + 0.05, -0.05), (0.024, y * 0.6, 0.18))
@@ -827,8 +832,8 @@ def hair(rig, style, hatted=False):
         b((0, TOP - 0.002, 0.0045), (x + 0.012, 0.036, z + 0.014))
         b((0, TOP + 0.019, -0.008), (x * 0.86, 0.012, z * 0.84))
         b((0, HY + 0.04, -z * 0.5), (x + 0.012, y * 0.6, 0.016))
-        for i, l in enumerate((0.05, 0.027, 0.039, 0.027, 0.039, 0.05)):
-            lay((i - 2.5) * 0.0477, l, 0.0483, i, 0.0, TOP + 0.005)
+        for i, (at, w, l) in enumerate(FRINGE):
+            lay(at / PX, (5.4 if l < 7 else 6.6) / PX + 0.004, w / PX * 0.99 + 0.0006, i, 0.0, TOP + 0.005)
         for sx in (-1.0, 1.0):
             b((sx * (x * 0.5 + 0.002), HY + 0.082, -0.03), (0.014, 0.086, 0.18))
             b((sx * (x * 0.5 + 0.0017), HY + 0.02, -0.084), (0.012, 0.07, 0.07))
@@ -883,14 +888,14 @@ def beard(rig, which, jaw):
     b = lambda c, s, taper=1.0, **kw: p.box("hair", "neck", c, s, taper, **kw)
     if which != "shaggy":
         for sx in (-1.0, 1.0):   # two halves falling to the corners of the mouth
-            b((sx * 0.024, HY - 0.0635, HF + 0.013 + sx * 0.0005), (0.052, 0.016, 0.018), 1.0, turn=rot("z", -sx * 0.08))
-            b((sx * 0.055, HY - 0.074, HF + 0.0085 + sx * 0.0005), (0.02, 0.03 if which != "moustache" else 0.046, 0.016), 0.9)
+            b((sx * 0.0265, HY - 0.0555, HF + 0.013 + sx * 0.0005), (0.056, 0.0145, 0.018), 1.0, turn=rot("z", -sx * 0.03))
+            b((sx * 0.0585, HY - 0.0715, HF + 0.0085 + sx * 0.0005), (0.02, 0.03 if which != "moustache" else 0.046, 0.016), 0.9)
     if which == "goatee":
-        b((0, HY - 0.121, HF + 0.006), (0.07, 0.045, 0.026), 1.0)
+        b((0, HY - 0.111, HF + 0.006), (0.066, 0.056, 0.026), 1.0)
         b((0, HY - 0.155, HF + 0.002), (0.054, 0.045, 0.028), 0.8)
     elif which in ("short", "full"):
         for i, (bx, l) in enumerate(((-0.062, 0.054), (0.0, 0.064), (0.062, 0.059))):
-            b((bx, HY - 0.095 - i * 0.0007 - (l + down) * 0.5, HF + 0.002 + i * 0.0011), (0.066, l + down, 0.03), 0.94)
+            b((bx, HY - 0.0815 - i * 0.0007 - (l + 0.0135 + down) * 0.5, HF + 0.002 + i * 0.0011), (0.066, l + 0.0135 + down, 0.03), 0.94)
         for sx in (-1.0, 1.0):
             b((sx * (x * 0.5 - 0.03 + out * 0.8), HY - 0.0945 - down * 0.4, HF - 0.014), (0.044, 0.0716 + down, 0.034), 0.92)
             b((sx * (x * 0.5 - 0.0135 + out), HY - 0.084 - down * 0.3, 0.069), (0.034, 0.084 + down, 0.128), 0.94)

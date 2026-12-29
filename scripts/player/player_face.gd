@@ -69,13 +69,13 @@ const CHALK := Color(0.86, 0.85, 0.8)
 const ASH := Color(0.3, 0.29, 0.28, 0.2)   # a thumb of it, half rubbed off
 const PAINTS := {
 	"ash": [[0.084, -0.054, 0.03, 0.016, ASH]],
-	"hunter": [[0.075, -0.029, 0.056, 0.006, RED_OCHRE], [0.075, -0.058, 0.056, 0.006, RED_OCHRE]],
-	"forager": [[0.0, 0.085, 0.016, 0.016, YELLOW_OCHRE], [0.04, 0.078, 0.016, 0.016, YELLOW_OCHRE], [0.08, -0.042, 0.016, 0.016, YELLOW_OCHRE]],
-	"toolmaker": [[0.0, 0.076, 0.008, 0.03, CHARCOAL], [0.022, 0.074, 0.008, 0.026, CHARCOAL]],
-	"firekeeper": [[0.0, 0.08, 0.2, 0.02, CHARCOAL], [0.0, 0.065, 0.2, 0.008, CHALK]],
-	"herder": [[0.07, -0.05, 0.014, 0.04, CHALK]],
-	"potter": [[0.0, 0.08, 0.16, 0.025, RED_OCHRE]],
-	"smith": [[0.075, -0.052, 0.05, 0.03, CHARCOAL]],
-	"miller": [[0.05, 0.082, 0.08, 0.016, CHALK], [0.08, -0.045, 0.03, 0.02, CHALK]],
-	"carpenter": [[0.0, -0.06, 0.02, 0.012, YELLOW_OCHRE], [0.075, -0.048, 0.012, 0.036, YELLOW_OCHRE]],
+	"hunter": [[0.078, -0.037, 0.05, 0.006, RED_OCHRE], [0.078, -0.064, 0.05, 0.006, RED_OCHRE]],
+	"forager": [[0.0, 0.064, 0.012, 0.012, YELLOW_OCHRE], [0.04, 0.06, 0.012, 0.012, YELLOW_OCHRE], [0.088, -0.04, 0.012, 0.012, YELLOW_OCHRE]],
+	"toolmaker": [[0.0, 0.06, 0.008, 0.024, CHARCOAL], [0.022, 0.058, 0.008, 0.02, CHARCOAL]],
+	"firekeeper": [[0.0, 0.068, 0.2, 0.008, CHARCOAL], [0.0, 0.053, 0.2, 0.004, CHALK]],
+	"herder": [[0.076, -0.05, 0.014, 0.036, CHALK]],
+	"potter": [[0.0, 0.064, 0.12, 0.01, RED_OCHRE]],
+	"smith": [[0.08, -0.054, 0.05, 0.024, CHARCOAL]],
+	"miller": [[0.05, 0.063, 0.08, 0.008, CHALK], [0.082, -0.05, 0.03, 0.018, CHALK]],
+	"carpenter": [[0.0, 0.03, 0.02, 0.012, YELLOW_OCHRE], [0.082, -0.05, 0.012, 0.034, YELLOW_OCHRE]],
 }

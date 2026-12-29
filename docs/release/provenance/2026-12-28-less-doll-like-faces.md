@@ -7,3 +7,4 @@
 - Reference: public screenshots of Vintage Story's characters were looked at for proportions and level of detail; nothing was copied or traced from them
 - Third-party material: none
 - Changes to third-party material: none
+- The layout of the faces (where the features sit and how large they are) follows a reference sheet Block supplied; its picture is not in the repository, and every texel is drawn by the script
