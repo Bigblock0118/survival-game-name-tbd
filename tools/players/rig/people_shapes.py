@@ -767,22 +767,22 @@ def on_side(rig, c):
     return ((r[0] + u) / SIZE, (r[1] + (TOP - c[1]) * PX) / SIZE)
 
 
-# The width at its top and its foot, how far the foot stands out and its height.
-NOSES = {"straight": (0.028, 0.034, 0.014, -0.058), "small": (0.022, 0.026, 0.01, -0.054),
-         "broad": (0.032, 0.05, 0.014, -0.058), "hooked": (0.026, 0.03, 0.0268, -0.064)}
-# Height above the eye, thickness, length and slope outward.
-BROWS = {"straight": (0.0, 0.011, 0.05, 0.04), "heavy": (-0.001, 0.015, 0.054, 0.08),
-         "arched": (0.003, 0.009, 0.05, 0.16), "thin": (0.002, 0.007, 0.046, 0.04)}
+# A plain block: its width, how far it stands out, its top and its foot.
+NOSES = {"straight": (0.032, 0.018, -0.006, -0.056), "small": (0.026, 0.016, -0.018, -0.053),
+         "broad": (0.048, 0.02, -0.016, -0.056), "hooked": (0.03, 0.03, -0.004, -0.06)}
+# Height above the eye, thickness, length and slope outward (below 0: weary).
+BROWS = {"straight": (0.0, 0.016, 0.056, -0.03), "heavy": (-0.001, 0.021, 0.06, -0.02),
+         "arched": (0.005, 0.014, 0.056, 0.0), "thin": (0.002, 0.01, 0.052, -0.03)}
 
 
 def nose(rig, which):
     """The nose, and the ears: skin that stands out of the painted head."""
     p = Piece(rig, "nose_" + which)
     base = rig.world["neck"][1]
-    w0, w1, out, foot = NOSES[which]
-    row = lambda y, w, o: (HY + y, w, o + 0.02, HF + (o - 0.02) * 0.5)
+    w, out, top, foot = NOSES[which]
+    row = lambda y: (HY + y, w, out + 0.02, HF + (out - 0.02) * 0.5)
     # A small block low between the eyes: the brows and eyes make the face.
-    p.stack("skin", "", "neck", [row(-0.018, w0, 0.004), row(foot + 0.016, w1, out), row(foot, w1, out)])
+    p.stack("skin", "", "neck", [row(top), row(foot)])
     p.repaint(0, lambda c: on_face(rig, (c[0], c[1] - base[1], c[2])))
     k = len(p.faces)
     for sx in (-1.0, 1.0):
@@ -796,8 +796,8 @@ def brow(rig, which):
     up, h, w, a = BROWS[which]
     for sx in (-1.0, 1.0):
         # Two blocks: thick and low by the nose, thinner and level outside.
-        p.box("hair", "neck", (sx * (0.023 + w * 0.29), HY + 0.029 + up, HF + 0.0045), (w * 0.58, h, 0.011), turn=rot("z", sx * a))
-        p.box("hair", "neck", (sx * (0.023 + w * 0.77), HY + 0.0295 + up + w * 0.3 * a, HF + 0.0035), (w * 0.5, h * 0.72, 0.0108), turn=rot("z", sx * (a - 0.1)))
+        p.box("hair", "neck", (sx * (0.0265 + w * 0.29), HY + 0.0445 + up, HF + 0.0045), (w * 0.58, h, 0.011), turn=rot("z", sx * a))
+        p.box("hair", "neck", (sx * (0.0265 + w * 0.77), HY + 0.0449 + up + w * 0.3 * a, HF + 0.0035), (w * 0.5, h * 0.72, 0.0108), turn=rot("z", sx * (a - 0.03)))
     return p
 
 
@@ -811,10 +811,10 @@ def hair(rig, style, hatted=False):
         b((-0.004, TOP + 0.034, -0.012), (x * 0.9, 0.014, z * 0.88))
         b((0, HY + 0.0175, -z * 0.5 + 0.002), (x + 0.018, y * 0.85, 0.04))
         # A fringe cut in squares, longer toward the sides.
-        for i, l in enumerate((0.109, 0.07, 0.046, 0.058, 0.036, 0.05, 0.042, 0.066, 0.1)):
+        for i, l in enumerate((0.109, 0.062, 0.036, 0.062, 0.036, 0.085)):
             if style in ("tied", "braids"):
                 l = l * 0.4 + 0.012   # combed back
-            lay((i - 4) * 0.0322, l, 0.0326, i)
+            lay((i - 2.5) * 0.0483, l, 0.0489, i)
         for sx in (-1.0, 1.0):
             if style == "long":
                 b((sx * (x * 0.5 + 0.006), HY + 0.05, -0.05), (0.024, y * 0.6, 0.18))
@@ -827,8 +827,8 @@ def hair(rig, style, hatted=False):
         b((0, TOP - 0.002, 0.0045), (x + 0.012, 0.036, z + 0.014))
         b((0, TOP + 0.019, -0.008), (x * 0.86, 0.012, z * 0.84))
         b((0, HY + 0.04, -z * 0.5), (x + 0.012, y * 0.6, 0.016))
-        for i, l in enumerate((0.048, 0.034, 0.026, 0.034, 0.026, 0.036, 0.028, 0.034, 0.048)):
-            lay((i - 4) * 0.0318, l, 0.0322, i, 0.0, TOP + 0.005)
+        for i, l in enumerate((0.05, 0.027, 0.039, 0.027, 0.039, 0.05)):
+            lay((i - 2.5) * 0.0477, l, 0.0483, i, 0.0, TOP + 0.005)
         for sx in (-1.0, 1.0):
             b((sx * (x * 0.5 + 0.002), HY + 0.082, -0.03), (0.014, 0.086, 0.18))
             b((sx * (x * 0.5 + 0.0017), HY + 0.02, -0.084), (0.012, 0.07, 0.07))
@@ -866,7 +866,7 @@ def hair(rig, style, hatted=False):
             b((sx * (x * 0.5 + 0.012), HY - 0.165, -0.09), (0.026, 0.06, 0.05), 0.6)
             b((sx * (x * 0.5 + 0.0105), HY - 0.155, -0.02), (0.024, 0.04, 0.05))
         for i, (fx, l) in enumerate(zip((-0.105, -0.05, 0.005, 0.06, 0.112), (0.05, 0.075, 0.04, 0.07, 0.045))):
-            b((fx, TOP - 0.008 - l * 0.5, HF - 0.006 - i * 0.0008), (0.052, l, 0.03), 0.6)
+            b((fx, TOP - 0.008 - l * 0.5, HF - 0.006 + i % 2 * 0.003), (0.056, l, 0.03))
     elif style == "shaved":
         b((0, TOP + 0.003, 0.01), (x + 0.006, 0.008, z + 0.006), slot="stubble")
         b((0, HY + 0.06, -z * 0.5 + 0.007), (x + 0.006, 0.14, 0.006), slot="stubble")

@@ -66,10 +66,10 @@ const RED_OCHRE := Color(0.56, 0.2, 0.12)
 const YELLOW_OCHRE := Color(0.74, 0.56, 0.2)
 const CHARCOAL := Color(0.08, 0.075, 0.07)
 const CHALK := Color(0.86, 0.85, 0.8)
-const ASH := Color(0.3, 0.29, 0.28, 0.4)   # a thumb of it, half rubbed off
+const ASH := Color(0.3, 0.29, 0.28, 0.2)   # a thumb of it, half rubbed off
 const PAINTS := {
 	"ash": [[0.084, -0.054, 0.03, 0.016, ASH]],
-	"hunter": [[0.075, -0.035, 0.06, 0.01, RED_OCHRE], [0.075, -0.055, 0.06, 0.01, RED_OCHRE]],
+	"hunter": [[0.075, -0.029, 0.056, 0.006, RED_OCHRE], [0.075, -0.058, 0.056, 0.006, RED_OCHRE]],
 	"forager": [[0.0, 0.085, 0.016, 0.016, YELLOW_OCHRE], [0.04, 0.078, 0.016, 0.016, YELLOW_OCHRE], [0.08, -0.042, 0.016, 0.016, YELLOW_OCHRE]],
 	"toolmaker": [[0.0, 0.076, 0.008, 0.03, CHARCOAL], [0.022, 0.074, 0.008, 0.026, CHARCOAL]],
 	"firekeeper": [[0.0, 0.08, 0.2, 0.02, CHARCOAL], [0.0, 0.065, 0.2, 0.008, CHALK]],

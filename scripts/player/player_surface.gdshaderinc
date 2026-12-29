@@ -55,7 +55,7 @@ uniform int paints = 0;
 // 0 the eyes open, 1 shut (PlayerFace.set_blink).
 instance uniform float blink = 0.0;
 // The lid's row and the eye's four under it.
-const float EYE_TOP = 16.0;
+const float EYE_TOP = 14.0;
 const float EYE_ROWS = 3.0;
 #endif
 
@@ -109,11 +109,11 @@ void fragment() {
 	float eye = step(0.4, f.r + f.g + f.b);
 	// The lid shades the eye's upper row, so the white never glares and the
 	// iris shows its colour only at its foot.
-	float under = cell.y < EYE_TOP + 2.0 ? 0.55 : 0.85;
-	vec3 iris_col = mix(vec3(dot(iris.rgb, vec3(0.3, 0.5, 0.2))), iris.rgb, 0.75) * mix(0.8, 1.2, step(0.8, under));
+	float under = cell.y < EYE_TOP + 2.0 ? 0.85 : 1.0;
+	vec3 iris_col = mix(vec3(dot(iris.rgb, vec3(0.3, 0.5, 0.2))), iris.rgb, 0.75) * 1.0;
 	// Lashes are the skin gone dark, not ink.
-	vec3 dark = mix(col * 0.38, vec3(0.05, 0.035, 0.03), step(0.9, f.b));
-	vec3 eye_col = (vec3(0.55, 0.50, 0.44) * under * f.r + iris_col * f.g + dark * f.b) / max(eye, 0.001);
+	vec3 dark = mix(col * 0.13, vec3(0.05, 0.035, 0.03), step(0.9, f.b));
+	vec3 eye_col = (vec3(0.5, 0.45, 0.39) * under * f.r + iris_col * f.g + dark * f.b) / max(eye, 0.001);
 	bool shut_line = blink > 0.6 && cell.y > EYE_TOP + EYE_ROWS - 1.0;
 	vec3 lid_col = col * (shut_line ? 0.35 : 0.85);
 	col = mix(col, mix(eye_col, lid_col, lid * step(0.01, blink)), eye);

@@ -285,7 +285,7 @@ const TILE_SHARE := {"surface.player_skin": 0.5, "surface.player_hair": 0.3}
 
 ## How rough a look's surface is, so skin, leather and bone catch a little
 ## light and fibre and fur don't (the numbers are Block's, 2026-12-28).
-const ROUGH := {"surface.player_skin": 0.85, "surface.player_hide": 0.72, "surface.player_hair": 0.8}
+const ROUGH := {"surface.player_skin": 0.88, "surface.player_hide": 0.72, "surface.player_hair": 0.8}
 
 
 ## How much light the edges catch: skin hardly any, or a head's corners look

@@ -42,7 +42,9 @@ Two tries came first: one with wrinkles, cheekbones and a shaped nose (Block: "t
   Decided by Block on a card (2026-12-28), of three levels shown: "B, grim and sooty", drained and sooty but with hides, fibres and dyes still told apart.
   Decided by Block on a card (2026-12-28), of four head sizes: "3, smaller all round", about a tenth shorter and a fifth narrower.
 - Part 1 of Block's face brief (2026-12-28, "gritty, weathered industrial survival style"), paint and shading only: warmer fair skin, eyes closer together with duller whites and no shine, flat planes for brow, cheekbones and jaw, calmer and rougher skin, a shorter mouth, and face paint as smudges.
-  The brief's part 2 is not built and waits for Block's look at part 1: a brow ridge of skin above the eyes, a slight taper to every jaw, hair in locks two or three texels wide instead of single steps, and a thicker join of neck and collar.
+  Block on part 1 (2026-12-28): "Strip out the overly realistic portrait anatomy"; so its planes, furrows and lips are gone again, for clean matt skin, heavy-lidded tired eyes, straight relaxed brows, a plain block of a nose, a flat mouth and a fringe in chunkier locks.
+  Partly built, on branch `claude/project-thread-l4l1pd` (pull request 1180): Block picks between two eyes, one with no white and one with muted corners; then the other is taken out and the full tests run.
+  The earlier brief's part 2 (a brow ridge, a tapered jaw, a thicker join of neck and collar) is replaced by this one and not built.
   Its narrower head is already in, from Block's pick above.
 - The Wanderer's ash mark moved from under the eyes, where it read as eye bags, to a faint smudge on the cheeks.
 - Every choice in the character creator (brows, noses, jaws, hair, beards, colours) is still there, and saved looks don't change.

@@ -305,7 +305,7 @@ static func _eyes(t) -> void:
 				var d := img.get_pixel(int(r[2]) - 1 - x, top + y)
 				eyes += 1 if c.r + c.g + c.b > 0.5 else 0
 				even = even and (c.r + c.g + c.b > 0.5) == (d.r + d.g + d.b > 0.5)
-		t.check(eyes > 20 and even and img.get_width() == 2 * (int(r[2]) + int(r[3])), "both eyes are drawn on the face %s, alike (%d texels)" % [part, eyes])
+		t.check(eyes >= 20 and even and img.get_width() == 2 * (int(r[2]) + int(r[3])), "both eyes are drawn on the face %s, alike (%d texels)" % [part, eyes])
 		top += int(r[4])
 	t.check(img.get_height() == top, "the face picture holds the two faces and nothing else")
 	var body := PlayerModel.build({}, Callable(), "female", {"eyes": 1})
