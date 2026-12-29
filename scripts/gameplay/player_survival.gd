@@ -418,6 +418,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	if not kept.is_empty():
 		fresh["worn"] = kept
 	fresh["map"][0] = kept_map
+	BagRules.carry_over(inv, fresh)
 	p["inv"] = fresh
 	p["vitals"] = Survival.respawn_vitals()
 	Classes.refit(a, pid)   # the class's own tunic again, and its traits on the vitals

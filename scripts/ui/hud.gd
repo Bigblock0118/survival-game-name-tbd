@@ -13,6 +13,7 @@ signal quit_pressed
 signal menu_pressed   # Esc → Main menu: save and go back to the start screen (StartMenu)
 signal coop_pressed
 signal world_pause_pressed
+signal cheats_toggled(on: bool)   # Esc → Allow debug / cheats (Cheats)
 
 const HELP := """## Moving and your kit
 Move        WASD, Space jump, Shift sprint, Ctrl sneak, V fly
@@ -232,6 +233,8 @@ var _help: PanelContainer
 var _pause: PanelContainer
 var _world_pause_btn: Button
 var _world_pause_note: Label
+var _cheats_box: CheckButton
+var pin_box: HudPin   # the pinned tech tree project, bottom right
 var _messages: Array = []    # [Label, time_left]
 var _clock_panel: HudDateBox   # the date and time box, bottom left
 var _vitals_panel: HudMeters   # the meters, top left
@@ -272,6 +275,8 @@ func _init() -> void:
 	_build_hotbar()
 	_build_messages()
 	_build_minimap()
+	pin_box = HudPin.new()
+	_root.add_child(pin_box)
 	_perf = _label(_root, 13)
 	_perf.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_perf.position = Vector2(-420, 12)
@@ -545,6 +550,14 @@ func _build_pause() -> void:
 			_world_pause_btn.visible = false
 			UiStyle.menu_button(_world_pause_btn, "coop")
 			box.add_child(_world_pause_btn)
+		if pair[0] == "Load last save (F9)":
+			# This world's testing tools (Cheats), above the ways out.
+			_cheats_box = CheckButton.new()
+			_cheats_box.name = "AllowCheats"
+			_cheats_box.text = "Allow debug / cheats"
+			_cheats_box.tooltip_text = "For this world. On: the F6 debug menu, Shift+T and flying with V work. Only the host can change it."
+			_cheats_box.toggled.connect(func(on: bool): cheats_toggled.emit(on))
+			box.add_child(_cheats_box)
 		if pair[0] == "Resume":
 			# Graphics, sound, accessibility (units, HUD size) and gameplay
 			# options, kept in user://settings.cfg (GameSettings).
@@ -572,6 +585,19 @@ func _build_pause() -> void:
 		_pause.visible = _paused
 		_center_pause())   # the menu look may have changed its size
 	_root.add_child(bug_report)
+
+
+## The pinned project sits in the bottom right corner, above the hotbar row in
+## a window too narrow for both; the sound captions keep above it.
+func _place_pin(vs: Vector2, right: float) -> void:
+	if not pin_box.visible:
+		return
+	pin_box.size = pin_box.get_combined_minimum_size()
+	var at := Vector2(right - pin_box.size.x - 14.0, vs.y - pin_box.size.y - 12.0)
+	if at.x < _bottom.position.x + _bottom.size.x + 16.0:
+		at.y = _bottom.position.y - pin_box.size.y - 16.0
+	pin_box.position = at
+	_captions.position.y = minf(_captions.position.y, at.y - _captions.size.y - 8.0)
 
 
 # --- per frame ---------------------------------------------------------------
@@ -639,6 +665,7 @@ func _process_step(delta: float) -> void:
 	_tips_box.position = Vector2(right - _tips_box.size.x - 14.0, tips_y)
 	_captions.size = _captions.get_combined_minimum_size()
 	_captions.position = Vector2(right - _captions.size.x - 14.0, _bottom.position.y - _captions.size.y - 16.0)
+	_place_pin(vs, right)
 	# The held item stays readable; it brightens for a moment when it changes.
 	_held_time = maxf(0.0, _held_time - delta)
 	# The held item's name and use show when it changes, then fade out (the
@@ -745,6 +772,12 @@ func perf_bottom() -> float:
 
 func set_perf(text: String) -> void:
 	_perf.text = text
+
+
+## What the pause menu's "Allow debug / cheats" shows; greyed on a joined client.
+func show_cheats(on: bool, client: bool) -> void:
+	_cheats_box.set_pressed_no_signal(on)
+	_cheats_box.disabled = client
 
 
 func set_paused(p: bool) -> void:
@@ -912,6 +945,11 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 	for a in actions:
 		_actions.add_child(_action_row(str(a[0]), str(a[1]), bool(a[2])))
 	_actions.visible = not actions.is_empty()
+
+
+## Is the box under the crosshair up?
+func target_shown() -> bool:
+	return _target_box.visible
 
 
 ## The heat of the metal being forged, in the target box ({} for none; Smithing.gauge_for).
