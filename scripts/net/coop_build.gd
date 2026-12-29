@@ -12,8 +12,8 @@ extends RefCounted
 ##   together fine (question 3025 asks that exact commits aren't required
 ##   without agreement);
 ## - the game data's fingerprint (`data_print`): every `data/*.json` file and
-##   every file in the per-feature folders `data/items/`, `data/guide/` and
-##   `data/textures/` (`DataParts`) hashed in name order. Two copies with the same protocol and save version
+##   every file in the per-feature folders `data/items/`, `data/recipes/`,
+##   `data/hand_moves/`, `data/guide/` and `data/textures/` (`DataParts`) hashed in name order. Two copies with the same protocol and save version
 ##   but different items, recipes or blocks (a branch that adds an item) joined
 ##   before this and then disagreed about what things are. A different
 ##   fingerprint is refused.
@@ -22,7 +22,7 @@ extends RefCounted
 const DATA_DIR := "res://data"
 ## The per-feature folders under the data folder that the game merges into the
 ## big files (`DataParts`): they count in the fingerprint like the big files.
-const PART_DIRS: Array[String] = ["items", "guide", "textures"]
+const PART_DIRS: Array[String] = ["items", "recipes", "hand_moves", "guide", "textures"]
 const META := "coop_build_data_print"
 
 
@@ -57,8 +57,8 @@ static func data_print() -> String:
 	return p
 
 
-## The fingerprint of the `.json` files in `dir` and in its `items/`, `guide/`
-## and `textures/` folders, by name (a part file's name starts with its folder).
+## The fingerprint of the `.json` files in `dir` and in its `items/`, `recipes/`,
+## `hand_moves/`, `guide/` and `textures/` folders, by name (a part file's name starts with its folder).
 static func data_print_of(dir: String) -> String:
 	var names: Array[String] = _json_names(dir, "")
 	for sub in PART_DIRS:

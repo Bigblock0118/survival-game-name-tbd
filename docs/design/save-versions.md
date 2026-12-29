@@ -3,7 +3,7 @@
 `SaveSystem.VERSION` (`scripts/save/save_system.gd`) is the save format's version: a save written at another version is refused instead of loading wrong.
 This file holds why each version up to 85 was bumped, moved here word for word on 2026-12-24 from the comment beside the number, which had grown to one line of 9,548 characters that every pull request changing the save format or generation had to edit (Block, question 4600).
 
-From version 86 on, nothing is added here: a branch that bumps the version says why in its own report file (`docs/report/<yyyy-mm-dd>-<topic>.md`) and in its pull request, and `git log -G'^const VERSION' --oneline -- scripts/save/save_system.gd` lists every bump with the pull request that made it.
+From version 86 on, nothing is added here: a branch that bumps the version says why in its pull request description (and, until 2026-12-28, in its report file in `docs/report/`), and `git log -G'^const VERSION' --oneline -- scripts/save/save_system.gd` lists every bump with the pull request that made it.
 A shared list would put every branch's new line in the same place again.
 
 ## Versions up to 85
@@ -70,3 +70,18 @@ A shared list would put every branch's new line in the same place again.
 - **6**: M3.1 crafting (flaws, stages, skills)
 - **7**: M4 fire (fire entities, dead fallen logs)
 - **8**: M4 firewood (woodpiles; wood seasons only in a woodpile)
+
+## Carrying older saves forward
+
+Asked for by Block (2026-12-28); `SaveMigrations` (`scripts/save/save_migrations.gd`).
+
+- A step turns a vN save into a vN+1 save in place, filling what is new with safe values.
+  `load_game` runs the steps before the save is checked (`SaveCheck`), and keeps the file as it was beside it (`save.sav.vN`).
+- A save loads when every step from its version to this build's is there, and is refused as before when one is missing.
+  The Load game list offers it and says it will be brought up to date.
+- There are no steps yet and `PROMISED_FROM` is 0, so nothing older loads today.
+- From the first public demo (the coordinator's pick, question 116901) `PROMISED_FROM` is that build's version, and `tests/smoke_save_migrations.gd` fails on any later bump without its step.
+- A step changes only what the file holds.
+  Land nobody edited is made again from the seed, so after a bump that changes what the generator makes, the world round the player's edits changes too: after the promise, such a bump has to keep old worlds' land as it was, or is refused for them.
+- A co-op host and client still need the same build.
+

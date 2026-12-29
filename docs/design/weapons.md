@@ -9,7 +9,7 @@ The plan is in `docs/roadmap/weapons.md`; open numbers and questions are in `doc
 - `Guard` (`scripts/gameplay/guard.gd`): the raised shield and worn armour.
 - The padded tunic and hide armour on the body are layers of the rigged people (`tunic_padded` and `armour_hide` in `tools/players/rig/people_shapes.py`, their looks in `PeopleClothes`; [character-look](character-look.md)).
 - `Hunting` and `Thrust` still do the striking, throwing and shooting.
-- Items are in `data/items/weapons.json`, icons and held models in `data/textures/weapons.json`, strikes in `data/tool_forms.json`, recipes in `data/recipes.json`, guide pages in `data/guide/weapons.json`, first-time tips in `data/tips/weapons.json`.
+- Items are in `data/items/weapons.json`, icons and held models in `data/textures/weapons.json`, strikes in `data/tool_forms.json`, recipes in `data/recipes/`, guide pages in `data/guide/weapons.json`, first-time tips in `data/tips/weapons.json`.
 - Art is drawn by `tools/items/weapons_art.py`.
 - Checks: `tests/smoke_weapons.gd`.
 
@@ -33,7 +33,7 @@ The plan is in `docs/roadmap/weapons.md`; open numbers and questions are in `doc
 
 ## Sling
 
-- Shot like a bow (right click), with `sling_stone` as its ammunition.
+- Shot like a bow (hold right click, let go to loose), with `sling_stone` as its ammunition.
 - Its `shoot` block has its own `sure_share` and `far_chance`, so it is harder to aim far off than a bow.
 - Sling stones come out of a natural bed of gravel as it is scooped (`quarried` on the item, `Salvage.quarry`).
   Gravel that has been tipped out gives none, so scooping and tipping the same gravel is no source of stones.

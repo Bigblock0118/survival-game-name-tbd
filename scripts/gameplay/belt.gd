@@ -117,12 +117,15 @@ static func holds_anything(st: Dictionary) -> bool:
 	return not StackState.blank(st.get("hangs"))
 
 
-## Does a pouch hang on this belt? Then it is a container, and goes in no other.
-static func holds_pouch(st: Dictionary) -> bool:
+## What hangs on it in a word: "tools", "pouches" or "tools and pouches".
+static func hung_word(st: Dictionary) -> String:
+	var pouches := false
+	var tools := false
 	for h in st.get("hangs", []):
-		if h != null and is_pouch(str(h["item"])):
-			return true
-	return false
+		if h != null:
+			pouches = pouches or is_pouch(str(h["item"]))
+			tools = tools or not is_pouch(str(h["item"]))
+	return "tools and pouches" if pouches and tools else ("pouches" if pouches else "tools")
 
 
 ## Ids of the tools hanging on the worn belt, by hang point ("" for empty).

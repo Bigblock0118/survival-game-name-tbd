@@ -17,6 +17,7 @@ extends RefCounted
 
 const LMB := "lmb"   # hold left click: request_swing, request_craft_strike
 const E := "e"       # hold E: request_scoop
+const R := "r"       # hold R: request_hand_work
 const UNTIL_UP := "*"   # stopped until the button is let go
 
 ## The held action each request belongs to.
@@ -24,6 +25,7 @@ const BUTTON_OF := {
 	"request_swing": LMB,
 	"request_craft_strike": LMB,
 	"request_scoop": E,
+	"request_hand_work": R,
 }
 
 var _stopped := {}   # button -> what was in hand when it stopped

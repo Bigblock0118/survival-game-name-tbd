@@ -30,8 +30,8 @@ const HAIR_BASE := Color(0.226, 0.163, 0.116)
 
 ## [name, colour] in order, lightest first. Index 2 is the old skin and hair.
 const SKIN_TONES := [
-	["Fair", Color(0.93, 0.78, 0.68)],
-	["Light", Color(0.87, 0.69, 0.56)],
+	["Fair", Color(0.91, 0.745, 0.62)],
+	["Light", Color(0.855, 0.67, 0.525)],
 	["Medium", Color(0.79, 0.61, 0.47)],
 	["Olive", Color(0.69, 0.52, 0.37)],
 	["Brown", Color(0.54, 0.37, 0.25)],
@@ -134,8 +134,13 @@ static func of(p: Dictionary) -> Dictionary:
 
 
 ## The tint that turns a layer of mean colour base into colour want.
+## The ratio is taken in linear light, where the shader multiplies, and handed
+## over as the sRGB value its source_color uniform turns back into it: a ratio
+## of sRGB values made fair skin a little too blue (Block, 2026-12-28).
 static func _tint(want: Color, base: Color) -> Color:
-	return Color(want.r / base.r, want.g / base.g, want.b / base.b)
+	var w := want.srgb_to_linear()
+	var b := base.srgb_to_linear()
+	return Color(w.r / b.r, w.g / b.g, w.b / b.b).linear_to_srgb()
 
 
 ## The look arrays ([texture key, flat colour, tint], as PlayerModel's) for

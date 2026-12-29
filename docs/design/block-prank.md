@@ -3,6 +3,7 @@
 Asked for by Kyle (2026-12-24), a friendly joke on his co-developer Block. First draft; all of it may change.
 
 - `BlockPrank` (`scripts/gameplay/block_prank.gd`) holds it all; the switch is authority metadata (`BlockPrank.META`), never saved, so every world starts with it off.
+  Off, it keeps and counts nothing: `step` returns at once and its timers are gone (Block, 2026-12-28: it stays for development and playtests).
 - The F6 debug menu's Player page has the switch (labelled "Calm Seas" in game, a joke disguise asked for by Kyle) beside the Jimbo one (`DebugMenu._block_toggle`).
 - A player is picked when the switch is on and their player name contains "block", any capitals (`name_has` in data/survival.json "block_prank").
 - Every `strike_s` seconds (about 30, a little random) a picked player is struck by lightning: `damage` health off, never below `min_health`.

@@ -14,6 +14,10 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary) -> Array:
 		return ["RMB", "Rub linseed oil into your %s: it wears slower" % ItemDefs.item_name(WoodFinish.first_unoiled(c.authority.inventory(c.pid))["item"]).to_lower(), true]
 	if t.get("kind", "") == "entity" and Liming.wants_paste(item, c.entities.get_entity(t["id"])):
 		return ["RMB", "Smear the lime putty on the hide and roll it up (it dehairs in about %s)" % Fires.game_time(float(Liming.cfg()["paste_h"])), true]
+	if Pottery.wants_burnish(c.authority, item, t):
+		var ge := c.entities.get_entity(t["id"])
+		if Pottery.burnish_refusal(ge) == "":
+			return ["RMB", "Burnish the leather-hard clay (%d of %d)" % [int(ge.get("burnish_n", 0)), int(Pottery.cfg()["burnish_strokes"])], true]
 	if Whetting.wants(c.authority, c.pid, st, t):
 		if not Whetting.whettable(st):
 			return ["RMB", "Copper is too soft to whet: re-edge it with a hammer", false]

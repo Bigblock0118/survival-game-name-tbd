@@ -209,79 +209,85 @@ def part(*args, **kw):
 
 # --- the body ---------------------------------------------------------------
 
-def head():
-    p = part("head", 36, 36, 36, skin=True)
-    c = 18
-    p.corners(0.10)
-    # Under the hair's edge, all round.
-    p.down(0, 10, 0.26)
-    # Brow ridge: lit on top, the sockets in shade under it, deepest by the nose.
-    p.shade(FRONT, 6, 9, 24, 1, -0.05)
-    for s in (-1, 1):
-        ex = c + s * 7.7
-        p.blob(FRONT, ex, 14.5, 7, 4.6, 0.20)
-        p.blob(FRONT, c + s * 3.6, 13.5, 2.6, 4, 0.20)
-        # Under the eye: a soft fold.
-        p.shade(FRONT, int(ex - 3), 18, 6, 1, 0.09)
-        # Cheek: lit bone, warm below it, hollow toward the jaw.
-        p.blob(FRONT, c + s * 10.5, 20.0, 4.5, 2.4, -0.07)
-        p.warm(FRONT, c + s * 10, 23.0, 6.5, 5, 0.17)
-        p.blob(FRONT, c + s * 14.5, 28, 4.2, 7, 0.15)
-        # Beside the nose, down to the corner of the mouth.
-        p.shade(FRONT, c + (3 if s > 0 else -4), 20, 1, 5, 0.13)
-        p.shade(FRONT, c + (4 if s > 0 else -5), 24, 1, 3, 0.09)
-        p.warm(FRONT, c + s * 2, 23.5, 3, 2.5, 0.12)
-    p.shade(FRONT, c - 1, 11, 2, 7, -0.06)       # bridge
-    p.shade(FRONT, c - 3, 25, 6, 1, 0.24)        # under the nose
-    p.shade(FRONT, c - 1, 26, 2, 1, 0.08)
-    # Mouth: upper lip, the line, a lit lower lip, the shadow under it.
-    p.tint(FRONT, c - 4, 27, 8, 1, [0.93, 0.76, 0.74])
-    p.tint(FRONT, c - 5, 28, 10, 1, [0.56, 0.42, 0.42])
-    p.tint(FRONT, c - 6, 28, 1, 1, [0.8, 0.7, 0.7])
-    p.tint(FRONT, c + 5, 28, 1, 1, [0.8, 0.7, 0.7])
-    p.tint(FRONT, c - 4, 29, 8, 1, [1.0, 0.79, 0.77])
-    p.tint(FRONT, c - 2, 29, 3, 1, [1.06, 1.05, 1.05])
-    p.shade(FRONT, c - 3, 30, 6, 1, 0.16)
-    p.blob(FRONT, c, 32.5, 4, 2, -0.07)          # chin
-    p.down(35, -4, 0.24)                          # under the jaw
-    for f in (OUT, IN):
-        p.blob(f, 18, 17, 6, 7, 0.24)            # round the ear
-        p.warm(f, 18, 18, 5, 5, 0.12)
-        fwd = 8 if f == OUT else 27               # the cheek is nearest the face
-        p.blob(f, fwd, 27, 9, 5, 0.10)
-        p.shade(f, 0, 30, 36, 1, 0.05)
-    p.down(35, -9, 0.2, BACK)
-    p.grain(0.022)
+def head(name="head", worn=1.0):
+    """A plain, tired face on a grid of cells two texels square, laid out from
+    Block's own reference sheet (2026-12-28): a short forehead, thick flat
+    brows, eyes four cells wide under a heavy lid, a short nose and a flat
+    mouth. worn: how deep the shade goes (a woman's face, head_f)."""
+    p = part(name, 36, 36, 36, skin=True)
+    fine = worn < 1.0
+    F = FRONT
+    for f in range(4):                            # skin all but flat, in cells
+        for y in range(0, 36, 2):
+            for x in range(0, 36, 2):
+                p.shade(f, x, y, 2, 2, float(p.rng.choice([-0.008, 0.0, 0.0, 0.0, 0.01])) * (0.7 if fine else 1.0))
+    p.shade(None, 0, 0, p.w, 8, 0.19)             # under the hair
+    p.shade(None, 0, 8, p.w, 2, 0.07)
+    p.shade(None, 0, 34, p.w, 2, 0.17)            # the foot of the jaw
 
-    # The masks: eyes 6 wide and 4 high under a lash line, looking ahead.
+    def cell(x, y, w, h, rgb):
+        """The same cells on both halves: x counts out from the nose."""
+        for left in (18 + x * 2, 18 - (x + w) * 2):
+            p.tint(F, left, y * 2, w * 2, h * 2, rgb)
+
+    cell(7, 0, 2, 18, [0.89, 0.865, 0.85])        # the sides turn away
+    cell(6, 16, 1, 1, [0.93, 0.915, 0.905])
+    cell(5, 17, 2, 1, [0.92, 0.905, 0.9])
+    cell(2, 7, 3, 1, [0.71, 0.65, 0.62])          # the brow's shadow on the lid
+    cell(5, 7, 1, 1, [0.82, 0.78, 0.76])
+    cell(2, 8, 1, 1, [0.76, 0.70, 0.67])
+    cell(5, 8, 1, 1, [0.76, 0.73, 0.72])
+    cell(2, 9, 1, 1, [0.88, 0.85, 0.84])
+    cell(3, 10, 2, 1, [0.82, 0.74, 0.74])         # tired, under the eye
+    cell(2, 10, 1, 1, [0.87, 0.83, 0.81])
+    cell(5, 10, 1, 1, [0.92, 0.86, 0.86])
+    cell(3, 11, 3, 1, [1.02, 0.965, 0.95])        # weathered cheeks
+    # A short nose, lit from one side, and its shadow.
+    p.tint(F, 16, 18, 2, 6, [1.01, 1.01, 1.02])
+    p.tint(F, 18, 18, 2, 6, [0.95, 0.94, 0.93])
+    p.tint(F, 16, 24, 4, 2, [0.83, 0.79, 0.77])
+    # The mouth: a flat line six cells wide in darker skin, and its shadow.
+    p.tint(F, 12, 26, 12, 2, [0.64, 0.57, 0.54])
+    for x in (12, 22):
+        p.tint(F, x, 26, 2, 2, [0.86, 0.83, 0.82])
+    p.tint(F, 14, 28, 8, 2, [0.88, 0.85, 0.83])
+    for f in (OUT, IN):
+        ear = 19.5 if f == OUT else 16.5
+        # The ear itself (people_shapes.nose lays it over this place).
+        p.shade(f, int(ear) - 3, 16, 6, 9, -0.08)
+        p.shade(f, int(ear) - 1, 18, 2, 4, 0.16)
+    p.grain(0.004)
+
+    # The masks. Each eye is two cells of iris, nearly black under the lid,
+    # with one muted corner on the outer side only (Block's Style B). Red is
+    # the corner, green the iris, blue the dark, alpha the stubble.
     m = np.zeros((36, p.w, 4), np.float32)
     for s in (-1, 1):
-        x = 8 if s < 0 else 22
-        m[12, x:x + 6, 2] = 1.0
-        m[13, x - 1 if s < 0 else x + 6, 2] = 0.7      # the outer corner
-        m[13:16, x:x + 6, 0] = 1.0
-        m[15, x if s < 0 else x + 5, 0] = 0.0          # the outer corner tucked in
-        ix = x + 2 if s < 0 else x + 1                 # a touch toward the nose
-        m[13:16, ix:ix + 3, 0] = 0.0
-        m[13:16, ix:ix + 3, 1] = 1.0
-        m[13:15, ix + 1, 1] = 0.0
-        m[13:15, ix + 1, 2] = 1.0
+        for i in range(6, 12):
+            x = 18 + i if s > 0 else 17 - i
+            for y in range(16, 20):
+                if i >= 10:
+                    m[y, x, 0] = 1.0 if y > 17 else 0.0
+                elif y < 18:
+                    m[y, x, 1:3] = (0.1, 0.8)
+                else:
+                    m[y, x, 1] = 1.0
     rng = np.random.default_rng(5)
     for f in (FRONT, OUT, IN):
-        for y in range(24, 36):
+        for y in range(23, 36):
             for x in range(36):
                 d = 1.0
                 if f == FRONT:
-                    if 26 < y < 31 and abs(x - 17.5) < 5.5:
+                    if 25 < y < 28 and abs(x - 17.5) < 6.5:
                         d = 0.0
                     elif y < 26:
                         d = 0.0 if abs(x - 17.5) < 12 else 0.5
                 else:
                     near = x if f == OUT else 35 - x
                     d = 1.0 if near < 17 and y > 24 else 0.0
-                m[y, p.x0(f) + x, 3] = d * (0.75 + 0.25 * rng.random())
+                m[y, p.x0(f) + x, 3] = d * (0.6 + 0.4 * rng.random())
         if f == FRONT:
-            m[26, 12:24, 3] = 0.9
+            m[24:26, 12:24, 3] = 0.8
     return m
 
 
@@ -624,6 +630,16 @@ def lock():
         p.shade(None, 0, y, p.w, 1, 0.02 + 0.26 * min(1.0, y / 34.0))
 
 
+def strands():
+    """Hair (tools/players/rig, slot "hair"): cells two texels square, a few of
+    them lighter, a little darker toward the tips."""
+    p = part("strands", 26, 6, 60)
+    for y in range(0, p.h, 2):
+        p.shade(None, 0, y, p.w, 2, 0.14 * min(1.0, y / 34.0))
+        for x in range(0, p.w, 2):
+            p.shade(None, x, y, 2, 2, float(p.rng.choice([0.0, 0.0, 0.0, 0.07, 0.07, -0.2])))
+
+
 def pack():
     """Shelves, tallest first; a part goes on the first shelf with room."""
     where = {}
@@ -645,6 +661,26 @@ def pack():
     return where
 
 
+# How far up a part soot and mud climb: hands, feet and hems are the worst.
+SOOT = 1.0
+GRIME = {"head": 0.0, "head_f": 0.0, "neck": 0.5, "chest": 0.35, "hand": 1.0, "forearm": 0.8, "foot": 1.0, "shin": 0.8}
+
+
+def soot(p, k):
+    """Soot and dirt rubbed in, in clumps of three-texel squares: thickest at
+    a part's foot (a hem, a wrist), never single dark texels."""
+    rng = np.random.default_rng(zlib.crc32(("soot" + p.name).encode()))
+    k *= GRIME.get(p.name, 0.7)
+    gh, gw = -(-p.h // 3), -(-p.w // 3)
+    n = rng.random((gh + 2, gw + 2))
+    n = sum(n[i:gh + i, j:gw + j] for i in range(3) for j in range(3)) / 9    # clumps
+    low = np.linspace(0.0, 1.0, gh)[:, None] ** 2
+    d = np.clip((n - 0.57 + low * 0.2) * 5, 0, 1)
+    d = np.round(d * 4) / 4
+    d = np.repeat(np.repeat(d, 3, 0), 3, 1)[:p.h, :p.w, None] * k
+    p.a *= 1.0 - d * np.array([0.5, 0.5, 0.48], np.float32)
+
+
 def lay(sheet, a, x, y):
     """Put a strip down with its edges carried out into the padding, so a
     far-off (mipmapped) part never picks up its neighbour."""
@@ -653,18 +689,20 @@ def lay(sheet, a, x, y):
 
 
 def main():
-    face = head()
+    face = np.concatenate([head(), head("head_f", 0.5)])
     body()
     for kind in ("fibre", "leather", "cloth"):
         tunic(kind)
     shoes()
     trade()
     lock()
+    strands()
     where = pack()
     out = ROOT / "assets/textures/player"
     out.mkdir(parents=True, exist_ok=True)
     sheet = np.full((SIZE, SIZE, 3), 0.5, np.float32)
     for p in PARTS:
+        soot(p, SOOT)
         # The shader multiplies in linear light.
         lay(sheet, np.clip(np.clip(p.a, 0, 1.36) ** 2.2 * 0.5, 0, 1), *where[p.name])
     Image.fromarray(np.round(sheet * 255).astype(np.uint8)).save(out / "player_sheet.png")

@@ -103,7 +103,7 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
    It runs on the drive pieces already on main; bronze shafts come in the drive tiers slice.
    **Decided: it waits for part-by-part building** (Block, 2026-12-28, on a card: "Wait for part-by-part building"), the shared way big things such as racks, boats and mills are put up part by part on the spot (`hands-on-crafting.md`, step 5, pull request 1091); the slices below don't wait for it.
    Partly built: the overshot wheel, its wheelhouse, flume and spill gate, and the powered winch, set down whole; kept off `main` as a patch until part-by-part building lands, its art agreed by Block ("looks good", 2026-12-28).
-3. **Drive tiers and greasing** (first draft on branch codex/drive-tiers-229, awaiting art review): lower friction for copper pieces, bronze and iron shafts, gear boxes, clutches and pulleys, the heavy machines' tier needs, and tallow or linseed greasing of a run.
+3. **Drive tiers and greasing** (first draft on main (pull request 1186)): lower friction for copper pieces, bronze and iron shafts, gear boxes, clutches and pulleys, the heavy machines' tier needs, and tallow or linseed greasing of a run.
 4. **Edge runner mill:** bark to tan liquor, linseed oil into a catch pot, clay and grog into fireclay from its own slots (the first multi-input machine and its slot filtering).
 5. **Lathe:** the pole lathe (copper) and the powered lathe (bronze).
 6. **Fulling mill:** fulled wool cloth and the warmer clothes made from it.
@@ -117,7 +117,7 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
 
 - **Grindstone and whetting:** Block's question 3466 lets only bronze be whetted, and copper is re-edged with a hammer; so the grindstone regrinds ground stone axes and adzes and whets bronze and iron, faster and with less quality lost than a whetstone, and copper stays on the hammer.
 - **Overshot wheel:** Block's question 1474 (b) said overshot wheels "now", fed only from a dam's spill, and it was never built; the newer answer (question 101906) puts it on the bronze tier, so it is built there, still fed from a dam's spill.
-- **Drive tiers:** copper pieces today carry more power than wood but lose the same to friction; question 101919 changes that mechanic on main, in slice 2.
+- **Drive tiers:** question 101919 gives each stronger tier more capacity and less friction, first draft on main in slice 3 (pull request 1186).
 - **Water lifter and flooded mines:** mines do not flood today, so the noria lifts from streams, ponds and channels; Block then decided that deep mines flood (slice 8), and the iron chain pump drains them.
 - **Chute-fed fires:** the feeders for kilns, bloomeries, shaft furnaces and forges come in the iron slice, as question 101906 lists them; Block then decided no feeding of kilns before iron (question 101923).
 - **Fulling:** woven cloth whose yarn is wool already exists, and the fulling mill takes it.

@@ -348,9 +348,8 @@ static func _reedged(st: Dictionary, rid: String) -> Dictionary:
 	var work := int(st.get("work", 0)) + blows
 	var cond := ColdWork.condition_for(work, str(ColdWork.metal_part(st).get("condition", "")) == "annealed")
 	out["work"] = work
-	for p in (out.get("state", {}) as Dictionary).get("parts", []):
-		if GameData.material(str(p.get("material", ""))).get("category", "") == "metal":
-			p["condition"] = cond
+	for p in ColdWork.metal_parts(out):
+		p["condition"] = cond
 	if cond == "brittle":
 		out["q"] = maxf(1.0, float(out["q"]) * (1.0 - float(ColdWork.cfg().get("brittle_loss", 0.12))))
 	return out
@@ -381,14 +380,26 @@ static func _blow(a: GameAuthority, id: int, e: Dictionary, hours: float) -> boo
 	if joules > 0.0 or w > 0.0:
 		var now := a.clock.hours
 		var until := now + float(cfg(str(e["kind"])).get("keep_h", 0.32))
-		if float(f.get("blast_until", 0.0)) < until - 0.01:
-			f["blast_until"] = until
-			if str(e["kind"]) == "fan":
-				f["hot_until"] = until   # the fan blows as hot as pot bellows (PotBellows.hot)
-				if is_iron_fan(e):
-					f["fan_until"] = until   # the iron fan hotter still (Smelting.target_c)
+		if _keep_blown(e, f, until):
 			a.entities.changed(int(f["id"]))
 	return shown
+
+
+## Keep fire `f`'s blast going until `until`, as hot as blower `e` blows. True
+## if anything moved. Each time is kept on its own: mill bellows at the same
+## fire keep only its blast ahead, not a fan's heat.
+static func _keep_blown(e: Dictionary, f: Dictionary, until: float) -> bool:
+	var marks: Array[String] = ["blast_until"]
+	if str(e["kind"]) == "fan":
+		marks.append("hot_until")   # the fan blows as hot as pot bellows (PotBellows.hot)
+		if is_iron_fan(e):
+			marks.append("fan_until")   # the iron fan hotter still (Smelting.target_c)
+	var moved := false
+	for k in marks:
+		if float(f.get(k, 0.0)) < until - 0.01:
+			f[k] = until
+			moved = true
+	return moved
 
 
 ## The fire (or furnace) the bellows' nozzles blow into: the one on the

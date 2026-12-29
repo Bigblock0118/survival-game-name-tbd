@@ -259,4 +259,7 @@ What a probe of main found (2026-12-28, not committed):
   - A single-slope thatch roof leaves the room only partly covered (needs both slopes and a ridge).
   - A tall wall of crafted blocks needs its lintel beam or door in before the next course.
   Not tried: hip and valley roofs, gable roofs on an L-shape, ladders against a wall, stairs between two real floors.
+- **See-through piece preview, first draft on main once its pull request merges (asked for by Block, 2026-12-28; he named it among the quickest wins, then asked for it "more translucent").**
+  The place preview was one wireframe box; it now also draws a tinted copy of the piece's own boxes inside it (a door's panel, a stair's steps, a roof's slope), green when it can go and red when it can't, at about 4.5% alpha with a frame at about a fifth of its old strength (`PlaceGhost.fill`, `docs/design/aim-outlines.md`).
+  The other two items of Block's list already existed: the shelter panel counts open gaps and outlines them in red (`LeakMarkers`), and a swing at a placed piece takes it down and gives it back whole (`Shapes.take_down`); a tip says so.
 - Open: whether earth blocks should keep floating anywhere (question 105602).

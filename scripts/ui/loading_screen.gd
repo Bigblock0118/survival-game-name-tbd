@@ -328,9 +328,9 @@ func _paint_front(view: Vector2) -> void:
 		_text(_font, detail, y + 2.0 * u, view, 15, u, UiStyle.TEXT_DIM)
 	_text(_font, words, by - 32.0 * u, view, 17, u, UiStyle.TEXT)
 	if can_cancel:
-		_text(_font, "Esc goes back to the main menu.", by + 28.0 * u, view, 15, u, UiStyle.TEXT_DIM)
+		_text(_font, PadPrompts.words("Esc goes back to the main menu."), by + 28.0 * u, view, 15, u, UiStyle.TEXT_DIM)
 	else:
-		_text(_font, KeyBinds.words(str(tip[0])), by + 28.0 * u, view, 16, u, Color(UiStyle.ACCENT, float(tip[1])))
+		_text(_font, PadPrompts.words(str(tip[0])), by + 28.0 * u, view, 16, u, Color(UiStyle.ACCENT, float(tip[1])))
 
 
 ## A line in the middle of the window with its top at `y`; returns the next

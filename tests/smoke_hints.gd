@@ -493,11 +493,11 @@ static func _hud(t) -> void:
 	hud._process(0.0)
 	var vs: Vector2 = hud._root.get_viewport_rect().size
 	var r: Rect2 = hud._tips_box.get_global_rect()
-	t.check(r.end.x >= vs.x - 30.0 and r.position.y <= 30.0, "the tips box sits in the top right corner (%s in %s)" % [r, vs])
+	t.check(r.end.x >= vs.x - 30.0 and r.end.y >= vs.y - 140.0, "the card sits in the bottom right corner (%s in %s)" % [r, vs])
 	hud.set_minimap({"tier": 1, "side": 64.0})
 	hud._process(0.0)
 	t.check(hud._tips_box.position.y >= hud._minimap.position.y + hud._minimap.size.y,
-		"with the minimap up, the tips box sits under it")
+		"with the minimap up, the card stays below it")
 	hud.set_minimap({})
 	hud.set_hint("")
 	hud.set_target("", "", [])
@@ -513,7 +513,7 @@ static func _hud(t) -> void:
 	# Badge tooltips: hoverable when the mouse is free, and spelled out in Tab
 	# (the night-3 path review, 2026-12-24: they could never be hovered).
 	hud.set_status([["Losing heat", HudStatus.COLD, "Find a fire or shelter."]])
-	var chip: Control = hud._status_box.get_child(hud._status_box.get_child_count() - 1)
+	var chip: Control = hud._vitals_panel.chips.get_child(hud.status_count() - 1)
 	t.check(chip.mouse_filter != Control.MOUSE_FILTER_IGNORE and chip.tooltip_text != "", "a status badge can be hovered for its tooltip")
 	var said := HudStatus.explained([["Losing heat", HudStatus.COLD, "Find a fire or shelter."], ["Heavy load", HudStatus.WARN, "Your load slows you."]])
 	t.check(said.contains("Losing heat: Find a fire") and said.contains("\n") and HudStatus.explained([]) == "", "each badge is spelled out on its own line")

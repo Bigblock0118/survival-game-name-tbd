@@ -15,7 +15,7 @@
 						"[b]Dagger[/b] ({recipe:copper_dagger}). The {item:copper_dagger} is the quickest blade of all, and the shortest. Get in close behind a shield.",
 						"[b]Sword[/b] ({recipe:bronze_sword}). A {item:bronze_sword} is the best weapon for one hand: long, quick and hard-hitting. It takes a lot of bronze. Copper is too soft for a blade that long, so its mould refuses it.",
 						"[b]Halberd[/b] ({recipe:copper_halberd}). A blade set crossways on a long pole: a {item:copper_halberd} comes down over your head in big slow blows that reach far and stagger. Miss, and you are open for a long moment.",
-						"[b]Sling[/b] ({recipe:sling}). Right click throws a {item:sling_stone} from a {item:sling}. It costs almost nothing, but it is slower than a {item:bow} and much harder to aim far off. Scoop up a natural bed of gravel and you pick out smooth stones as you go; gravel you have tipped out yourself has none left.",
+						"[b]Sling[/b] ({recipe:sling}). Hold right click to swing it and let go to throw a {item:sling_stone} from a {item:sling}. It costs almost nothing, but it is slower than a {item:bow} and much harder to aim far off. Scoop up a natural bed of gravel and you pick out smooth stones as you go; gravel you have tipped out yourself has none left.",
 						"[b]Better metal hits harder.[/b] A copper edge cuts a little deeper than stone, bronze more, and forged iron most, on any tool.",
 						"[b]Casting the blades.[/b] Carve a mould from stone or shape one in clay and fire it, pour the metal ({entry:smelting|smelting and casting}), then hammer and grind the edges and fit the handle. A dull metal weapon is laid on wood or stone and hammered keen again."
 					]

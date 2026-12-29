@@ -11,7 +11,7 @@ It has no blueprint: a player builds any shape, and a room with the right parts 
 - Three whole wall blocks of shape `full_block`, placed in one right-click with no facing: `framed_wall` (daubed), `framed_braced_wall` (daubed, with crossed braces) and `framed_plank_wall` (upright split planks).
 - They seal, cover, carry what is set on them and come back whole, like the other whole wall blocks (`early-building.md`).
   Insulation: 0.7 daubed, 0.55 boards.
-- Recipes (`data/recipes.json`) make 2 blocks from 2 hewn beams and a filling: a wattle panel and 2 daub, or 4 planks.
+- Recipes (`data/recipes/`) make 2 blocks from 2 hewn beams and a filling: a wattle panel and 2 daub, or 4 planks.
 - The joints are cut with a copper (or later metal) chisel: the stage asks for `form` chisel with a metal `edge`, so a knife, a flake and the beaver-tooth chisel don't do it (`Crafting.tool_ok`; the craft panel says "a copper chisel").
   Everything else is done by hand.
 
