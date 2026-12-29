@@ -45,6 +45,7 @@ Two tries came first: one with wrinkles, cheekbones and a shaped nose (Block: "t
   Block on part 1 (2026-12-28): "Strip out the overly realistic portrait anatomy"; so its planes, furrows and lips are gone again, for clean matt skin, heavy-lidded tired eyes, straight relaxed brows, a plain block of a nose, a flat mouth and a fringe in chunkier locks.
   Block picked eyes with muted off-white corners on a card (2026-12-28), then sent a reference sheet with every feature on a grid of cells: larger eyes and brows, a short forehead and nose, a wider flat mouth and warmer skin.
   Built to that sheet's Style B, one muted corner on each eye's outer side.
+  Decided by Block after seeing the sheet's darker, deep-set Style C beside it (2026-12-28): "lets stick to style b if kyle doesnt like it ill have him try to improve them".
 - Asked for by Block (2026-12-28): "most male npcs should have facial hair"; built, about four in five of a band's men (question 118001), in new worlds and camps not met yet.
   The earlier brief's part 2 (a brow ridge, a tapered jaw, a thicker join of neck and collar) is replaced by this one and not built.
   Its narrower head is already in, from Block's pick above.
