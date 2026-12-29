@@ -656,9 +656,14 @@ func _cycle_pitch() -> void:
 	if st != null and Roofs.is_cover_item(str(st["item"])) and not Roofs.cover_of(str(st["item"])).has("over"):
 		# C picks the pitch a roof starts at on a wall (Block, question 2106).
 		var pitches := ["1_1", "2_1", "1_2"]
+		if Roofs.cover_of(str(st["item"])).has("flat"):
+			pitches.append(Roofs.FLAT)   # boughs can also lie level on the wall (Block, 2026-12-29)
 		_roof_pitch = pitches[(pitches.find(_roof_pitch) + 1) % pitches.size()]
 		_last_hl_key = ""
-		authority.feedback.emit(player_id, "Roofing pitch %s: a roof laid on a wall rises at that." % Beams.pitch_words(_roof_pitch))
+		if _roof_pitch == Roofs.FLAT:
+			authority.feedback.emit(player_id, "Roofing %s: a roof laid on a wall lies level on it." % Beams.pitch_words(_roof_pitch))
+		else:
+			authority.feedback.emit(player_id, "Roofing pitch %s: a roof laid on a wall rises at that." % Beams.pitch_words(_roof_pitch))
 		return
 	if st != null and TrailMarkers.marks_with(str(st["item"])):
 		_cycle_marker(str(st["item"]))

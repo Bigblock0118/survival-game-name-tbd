@@ -1,0 +1,6 @@
+{
+	"_about": "Faces of the flat bough roof (Block, 2026-12-29): the same bough pictures as the sloped bough roof.",
+	"blocks": {
+		"BOUGH_FLAT": {"top": ["bough"], "side": ["bough_end"], "bottom": ["bough"]}
+	}
+}

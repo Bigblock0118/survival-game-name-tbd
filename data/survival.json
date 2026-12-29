@@ -679,7 +679,7 @@
 		"hang_reach": {
 			"stone_block": 1, "brick_block": 1, "mud_brick_block": 1, "wattle_daub_block": 1,
 			"framed_wall": 1, "framed_braced_wall": 1, "framed_plank_wall": 1,
-			"log_block": 2, "rough_log_block": 2, "plank_block": 2, "plank_floor": 2
+			"log_block": 2, "rough_log_block": 2, "plank_block": 2, "plank_floor": 2, "bough_flat": 1
 		}
 	},
 	"trail_markers": {
