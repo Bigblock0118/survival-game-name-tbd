@@ -66,12 +66,15 @@ static func apply(a: GameAuthority, pid: int, addr: String, item: String, target
 	var ns := BlockRegistry.state_of(str(f["makes"]), vals)
 	if ns < 0:
 		return a._fail(pid, "")
+	var slow := PoorBatch.hold_up(a, pid, st)
+	if not slow.is_empty():
+		return slow
 	if not Roofs._swap(a, at, ns):   # keeps the placed piece's item
 		return a._fail(pid, Shapes.WRITE_REFUSAL)
-	var crumbled := PoorBatch.spend_more(a.inventory(pid), Inventory.remove(a.inventory(pid), addr, per), at, per)
+	Inventory.remove(a.inventory(pid), addr, per)
 	a.inventory_changed.emit(pid)
 	var name := VoxelDefs.material_name(ns).to_lower()
-	a.feedback.emit(pid, ("%s: %s now." + ("" if crumbled == "" else " " + crumbled)) % ["Whitewashed" if item == "limewash" else ("Daubed" if str(f["makes"]) == "daubed_wall" else "Packed"), name])
+	a.feedback.emit(pid, "%s: %s now." % ["Whitewashed" if item == "limewash" else ("Daubed" if str(f["makes"]) == "daubed_wall" else "Packed"), name])
 	return {"ok": true, "action": "finish", "block": at, "position": Vector3(at) + Vector3(0.5, 0.5, 0.5), "made": str(f["makes"])}
 
 
@@ -88,12 +91,15 @@ static func _pack_cell(a: GameAuthority, pid: int, addr: String, item: String, f
 	var ns := BlockRegistry.state_of(str(f["makes"]))
 	if ns < 0:
 		return a._fail(pid, "")
+	var slow := PoorBatch.hold_up(a, pid, st)
+	if not slow.is_empty():
+		return slow
 	if not world.set_micro(mc.x, mc.y, mc.z, ns):
 		return a._fail(pid, "That cell could not be finished; the material is still in your hand.")
-	var crumbled := PoorBatch.spend_more(a.inventory(pid), Inventory.remove(a.inventory(pid), addr, per), mc, per)
+	Inventory.remove(a.inventory(pid), addr, per)
 	a.inventory_changed.emit(pid)
 	a.disturb(mc)
-	a.feedback.emit(pid, ("%s: %s now." + ("" if crumbled == "" else " " + crumbled)) % ["Whitewashed" if item == "limewash" else "Packed", VoxelDefs.material_name(ns).to_lower()])
+	a.feedback.emit(pid, "%s: %s now." % ["Whitewashed" if item == "limewash" else "Packed", VoxelDefs.material_name(ns).to_lower()])
 	return {"ok": true, "action": "finish", "cell": mc, "position": center, "made": str(f["makes"])}
 
 

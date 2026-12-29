@@ -2,8 +2,8 @@
 
 From pull request 1312, the soft half of the last small crafts in [hands-on crafting](../roadmap/hands-on-crafting.md).
 
-131201. **How much further does good cob, mortar, plaster or limewash go than a poor batch?**
-      Built: a poor batch crumbles in 10% or 20% of the places it is laid (the same two steps as question 117301), and one more goes in there.
+131201. **How much slower does a poor batch of cob, mortar, plaster or limewash go on?**
+      Built: each place takes 0.5 or 1 second to work in before the next (the same two steps as question 117301); it uses no more of the mix.
       **As built until a playtest (Block's rule, 2026-12-24).**
 
 131202. **How large are small things drawn while they are made?**

@@ -16,7 +16,7 @@
 						"[b]Bundles.[/b] Draw the loose stalks in from both sides and tie them for {recipe:thatch_bundle|thatch}. Bedding is shaken up and tinder rubbed fine in two or three strokes, in any order.",
 						"[b]Warm and strong clothes.[/b] A {recipe:padded_tunic|padded tunic} is stuffed and quilted row by row. {recipe:hide_armour|Hide armour} is a leather coat with rawhide plates laced on, each row over the last. A {recipe:bark_rain_cape|rain cape} is sewn on tier by tier, so the rain runs off.",
 						"[b]Skipped places.[/b] Twining, knotting, sewing and twisting go in turn. If you skip a place it stays loose, which lowers the quality a little. You never lose the piece.",
-						"[b]Cob, mortar, plaster and limewash.[/b] Mix them badly and you get a [b]poor batch[/b]. Now and then it crumbles as you lay it and one more goes in to fill the gap, so it covers less wall. The wall is as good as any other."
+						"[b]Cob, mortar, plaster and limewash.[/b] Mix them badly and you get a [b]poor batch[/b]. It is lumpy, so each bit takes a moment to work in and the wall goes up slower. It uses no more of the mix, and the wall is as good as any other."
 					]
 				}
 			]
@@ -35,7 +35,7 @@
 			"sinew",
 			"twisted"
 		],
-		"crumbles": [
+		"lumpy": [
 			"poor batch",
 			"mortar"
 		]

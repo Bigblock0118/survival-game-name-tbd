@@ -34,7 +34,7 @@ It carries on an older plan of Block's: crafting was to move from patterns to ac
   It is 40 rather than the plan's 33: the bucket elevator, threshing drum, rope walk jack, sorting gate, bin trip, copper clutch and pulley block are the same kind of thing and had been missed in the count.
 - **Decided (Block, 2026-12-29, on a card):** the last small crafts are built as the short plan below says ("Build it as planned"): soft things first (71), then wood and tools (51), each with a video and a test build before it is asked to merge.
 - **Partly built:** the first half of those, 71 soft things, is a first draft (pull request 1312, branch `claude/project-thread-pldxbi`): [design](../design/soft-things.md).
-  With it badly mixed cob, mortar, plaster and limewash become a poor batch that goes less far, which closes the gap slice 3 left.
+  With it badly mixed cob, mortar, plaster and limewash become a poor batch that goes on slower and uses up no more, which closes the gap slice 3 left.
 - **Partly built:** the second half, 53 wood and tool crafts and mendings, is a first draft (pull request PRNUM, branch `claude/project-thread-pldxbi`): [design](../design/wood-by-hand.md).
 - The rest under "Proposed" is not decided.
 - The questions behind these answers, 109101 to 109104, are in [`docs/questions/q109100-hands-on-crafting.md`](../questions/q109100-hands-on-crafting.md).
