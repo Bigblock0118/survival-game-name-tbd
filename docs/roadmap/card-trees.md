@@ -1,7 +1,7 @@
 # Card trees
 
 Chosen by Block on 2026-12-28 ("go with card trees"), after pictures of a card oak and spruce beside the voxel trees.
-Not in the game: the voxel trees are Kyle's recorded decision and stay until Kyle says yes (question 115804).
+Not in the game: the voxel trees are Kyle's recorded decision and stay until Kyle says yes (#1294.115804).
 
 A trial oak and spruce are in `tools/trees/card_proto/` (first draft on main with pull request 1158).
 Pictures: [a grove, today and card trees](../concepts/card-trees/grove.jpg) and [three looks side by side](../concepts/card-trees/three-looks.jpg).
@@ -23,5 +23,5 @@ The trees keep their shapes' source (`TreeModels`), heights, trunk widths, felli
 
 ## Still open
 
-- Whether card trees replace the voxel trees (question 115804, Kyle's).
-- Where trees turn into their far picture (question 115803); step 2's run gives the numbers for it.
+- Whether card trees replace the voxel trees (#1294.115804, Kyle's).
+- Where trees turn into their far picture (#1294.115803); step 2's run gives the numbers for it.
