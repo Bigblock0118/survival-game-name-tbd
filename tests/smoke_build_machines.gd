@@ -41,6 +41,7 @@ static func run(t) -> void:
 		else:
 			_standing(t, a, site, rid)
 	_refused(t, a, site)
+	_other(t, a, site)
 	_props(t)
 	B._clear(t, a, site)
 	t._clear_inv()
@@ -132,6 +133,38 @@ static func _bench(t, a: GameAuthority, site: Vector3i, rid: String) -> void:
 		t.check(a.count_item(1, str(r["output"])) == had + int(r.get("count", 1)), "%s goes to the hands, %d of it" % [rid, int(r.get("count", 1))])
 
 
+## Before anything is set, something else can still be made of the same stock;
+## after that it is finished or taken apart.
+static func _other(t, a: GameAuthority, site: Vector3i) -> void:
+	B._clear(t, a, site)
+	t._clear_inv()
+	t._stand(B._ground(site) + Vector3(0.0, 0.0, 1.9))
+	a.give(1, "leather", 1)
+	a.give(1, "plank", 2)
+	t._select("leather")
+	t.tick(1000)
+	var target := _aim(site)
+	target["lay"] = true
+	var id := int(a.request_place(1, "", target).get("id", -1))
+	a.request_craft_choose(1, id, "leather_bellows")
+	var e := a.entities.get_entity(id)
+	var tap := a.request_interact(1, {"kind": "entity", "id": id})
+	var other := ""
+	for rid: String in GameData.recipes_for_input("leather"):
+		if not BuildSites.is_big(rid) and CraftChoices.choosable(e, rid):
+			other = rid
+			break
+	t.check(BuildSites.is_site(e) and str(tap.get("action", "")) == "workpiece" and other != "", "E on bellows with nothing set yet opens the list again (%s, %s)" % [str(tap), other])
+	var r := a.request_craft_choose(1, id, other)
+	t.check(r.get("ok", false) and str(e["recipe"]) == other and not BuildSites.is_site(e) and not e.has("set"), "the leather becomes an ordinary piece for %s (%s)" % [other, str(r)])
+	a.request_craft_choose(1, id, "leather_bellows")
+	load("res://tests/build_helper.gd").set_parts(a, id)
+	r = a.request_craft_choose(1, id, other)
+	t.check(not r.get("ok", false) and str(e["recipe"]) == "leather_bellows" and a.count_item(1, "plank") == 0, "with a board set it stays bellows (%s)" % str(r))
+	a.request_craft_take_back(1, id)
+	t.check(a.count_item(1, "plank") == 2 and a.count_item(1, "leather") == 1, "taken apart, the boards and the leather come back")
+
+
 ## The water mill goes up on a bank, its wheel where the water is.
 static func _water(t, a: GameAuthority) -> void:
 	var w: VoxelWorld = t.world
@@ -174,7 +207,7 @@ static func _props(t) -> void:
 	var ents := EntityManager.new()
 	var views := EntityViews.new(ents)
 	for rid: String in ["line_shaft", "bucket_elevator"]:
-		var keys := BuildSiteViews.pieces(views, rid).keys()
+		var keys := BuildPieces.pieces(views, rid).keys()
 		var stages := Crafting.stages(GameData.recipe(rid)).size()
 		var e := {"type": "workpiece", "id": 5, "recipe": rid, "site": true, "yaw": 0.0, "pos": Vector3.ZERO, "stage": 0, "hits": 0, "set": [0, 1, 2], "src": {"item": "pole"}}
 		var first: Dictionary = BuildSiteViews.shown(e, keys)

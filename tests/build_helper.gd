@@ -40,3 +40,30 @@ static func put_up(t, a: GameAuthority, id: int, tools: Dictionary) -> Dictionar
 	t._hold_last(ToolDefs.HAND)
 	a.give_stack(1, r["output"])
 	return r
+
+
+## Player `pid` sets the parts this stage of site `id` still needs, from their
+## own hotbar, and holds what they held before.
+static func set_parts(a: GameAuthority, id: int, pid := 1) -> void:
+	var e := a.entities.get_entity(id)
+	var inv := a.inventory(pid)
+	var was: int = inv["sel"]
+	for k in 20:
+		var j := BuildSites.next_part(e) if BuildSites.is_site(e) else -1
+		if j < 0:
+			break
+		var item := str(BuildParts.sets(BuildParts.key(e), int(e["stage"]))[j]["item"])
+		var slots: Array = inv["hotbar"]
+		var at := range(slots.size()).filter(func(i: int) -> bool: return slots[i] != null and str(slots[i]["item"]) == item)
+		if at.is_empty():
+			break
+		inv["sel"] = at[0]
+		if not a.request_place(pid, "", {"kind": "entity", "id": id}).get("ok", false):
+			break
+	inv["sel"] = was
+
+
+## One stroke of player `pid` at the first place of site `id` that can be worked.
+static func stroke(a: GameAuthority, id: int, pid := 1) -> Dictionary:
+	var open := BuildSites.open_marks(a.entities.get_entity(id))
+	return a.request_swing(pid, {"kind": "entity", "id": id, "spot": open[0] if not open.is_empty() else -1})

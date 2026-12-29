@@ -242,6 +242,10 @@ static func choose(a: GameAuthority, pid: int, id: int, rid: String) -> Dictiona
 	var e := _reach_wp(a, pid, id)
 	if e.is_empty():
 		return a._fail(pid, "")
+	if BuildSites.is_site(e) and str(e["recipe"]) != rid:
+		if not BuildSites.untouched(e):
+			return a._fail(pid, "Work has started on it; finish it or take it apart.")
+		BuildSites.close_bench(e)
 	var why := Crafting.choose(e, rid) if not e.has("in_fire") else "Lift it out of the coals and lay it on an anvil to choose what to make."
 	if why != "":
 		return a._fail(pid, why)
@@ -789,7 +793,7 @@ static func take_back(a: GameAuthority, pid: int, id: int) -> Dictionary:
 		return a._fail(pid, "")
 	if Smithing.keeps(a, e):
 		return Smithing.lift(a, pid, id, e)   # hammered, burnt or hot metal comes back as it is
-	if Crafting.started(e) or BuildSites.is_site(e):
+	if Crafting.started(e) or (BuildSites.is_site(e) and not BuildSites.untouched(e)):
 		return _abandon(a, pid, id, e)
 	if a.give_stack(pid, e["src"]) == 0:
 		return a._fail(pid, a._room_for(pid, e["src"]["item"]))

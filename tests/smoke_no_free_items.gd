@@ -362,9 +362,10 @@ static func _workpiece(t, a: GameAuthority, site: Vector3i) -> void:
 			continue
 		a.request_craft_choose(1, id, "leather_bellows")
 		t._select("chert_flake")
+		load("res://tests/build_helper.gd").set_parts(a, id)
 		for i in 4:
 			t.tick(5000)
-			a.request_swing(1, {"kind": "entity", "id": id})
+			load("res://tests/build_helper.gd").stroke(a, id)
 		if a.count_item(1, "plank") == 0:
 			parts_in += 1
 		t.tick(1000)

@@ -24,7 +24,7 @@ func _process(_dt: float) -> void:
 	visible = str(g.get("kind", "")) == "site"
 	if not visible:
 		return
-	if not BuildSiteViews.ready(_views, str(g["layout"])):
+	if not BuildPieces.ready(_views, str(g["layout"])):
 		visible = false
 		return
 	var good := bool(g["ok"])
@@ -34,7 +34,7 @@ func _process(_dt: float) -> void:
 		for n in get_children():
 			n.queue_free()
 		var c := OutlineColours.ok() if good else OutlineColours.no()
-		var ps := BuildSiteViews.pieces(_views, str(g["layout"]))
+		var ps := BuildPieces.pieces(_views, str(g["layout"]))
 		for k: String in ps:
 			if k.begins_with("x:"):
 				continue   # a stand, not part of it

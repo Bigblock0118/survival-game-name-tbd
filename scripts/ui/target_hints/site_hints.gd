@@ -27,5 +27,5 @@ static func site(c: HintCtx, e: Dictionary) -> Array:
 		else:
 			what = "%s: needs %s" % [what, no["short"]]
 		acts.append(["Hold LMB", what, no.is_empty()])
-	acts.append(["E", "Take the last part back  ·  hold: take it all apart", true])
+	acts.append(["E", "Choose something else to make" if BuildSites.untouched(e) else "Take the last part back  ·  hold: take it all apart", true])
 	return [title, info, acts]
