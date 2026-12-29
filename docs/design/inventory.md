@@ -75,6 +75,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 - The Tab screen (Block, 2026-12-28, kept in its own style and polished; `InventoryPanel`):
   - The title and the how-to line stay put, and everything under them is in a `FitScroll` (`scripts/ui/fit_scroll.gd`), which is as large as its content until the window runs out and scrolls after that, so nothing is cut off.
     A pad's D-pad scrolls the slot it moves to into view.
+    In a window too small for it, the whole panel is first drawn smaller, down to three quarters size (`PanelFit`, `scripts/ui/panel_fit.gd`), so a 1280×720 window shows the hotbar without scrolling; it was cut off before.
   - Three columns (Block, 2026-12-28): your figure with what you wear at the top left, what you carry in the middle, and the hovered item's details down the whole right side.
   - The middle, from the top:
     `GlanceBar`, small pictures for the time, season, weather, wind, temperature and shelter (the shared `GlanceIcons`, also for the HUD), each with the short answer large and the exact figures small under it;

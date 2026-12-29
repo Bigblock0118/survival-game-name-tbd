@@ -151,8 +151,9 @@ Thrust      left mouse with a spear, leister or harpoon: jab where
             sprint hits harder but takes longer to recover from
 Throw       right mouse with a throwing stick or spear: hold to
             keep it drawn back, let go to throw (pick it up again)
-Shoot       right mouse with a bow or spear-thrower; carry arrows or
-            darts. The bow needs the off-hand empty
+Shoot       right mouse with a bow, spear-thrower or sling: hold
+            to draw, let go to loose; carry arrows, darts or
+            stones. The bow needs the off-hand empty
 Butcher     hold left mouse on a carcass with a flake, knife, scraper
             or hand axe: skin, gut, joint
 Traps       right mouse a snare, deadfall or pit cover onto the ground,

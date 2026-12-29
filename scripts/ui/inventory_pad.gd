@@ -314,4 +314,4 @@ func _process(_delta: float) -> void:
 	_frame.visible = t != null
 	if t != null:
 		_frame.position = t.get_global_rect().position - Vector2(2, 2)
-		_frame.size = t.size + Vector2(4, 4)
+		_frame.size = t.get_global_rect().size + Vector2(4, 4)

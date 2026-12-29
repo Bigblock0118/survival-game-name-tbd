@@ -472,6 +472,8 @@ func open() -> void:
 	refresh()
 	refresh_goals()   # filled before it shows, not a second later with old goals (playtest finding 25)
 	_surround_t = 0.0
+	if not visible:
+		UiSounds.play(self, "ui_bag")
 	visible = true
 	_scroll.scroll_vertical = 0
 	_scroll.scroll_horizontal = 0
@@ -486,8 +488,10 @@ func _place() -> void:
 	if not visible:
 		return
 	position = Vector2(MARGIN, MARGIN)
+	var k := PanelFit.factor(get_viewport_rect().size - Vector2(MARGIN, MARGIN) * 2.0)
+	scale = Vector2(k, k)
 	_fit()
-	position = ((get_viewport_rect().size - size) * 0.5).round().max(position)
+	position = ((get_viewport_rect().size - size * k) * 0.5).round().max(position)
 
 
 ## No taller or wider than the screen from where the panel stands: what
@@ -495,7 +499,7 @@ func _place() -> void:
 func _fit() -> void:
 	if not visible or not is_inside_tree():
 		return
-	var room := get_viewport_rect().size - Vector2(MARGIN, MARGIN) - position
+	var room := (get_viewport_rect().size - Vector2(MARGIN, MARGIN) - position) / scale.x
 	var around := get_theme_stylebox("panel").get_minimum_size()
 	around.y = get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
 	_fit_lists(room.y - around.y)
