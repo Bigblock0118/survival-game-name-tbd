@@ -45,6 +45,14 @@ static func run(t) -> void:
 	t.check(not bool(mid.get("ok", false)), "the middle sod block of a 5 block gap is refused")
 	t.check(why.contains("reaches only") and why.contains("hewn beam"), "and it says the reach and to lay a hewn beam (%s)" % str(mid))
 	t.check(w.get_block(x0 + 3, f + 2, z5) == VoxelDefs.AIR and Inventory.count_item(a.inventory(1), "sod_block") == before, "nothing is set and nothing is used up")
+	# The preview shows the same refusal in red, and green where it can go.
+	var near := _aim(t, a, "sod_block", x0 + 3, z5, f, -1)
+	t.check(not near.is_empty() and not bool(near["ok"]) and str(near["text"]).contains("reaches only"),
+		"the preview of the middle block is red and says why (%s)" % str(near.get("text", "none")))
+	var z6 := site.z + 3
+	_walls(w, x0, 5, z6, f)
+	var green := _aim(t, a, "sod_block", x0 + 1, z6, f, -1)
+	t.check(not green.is_empty() and bool(green["ok"]) and str(green["kind"]) == "block", "a block one out from a wall previews green")
 	# 3. Dirt blocks follow the same rule.
 	var dirt := _put(t, a, "dirt_block", x0 + 3, z5, f, -1)
 	t.check(not bool(dirt.get("ok", false)), "a dirt block is refused there too")
@@ -75,6 +83,8 @@ static func run(t) -> void:
 	t._select("sod_block")
 	var on_ground := a.request_place(1, t._addr_of("sod_block"), t._top_target(Vector3i(x0, f - 1, z9)))
 	t.check(bool(on_ground.get("ok", false)), "sod on solid ground is placed (%s)" % str(on_ground))
+	var ground_ghost := PlaceGhost.plan(a, 1, Inventory.held(a.inventory(1)), t._top_target(Vector3i(x0 + 2, f - 1, z9)))
+	t.check(ground_ghost.is_empty(), "earth aimed at solid ground shows no preview, as before")
 	var on_wall := _put(t, a, "sod_block", x0 + 6, z5, f + 1, 0)
 	t.check(bool(on_wall.get("ok", false)), "sod on top of a wall is placed (%s)" % str(on_wall))
 	a.survival_frozen = false
@@ -85,6 +95,14 @@ static func _walls(w: VoxelWorld, x0: int, gap: int, z: int, f: int) -> void:
 	for y in range(f, f + 3):
 		w.set_block(x0, y, z, VoxelDefs.CUT_SOD)
 		w.set_block(x0 + gap + 1, y, z, VoxelDefs.CUT_SOD)
+
+
+## The preview for `item` aimed at the cell (x, f + 2, z) from the side of its neighbour.
+static func _aim(t, a: GameAuthority, item: String, x: int, z: int, f: int, from_dx: int) -> Dictionary:
+	var at := Vector3i(x, f + 2, z)
+	a.update_player_position(1, Vector3(at.x + 0.5, f, z + 3.5))
+	t._select(item)
+	return PlaceGhost.plan(a, 1, Inventory.held(a.inventory(1)), t._side_target(at + Vector3i(from_dx, 0, 0), Vector3i(-from_dx, 0, 0)))
 
 
 ## Place `item` at (x, f + 2, z) from the side of its neighbour at x + from_dx
