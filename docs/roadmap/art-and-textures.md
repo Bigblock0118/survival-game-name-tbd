@@ -63,8 +63,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Block then chose to build them: "build card trees with current design style make them look natural in our world" (Block, 2026-12-28).
   Redrawn in the blocks' 64 pixels a metre and muted colours, with the game's own bark pictures, root flare and the dreary light (first draft on branch `claude/project-thread-owsnbq`, pull request 1158; in pictures only).
   Block then chose them: "go with card trees" (Block, 2026-12-28).
-  Then "build all trees in the card style" (Block, 2026-12-28): all 15 species are built on pull request 1158; what is next is in [card-trees](card-trees.md), and the voxel trees stay on main until Kyle says yes (#1294).
-  Putting card trees in the game would change Kyle's voxel trees, so it needs Kyle's yes, and it would depart from Block's blocky voxel art rule of 2026-12-18.
+  Then "build all trees in the card style" (Block, 2026-12-28): all 15 species are built (pull request 1158), merged on Block's go-ahead of 2026-12-29; Kyle has not answered #1294, and what is next is in [card-trees](card-trees.md).
+  Card trees replace Kyle's voxel trees, which the tree files still hold, and depart from Block's blocky voxel art rule of 2026-12-18.
   Built as shader settings that are off in the game (`docs/design/voxel-trees.md`); next step: an answer on the far view (#1294).
   The hand-over distance is not changed: a light copy is 20,000 to 72,000 triangles, so it needs a cheaper copy or a frame-time run first.
   A speed audit Block pasted (2026-12-28) was checked for its tree claims (`docs/report/2026-12-28-tree-speed-claims.md`): its oak and birch model sizes and its lost LODs don't touch the block trees the game draws, but tree shadows are a large share of their triangles.

@@ -1,8 +1,10 @@
 # Card trees
 
 Chosen by Block on 2026-12-28 ("go with card trees"), after pictures of a card oak and spruce beside the voxel trees; then "build all trees in the card style" (Block, 2026-12-28).
-Partly built: all 15 species are on branch `claude/project-thread-owsnbq` (pull request 1158), not merged.
-The voxel trees are Kyle's recorded decision and stay on main until Kyle says yes (#1294.115804).
+Built: all 15 species (pull request 1158).
+The voxel trees were Kyle's recorded decision, and merging waited for Kyle's yes (#1294.115804).
+On 2026-12-29 Block gave the go-ahead for the pull requests waiting on Block and Kyle, this one among them: "All of the ones waiting for me and Kyle are ready to go in."
+Kyle has not commented on #1294, so it stays open for Kyle to say otherwise; removing `data/textures/card_trees.json` brings the voxel trees back.
 How they are drawn: [the design file](../design/card-trees.md).
 Pictures of the trial: [a grove, voxel and card trees](../concepts/card-trees/grove.jpg) and [three looks side by side](../concepts/card-trees/three-looks.jpg).
 
@@ -17,10 +19,9 @@ All 15 species have two shapes, a lighter copy, a baked far picture, autumn colo
 1. **A frame-rate run on a real graphics card**, High and Low, against the voxel trees.
    Card trees have far fewer triangles, but see-through panels cost extra pixel work, which hasn't been measured.
    If they are slower, the panels are reshaped or the plan stops here.
-2. **Block's look at all 15 and Kyle's yes**, then merge.
-   The voxel files stay, so the voxel trees can be brought back.
+2. **Kyle's own answer** on #1294.
 
 ## Still open
 
-- Whether card trees replace the voxel trees (#1294.115804, Kyle's).
+- Whether Kyle agrees that card trees replace the voxel trees (#1294.115804).
 - Where trees turn into their far picture (#1294.115803); the frame-rate run gives the numbers for it.
