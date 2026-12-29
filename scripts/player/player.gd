@@ -1131,6 +1131,8 @@ func _process_step(delta: float) -> void:
 	feedback.set_wet(WetLook.share(authority.vitals(player_id)))
 	_update_target()
 	HeldWork.step_holds(self, delta, inv)
+	if _lmb_down() or _rmb_down():
+		feedback.keep_motion()   # a held job's motion runs on (MotionFlow)
 	_step_guard()
 	throw_windup.step(self, Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT), delta)
 	eat_hold.step(self, Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT), delta)

@@ -108,6 +108,9 @@ static func _water(c: HintCtx, t: Dictionary) -> Array:
 	var ice := Ice.thick_cm(c.world, mc.x >> 1, mc.z >> 1, c.world.ice_hours, mc.y * 0.5) if c.world.get_micro(mc.x, mc.y + 1, mc.z) != VoxelDefs.WATER else 0.0
 	if ice >= float(ThinIce.cfg()["hold_cm"]):
 		return ["Ice", "%s thick: %s" % [Units.small(ice), ThinIce.words(ice)], wacts]   # (Kyle, 2026-12-28)
+	var channel := ChannelHints.line(c.world, mc.x >> 1, mc.y >> 1, mc.z >> 1)
+	if channel != "":
+		return ["Channel", "%s You're at %d%% water" % [channel, w], wacts]
 	return ["Water", "You're at %d%% water" % w, wacts]
 
 

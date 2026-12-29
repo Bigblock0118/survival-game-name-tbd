@@ -15,7 +15,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **As built until a playtest (Block's rule, 2026-12-24).**
 
 116203. **Should water run with a current along a channel you dig?**
-      Not built: a dug channel fills and stands still, so a wheel or sluice needs the stream itself or a dam's spill.
+      When asked, a dug channel filled and stood still, so a wheel or sluice needed the stream itself or a dam's spill.
       Block said on 2026-12-21 (question 1474) that races with a current still wait.
       Options: (a) **yes, build it next, in its own pull request** (recommended: with dams and trenches holding, it is the last gap for mills); (b) keep waiting.
-      Sent to Block on a card, 2026-12-28.
+      **Answered by Block (2026-12-29, on a card): (a), yes, build it next.** A channel dug off a stream or pond to lower ground runs, so a wheel or sluice can stand beside it.
+      Its plan is in `docs/roadmap/mills.md` ("Channels with a current"), approved by Block the same day and built in pull request 1201; its numbers are questions 120101 to 120104.

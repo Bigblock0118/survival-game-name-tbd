@@ -5,6 +5,7 @@
 shader_type spatial;
 
 #include "res://scripts/entities/entity_pages.gdshaderinc"
+#include "res://scripts/world/dreary.gdshaderinc"
 uniform float layer = -1.0;
 uniform vec3 tint = vec3(1.0);   // sRGB, on the vertex colours
 uniform float colours = 1.0;
@@ -25,6 +26,6 @@ void fragment() {
 		vec2 uv = nrm.x > 0.5 ? p.yz : (nrm.y > 0.5 ? p.xz : p.yx);
 		c *= ent_tex_grad(vec3(uv, layer), dFdx(uv), dFdy(uv)).rgb;
 	}
-	ALBEDO = c;
+	ALBEDO = dreary_look(c);
 	ROUGHNESS = 1.0;
 }

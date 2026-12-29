@@ -10,6 +10,7 @@ shader_type spatial;
 #include "res://scripts/entities/fade_dither.gdshaderinc"
 
 #include "res://scripts/entities/entity_pages.gdshaderinc"
+#include "res://scripts/world/dreary.gdshaderinc"
 uniform float layer = -1.0;
 uniform float tiles = 3.0;   // texture repeats per metre
 
@@ -43,6 +44,7 @@ void fragment() {
 		ALBEDO = c * tone.rgb;
 	}
 	ALBEDO *= COLOR.rgb;
+	ALBEDO = dreary_look(ALBEDO);
 	ROUGHNESS = tone.a;
 	if (dither_out) {
 		discard;
