@@ -206,9 +206,23 @@ def sheet():
     cover.save(os.path.join(OUT, "sheet.png"))
 
 
+def ink_arrows():
+    """The field guide list's open and closed arrows, in ink: the engine's pale
+    ones all but vanish on the dreary page."""
+    a = Image.open(os.path.join(OUT, "..", "icons", "chevron.png")).convert("RGBA")
+    a = a.getchannel("A").crop(a.getbbox()).resize((8, 11), Image.LANCZOS)
+    closed = Image.new("L", (12, 12), 0)
+    closed.paste(a, (2, 0))
+    for name, alpha in (("ink_arrow", closed), ("ink_arrow_open", closed.rotate(-90))):
+        out = Image.new("RGBA", (12, 12), (71, 56, 41, 0))   # UiStyle.INK_DIM
+        out.putalpha(alpha)
+        out.save(os.path.join(OUT, name + ".png"))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     sheet()
+    ink_arrows()
     for name, glyph in GLYPHS.items():
         img, d = medallion()
         glyph(d)

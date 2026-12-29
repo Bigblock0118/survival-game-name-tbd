@@ -24,6 +24,18 @@ const KEYS := ["font_size", "normal_font_size", "bold_font_size", "italics_font_
 const META := "text_size_base"
 
 
+## Small text is set a little larger than the code asks (Block, 2026-12-29:
+## menu text needed to be easier to read): a size of SMALL or less grows by LIFT.
+const SMALL := 15
+const LIFT := 2
+
+
+## The size a Label or Theme of base size `base` shows at. Drawn text and
+## panel layout use `px`, which has no lift.
+static func shown(base: int) -> int:
+	return px(base + LIFT if base <= SMALL else base)
+
+
 ## The text size as a multiplier (1.0 = 100%).
 static func factor() -> float:
 	return float(GameSettings.get_value("accessibility", "text_size")) / 100.0
@@ -38,7 +50,7 @@ static func px(base: int) -> int:
 ## the base so `apply` can resize it later.
 static func theme_size(t: Theme, base: int) -> void:
 	t.set_meta(META, base)
-	t.default_font_size = px(base)
+	t.default_font_size = shown(base)
 
 
 ## Scale one Control's own font-size overrides. A size the code set since the
@@ -54,7 +66,7 @@ static func fit(c: Control) -> void:
 		var base := cur
 		if seen.has(k) and int(seen[k][1]) == cur:
 			base = int(seen[k][0])
-		var want := px(base)
+		var want := shown(base)
 		seen[k] = [base, want]
 		any = true
 		if want != cur:
@@ -65,7 +77,7 @@ static func fit(c: Control) -> void:
 
 static func _fit_theme(t: Theme) -> void:
 	if t != null and t.has_meta(META):
-		t.default_font_size = px(int(t.get_meta(META)))
+		t.default_font_size = shown(int(t.get_meta(META)))
 
 
 ## Resize every Theme and Control under `n` (the root window when the setting

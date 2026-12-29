@@ -84,7 +84,7 @@ static func _menu(t) -> void:
 	t.check(hud.options_open() and not hud._pause.visible, "Options... opens the options panel in the pause menu's place")
 	var op := hud.options
 	var vs := op.get_viewport_rect().size
-	var mid := op.position + op.size * 0.5
+	var mid := op.position + op.size * op.scale * 0.5   # drawn smaller when too big for the screen
 	t.check(absf(mid.x - vs.x * 0.5) <= 1.0 and absf(mid.y - vs.y * 0.5) <= 1.0, "the options panel is centred on the screen")
 	var tab_names := []
 	for c in op._tabs.get_children():

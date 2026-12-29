@@ -33,7 +33,7 @@ static func _build(key: String) -> Mesh:
 	var tone := {}
 	for c in d.get("c", []):
 		tone[Vector3i(int(c[0]), int(c[1]), int(c[2]))] = VoxelItems.seen(Color8(int(c[3]), int(c[4]), int(c[5])))
-	return VoxelItems.grid_mesh(tone, float(d.get("v", 0.05)), Vector3(float(oa[0]), float(oa[1]), float(oa[2])))
+	return VoxelItems.grid_mesh(tone, float(d.get("v", 0.05)), Vector3(float(oa[0]), float(oa[1]), float(oa[2])), false, "", true, 0.0, ModelWear.USED)
 
 
 ## The cart with `wheels` (0 to 2) on, everything under a "body" node: level
