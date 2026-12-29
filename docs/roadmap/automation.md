@@ -97,7 +97,7 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
 
 1. **Grindstone:** hand-cranked or treadle stone-age wheel and the powered copper one; hands-on sharpening (art preview first).
    **Decided:** the art (previews/automation/grindstone_v1.png): "grindsone good" (Block, 2026-12-28).
-   First draft on branch `claude/project-thread-vi83i7` (pull request 1115; `docs/design/grindstones.md`, smoke step `smoke_grindstone`); tuning numbers are questions 111501 to 111506, as built until a playtest.
+   First draft on main (pull request 1115; `docs/design/grindstones.md`, smoke step `smoke_grindstone`); tuning numbers are questions 111501 to 111506, as built until a playtest.
 2. **Big water mill (the bronze age's big build):** a dam feeds a large overshot wheel that runs the saw, the powered winch and the grindstone (asked for by Block, 2026-12-28, as one of five landmark builds across the ages; moved up to right after the grindstone).
    It takes the overshot wheel, on the bronze tier and fed from a dam's spill (question 1474 (b)), and the powered winch, the hoist's drum with its top lever and pull cord (question 101914), into one slice, since the mill needs both; the saw and the grindstone are already built.
    It runs on the drive pieces already on main; bronze shafts come in the drive tiers slice.
@@ -105,7 +105,7 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
    Its art agreed by Block ("looks good", 2026-12-28).
    First draft on main (pull request 1310; `docs/design/water-mill.md`, smoke step `smoke_water_mill`): the overshot wheel with its wheelhouse, flume and spill gate, and the powered winch, both put up piece by piece; tuning numbers are questions 131001 to 131006, as built until a playtest.
    The wheel stands exactly three blocks out from the spill (question 131001), so its flume always fits the outline, and its wheelhouse on its right or left as you face the dam, switched with C while the outline follows the aim.
-   **Decided:** the house side "should be switchable" (Block, 2026-12-29, on question #1311); built on branch `claude/project-thread-vi83i7` as a mirrored layout of the same parts.
+   **Decided:** the house side "should be switchable" (Block, 2026-12-29, on question #1311); built as a mirrored layout of the same parts (pull request 1320).
 3. **Drive tiers and greasing:** lower friction for copper pieces, bronze and iron shafts, gear boxes, clutches and pulleys, the heavy machines' tier needs, and tallow or linseed greasing of a run.
 4. **Edge runner mill:** bark to tan liquor, linseed oil into a catch pot, clay and grog into fireclay from its own slots (the first multi-input machine and its slot filtering).
 5. **Lathe:** the pole lathe (copper) and the powered lathe (bronze).

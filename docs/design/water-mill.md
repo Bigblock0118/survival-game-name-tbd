@@ -5,7 +5,7 @@ This is how the game works right now: an early draft that may change.
 When a branch changes this system, it updates this file in the same pull request.
 
 Automation step 3, slice 2 ([automation](../roadmap/automation.md)): Block's bronze landmark (2026-12-28: "a dam feeds a large wheel that runs your saw, winch and grindstone"), question 1474 (b) (an overshot wheel fed from a dam) and question 101914 (the powered winch).
-First draft on main (pull request 1310); the switchable house side is on branch `claude/project-thread-vi83i7`.
+First draft on main (pull request 1310; the switchable house side, pull request 1320).
 
 ## The overshot wheel
 
