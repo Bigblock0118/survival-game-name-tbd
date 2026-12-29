@@ -19,8 +19,8 @@ const LOOKS := {"knock": "knock", "peck": "peck", "chip_hollow": "hollow", "chip
 	"lay_on": "lay", "twist_on": "lay",
 	"hammer_out": "reshape", "roll_out": "reshape", "cut_to": "reshape", "bend_to": "reshape", "break_out": "reshape", "set_in": "reshape",
 	"hammer_edge": "thin", "hammer_true": "bright", "shine": "bright", "pitch_on": "coat", "punch": "holes", "wind": "wind",
-	"hew": "reshape", "shave_to": "reshape", "cut_in": "reshape", "wedge_in": "reshape", "saw_along": "reshape", "slide_on": "reshape", "knock_on": "reshape",
-	"press_on": "reshape", "stretch_on": "reshape", "carve_to": "trim", "lay_down": "lay", "peg_in": "lay", "bind_on": "wind", "dress": "bright", "rub_in": "coat"}
+	"hew_down": "reshape", "shave_to": "reshape", "cut_in": "reshape", "wedge_in": "reshape", "saw_along": "reshape", "slide_on": "reshape", "knock_on": "reshape",
+	"press_on": "reshape", "stretch_on": "reshape", "carve_to": "trim", "lay_down": "lay", "peg_in": "lay", "bind_on": "wind", "dress": "bright", "rub_over": "coat"}
 ## What a stage must name for each.
 const NEEDS := {"hollow": ["form"], "dish": ["form"], "trim": ["form"], "edge": ["at"], "groove": ["at"], "part": ["at"],
 	"bore": ["at"], "strike": ["at", "form"], "lay": ["form"],
