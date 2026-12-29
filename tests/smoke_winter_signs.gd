@@ -75,7 +75,7 @@ static func _geese(t: Variant) -> void:
 	t.check(months.keys() == [8], "geese fly over in late autumn only (months %s)" % str(months.keys()))
 	var per := (WinterSigns.cfg("geese") as Dictionary)["passes_h"] as Array
 	t.check(seen.size() >= (days - 1) * per.size() and seen.size() <= days * per.size(), "a skein about twice a day for %d days (%d seen)" % [days, seen.size()])
-	t.check(seen.values().all(func(n) -> bool: return int(n) >= 9 and int(n) <= 15), "of 9 to 15 birds")
+	t.check(seen.values().all(func(n: Variant) -> bool: return int(n) >= 9 and int(n) <= 15), "of 9 to 15 birds")
 	t.check(Animals.in_months(Animals.spec("goose").get("months"), 9), "grey geese stay on the shores in winter")
 	var v := GeeseView.new()
 	v.setup(t.authority, null, null)
