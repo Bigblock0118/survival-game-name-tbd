@@ -28,6 +28,8 @@ static func plan(a: GameAuthority, pid: int, st: Variant, target: Dictionary) ->
 	if st == null or target.is_empty() or bool(target.get("lay", false)):
 		return {}
 	var item := str((st as Dictionary)["item"])
+	if BuildSites.starts(a, pid, item, target):
+		return _site(a, pid, target)
 	if Beams.is_run_item(item):
 		if str(target.get("beam_pitch", "x")) != "" or not Beams.can_level(item) or str(target.get("kind", "")) != "voxel":
 			return {}   # a rafter: the two-click run preview (player)
@@ -61,6 +63,17 @@ static func plan(a: GameAuthority, pid: int, st: Variant, target: Dictionary) ->
 		if tip != "":
 			text += " (%s)" % tip   # what a building block is for (round 3 of simpler building)
 	return _done("shape", p, boxes, text, solids)
+
+
+## A big thing the player chose, where it would be started (BuildSites; drawn by BuildPreview).
+static func _site(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
+	var p := BuildSites.spot(a, pid, BuildSites.plan_of(a, pid), target)
+	p["block"] = p["pos"]
+	p["state"] = p["yaw"]
+	var text := "Start the %s here (Shift+right click: lay it down for something else)" % BuildSites.thing(str(p["recipe"])) if p["ok"] else str(p["why"])
+	var out := _done("site", p, [], text)
+	out.merge({"recipe": p["recipe"], "pos": p["pos"], "yaw": p["yaw"]})
+	return out
 
 
 static func _roof(a: GameAuthority, pid: int, item: String, target: Dictionary) -> Dictionary:
