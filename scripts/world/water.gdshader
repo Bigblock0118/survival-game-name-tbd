@@ -28,6 +28,7 @@ global uniform vec2 wind_dir;
 global uniform float wind_strength;
 global uniform float rain_rate;
 #include "res://scripts/world/world_origin.gdshaderinc"
+#include "res://scripts/world/dreary.gdshaderinc"
 // Ice (Ice, SnowView; question 200): the ice on still water at the camera's
 // latitude (cm), by height (ice_at); running water freezes thinner in
 // proportion to its current and stays open from ice_open_mps. From
@@ -512,7 +513,7 @@ void fragment() {
 	SPECULAR *= smoothstep(0.0, graze_min_cos, ndv);
 	// Never hand the lighting a colour or cover it can't take: a non-number
 	// or an infinity comes out of fog and bloom as a black dot.
-	ALBEDO = clamp(ALBEDO, vec3(0.0), vec3(1.0));
+	ALBEDO = dreary_look(clamp(ALBEDO, vec3(0.0), vec3(1.0)));
 	ALPHA = clamp(ALPHA, 0.0, 1.0);
 	if (from_below > 0.5) {
 		ALBEDO = vec3(0.0);

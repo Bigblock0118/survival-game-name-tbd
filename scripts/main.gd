@@ -311,6 +311,7 @@ func _start_net(launch: Dictionary) -> void:
 	net.left.connect(_back_to_menu)
 	net.result_arrived.connect(_on_net_result)
 	net.result_arrived.connect(func(method, _args, res): chat_box.on_result(method, res))
+	net.result_arrived.connect(func(_method: String, _args: Array, res: Dictionary) -> void: player.feedback.finish_beat(res))   # a joined player's crafts
 	net.acted.connect(_on_net_acted)
 	net.world_pause_changed.connect(_on_world_pause)
 	player.swing_result.connect(func(res, t): net.host_action(local_pid, "request_swing", res, t))
@@ -1318,6 +1319,7 @@ func _update_lighting(delta: float) -> void:
 	# through the year (a fixed climate keeps the lighting data's values).
 	if not Climate.is_fixed():
 		lighting.overcast = float(Weather.at(clock.hours, Weather.place(world, player.position))["cloud"])
+		lighting.dreary = DrearyDays.strength(lighting.overcast, Climate.season_hours(clock.hours))
 		lighting.declination = MAX_DECLINATION * Calendar.light_phase(Climate.season_hours(clock.hours))
 		lighting.follow_sea_fog(world, player.position, clock.hours, delta)   # sea fog (question 4954)
 		lighting.follow_blizzard(world, WorldOrigin.world_of(player.camera), clock.hours, delta)

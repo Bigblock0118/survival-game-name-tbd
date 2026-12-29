@@ -13,6 +13,7 @@ global uniform float wind_strength;
 global uniform float wind_gust;
 #include "res://scripts/world/world_origin.gdshaderinc"
 #include "res://scripts/world/season.gdshaderinc"
+#include "res://scripts/world/dreary.gdshaderinc"
 #include "res://scripts/entities/fade_dither.gdshaderinc"
 #include "res://scripts/world/snow_height.gdshaderinc"
 #include "res://scripts/world/ground_tone.gdshaderinc"
@@ -148,6 +149,6 @@ void fragment() {
 	if (fade_hidden(grass_lod, FRAGCOORD.xy)) {
 		discard;
 	}
-	ALBEDO = season_dry(season_spring_grass(COLOR.rgb * grass_tint * grass_tone));   // fresh in early spring (question 910), straw in autumn and winter (question 202)
+	ALBEDO = dreary_look(season_dry(season_spring_grass(COLOR.rgb * grass_tint * grass_tone)));   // fresh in early spring (question 910), straw in autumn and winter (question 202)
 	ROUGHNESS = 1.0;
 }
