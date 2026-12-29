@@ -29,7 +29,7 @@ It carries on an older plan of Block's: crafting was to move from patterns to ac
 - **Partly built:** the second half of slice 4, 37 copper and bronze crafts, is a first draft on main (pull request 1196): [design](../design/copper-by-hand.md).
   Shown videos and test build 13 with both halves in it, Block answered "this looks right" (2026-12-28, evening).
 - **Decided (Block, 2026-12-28, evening, on a card):** slice 5, big things put up part by part, is built as planned ("Build it as planned"): racks and boats first (13), then machines (33), each with a video and a test build before it is asked to merge.
-- **Partly built:** the first half of slice 5, 13 racks and boats, is a first draft on main (pull request PRNUM): [design](../design/building-big-things.md).
+- **Partly built:** the first half of slice 5, 13 racks and boats, is a first draft on main (pull request 1282): [design](../design/building-big-things.md).
   The machines (33) come next.
 - The rest under "Proposed" is not decided.
 - The questions behind these answers, 109101 to 109104, are in [`docs/questions/q109100-hands-on-crafting.md`](../questions/q109100-hands-on-crafting.md).

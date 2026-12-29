@@ -1,6 +1,6 @@
 # Big things put up piece by piece
 
-First draft on main (pull request PRNUM), part of [hands-on crafting](../roadmap/hands-on-crafting.md).
+First draft on main (pull request 1282), part of [hands-on crafting](../roadmap/hands-on-crafting.md).
 Block decided it on two cards: big things are "put up part by part on the spot" (question 109104, 2026-12-28) and "Build it as planned" (2026-12-28, evening).
 This is an early draft that may change; a branch that changes it updates this file.
 It covers 13 racks and boats: the drying, clothes and tool racks, three fish frames, the raised cache, the compost bin, the loom, the hide boat, the pole drag sled, the plank sledge and the cart.
@@ -22,7 +22,7 @@ The 33 machines come next in their own pull request.
 - **Finish what you begin:** marks close together bind one joint.
   Leaving a joint half done for another, or jumping along a seam or a weave, leaves one place loose: the same small loss of quality as in other hand work (question 109103).
   Marks that would do that turn pale while a joint is open.
-- **Where it can start:** level ground, at most 0.5 m falling away and none rising under it, nothing solid in its space, no tall grass or soft ground, and nothing placed there already.
+- **Where it can start:** level ground, at most about half a metre falling away and no step up under it (question 128202), nothing solid in its space, no tall grass or soft ground, and nothing placed there already.
 - **Practice** lets one stroke cover two or three places (question 109102), going on along the same joint.
 - **Together:** anyone can set parts and work marks on the same one at the same time.
 - **Finished ones** are picked up and set down as before, and so are those bought or found.
