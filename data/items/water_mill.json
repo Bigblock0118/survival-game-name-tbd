@@ -1,0 +1,55 @@
+{
+	"_about": "Automation step 3, slice 2: the big water mill (Block's bronze landmark, 2026-12-28: \"a dam feeds a large wheel that runs your saw, winch and grindstone\"; docs/roadmap/automation.md): the overshot wheel below a dam's spill (OvershotWheels) and the powered winch for a hoist (Winches).",
+	"items": {
+		"overshot_wheel": {
+			"name": "Overshot waterwheel",
+			"category": "part",
+			"stage": "refined",
+			"weight": 240.0,
+			"stack": 1,
+			"_about": "A 4 m wheel of plank buckets between two rims, bound with cast bronze bands, on a hewn oak axle, with its plank flume, spill gate and a wheelhouse whose pit wheel and lantern turn a drive shaft (Block, question 1474 (b): an overshot wheel fed from a dam; his bronze landmark). Set it on the ground below a full dam's spill, in line with it: the flume carries the spill onto its top, and the shaft leaves the wheelhouse's far wall for your machines. It has no millstones (OvershotWheels).",
+			"parts": [
+				{
+					"role": "cutting_edge",
+					"label": "Bronze bands",
+					"weight": 1.0,
+					"default": "bronze",
+					"default_condition": "work_hardened"
+				}
+			],
+			"look": {
+				"shape": "box",
+				"color": [
+					0.6,
+					0.46,
+					0.3
+				]
+			}
+		},
+		"powered_winch": {
+			"name": "Powered winch",
+			"category": "part",
+			"stage": "refined",
+			"weight": 55.0,
+			"stack": 1,
+			"_about": "A rope drum on an oak axle between two A-frames, with a belt pulley on its end, a lever at the top and a pull cord down (Block, question 101914: the winch is called from both ends). Set it beside a hoist's pulley at the top and belt or shaft it to a mill or treadwheel: E throws its lever, a pull on the rope below tugs its cord, and the hook goes the other way, wound up on the drive's power or let down on its brake (Winches).",
+			"parts": [
+				{
+					"role": "vessel_wall",
+					"label": "Frame and drum",
+					"weight": 1.0,
+					"default": "oak",
+					"default_condition": "seasoned"
+				}
+			],
+			"look": {
+				"shape": "box",
+				"color": [
+					0.62,
+					0.5,
+					0.34
+				]
+			}
+		}
+	}
+}

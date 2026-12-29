@@ -1,0 +1,7 @@
+{
+	"_about": "Icons of the big water mill's overshot wheel and the powered winch, drawn by tools/items/water_mill_art.py (preview previews/automation/water_mill_v1.png).",
+	"items": {
+		"overshot_wheel": "overshot_wheel",
+		"powered_winch": "powered_winch"
+	}
+}

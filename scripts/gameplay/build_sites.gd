@@ -101,7 +101,7 @@ static func spot(a: GameAuthority, pid: int, rid: String, target: Dictionary) ->
 		var p := Systems.plan_item(a, pid, item, target)
 		out["why"] = str(p["why"])
 		if p.has("e"):
-			out["pos"] = p["e"]["pos"]
+			out["pos"] = p.get("site", p["e"]["pos"])   # where its pieces go up, when that isn't the entity's own place (the overshot wheel's foot)
 			out["yaw"] = float(p["turn"])
 			if p.has("hub"):
 				out["layout"] = "%s|%.2f,%.2f" % [rid, p["hub"].y, p["hub"].z]

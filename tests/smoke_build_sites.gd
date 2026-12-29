@@ -28,8 +28,11 @@ static func run(t) -> void:
 	for id in a.entities.entities:
 		F._kept[id] = true
 	var listed := (HandMoves.cfg()["recipes"] as Dictionary).keys().filter(func(rid: String) -> bool: return BuildSites.is_big(rid))
-	var other := listed.filter(func(rid: String) -> bool: return not THINGS.has(rid) and not Machines.all().has(rid))
-	t.check(THINGS.all(func(rid: String) -> bool: return listed.has(rid)) and other.is_empty(), "every one put up piece by piece is built by a check here or in smoke_build_machines (left out: %s)" % str(other))
+	var water := []   # the big water mill's, built in smoke_water_mill
+	for g: Dictionary in (JSON.parse_string(FileAccess.get_file_as_string("res://data/hand_moves/water_mill.json")) as Dictionary)["groups"]:
+		water.append_array(g["recipes"])
+	var other := listed.filter(func(rid: String) -> bool: return not THINGS.has(rid) and not Machines.all().has(rid) and not water.has(rid))
+	t.check(THINGS.all(func(rid: String) -> bool: return listed.has(rid)) and other.is_empty(), "every one put up piece by piece is built by a check here, in smoke_build_machines or in smoke_water_mill (left out: %s)" % str(other))
 	for rid: String in THINGS:
 		_whole(t, a, site, rid)
 	_back(t, a, site)

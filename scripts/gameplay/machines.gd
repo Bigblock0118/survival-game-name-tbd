@@ -59,7 +59,7 @@ extends RefCounted
 ## Host only; clients draw the replicated entity.
 
 const TYPE := "machine"
-const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk", "saw_mill": "saw", "mill_bellows": "bellows", "trip_hammer": "trip_hammer", "fan_blower": "fan", "iron_fan": "fan", "belt_conveyor": "conveyor", "bucket_elevator": "elevator"}
+const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk", "saw_mill": "saw", "mill_bellows": "bellows", "trip_hammer": "trip_hammer", "fan_blower": "fan", "iron_fan": "fan", "belt_conveyor": "conveyor", "bucket_elevator": "elevator", "powered_winch": "winch"}
 const BLOWERS := ["bellows", "fan"]   # kinds that blow into the fire in front of them
 const CARRIERS := ["conveyor", "elevator"]   # kinds that move what they hold on (Chutes.carry; automation, Block, 2026-12-28)
 const CRANK_COAST_S := 1.5   # real seconds a hand cranked fan is seen turning after its last turn
@@ -79,7 +79,7 @@ static func is_machine(e: Dictionary) -> bool:
 
 
 static func kind_name(kind: String) -> String:
-	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope-making frame", "saw": "Saw mill", "bellows": "Mill bellows", "trip_hammer": "Trip hammer", "fan": "Wooden fan", "conveyor": "Belt conveyor", "elevator": "Bucket elevator"}.get(kind, "Machine")
+	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope-making frame", "saw": "Saw mill", "bellows": "Mill bellows", "trip_hammer": "Trip hammer", "fan": "Wooden fan", "conveyor": "Belt conveyor", "elevator": "Bucket elevator", "winch": "Powered winch"}.get(kind, "Machine")
 
 
 static func loaded(e: Dictionary) -> int:
@@ -115,6 +115,8 @@ static func walk_dir(e: Dictionary) -> Vector2i:
 ## [min_w, max_w] the machine asks for: its kind's numbers while it has a
 ## batch it can do, nothing when idle (thrown out of gear).
 static func demand(e: Dictionary) -> Array:
+	if str(e.get("kind", "")) == Winches.KIND:
+		return Winches.demand(e)
 	if str(e.get("kind", "")) in BLOWERS and bool(e.get("lit", false)):
 		var bc := cfg(str(e["kind"]))
 		return [float(bc.get("min_w", 20.0)), float(bc.get("max_w", 250.0))]
@@ -282,6 +284,8 @@ static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool
 		return _blow(a, id, e, hours)
 	if str(e.get("kind", "")) in CARRIERS:
 		return Chutes.carry(a, id, e, hours)
+	if str(e.get("kind", "")) == Winches.KIND:
+		return Winches.step(a, id, e, hours)
 	if str(e.get("kind", "")) == "trip_hammer" and Bloomery.is_iron(e.get("load", {})) and Forge.blown_near(a, e["pos"], float(Forge.cfg()["trip_m"])).is_empty():
 		if float(e.get("w", 0.0)) != 0.0:
 			e["w"] = 0.0
@@ -563,6 +567,12 @@ static func plan_at(a: GameAuthority, pid: int, item: String, target: Dictionary
 		e["axis"] = DriveJoins.machine_axis(a, pid, c, pos)   # its shaft lines up with the drive beside it, a shaft or mill first
 	if kind in CARRIERS:
 		e["yaw"] = _snap_yaw(yaw)   # carries away from the player, one block's way
+	if kind == Winches.KIND:
+		var hid := Winches.hoist_for(a, pos)
+		if hid == 0:
+			return Systems.no("Set the winch down beside a hoist's pulley, at the top, so its drum can wind the hoist's rope.")
+		e["hoist"] = hid
+		e["call"] = ""
 	if kind == "rope_walk":
 		e["yaw"] = _snap_yaw(yaw)
 		var walk := _walk_length(a, c, walk_dir(e))
@@ -595,6 +605,8 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		line = "You set the iron fan down with its spout to the fire. Hold E to crank it, or belt it to a mill shaft so it turns by itself."
 	elif kind == "fan":
 		line = "You set the fan down with its spout to the fire. Hold E to crank it, or belt it to a mill shaft so it turns by itself."
+	if kind == Winches.KIND:
+		line = "You set the winch beside the hoist and lead its rope round the drum. E throws its lever; a pull on the rope below tugs its cord."
 	if kind == "rope_walk":
 		line = "You set the frame at the head of a %s walk: it lays %d at a time." % [Units.length(float(e["walk"]), 0), lays_at_once(float(e["walk"]))]
 	var why := "" if linked else DriveJoins.why_unjoined(a, e)
@@ -684,6 +696,8 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 ## E on a machine: what it made first, then what waits for the fan, then
 ## what is left in the hopper, then the empty machine itself.
 static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	if str(e.get("kind", "")) == Winches.KIND:
+		return Winches.lever(a, pid, id, e)
 	var done: Array = e["done"]
 	if not done.is_empty():
 		var st: Dictionary = done[done.size() - 1]
@@ -763,6 +777,7 @@ static func system_hooks() -> Dictionary:
 			"takes": true,
 			"step": step,
 			"take_up_if": take_up_if,
+			"take_step": take_step,
 			"hold_e": crank,
 			"use_on": _use_on,
 			"hint": PowerHints.fill_machine,
@@ -774,6 +789,14 @@ static func system_hooks() -> Dictionary:
 		"plan_item": plan_at,
 		"views": [DriveViews],
 	}
+
+
+## One step of hold E: the winch is taken up whole (its E is the lever);
+## every other machine as its E.
+static func take_step(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	if str(e.get("kind", "")) == Winches.KIND:
+		return Winches.take_down(a, pid, id, e)
+	return interact(a, pid, id, e)
 
 
 ## True for a fan with a riveted iron case (its stack is an iron_fan).

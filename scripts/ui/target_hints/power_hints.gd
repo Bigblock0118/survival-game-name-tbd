@@ -17,6 +17,12 @@ static func fill_drive(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 
 
 static func fill_machine(c: HintCtx, e: Dictionary, b: HintBox) -> void:
+	if Winches.is_winch(e):
+		var wl := Winches.describe(e, c.entities.get_entity(int(e.get("hoist", 0))))
+		b.title = wl[0]
+		b.info = "  ·  ".join(wl.slice(1))
+		b.acts.append(["E", "Throw the lever: send the hook the other way", true])
+		return
 	var ml := Machines.describe(e)
 	if float(e.get("w", 0.0)) <= 0.0 and c.authority != null and e.has("id"):
 		var net := DriveTrain.net_for(c.authority, int(e["id"]))
