@@ -1,170 +1,160 @@
 #!/usr/bin/env python3
-"""Report stale status lines in plan files.
+"""Report stale status lines in the plan files (Block's task T-0128).
 
-Reads ROADMAP.md, STATUS.md, docs/roadmap/*.md and docs/questions/*.md
-and reports lines that say a pull request is a draft, "on branch" or
-"first draft on branch" when it has actually merged, and "not built yet"
-lines whose question names a merged pull request.
+Reads ROADMAP.md, STATUS.md, docs/roadmap/*.md, docs/design/*.md and
+docs/questions/*.md and
+reports a line that still calls work unmerged when its pull request has
+merged to main:
 
-Prints file:line: what it says, what is true for each finding.
-Never fails the CI job: this is a report only.
+- a part of the line that says the work is on a branch, a draft or an open
+  pull request ("first draft on branch `claude/x` (pull request 892)",
+  "partly built on branch X", "draft pull request 912"), and names a pull
+  request, or a branch, that has merged;
+- a part of the line that says "not built yet" and names a merged pull
+  request.
 
-Usage: stale_status.py [--help]
+A line is split into parts at ";" and at the end of each sentence, so "first
+draft on main (pull request 551); next on branch `x` (pull request 600)" is
+judged part by part, and a part that says "on main" or "merged" is never
+reported. "First draft on main" is how a merged first draft reads
+(CLAUDE.md, "Write status as it is on main"), so it is never stale.
+
+Which pull requests merged comes from main's history: the merge commits'
+subjects ("Merge pull request #N from owner/branch"). CI checks out only two
+commits, so --fetch first fetches main's commits (no trees or files).
+
+Prints file:line, what the line says and what is true, then a count.
+Never fails: it is a report only.
+
+Usage: stale_status.py [--fetch] [--ref REF]
+  --fetch    fetch main's history first (CI)
+  --ref REF  the ref whose history says what merged (default origin/main,
+             or HEAD when there is no origin/main)
 (run from the repository root)
 """
+import argparse
 import os
 import re
 import subprocess
 import sys
 
-
-def run_git(cmd):
-    """Run a git command and return stdout."""
-    try:
-        result = subprocess.run(
-            ["git"] + cmd,
-            capture_output=True,
-            text=True,
-            check=False
-        )
-        return result.stdout.strip()
-    except FileNotFoundError:
-        print("Error: git not found", file=sys.stderr)
-        return ""
-
-
-def get_merged_prs():
-    """Return a set of merged PR numbers."""
-    # Get all merged pull requests from the git log
-    output = run_git(["log", "--all", "--grep=Merge pull request", "--oneline"])
-    merged = set()
-    for line in output.split("\n"):
-        # Look for "Merge pull request #NNNN"
-        match = re.search(r"#(\d+)", line)
-        if match:
-            merged.add(int(match.group(1)))
-    return merged
+MERGE = re.compile(r"^Merge pull request #(\d+) from [^/\s]+/(\S+)")
+# Pull request numbers: "pull request 892", "pull requests 474, 482 and 484",
+# "PR 551", "PRs 85, 86", "#1171".
+PR_LIST = re.compile(r"\b(?:pull requests?|PRs?)\s+((?:#?\d{2,5})(?:(?:\s*,\s*|\s+and\s+|\s+or\s+)#?\d{2,5})*)",
+                     re.IGNORECASE)
+HASH = re.compile(r"(?<![\w&])#(\d{2,5})\b")
+NUMBER = re.compile(r"\d{2,5}")
+BRANCH = re.compile(r"`([\w.-]+/[\w./-]+)`|\bbranch\s+([\w.-]+/[\w./-]+)")
+UNMERGED = re.compile(r"\bon (?:the |its )?branch\b|\bdraft pull request\b|\bopen pull request \d|\bnot (?:yet )?merged\b|\(draft\)|,\s*draft\)",
+                      re.IGNORECASE)
+NOT_BUILT = re.compile(r"\bnot built yet\b", re.IGNORECASE)
+MERGED = re.compile(r"\bon main\b|(?<!not )(?<!not yet )\bmerged\b", re.IGNORECASE)
+# The end of a sentence: ". " then a capital, a backtick, a bracket or a star.
+PARTS = re.compile(r";\s*|\.\s+(?=[A-Z`(\[*])")
 
 
-def find_pr_references(text):
-    """Find all PR references in text."""
-    # Match: PR 1234, pull request 1234, #1234
-    prs = []
-    for match in re.finditer(r"(?:PR|pull request|#)[\s]?(\d{3,5})", text, re.IGNORECASE):
-        prs.append(int(match.group(1)))
-    return prs
+def git(*args):
+    return subprocess.run(["git", *args], capture_output=True, text=True, check=False).stdout
 
 
-def check_stale_pr_status(text, line_num, filename, merged_prs):
-    """Check if a line has stale PR status."""
-    findings = []
-    
-    # Pattern: "draft", "on branch", "first draft on branch", "being reviewed"
-    if re.search(r"\b(?:draft|on branch|first draft on branch)\b", text, re.IGNORECASE):
-        prs = find_pr_references(text)
-        for pr_num in prs:
-            if pr_num in merged_prs:
-                # This line says draft/on branch but the PR is merged
-                findings.append({
-                    'file': filename,
-                    'line': line_num,
-                    'says': text.strip(),
-                    'issue': f"PR {pr_num} has merged, but this line still says it's draft or on branch"
-                })
-    
-    return findings
+def fetch_main():
+    """main's commits, without their trees, into origin/main (CI's checkout
+    is two commits deep)."""
+    out = subprocess.run(["git", "fetch", "-q", "--no-tags", "--filter=tree:0", "--unshallow", "origin",
+                          "+refs/heads/main:refs/remotes/origin/main"], capture_output=True, text=True)
+    if out.returncode != 0:   # not shallow: an ordinary fetch
+        subprocess.run(["git", "fetch", "-q", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main"],
+                       capture_output=True, text=True)
 
 
-def check_unbuilt_references(text, line_num, filename, merged_prs):
-    """Check if 'not built yet' lines reference merged PRs."""
-    findings = []
-    
-    if "not built yet" in text.lower() or "not started" in text.lower():
-        # Check if this line mentions a question
-        question_match = re.search(r"question[\s]?(\d+)", text, re.IGNORECASE)
-        if question_match:
-            q_num = int(question_match.group(1))
-            # Find that question file and see if it mentions a merged PR
-            q_file = f"docs/questions/q{q_num}-*.md"
-            # Try to find the question file
-            for root, dirs, files in os.walk("docs/questions"):
-                for file in files:
-                    if file.startswith(f"q{q_num}") and file.endswith(".md"):
-                        q_path = os.path.join(root, file)
-                        try:
-                            with open(q_path, encoding="utf-8") as f:
-                                q_text = f.read()
-                                q_prs = find_pr_references(q_text)
-                                for pr_num in q_prs:
-                                    if pr_num in merged_prs:
-                                        findings.append({
-                                            'file': filename,
-                                            'line': line_num,
-                                            'says': text.strip(),
-                                            'issue': f"Line says 'not built yet' but references question {q_num} which mentions merged PR {pr_num}"
-                                        })
-                        except (IOError, OSError):
-                            pass
-    
-    return findings
+def merged_prs(ref):
+    """({pull request number: branch}, {branch: pull request number}) of the
+    pull requests merged into `ref`."""
+    by_number, by_branch = {}, {}
+    for subject in git("log", ref, "--first-parent", "--format=%s").split("\n"):
+        m = MERGE.match(subject)
+        if m:
+            n, branch = int(m.group(1)), m.group(2)
+            by_number[n] = branch
+            by_branch.setdefault(branch, n)   # newest first: the latest merge of a reused branch
+    return by_number, by_branch
 
 
-def main():
-    """Main function."""
-    if len(sys.argv) > 1 and sys.argv[1] in ["--help", "-h"]:
-        print(__doc__)
-        return 0
-    
-    # Get merged PRs from git history
-    merged_prs = get_merged_prs()
-    
-    if not merged_prs:
-        print("Warning: No merged pull requests found", file=sys.stderr)
-    
-    findings = []
-    
-    # Files to check
-    files_to_check = [
-        "ROADMAP.md",
-        "STATUS.md",
-    ]
-    
-    # Add all files in docs/roadmap/ and docs/questions/
-    if os.path.isdir("docs/roadmap"):
-        for file in os.listdir("docs/roadmap"):
-            if file.endswith(".md"):
-                files_to_check.append(os.path.join("docs/roadmap", file))
-    
-    if os.path.isdir("docs/questions"):
-        for file in os.listdir("docs/questions"):
-            if file.endswith(".md"):
-                files_to_check.append(os.path.join("docs/questions", file))
-    
-    # Check each file
-    for filepath in files_to_check:
-        if not os.path.isfile(filepath):
+def pull_requests(text):
+    """The pull request numbers `text` names."""
+    out = []
+    for m in PR_LIST.finditer(text):
+        out += [int(n) for n in NUMBER.findall(m.group(1))]
+    out += [int(n) for n in HASH.findall(text)]
+    return list(dict.fromkeys(out))
+
+
+def branches(text):
+    return [a or b for a, b in BRANCH.findall(text)]
+
+
+def parts(line):
+    return [p for p in PARTS.split(line) if p.strip()]
+
+
+def findings_in(line, by_number, by_branch):
+    """[what is true] for each stale part of one line."""
+    out = []
+    for part in parts(line):
+        if MERGED.search(part):
             continue
-        
-        try:
-            with open(filepath, encoding="utf-8") as f:
-                for line_num, line in enumerate(f, 1):
-                    # Check for stale PR status
-                    findings.extend(check_stale_pr_status(line, line_num, filepath, merged_prs))
-                    findings.extend(check_unbuilt_references(line, line_num, filepath, merged_prs))
-        except (IOError, OSError) as e:
-            print(f"Error reading {filepath}: {e}", file=sys.stderr)
-    
-    # Print findings
-    for finding in findings:
-        print(f"{finding['file']}:{finding['line']}: {finding['issue']}")
-        print(f"  Says: {finding['says']}")
-        print()
-    
-    if findings:
-        print(f"Found {len(findings)} stale status references")
-    else:
-        print("No stale status references found")
-    
+        unmerged = UNMERGED.search(part)
+        not_built = NOT_BUILT.search(part)
+        if not unmerged and not not_built:
+            continue
+        says = "on a branch or unmerged" if unmerged else "not built yet"
+        named = [n for n in pull_requests(part) if n in by_number]
+        # "Not merged" speaks of a pull request; a branch beside it may be another one's.
+        if unmerged and not re.search(r"\bnot (?:yet )?merged\b", part, re.IGNORECASE):
+            named += [by_branch[b] for b in branches(part) if b in by_branch]
+        for n in dict.fromkeys(named):
+            out.append((n, f"says {says}, but pull request {n} ({by_number[n]}) has merged to main"))
+    if out and re.search(r"\b(?:it|they) (?:has|have) merged\b", line, re.IGNORECASE):
+        return []   # the line already says so further on
+    seen, unique = set(), []
+    for n, text in out:
+        if n not in seen:
+            seen.add(n)
+            unique.append(text)
+    return unique
+
+
+def plan_files():
+    out = [f for f in ("ROADMAP.md", "STATUS.md") if os.path.isfile(f)]
+    for d in ("docs/roadmap", "docs/design", "docs/questions"):
+        if os.path.isdir(d):
+            out += sorted(os.path.join(d, f) for f in os.listdir(d) if f.endswith(".md"))
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Report stale status lines in the plan files (never fails).")
+    ap.add_argument("--fetch", action="store_true", help="fetch main's history first (CI)")
+    ap.add_argument("--ref", default=None, help="the ref whose history says what merged (default origin/main)")
+    args = ap.parse_args(argv)
+    if args.fetch:
+        fetch_main()
+    ref = args.ref or ("origin/main" if git("rev-parse", "--verify", "-q", "origin/main").strip() else "HEAD")
+    by_number, by_branch = merged_prs(ref)
+    if not by_number:
+        print(f"No merged pull requests found in the history of {ref}: nothing checked.")
+        print("(A shallow checkout has no history; run with --fetch.)")
+        return 0
+    count = 0
+    for path in plan_files():
+        with open(path, encoding="utf-8") as f:
+            for i, line in enumerate(f, 1):
+                for true in findings_in(line, by_number, by_branch):
+                    count += 1
+                    print(f"{path}:{i}: {true}")
+                    print(f"  Says: {line.strip()[:300]}")
+    print(f"Stale status lines: {count} (from {len(by_number)} pull requests merged into {ref}; a report only)")
     return 0
 
 

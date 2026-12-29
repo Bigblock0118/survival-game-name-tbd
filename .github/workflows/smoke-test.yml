@@ -155,12 +155,12 @@ jobs:
           git fetch -q --depth=1 origin ${{ github.event.pull_request.base.sha }}
           python3 .github/scripts/save_version.py FETCH_HEAD save_patch.txt
 
-      # Stale status lines in the plan files that say a pull request is draft
-      # or "on branch" when it has actually merged, or "not built yet" lines
-      # whose question names a merged pull request (never fails: a report only).
+      # Plan lines that still say "on branch" or draft for a pull request
+      # that has merged (never fails: a report only). --fetch reads main's
+      # merge history, which this two-commit checkout lacks.
       - name: Stale status lines (every pull request)
         if: github.event_name == 'pull_request'
-        run: python3 .github/scripts/stale_status.py
+        run: python3 .github/scripts/stale_status.py --fetch
 
   shard:
     name: smoke shard ${{ matrix.shard }}
