@@ -10,7 +10,11 @@ extends RefCounted
 ## icon generator (textures/generator/icons_copper_voxel.py in the project files) reads the BOXES block
 ## between the markers below, so the icons and the models stay the same.
 
-static var _materials := {}   # colour_key -> Material, shared by all built models
+## Engine metadata key of the shared part materials, "colour|metal" ->
+## StandardMaterial3D, so every built model's part of one colour draws with
+## one material (.claude/rules/rendering.md; a static var on a class_name
+## script can be set up again, so the table lives on Engine, as GameData's do).
+const MAT_META := "copper_models_mats"
 
 const COLORS := {
 	"cu": Color(0.76, 0.46, 0.27), "cu_d": Color(0.6, 0.34, 0.2), "cu_l": Color(0.88, 0.62, 0.4),
@@ -100,21 +104,24 @@ static func mesh(id: String) -> ArrayMesh:
 	return PotModels.build_boxes(boxes)
 
 
-## Get or create a shared material for a colour key with optional recolouring.
-static func _get_material(colour_key: String, metal := "") -> StandardMaterial3D:
-	var cache_key := "%s|%s" % [colour_key, metal]
-	if _materials.has(cache_key):
-		return _materials[cache_key]
-	
+## The shared material for parts of colour `colour_key`, recoloured for
+## `metal` ("" copper), made the first time it is asked for.
+static func part_material(colour_key: String, metal := "") -> StandardMaterial3D:
+	if not Engine.has_meta(MAT_META):
+		Engine.set_meta(MAT_META, {})
+	var cache: Dictionary = Engine.get_meta(MAT_META)
+	var key := "%s|%s" % [colour_key, metal]
+	if cache.has(key):
+		return cache[key]
 	var m := StandardMaterial3D.new()
 	m.albedo_color = COLORS.get(colour_key, Color.GRAY)
 	if metal != "" and colour_key.begins_with("cu"):
 		m.albedo_color = StoneLooks.recolour(m.albedo_color, metal)
 	elif metal != "" and colour_key.begins_with("bz"):
-		m.albedo_color = StoneLooks.recolour_bronze(m.albedo_color, metal)
+		m.albedo_color = StoneLooks.recolour_bronze(m.albedo_color, metal)   # iron smith's tongs (the bloomery, 2026-12-27)
 	m.roughness = 0.6 if colour_key.begins_with("cu") else 1.0
 	m.metallic = 0.5 if colour_key.begins_with("cu") else 0.0
-	_materials[cache_key] = m
+	cache[key] = m
 	return m
 
 
@@ -132,7 +139,7 @@ static func build(id: String, metal := "") -> Node3D:
 	for k in by:
 		var mi := MeshInstance3D.new()
 		mi.mesh = PotModels.build_boxes(by[k])
-		mi.material_override = _get_material(k, metal)
+		mi.material_override = part_material(k, metal)
 		root.add_child(mi)
 	root.position.y = -float(GRIP.get(id, 0.0))
 	return root
