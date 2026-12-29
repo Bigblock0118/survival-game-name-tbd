@@ -114,3 +114,15 @@ wsl -d ci-runner -u root -- systemctl disable --now actions.runner.Bigblock0118-
 To stop all of them for a while, set `PC_RUNNER` to `off` (above), or end the scheduled task and run `wsl --terminate ci-runner`.
 
 To remove the runner: set `PC_RUNNER` to `off`, delete the runners in the repository's Actions runner settings, unregister the scheduled task, and run `wsl --unregister ci-runner`.
+
+## First draft on main: a fast tier and a quicker world setup (asked for by Block, 2026-12-28; pull request 1185)
+
+Block asked for a test tier that runs in under a minute before a push and on drafts, and approved the short spec on a card ("Build it all").
+
+- **Fast tier.** `-- --fast` on the smoke test makes no world and runs the steps listed in `tests/fast_steps.txt`: 132 steps and 2,884 checks of about 15,900, in about 40 s in a 4-thread cloud container.
+  A new step counts as slow unless someone adds it to the list, and `tests/smoke_step_list.gd` fails on a name there that is no step.
+- **Where it runs.** The push hook (`.githooks/pre-push`) runs it instead of the whole suite, and the `fast tier` job runs it on draft pull requests.
+  The required `smoke` check fails when that job does, so the ruleset is unchanged.
+- **Quicker setup.** Only shard 1 and a whole run make the test world a second time on one thread, to show the generator is deterministic, and shard 1 reuses it as its first fixture world.
+  Setup in the same container takes about 40 s without it and 100 s with it.
+- **Left out.** Saving the world to disk between runs (at most about 35 s more, and tests would check a loaded copy) and the boot test in the fast tier (about 5 minutes).
