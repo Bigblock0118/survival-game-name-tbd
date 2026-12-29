@@ -1,37 +1,39 @@
 class_name HudBottom
 extends RefCounted
-## Places the hotbar row and the date box (Block, 2026-12-29: "the box on the
-## bottom left should land next to the hotbar not above it"). A wide window
-## centres the row, with the box in the corner. A narrower one wraps the line
-## about the held item, slides the row right past the box and, if it would
-## still run off the screen (a belt's slots), shrinks it a little. Only a
-## window too narrow for even that puts the box above the row.
+## Places the bottom of the HUD: the item boxes on their own leather plate, the
+## message about what you hold in a box of its own above them (Block,
+## 2026-12-29: "all item boxes of the hotbar be seperate part then the tooltip
+## whats in your hand messssage"), and the date box beside the plate ("the box
+## on the bottom left should land next to the hotbar not above it").
+## A wide window centres the row of boxes, with the date box in the corner. A
+## narrower one slides the row right past the date box and, if it would still
+## run off the screen (a belt's slots), shrinks it a little. Only a window too
+## narrow for even that puts the date box above.
 
 const PLATE := Vector2(14, 8)   # how far the leather plate reaches past the row
-const GAP := 6.0                # between the date box and the plate
-const EDGE := 4.0               # between the plate and the right of the screen
+const GAP := 6.0                # between the parts
+const EDGE := 4.0               # between a part and the side of the screen
 const MIN_SCALE := 0.85
-const USE_SPILL := 100.0        # how much wider the unwrapped line can make the row
-const STEP := 20.0              # the box's room is kept in steps, so a new minute never nudges the hotbar
+const STEP := 20.0              # the date box's room is kept in steps, so a new minute never nudges the hotbar
+const TEXT_MAX := 640.0         # a longer line about the held item wraps
 
 var _reserved := 0.0
 var _seen := Vector2.ZERO
+var _plate_top := 0.0
+var _message := Rect2()
 
 
-## Places `row` and `date`; returns where the row is drawn.
-func place(vs: Vector2, left: float, row: Control, use_line: Label, slots: Control, date: Control) -> Rect2:
+## Places `row`, `message` and `date`; returns where the row is drawn. The
+## message is centred over `slots`, the row's numbered slots.
+func place(vs: Vector2, left: float, row: Control, slots: Control, message: Control, date: Control) -> Rect2:
 	if vs != _seen:
 		_seen = vs
 		_reserved = 0.0
 	date.size = date.get_combined_minimum_size()
 	_reserved = maxf(_reserved, ceilf(date.size.x / STEP) * STEP)
 	var min_x := left + _reserved + GAP + PLATE.x
-	var mid := use_line.get_parent() as Control
-	var slots_w := slots.get_combined_minimum_size().x
-	var compact := row.get_combined_minimum_size().x - mid.get_combined_minimum_size().x + slots_w
-	var narrow := (vs.x - compact - USE_SPILL) * 0.5 < min_x
-	_wrap(use_line, slots_w if narrow else 0.0)
 	row.size = row.get_combined_minimum_size()
+	var narrow := (vs.x - row.size.x) * 0.5 < min_x
 	var s := 1.0
 	var beside := true
 	if narrow:
@@ -45,16 +47,40 @@ func place(vs: Vector2, left: float, row: Control, use_line: Label, slots: Contr
 	if narrow and beside:
 		x = maxf(x, min_x)
 	row.position = Vector2(x, roundf(vs.y - shown.y - 12.0))
+	_plate_top = row.position.y - PLATE.y
+	# Over the numbered slots, whatever stands before them in the row.
+	var before := 0.0
+	for c in row.get_children():
+		if c == slots:
+			break
+		if (c as Control).visible:
+			before += (c as Control).get_combined_minimum_size().x + row.get_theme_constant("separation")
+	var middle := x + (before + slots.get_combined_minimum_size().x * 0.5) * s
+	message.size = message.get_combined_minimum_size()
+	message.position = Vector2(roundf(clampf(middle - message.size.x * 0.5, EDGE, maxf(EDGE, vs.x - message.size.x - EDGE))),
+		roundf(_plate_top - GAP - message.size.y))
+	_message = message.get_rect()
 	var floor_y := vs.y - 12.0
 	if not beside:
-		floor_y = row.position.y - PLATE.y - GAP
+		floor_y = message.position.y - GAP
 	date.position = Vector2(left, floor_y - date.size.y)
 	return Rect2(row.position, shown)
 
 
-## Wrap the held item's line to `width`, or not at all for 0.
-static func _wrap(l: Label, width: float) -> void:
-	var mode := TextServer.AUTOWRAP_WORD_SMART if width > 0.0 else TextServer.AUTOWRAP_OFF
-	if l.autowrap_mode != mode:
-		l.autowrap_mode = mode
-	l.custom_minimum_size.x = width
+## The lowest something whose left side is at `x` may reach without covering
+## the item boxes or the message above them.
+func top_at(x: float) -> float:
+	if x < _message.end.x + GAP:
+		return _message.position.y - GAP
+	return _plate_top - 8.0
+
+
+## Writes the line about the held item, wrapping a very long one.
+static func write(l: Label, text: String) -> void:
+	if l.text == text:
+		return
+	l.text = text
+	var long := l.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		l.get_theme_font_size("font_size")).x > TEXT_MAX
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if long else TextServer.AUTOWRAP_OFF
+	l.custom_minimum_size.x = TEXT_MAX if long else 0.0

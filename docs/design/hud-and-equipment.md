@@ -6,7 +6,9 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Meters (`HudMeters`): bars with their numbers for Health, Food and Water (food and water as percentages; food is energy over `nutrition.max_kcal`) and Breath while it is short, in the art's colours greyed and darkened; then a sign each for body heat, wet clothes and Exhaustion, with the stage name and no bar.
   The bars always show (Block, 2026-12-29), and a calm sign loses its word (Block, 2026-12-28).
   Date box (`HudDateBox`): time, day, season and weather with their pictures (`GlanceIcons`), the day bar, how warm the air feels (blue while losing heat) and the shelter you stand in.
-  It stays beside the hotbar in smaller windows too (Block, 2026-12-29; `HudBottom`): the line about the held item wraps, the hotbar row slides right past the box and, if it would still run off the screen (a belt's slots), shrinks to no less than 85%.
+  It stays beside the hotbar in smaller windows too (Block, 2026-12-29; `HudBottom`): the hotbar row slides right past the box and, if it would still run off the screen (a belt's slots), shrinks to no less than 85%.
+  The hotbar is the item boxes alone on their leather plate: off-hand, the numbered slots, basket, belt and load (Block, 2026-12-29).
+  What you hold and what it does is in a see-through box of its own above the plate, centred on the numbered slots.
   Only a window too narrow for that puts the box above the hotbar; the chat box and messages stack over the box.
   The load is a sack and the weight, with "slowed" or "no sprint" and the limits on hover.
   Exact temperatures, hours awake, kcal and food groups are on the inventory screen, not on the meters (question 113001, Block and Kyle, 2026-12-28).

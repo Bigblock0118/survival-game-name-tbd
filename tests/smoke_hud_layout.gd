@@ -81,8 +81,20 @@ static func run(t) -> void:
 		var plate: Rect2 = hud._hotbar_plate.get_rect()
 		t.check(box.end.x <= plate.position.x and box.end.y >= size.y - 13.0 and plate.end.x <= size.x,
 			"beside the hotbar at %d wide (%s, %s)" % [size.x, str(box), str(plate)])
+	# The message about what you hold is apart, above the item boxes' plate
+	# (Block, 2026-12-29), and the off-hand is left of the slots, the basket right.
+	var plate_now: Rect2 = hud._hotbar_plate.get_rect()
+	var note: Rect2 = hud._held_box.get_rect()
+	t.check(note.end.y <= plate_now.position.y and not note.intersects(date.get_rect()) and note.size.x > 0.0,
+		"the held message is its own box above the hotbar (%s, %s)" % [str(note), str(plate_now)])
+	var order: Array = hud._bottom.get_children()
+	t.check(order.find(hud._offhand_slot.get_parent()) < order.find(hud._hotbar)
+		and order.find(hud._hotbar) < order.find(hud._basket_slot.get_parent()),
+		"the off-hand stands left of the numbered slots and the basket right")
 	# A belt adds three slots: the row shrinks a little rather than stack.
 	hud._belt_box.visible = true
+	for bs in hud._belt_slots:
+		bs.visible = true
 	vp.size = Vector2i(1280, 720)
 	hud._process(0.0)
 	hud._process(0.0)
