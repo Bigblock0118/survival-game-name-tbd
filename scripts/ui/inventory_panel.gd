@@ -798,6 +798,10 @@ func _show_details() -> void:
 		_set_uses("")
 		return
 	var lines := Quality.describe(st)
+	if hovered.begins_with("store:"):
+		var here := StoreCheck.line(authority, Storage.open_entity(authority, pid), st)   # how long it has left in there
+		if here != "":
+			lines.append(here)
 	if (st as Dictionary).has("contents"):
 		for c in st["contents"]:
 			if c != null:

@@ -74,11 +74,28 @@ static func step(a: GameAuthority, pid: int) -> void:
 		if (s["pos"] as Vector3).distance_to(pos) <= near:
 			note(a, pid, "camp")
 			break
+	_winter(a, pid)
 	CaveCamps.step(a, pid)
 	OldSites.step(a, pid)
 	Ruins.step(a, pid)
 	TinCamps.step(a, pid)
 	Carvings.step(a, pid)
+
+
+## The first spring after a winter lived through: one who was here before it
+## began, and has not died since then (the first winter plan, step 3).
+static func _winter(a: GameAuthority, pid: int) -> void:
+	var h: float = a.clock.hours
+	if Calendar.season_index(h) != 0 or Calendar.year(h) < 2 or has(a, pid, "first_winter"):
+		return
+	var winter_day := (Calendar.year(h) - 2) * Calendar.year_days() + 3.0 * Calendar.season_days()
+	var from := (winter_day - float(Calendar.cfg()["start_day"])) * 24.0
+	if float(a.players[pid].get("life_start_h", 0.0)) > from:
+		return
+	for en in entries(a, pid):
+		if float(en["h"]) < from:
+			note(a, pid, "first_winter")
+			return
 
 
 static func _framed_made(a: GameAuthority) -> bool:

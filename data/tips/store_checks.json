@@ -1,0 +1,6 @@
+{
+	"_about": "First-time tip for judging a store's food (StoreCheck; form in data/tips.json). It brings up the storage page.",
+	"tips": {
+		"store_checks": {"page": "storage", "when": {"aim_entity": ["storage"]}, "text": "Press I on a store to judge how long its food will last there."}
+	}
+}

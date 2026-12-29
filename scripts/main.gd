@@ -1260,6 +1260,10 @@ func _on_inspected(target: Dictionary) -> void:
 		authority.request_study_ruin(local_pid, Vector3i(m.x >> 1, m.y >> 1, m.z >> 1))
 		hud.thought("\u201c%s\u201d" % Ruins.stones_thought(stones))
 		return
+	var kept := StoreCheck.thought(authority, target)   # I on a store: how long its food has left
+	if kept != "":
+		hud.thought(Thoughts.quoted(kept))
+		return
 	if str(target.get("kind", "")) == "":
 		# Aimed at the open sky: what it says of the way (SkyReading; Kyle, 2026-12-24).
 		var sky := SkyReading.line(player.look_dir(), authority.clock.hours, WorldOrigin.world_of(player).z, float(lighting.last.get("stars", 0.0)), lighting.overcast,
