@@ -32,22 +32,22 @@ const METER_ART := {"Health": "health", "Body": "body", "Water": "water", "Food"
 	"Exhaustion": "rest", "Clothes": "clothes"}
 
 # Leather (HUD and menus); the pack's palette.
-const LEATHER := Color(0.176, 0.161, 0.133, 0.86)   # #2D2922
-const LEATHER_SOLID := Color(0.176, 0.161, 0.133, 0.97)
+const LEATHER := Color(0.125, 0.117, 0.103, 0.92)   # #201E1A, sooty (docs/art_mood.md)
+const LEATHER_SOLID := Color(0.125, 0.117, 0.103, 0.98)
 const WARN_EDGE := Color(0.85, 0.45, 0.26)   # terracotta, down a warning's left side
-const LEATHER_EDGE := Color(0.42, 0.33, 0.2)
-const TEXT := Color(0.941, 0.894, 0.804)            # #F0E4CD
-const TEXT_DIM := Color(0.796, 0.741, 0.639)        # #CBBDA3
-const ACCENT := Color(0.906, 0.737, 0.388)          # #E7BC63, selected gold
+const LEATHER_EDGE := Color(0.34, 0.29, 0.22)
+const TEXT := Color(0.945, 0.925, 0.878)            # #F1ECE0
+const TEXT_DIM := Color(0.812, 0.788, 0.729)        # #CFC9BA
+const ACCENT := Color(0.800, 0.680, 0.440)          # #CCAD70, selected dull brass
 const SLOT := Color(0.2, 0.18, 0.15, 0.85)          # flat fallbacks
 const SLOT_EDGE := Color(0.47, 0.408, 0.306, 0.85)
 
 # Parchment (field guide).
 const PAPER := Color(0.898, 0.839, 0.714)           # #E5D6B6
 const PAPER_EDGE := Color(0.549, 0.463, 0.337)
-const INK := Color(0.302, 0.227, 0.161)             # #4D3A29, article text
-const INK_DIM := Color(0.42, 0.34, 0.25)
-const INK_HEAD := Color(0.349, 0.235, 0.141)        # #593C24
+const INK := Color(0.200, 0.145, 0.095)             # #332518, article text
+const INK_DIM := Color(0.280, 0.220, 0.160)
+const INK_HEAD := Color(0.240, 0.150, 0.080)        # #3D2614
 const INK_LINK := "#744a22"                         # the pack's #855B30, a shade darker to read at small sizes
 const INK_MARK := "#e2c27a"                         # search highlight behind the words
 const INK_NOTE := "#8a5a10"                         # "not in the game yet" banner

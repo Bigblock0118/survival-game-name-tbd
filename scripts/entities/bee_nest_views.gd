@@ -273,7 +273,7 @@ static func _seal_node(item: String, at: Vector3, stage: int) -> Node3D:
 ## from either side and a lip round it, leaving a gap that narrows with
 ## `stage` to a slit.
 static func _seal_mesh(stage: int, w: float, h: float) -> Mesh:
-	var g := VoxelShapes.new(CELL * 0.5)
+	var g := VoxelShapes.new(CELL * 0.5, true)
 	var hw := w * 0.5 + 0.012
 	var hh := h * 0.5 + 0.01
 	var gap := w * 0.5 * (1.0 - 0.3 * float(stage))
@@ -312,7 +312,7 @@ static func _add_bees(root: Node3D, n: int, spread: float) -> void:
 ## One bee in voxels, a little over life size so it reads at a few metres:
 ## a striped amber body and pale wings. Shared by every bee.
 static func _bee_mesh() -> Mesh:
-	var g := VoxelShapes.new(0.005)
+	var g := VoxelShapes.new(0.005, true)
 	# body 2 cm long
 	g.box(Vector3(-0.0075, 0.0, -0.01), Vector3(0.0075, 0.01, 0.01), Color8(196, 140, 40))
 	g.box(Vector3(-0.0075, 0.0, -0.0025), Vector3(0.0075, 0.01, 0.0025), BEE)
@@ -326,7 +326,7 @@ static func _bee_mesh() -> Mesh:
 ## the bark, a glimpse of comb inside near its top, and a darker stain of
 ## propolis and wax running down the bark below it.
 static func _crack_mesh() -> Mesh:
-	var g := VoxelShapes.new(CELL * 0.5)
+	var g := VoxelShapes.new(CELL * 0.5, true)
 	g.box(Vector3(-0.045, -0.4, -0.03), Vector3(0.045, -0.14, 0.012), PROPOLIS)
 	g.ball(Vector3(0.0, 0.0, 0.0), 0.075, PROPOLIS, Vector3(1.0, 2.8, 0.6))
 	g.clear_box(Vector3(-0.025, -0.17, -0.005), Vector3(0.025, 0.17, 0.08))
@@ -338,7 +338,7 @@ static func _crack_mesh() -> Mesh:
 
 ## The opened hollow: a dark oval hole with a pale fresh-cut rim.
 static func _hollow_mesh() -> Mesh:
-	var g := VoxelShapes.new(CELL)
+	var g := VoxelShapes.new(CELL, true)
 	g.ball(Vector3(0.0, 0.0, -0.02), 0.13, CUT_WOOD, Vector3(0.95, 1.55, 0.3))
 	g.clear_box(Vector3(-0.1, -0.17, -0.2), Vector3(0.1, 0.17, 0.2))
 	g.box(Vector3(-0.1, -0.17, -0.14), Vector3(0.1, 0.17, -0.1), [DARK])
@@ -350,7 +350,7 @@ static func _hollow_mesh() -> Mesh:
 ## hang, and across the front a lumpy skin of old comb edges and propolis
 ## with a ragged hole broken through it, wider at each `stage` (combs taken).
 static func _nest_mesh(stage: int) -> Mesh:
-	var g := VoxelShapes.new(CELL * 0.5)
+	var g := VoxelShapes.new(CELL * 0.5, true)
 	g.box(Vector3(-0.095, -0.16, -0.135), Vector3(0.095, 0.16, -0.115), PROPOLIS)
 	g.box(Vector3(-0.1, -0.16, -0.135), Vector3(-0.085, 0.16, 0.0), PROPOLIS)
 	g.box(Vector3(0.085, -0.16, -0.135), Vector3(0.1, 0.16, 0.0), PROPOLIS)
@@ -378,7 +378,7 @@ static func _nest_mesh(stage: int) -> Mesh:
 
 ## A broken hollow on a felled log: splintered fresh wood round a dark gap.
 static func _broken_mesh() -> Mesh:
-	var g := VoxelShapes.new(CELL)
+	var g := VoxelShapes.new(CELL, true)
 	g.box(Vector3(-0.2, -0.02, -0.12), Vector3(0.2, 0.02, 0.12), [DARK])
 	for i in 6:
 		var x := -0.2 + 0.08 * float(i)
@@ -390,7 +390,7 @@ static func _broken_mesh() -> Mesh:
 ## One comb slab: a thin wax plate, capped honey above, brood lower down
 ## (or all brood when `brood`).
 static func _slab_mesh(brood: bool) -> Mesh:
-	var g := VoxelShapes.new(0.01)
+	var g := VoxelShapes.new(0.01, true)
 	var hgt := 0.22
 	var split := 0.08 if not brood else hgt
 	g.box(Vector3(-0.07, -hgt * 0.5, -0.01), Vector3(0.07, -hgt * 0.5 + split, 0.01), BROOD)
@@ -402,6 +402,6 @@ static func _slab_mesh(brood: bool) -> Mesh:
 
 ## A kept hive's bark cap set aside.
 static func _cap_mesh() -> Mesh:
-	var g := VoxelShapes.new(CELL)
+	var g := VoxelShapes.new(CELL, true)
 	g.tube(Vector3(0.0, -0.02, 0.0), Vector3(0.0, 0.02, 0.0), 0.17, 0.17, BARK_CAP)
 	return g.mesh()

@@ -392,7 +392,7 @@ func _draw_goal_detail(e: Dictionary) -> void:
 	elif tile.has("row"):
 		_detail.text = "\n".join(CraftInWorld.row_detail(e, tile["row"]))
 	elif names.is_empty():
-		_detail.text = "Nothing here can be made yet: open it to see what each needs."
+		_detail.text = "Nothing to make yet. Open a group to see what it needs."
 	else:
 		_detail.text = "Ready now: %s%s" % [", ".join(names), " ..." if int(tile["ready"]) > names.size() else ""]
 	_say_keys(TILE_HINT, "open", "close")
