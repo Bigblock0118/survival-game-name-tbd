@@ -2,7 +2,7 @@
 	"_note": "How the block shader draws each block picture (Block, 2026-12-28; blocks.gdshader, BlockTextures._looks). Pictures are named as in textures.json. A face takes a look when every picture it picks from is listed.",
 	"_tone": "Natural ground: gets the slow change of brightness and warmth over 24 m and 6 m of land (ground_tone.gdshaderinc).",
 	"tone": [
-		"dirt_1", "dirt_2", "grass_top_1", "grass_top_2", "grass_side", "granite_1", "granite_2", "limestone_top", "limestone_side",
+		"dirt_1", "dirt_2", "grass_top_1", "grass_top_2", "grass_side", "granite_1", "granite_2", "limestone_top", "limestone_top_2", "limestone_side",
 		"sand_1", "sand_2", "gravel", "clay", "subsoil_1", "subsoil_2", "sandstone_top", "sandstone_side", "shale_top", "shale_side",
 		"slate_top", "slate_side", "basalt_top", "basalt_side", "obsidian_top", "obsidian_side", "chalk_top", "chalk_side", "chert_rock",
 		"flint_band_side", "flint_band_side_b", "flint_band_side_c", "flint_band_side_d", "flint_band_top", "flint_band_top_b",
@@ -17,7 +17,7 @@
 	],
 	"_stone": "Stone and pebbles: the raised parts are smoother than the cracks and mortar between them, so they catch a little shine.",
 	"stone": [
-		"granite_1", "granite_2", "granite_rubble", "limestone_top", "limestone_side", "limestone_rubble", "gravel", "loose_gravel", "packed_gravel",
+		"granite_1", "granite_2", "granite_rubble", "limestone_top", "limestone_top_2", "limestone_side", "limestone_rubble", "gravel", "loose_gravel", "packed_gravel",
 		"sandstone", "sandstone_top", "sandstone_side", "sandstone_rubble", "shale_top", "shale_side", "shale_rubble",
 		"slate_top", "slate_side", "slate_rubble", "slate_roof", "basalt_top", "basalt_side", "basalt_rubble", "obsidian_top", "obsidian_side", "obsidian_rubble",
 		"chert_rock", "chert_rubble", "flint_band_side", "flint_band_side_b", "flint_band_side_c", "flint_band_side_d", "flint_band_top", "flint_band_top_b",
@@ -29,5 +29,5 @@
 		"dry_stone_moss_granite", "dry_stone_moss_limestone", "dry_stone_moss_sandstone", "dry_stone_moss_shale", "dry_stone_moss_slate", "dry_stone_moss_basalt", "dry_stone_moss_obsidian"
 	],
 	"_turn": "Pictures with no direction to them: each block turns its own by a quarter, a half or three quarters and mirrors it at random, so two drawings show as sixteen. Any side has to be able to meet any other: keep the outer two pixels plain. Never a picture with beds, courses, planks, prints or a grass edge.",
-	"turn": ["dirt_1", "dirt_2", "grass_top_1", "grass_top_2", "sand_1", "sand_2", "gravel", "granite_1", "granite_2", "limestone_top", "subsoil_1", "subsoil_2"]
+	"turn": ["dirt_1", "dirt_2", "grass_top_1", "grass_top_2", "sand_1", "sand_2", "gravel", "granite_1", "granite_2", "limestone_top", "limestone_top_2", "subsoil_1", "subsoil_2"]
 }

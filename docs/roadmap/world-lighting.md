@@ -37,4 +37,4 @@ The block pictures themselves are drawn again in a separate piece of work, also 
 - **Foot of trunks and stones:** soft dark ground round them, on every preset (asked for by Block later the same day).
 
 First draft on main (pull request 1150): [block-looks.md](../design/block-looks.md) and [world-lighting.md](../design/world-lighting.md) say how each works.
-The measured costs are in the [report](../report/2026-12-28-terrain-look.md); numbers left for a playtest are questions 115001 to 115005.
+What it costs is at the end of block-looks.md; numbers left for a playtest are questions 115001 to 115005.

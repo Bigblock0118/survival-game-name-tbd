@@ -36,5 +36,11 @@ Nothing here adds a texture array, a layer, a material per block or a triangle.
   Its strength is written as it looks (58 percent darker, like the blocks' corner numbers) and turned into linear light in the shader, where the same share would look much fainter.
   A disc is cut off where the level ground ends (`level_reach`), so none hangs over a step.
 
+What it costs (2026-12-28):
+
+- The baked parts (corner shading, damp banks, the picture's turn) take 16 percent more meshing time on the worker threads (5.2 to 6.05 ms a chunk in a cloud container) and about 0.02 ms a chunk on the main thread; triangles, layers and video memory are unchanged.
+- On Block's PC (RTX 4070) the block shader takes under 0.1 ms on Medium and 0.1 to 0.2 ms on High, ambient occlusion about 0.45 ms on Medium, where it is new, and 0.5 to 0.65 ms on High, the rings at most 0.1 ms, and puddles and AgX nothing measurable (`docs/benchmarks/block/look_bench_2026-12-28*`).
+- Ambient occlusion on Medium is the one part a slow card would feel; it has its own switch in the graphics options, and it hasn't been measured on a slow card.
+
 Checks: `tests/smoke_corner_shading.gd`, `tests/smoke_block_looks.gd`, `tests/smoke_damp_and_contact.gd`.
 Numbers waiting for a playtest: `docs/questions/q115000-terrain-look.md`.
