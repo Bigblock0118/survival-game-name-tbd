@@ -1809,7 +1809,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 			"wake_below_core_c", "collapse_hours", "sleep_time_scale", "stages"],
 		"activity": ["work", "work_minutes", "walk", "sprint", "walk_above_mps", "sprint_above_mps"],
 		"respawn": ["hydration", "kcal", "groups", "awake", "camp_radius_m", "camp_fire_up_m", "camp_roof_m", "remains_fade_days"],
-		"water": ["river_mps", "stream_mps", "swim_mps", "swim_up_mps", "float_mps", "chest_m", "wading_push", "climb_out_m", "climb_from_m", "fill_minutes", "max_fills_per_step", "breath_minutes", "breath_recover_minutes", "drown_minutes", "float_categories", "float_step_minutes", "water_c", "cold", "skin_c", "cool_per_c_hour", "unsafe", "power", "dams"],
+		"water": ["river_mps", "stream_mps", "swim_mps", "swim_up_mps", "float_mps", "chest_m", "wading_push", "climb_out_m", "climb_from_m", "fill_minutes", "max_fills_per_step", "breath_minutes", "breath_recover_minutes", "drown_minutes", "float_categories", "float_step_minutes", "water_c", "cold", "skin_c", "cool_per_c_hour", "unsafe", "power", "dams", "races"],
 		"health": ["start", "recover_per_hour", "stages", "normal_name"],
 		"shelter": ["ceiling_max_m", "room_max_m", "heat_easy_m", "openings_max", "blocks_per_opening", "thick_share", "solid_min", "covered_c",
 			"partial_c", "shelter_c", "solid_c", "opening_cost", "fire_boost", "warm_hours", "cool_hours", "quality_min", "quality_max", "green_mult"],
@@ -1824,6 +1824,9 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 				var value = sv[sec][k]
 				if not (value is float or value is int) or float(value) < 0.0 or (k == "reach_m" and float(value) <= 0.0) or ((k.ends_with("_keep") or k == "q_floor") and float(value) > 1.0):
 					errors.append("survival equipment: invalid '%s'" % k)
+	for k in ["check_minutes", "min_mps", "max_mps", "full_slope", "still_mps", "max_cols", "max_mouths"]:   # WaterRaces
+		if float(((sv["water"] as Dictionary).get("races", {}) as Dictionary).get(k, 0.0)) <= 0.0:
+			errors.append("survival water races: '%s' must be above 0" % k)
 	var sub_need := {
 		"cellar": ["depth_m", "radius_m", "doors_max", "earth_c", "share_min", "share_max"],
 		"store_room": ["even_share", "sunk_share", "raid_mult", "heat_share"],
