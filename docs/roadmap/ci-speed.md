@@ -135,3 +135,11 @@ Of the 284 that merged cleanly, 167 were followed by another one on the same bra
 Three texts asked for more merges than that rule: "Test what will merge" (before every look), `AGENTS.md` (at the start of every session) and the overlap report (whenever a branch was 15 pull requests behind).
 All three now say the same as the rule, and the older step of merging `main` in before a look (Block, 2026-12-24) is dropped.
 No check fails a branch for it: from the history alone a needless merge looks the same as the last one before merging.
+
+## First draft on main: a fifth smoke shard (decided by Block, 2026-12-29)
+
+Block picked "Add a fifth shard" on a card, over a fifth and a sixth or only rebalancing the four.
+Measured over 8 full runs, scaled for runner speed: the slowest of the four shards had about 16 minutes of steps, four rebalanced would have about 14, five about 12 and six about 10.
+The sea places pack merged the same night: over 4 `main` runs with it, the slowest of four had about 19 minutes of steps, and of these five about 15.
+The walk takes about 2 minutes, so the shards set how long a full check runs, and each extra shard adds about 1 to 2 minutes of runner time for its own setup.
+The ruleset is unchanged: the required `smoke` check fails when any shard does.

@@ -10,6 +10,8 @@ extends RefCounted
 ## they hold and the shadow under them.
 ## Registered as a system view (Systems), one per EntityViews.
 
+const SWING_S := 0.6   # how long a person's blow is drawn, real seconds
+
 var clock: GameClock
 var _shown := {}   # id -> {"node": Node3D, "model": Node3D, "rig": Dictionary, "e": Dictionary}
 
@@ -40,7 +42,7 @@ func build(e: Dictionary, root: Node3D) -> void:
 	rig["t"] = PeopleLife.idle_phase(id)
 	var shadow := PeopleLife.shadow()
 	root.add_child(shadow)
-	_shown[id] = {"node": root, "model": model, "rig": rig, "e": e, "life": PeopleLife.new_state(id), "shadow": shadow}
+	_shown[id] = {"node": root, "model": model, "rig": rig, "e": e, "life": PeopleLife.new_state(id), "shadow": shadow, "held": ""}
 
 
 func forget(id: int) -> void:
@@ -84,15 +86,56 @@ func process(delta: float, _ents: EntityManager, cam_pos: Vector3, has_cam: bool
 		var fire: Vector3 = e.get("fire", Vector3.INF)
 		var fire_d := Vector2(at.x - fire.x, at.z - fire.z).length() if fire != Vector3.INF else INF
 		var life: Dictionary = s["life"]
-		PeopleLife.advance(life, PeopleLife.activity(e, walk, fire_d), delta)
-		var by_fire := not walk and fire_d < 2.2 and PeopleLife.may_sit(life)
+		# Bandits and anyone in a fight hold their weapon, not a camp prop or work.
+		var armed := Fighters.in_fight(e) or str(e.get("type", "")) == Bandits.TYPE
+		PeopleLife.advance(life, "" if armed else PeopleLife.activity(e, walk, fire_d), delta)
+		var by_fire := not walk and fire_d < 2.2 and PeopleLife.may_sit(life) and not Fighters.in_fight(e)
 		var r := PlayerRig.step(s["rig"], at, delta, by_fire, false)
+		_show_weapon(s, model, e)
 		var p := PeopleLife.pose(life, r["pose"])
-		ActionMotions.pose(model, str(p["motion"]), float(p["t"]), p["pose"], {}, 1.0, p["leave"])
+		var motion := str(p["motion"])
+		var mt := float(p["t"])
+		var leave: Array = p["leave"]
+		if e.has("swing_h"):
+			var mo := ActionMotions.pick(Fighters.weapon_of(e), "swing", str(e.get("swing", "blow")))
+			var dur := Fighters.game_h(ActionMotions.duration(mo, SWING_S))
+			var into := h - float(e["swing_h"])
+			if into >= 0.0 and into < dur:
+				motion = mo
+				mt = into / dur
+				leave = []
+		ActionMotions.pose(model, motion, mt, p["pose"], {}, 1.0, leave)
 		PeopleLife.turn_head(life, model, e, at, delta, eyes, heads, walk)
 		PeopleLife.blink(life, model, delta)
 		PeopleLife.hold(life, model, e)
 		PeopleLife.spread_shadow(life, model, s["shadow"])
+
+
+## A fighting person, and every bandit, holds their weapon in the right hand
+## (HeldModels, as other players' tools are drawn).
+func _show_weapon(s: Dictionary, model: Node3D, e: Dictionary) -> void:
+	var want := Fighters.weapon_of(e) if Fighters.in_fight(e) or str(e.get("type", "")) == Bandits.TYPE else ""
+	if want == str(s.get("held", "")):
+		return
+	s["held"] = want
+	var hand := model.get_node_or_null("hips/torso/shoulder_r/elbow_r/held") as Node3D
+	if hand == null:
+		var el := model.get_node_or_null("hips/torso/shoulder_r/elbow_r") as Node3D
+		if el == null:
+			return
+		hand = Node3D.new()   # placed as other players' held tools are (RemotePlayers)
+		hand.name = "held"
+		hand.position = RemotePlayers.HELD_POS
+		hand.rotation_degrees = RemotePlayers.HELD_ROT
+		el.add_child(hand)
+	for c in hand.get_children():
+		hand.remove_child(c)
+		c.queue_free()
+	if want == "":
+		return
+	var w := HeldModels.build(want, PlayerModel.material)
+	if w != null:
+		hand.add_child(w)
 
 
 ## The eyes a person might meet: this screen's camera and the other players'.

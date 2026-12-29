@@ -9,7 +9,7 @@ extends RefCounted
 
 ## The debug calls a client's F6 menu forwards (ReplicaAuthority.FORWARDED).
 const METHODS := ["give_test_kit", "debug_give_stack", "debug_skip_hours", "debug_refill",
-	"debug_set_weather", "debug_set_god", "debug_strand_whale", "debug_spawn_crab"]
+	"debug_set_weather", "debug_set_god", "debug_strand_whale", "debug_spawn_crab", "debug_bandits", "debug_bandit_camp"]
 ## Authority meta on the host: true while joined players may use them.
 const META := "client_debug"
 const REFUSED := "Only the host can use the debug tools (F6) in this game."

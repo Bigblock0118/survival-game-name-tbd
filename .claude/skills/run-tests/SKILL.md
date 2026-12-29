@@ -60,16 +60,16 @@ godot --headless --path . -s res://tests/smoke_test.gd -- --only=NAME,NAME
 
 A new step must pass alone this way before it is pushed.
 
-Before a pull request is marked ready, the four shards CI runs:
+Before a pull request is marked ready, the five shards CI runs:
 
 ```
-for i in 1 2 3 4; do godot --headless --path . -s res://tests/smoke_test.gd -- --shard=$i/4 > /tmp/shard$i.log 2>&1; echo "shard $i: exit $?"; done
+for i in 1 2 3 4 5; do godot --headless --path . -s res://tests/smoke_test.gd -- --shard=$i/5 > /tmp/shard$i.log 2>&1; echo "shard $i: exit $?"; done
 grep -h "failed" /tmp/shard*.log | tail -4
 ```
 
 Each must exit 0 and end with "0 failed".
 Judge by the shards, not by one run of the whole suite in one process: steps from different shards can disturb each other there.
-On a small machine, shard 2 is by far the longest; run the shards one after another, since timing checks fail when they share the processor.
+On a small machine, run the shards one after another, since timing checks fail when they share the processor.
 A timing check that fails on a slow machine is compared with `origin/main` on the same machine before the branch is blamed.
 
 ## Boot and walk
