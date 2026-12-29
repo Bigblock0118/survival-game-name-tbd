@@ -48,7 +48,7 @@ BEHIND_WARN = 15  # pull requests merged to main that the branch hasn't taken in
 # usually merges line by line; it is counted, not listed per pull request.
 SHARED = (
     "tests/smoke_test.gd", "data/guide.json", "data/textures.json",
-    "data/items.json", "CLAUDE.md", "CONVENTIONS.md", "ROADMAP.md",
+    "data/items.json", "CLAUDE.md", "ROADMAP.md",
     "STATUS.md", "docs/agents/handoff.md", "assets/models/voxel_items.json",
     "assets/models/voxel_plants.json", "data/far_art.json",
 )

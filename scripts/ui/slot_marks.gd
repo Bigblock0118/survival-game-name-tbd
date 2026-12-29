@@ -53,7 +53,7 @@ static func wood(st: Dictionary) -> String:
 static func waiting(st: Dictionary) -> float:
 	var left := -1.0
 	if Pottery.is_greenware(str(st["item"])):
-		left = 1.0 - Pottery.dryness(st) + float(st.get("soak", 0.0))   # rain it took up
+		left = MaterialLook.wetness(st)   # the same steps the model is drawn in, rain soak counted
 	elif st.has("lime_h"):
 		left = 1.0 - float(st["lime_h"]) / float(Liming.cfg()["soak_h"])
 	elif st.has(SoakingJars.KEY_H):

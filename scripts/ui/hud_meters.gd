@@ -14,7 +14,9 @@ const BAR_W := 200.0
 const FINE_BAR_A := 0.85
 const FINE_SIGN_A := 0.45
 ## Chips shown here whatever their colour; every other chip must be urgent
-## (red) to be shown. Tab still lists them all (HudStatus.explained).
+## (red) to be shown, or ask to be kept with a fourth value `true` (a friend
+## waiting asleep, CoopSleep.badge). Tab still lists them all
+## (HudStatus.explained).
 const ALWAYS_SHOWN: Array[String] = ["Losing heat", "Heating up"]
 
 ## key -> [ProgressBar or null, word Label, number Label, row Control]
@@ -187,7 +189,7 @@ func set_vitals(v: Dictionary) -> void:
 static func urgent(badges: Array) -> Array:
 	var out := []
 	for b in badges:
-		if (b[1] as Color) == HudStatus.BAD or ALWAYS_SHOWN.has(str(b[0])):
+		if (b[1] as Color) == HudStatus.BAD or ALWAYS_SHOWN.has(str(b[0])) or (b.size() > 3 and bool(b[3])):
 			out.append(b)
 	return out
 

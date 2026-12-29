@@ -66,6 +66,19 @@ His order: connection and player ids, the request bridge, remote player models, 
 - **Joining makes less land at once (first draft on branch `claude/coop-join-freezes-1798435067`, pull request 1047; from Block's co-op playtest of test build 6, 2026-12-28):** a full pool's spill restored by a load or a client's mirror no longer makes the land under it, a join makes only the view's land at once as a load does, and drawing another player far off no longer makes the land under them.
   On Block's World 18 in the cloud the join's reading of the host's world went from 24 s to 0.3 s and the host's own load from 66 s to 41 s.
   Still slow: meshing the land round the joiner behind the loading screen, and the F6 far jump (about 20 s making land and 9 s meshing in one frame); making the jump run over several frames is the next step if wanted.
+- **Co-op comfort (from the outside review Block shared, 2026-12-28; first draft on main (pull request 1167); Block approved the spec and mock-up on a card the same day):**
+  Two things the review found, both checked on `main`.
+  - **Sleep messages** (`CoopSleep`).
+    A sleeper whose friend is up reads "Waiting for the others to sleep (1 of 2)." until everyone sleeps, then how fast time runs; before, it read "Time runs 1 times as fast.".
+    A player who is up gets a chip under the meters, "Kyle is asleep (1/2)" (two names at most, then "3 are asleep (3/4)"), with a first-time tip.
+    "Z to get up." became "Press Z to get up.", so a gamepad shows its own button.
+    An out player of a one-life world is counted in neither number.
+    The chip is one the HUD keeps on screen (`HudMeters.urgent`), though it is not red.
+  - **Where a new player starts** (`JoinSpot`; decided by Block, question 116701): a player joining this world for the first time starts beside the host's camp.
+    It applies only while the host has a camp that still passes `HomeCamp.missing`; otherwise they start at the world's start, as before.
+    Until they make their own camp they wake at that same spot after dying.
+    Returning players come back where they left.
+  - Finding each other after that is the maps' job: pull request 1130 shows the other players on both maps, with a marker at the edge for one off the shown part.
 - **Not built yet / next steps:**
   - A playtest with 2, then 3–4 real players (step 6 of the brief), on a LAN or a forwarded port.
     Kyle's first join over the internet (2026-12-22) got "Could not connect": no answer from the host, so the address, the router's UDP port forward or the firewall.
