@@ -9,4 +9,8 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var rec := Settlements.record_of_person(c.authority, e)
 	if not rec.is_empty():
 		b.info = "%s  ·  %s" % [str(rec.get("name", "")), Settlements.standing_words(rec, c.pid)]
-	b.acts.append(["E", "Trade", true])
+	if Fighters.in_fight(e):
+		b.info = "%s  ·  %s" % [str(b.info), Fighters.state_words(e)] if b.info != "" else Fighters.state_words(e)
+		b.acts.append(["LMB", "Strike", true])
+		return
+	b.acts.append(["E", "Order or mend a copper tool, or trade" if Smithies.is_smith(e) else "Trade", true])

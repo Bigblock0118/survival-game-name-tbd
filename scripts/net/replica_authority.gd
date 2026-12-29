@@ -12,21 +12,27 @@ extends GameAuthority
 const FORWARDED := {
 	"request_set_body": [TYPE_STRING],
 	"request_set_look": [TYPE_DICTIONARY],
+	"request_hide_hint": [TYPE_STRING],
+	"request_show_hints": [],
 	"request_sneak": [TYPE_BOOL],
+	"request_guard": [TYPE_BOOL],
 	"request_climb": [TYPE_BOOL],
 	"request_land": [TYPE_FLOAT, TYPE_VECTOR3],
 	"request_emote": [TYPE_STRING],
 	"request_chat": [TYPE_STRING],
 	"request_swing": [TYPE_DICTIONARY],
 	"request_throw": [TYPE_VECTOR3],
+	"request_throw_ready": [TYPE_BOOL],
 	"request_thrust": [TYPE_VECTOR3],
 	"request_haul_line": [],
+	"request_join_parts": [TYPE_STRING, TYPE_STRING],
 	"request_scoop": [TYPE_DICTIONARY],
 	"request_interact": [TYPE_DICTIONARY],
 	"request_take_up": [TYPE_DICTIONARY],
 	"request_make_camp": [TYPE_VECTOR3I],
 	"request_study_ruin": [TYPE_VECTOR3I],
 	"request_woodpile_take": [TYPE_INT, TYPE_INT, TYPE_STRING, TYPE_INT],
+	"request_smith_order": [TYPE_INT, TYPE_STRING, TYPE_STRING, TYPE_STRING, TYPE_ARRAY],
 	"request_trade": [TYPE_INT, TYPE_ARRAY, TYPE_ARRAY],
 	"request_place": [TYPE_STRING, TYPE_DICTIONARY],
 	"request_drop": [TYPE_STRING, TYPE_INT, TYPE_VECTOR3],
@@ -38,13 +44,16 @@ const FORWARDED := {
 	"request_map_stroke": [],
 	"request_spin": [],
 	"request_wheel_spin": [TYPE_INT],
+	"request_grind": [TYPE_INT],
 	"request_hold_e": [TYPE_DICTIONARY],
 	"request_map_touch": [],
 	"request_map_page": [TYPE_STRING, TYPE_INT],
 	"request_map_name": [TYPE_STRING, TYPE_STRING],
-	"request_map_sign": [TYPE_STRING, TYPE_INT, TYPE_FLOAT, TYPE_FLOAT, TYPE_STRING, TYPE_STRING],
+	"request_map_sign": [TYPE_STRING, TYPE_INT, TYPE_FLOAT, TYPE_FLOAT, TYPE_STRING, TYPE_STRING, TYPE_BOOL],
 	"request_map_unsign": [TYPE_STRING, TYPE_INT],
 	"request_quick_move": [TYPE_STRING, TYPE_DICTIONARY],
+	"request_bag_first": [TYPE_BOOL],
+	"request_bag_item": [TYPE_STRING, TYPE_BOOL],
 	"request_store_close": [],
 	"request_store_take_up": [],
 	"request_hitch": [],
@@ -53,16 +62,19 @@ const FORWARDED := {
 	"request_lift_down": [TYPE_DICTIONARY],
 	"request_lift_cargo": [],
 	"request_board": [TYPE_BOOL],
+	"request_tread": [TYPE_BOOL],
 	"request_steer": [TYPE_FLOAT],
 	"request_paddle": [TYPE_BOOL],
 	"request_cut_loose": [],
 	"request_craft_choose": [TYPE_INT, TYPE_STRING],
+	"request_craft_again": [TYPE_DICTIONARY],
 	"request_craft_orient": [TYPE_INT, TYPE_STRING],
 	"request_craft_strike": [TYPE_INT, TYPE_INT],
 	"request_craft_weave": [TYPE_INT, TYPE_INT, TYPE_BOOL],
 	"request_craft_take_back": [TYPE_INT],
-	"request_hand_work": [],
+	"request_hand_work": [TYPE_INT],
 	"request_hand_take_apart": [],
+	"request_mend": [TYPE_STRING],
 	"request_drink": [TYPE_VECTOR3I],
 	"request_eat": [TYPE_STRING],
 	"request_study_mushroom": [],
@@ -77,6 +89,9 @@ const FORWARDED := {
 	"debug_set_block_prank": [TYPE_BOOL],   # PRANK: remove before release (Kyle, 2026-12-24); any player can flip it, the last change wins (Kyle, 2026-12-24)
 	"debug_set_god": [TYPE_BOOL],
 	"debug_strand_whale": [],
+	"debug_bandits": [],
+	"debug_bandit_camp": [],
+	"debug_spawn_crab": [],
 }
 
 ## Callable(method: String, args: Array): sends a call to the host.
@@ -84,6 +99,7 @@ var forward: Callable
 ## Where the local player is, sent to the host by NetSession every net tick.
 var local_pos := Vector3.ZERO
 var local_yaw := 0.0
+var local_pitch := 0.0
 ## True once this game has joined a host and holds its world (NetSession):
 ## from then on the land ahead of the player is made in the background.
 var land_ahead := false
@@ -111,8 +127,12 @@ static func args_ok(method: String, args: Array) -> bool:
 	for i in want.size():
 		if typeof(args[i]) != int(want[i]):
 			return false
+	if not RequestCheck.sound(args):
+		return false
 	if method in ["request_move", "request_quick_move"]:
 		return Storage.selection_valid(args[-1])
+	if RequestCheck.AIMED.has(method):
+		return RequestCheck.target_ok(args[-1])
 	return true
 
 
@@ -148,7 +168,7 @@ func _make_land_ahead(delta: float) -> void:
 	var pts := _known_points()
 	if _land_accum >= UNLOAD_INTERVAL:
 		_land_accum = 0.0
-		world.queue_regions_near(at, world.keep_m + REGION_AHEAD_M)
+		world.queue_regions_near(at, world.keep_m + region_ahead_m)
 		if far_land:
 			world.unload_far(pts)   # filled columns no player changed, far from every player: they fill again from the seed
 			FarLand.check(world, pts)   # far regions' land stowed whole, taken back before a player comes near
@@ -202,14 +222,19 @@ func update_player_position(id: int, pos: Vector3) -> void:
 	local_pos = pos
 
 
-func update_player_facing(id: int, yaw: float) -> void:
+func update_player_facing(id: int, yaw: float, pitch := 0.0) -> void:
 	if players.has(id):
 		players[id]["yaw"] = yaw
 	local_yaw = yaw
+	local_pitch = pitch
 
 
 func request_sneak(_pid: int, on: bool) -> Dictionary:
 	return _send("request_sneak", [on])
+
+
+func request_guard(_pid: int, on: bool) -> Dictionary:
+	return _send("request_guard", [on])
 
 
 func request_climb(_pid: int, on: bool) -> Dictionary:
@@ -238,8 +263,20 @@ func request_set_look(_pid: int, look: Dictionary) -> Dictionary:
 	return _send("request_set_look", [look])
 
 
+func request_hide_hint(_pid: int, id: String) -> Dictionary:
+	return _send("request_hide_hint", [id])
+
+
+func request_show_hints(_pid: int) -> Dictionary:
+	return _send("request_show_hints", [])
+
+
 func request_swing(_pid: int, target: Dictionary) -> Dictionary:
 	return _send("request_swing", [target])
+
+
+func request_throw_ready(_pid: int, on: bool) -> Dictionary:
+	return _send("request_throw_ready", [on], {"action": "throw_ready", "on": on})
 
 
 func request_throw(_pid: int, dir: Vector3) -> Dictionary:
@@ -270,6 +307,10 @@ func request_woodpile_take(_pid: int, id: int, index: int, selection: String, co
 	return _send("request_woodpile_take", [id, index, selection, count])
 
 
+func request_smith_order(_pid: int, id: int, kind: String, what: String, key: String, give: Array) -> Dictionary:
+	return _send("request_smith_order", [id, kind, what, key, give])
+
+
 func request_trade(_pid: int, id: int, give: Array, take: Array) -> Dictionary:
 	return _send("request_trade", [id, give, take])
 
@@ -285,6 +326,10 @@ func request_drop(_pid: int, addr: String, count: int, at: Vector3) -> Dictionar
 func request_move(pid: int, from: String, to: String, count := -1, selection := {}) -> Dictionary:
 	var chosen := Storage.move_selection(self, pid, from, to) if selection.is_empty() else selection
 	return _send("request_move", [from, to, count, chosen])
+
+
+func request_join_parts(_pid: int, from: String, to: String) -> Dictionary:
+	return _send("request_join_parts", [from, to])
 
 
 func request_select(pid: int, index: int) -> Dictionary:
@@ -320,6 +365,10 @@ func request_wheel_spin(_pid: int, id: int) -> Dictionary:
 	return _send("request_wheel_spin", [id])
 
 
+func request_grind(_pid: int, id: int) -> Dictionary:
+	return _send("request_grind", [id])
+
+
 func request_hold_e(_pid: int, target: Dictionary) -> Dictionary:
 	return _send("request_hold_e", [target])
 
@@ -336,8 +385,8 @@ func request_map_name(_pid: int, addr: String, text: String) -> Dictionary:
 	return _send("request_map_name", [addr, text])
 
 
-func request_map_sign(_pid: int, addr: String, idx: int, x: float, z: float, icon: String, label: String) -> Dictionary:
-	return _send("request_map_sign", [addr, idx, x, z, icon, label])
+func request_map_sign(_pid: int, addr: String, idx: int, x: float, z: float, icon: String, label: String, show := false) -> Dictionary:
+	return _send("request_map_sign", [addr, idx, x, z, icon, label, show])
 
 
 func request_map_unsign(_pid: int, addr: String, idx: int) -> Dictionary:
@@ -347,6 +396,14 @@ func request_map_unsign(_pid: int, addr: String, idx: int) -> Dictionary:
 func request_quick_move(pid: int, addr: String, selection := {}) -> Dictionary:
 	var chosen := Storage.move_selection(self, pid, addr) if selection.is_empty() else selection
 	return _send("request_quick_move", [addr, chosen])
+
+
+func request_bag_first(_pid: int, on: bool) -> Dictionary:
+	return _send("request_bag_first", [on])
+
+
+func request_bag_item(_pid: int, item_id: String, on: bool) -> Dictionary:
+	return _send("request_bag_item", [item_id, on])
 
 
 func request_store_close(_pid: int) -> Dictionary:
@@ -386,6 +443,17 @@ func request_board(pid: int, on: bool) -> Dictionary:
 	return _send("request_board", [on])
 
 
+## Stepping out of a treadwheel shows at once in the mirror too, so the
+## player's own client doesn't hold them on the treads again.
+func request_tread(pid: int, on: bool) -> Dictionary:
+	if not on and players.has(pid):
+		var e := Treadwheels.riding(self, pid)
+		players[pid].erase("tread")
+		if not e.is_empty() and int(e.get("walker", -1)) == pid:
+			e.erase("walker")
+	return _send("request_tread", [on])
+
+
 func request_paddle(_pid: int, on: bool) -> Dictionary:
 	return _send("request_paddle", [on])
 
@@ -409,12 +477,20 @@ func request_craft_choose(_pid: int, id: int, recipe_id: String) -> Dictionary:
 	return _send("request_craft_choose", [id, recipe_id])
 
 
-func request_hand_work(_pid: int) -> Dictionary:
-	return _send("request_hand_work", [])
+func request_hand_work(_pid: int, spot := -1) -> Dictionary:
+	return _send("request_hand_work", [spot])
 
 
 func request_hand_take_apart(_pid: int) -> Dictionary:
 	return _send("request_hand_take_apart", [])
+
+
+func request_mend(_pid: int, addr := "") -> Dictionary:
+	return _send("request_mend", [addr])
+
+
+func request_craft_again(_pid: int, target: Dictionary) -> Dictionary:
+	return _send("request_craft_again", [target])
 
 
 func request_craft_orient(_pid: int, id: int, op: String) -> Dictionary:
@@ -489,6 +565,18 @@ func debug_strand_whale(_pid: int) -> void:
 	_send("debug_strand_whale", [])
 
 
+func debug_bandits(_pid: int) -> void:
+	_send("debug_bandits", [])
+
+
+func debug_bandit_camp(_pid: int) -> void:
+	_send("debug_bandit_camp", [])
+
+
+func debug_spawn_crab(_pid: int) -> void:
+	_send("debug_spawn_crab", [])
+
+
 func debug_set_weather(_pid: int, kind: String) -> void:
 	_send("debug_set_weather", [kind])
 
@@ -498,6 +586,13 @@ func debug_set_weather(_pid: int, kind: String) -> void:
 # PRANK: remove before release (Kyle, 2026-12-24)
 func debug_set_block_prank(_pid: int, on: bool) -> void:
 	_send("debug_set_block_prank", [on])
+
+
+## PvP is the host's switch (Kyle, 2026-12-28): a client can't change it, so
+## it isn't forwarded.
+func set_pvp(pid: int, _on: bool) -> Dictionary:
+	feedback.emit(pid, "Only the host can switch PvP.")
+	return {"ok": false, "reason": "host"}
 
 
 ## The Jimbo debuff is the host's switch (Block, 2026-12-23): a client's

@@ -6,7 +6,14 @@
 // untextured faces, which sample layer 0, plain white). UV.y shifts side
 // textures up (0.5 on a half-height ground block's sides, so its top edge
 // shows the top of the side texture, such as the grass fringe). The vertex
-// colour's alpha is the daylight share underground (caves), used as AO.
+// colour's alpha is the daylight share underground (caves), used as AO; its
+// red, green and blue also carry the corner shading (ChunkMesher._quad).
+// UV.x's part after the point is the face's look in 32nds: 1 natural ground
+// (the slow change of tone), 2 stone, 4 times one of eight turns
+// (ChunkMesher._layer, data/block_looks.json); under that, in 128ths, how near
+// a water's edge the vertex lies (ShoreDamp). A picture's alpha is the height
+// of its surface, 1 at the block's face (BlockTextures), for relief, shine and
+// puddles (Block, 2026-12-28).
 // On a top face UV.y instead carries a path edge (trails, ChunkMesher's
 // _edge_code; Block, 2026-12-20): the wear of this top and of its 8
 // neighbours' tops (grass, trodden grass, trail earth, packed earth), so
@@ -18,8 +25,16 @@ uniform sampler2DArray blocks : source_color, filter_linear_mipmap_anisotropic, 
 // Ground wetness 0..1 after rain (WeatherView from Weather.ground_wet):
 // upward faces darken and turn glossier, sides a little.
 global uniform float rain_wet;
+global uniform float rain_rate;
 #include "res://scripts/world/season.gdshaderinc"
+#include "res://scripts/world/dreary.gdshaderinc"
 #include "res://scripts/world/world_origin.gdshaderinc"
+#include "res://scripts/world/ground_tone.gdshaderinc"
+// How deep (m) a height of 0 lies under the block's face, and the steepest
+// slope the relief shows.
+uniform float relief_m = 0.03;
+const float RELIEF_MAX = 0.7;
+const float PUDDLE_WET = 0.15;   // SnowView.PUDDLE_WET: no puddles on drier ground
 // Lying snow (Snow, SnowView; question 200): its depth in cm (snow_any: the
 // most at any height), and a cover map around the camera (R = height of the
 // highest thing covering each 1 m column, from cover_origin over cover_size
@@ -74,6 +89,10 @@ varying vec3 world_pos;   // drawn (shifted by the floating origin): textures re
 varying vec3 world_normal;
 varying flat float layer;
 varying flat float voff;
+varying flat float stone;
+varying flat vec4 lie;     // the picture's turn: its u is dot(uv, lie.xy), its v dot(uv, lie.zw)
+varying vec3 tone;
+varying float shore;       // 1 at a water's edge, down to 0 a metre from it
 
 // Path edges (trails): the top texture layer of each wear, x grass,
 // y trodden grass, z trail earth, w packed earth (ChunkMesher.worn_layers).
@@ -98,7 +117,18 @@ const float BEND_CUT = 0.55;
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = NORMAL;
-	layer = UV.x;
+	layer = floor(UV.x + 0.01);
+	float look = floor((UV.x - layer) * 32.0 + 0.1);
+	shore = floor(((UV.x - layer) * 32.0 - look) * 4.0 + 0.5) * 0.5;
+	float turns = floor(look / 4.0 + 0.01);
+	look -= turns * 4.0;
+	stone = look > 1.5 ? 1.0 : 0.0;
+	tone = mod(look, 2.0) > 0.5 ? ground_tone(world_pos + world_origin) : vec3(1.0);
+	float flip = turns > 3.5 ? -1.0 : 1.0;
+	turns -= turns > 3.5 ? 4.0 : 0.0;
+	float along = turns < 0.5 ? 1.0 : (abs(turns - 2.0) < 0.5 ? -1.0 : 0.0);
+	float across = abs(turns - 1.0) < 0.5 ? 1.0 : (turns > 2.5 ? -1.0 : 0.0);
+	lie = vec4(along * flip, across, -across * flip, along);
 	voff = UV.y;
 }
 
@@ -135,7 +165,7 @@ float edge_noise(vec2 p) {
 // diagonal layers), z 1 on a north-east one (mirrored). Written with selects
 // only, as the quarter turn always was: the same choices as branches on a
 // whole number reset the AMD RX 5600 XT's driver (Kyle's PC, 2026-12-21).
-vec3 layer_sample(int k, vec2 uv, vec2 gx, vec2 gy, vec3 turn) {
+vec4 layer_sample(int k, vec2 uv, vec2 gx, vec2 gy, vec3 turn) {
 	bool worn = k >= 1;
 	bool turned = worn && turn.x > 0.5;
 	bool mirror = worn && turn.z > 0.5;
@@ -145,7 +175,7 @@ vec3 layer_sample(int k, vec2 uv, vec2 gx, vec2 gy, vec3 turn) {
 	vec2 u = turned ? vec2(uv.y, -uv.x) : uv * s;
 	vec2 dx = turned ? vec2(gx.y, -gx.x) : gx * s;
 	vec2 dy = turned ? vec2(gy.y, -gy.x) : gy * s;
-	return textureGrad(blocks, vec3(u, lay), dx, dy).rgb;
+	return textureGrad(blocks, vec3(u, lay), dx, dy);
 }
 
 // The next base-5 digit of an edge code (a wear 0..4), taken off `c`.
@@ -199,7 +229,7 @@ void corner_joint(vec2 f, vec2 cn, float o, float a, float b, float cv,
 	d2 = keep_out ? max(d2, BRIDGE_HW - pb) : (cut_b ? max(d2, BEND_CUT - pb) : d2);
 }
 
-vec3 path_edge(vec3 own, vec2 uv, vec2 gx, vec2 gy, float code, vec3 turn) {
+vec4 path_edge(vec4 own, vec2 uv, vec2 gx, vec2 gy, float code, vec3 turn) {
 	float c = code - 1.0;
 	float own_lv = code_digit(c);
 	// The eight neighbours: +x, -x, +z, -z, +x+z, -x+z, +x-z, -x-z.
@@ -247,18 +277,22 @@ vec3 path_edge(vec3 own, vec2 uv, vec2 gx, vec2 gy, float code, vec3 turn) {
 		if (k != best && score[k] < score[second]) second = k;
 	}
 	int own_k = int(own_lv + 0.5) - 1;
-	vec3 a = best == own_k ? own : layer_sample(best, uv, gx, gy, turn);
-	vec3 b = second == own_k ? own : layer_sample(second, uv, gx, gy, turn);
-	vec3 col = mix(b, a, 0.5 + 0.5 * smoothstep(0.0, 0.05, score[second] - score[best]));
+	vec4 a = best == own_k ? own : layer_sample(best, uv, gx, gy, turn);
+	vec4 b = second == own_k ? own : layer_sample(second, uv, gx, gy, turn);
+	vec4 col = mix(b, a, 0.5 + 0.5 * smoothstep(0.0, 0.05, score[second] - score[best]));
 	// Grass at a path's edge is a little crushed and paler.
 	float up = 9.0;
 	for (int k = best + 1; k < 4; k++) {
 		up = min(up, dl[k]);
 	}
-	return best < 2 ? mix(col, col * vec3(1.05, 1.02, 0.84), (1.0 - clamp(up / 0.5, 0.0, 1.0)) * 0.22) : col;
+	return best < 2 ? mix(col, col * vec4(1.05, 1.02, 0.84, 1.0), (1.0 - clamp(up / 0.5, 0.0, 1.0)) * 0.22) : col;
 }
 
 void fragment() {
+	// With anti-aliasing on, a pixel at the rim of a face seen edge-on takes its
+	// values from beyond the face, where shading that changes over it can run
+	// below 0: a colour made from that isn't a number, and bloom spreads it.
+	vec4 shade = clamp(COLOR, vec4(0.0), vec4(1.0));
 	vec2 uv;
 	vec3 n = world_normal;
 	if (abs(n.y) > 0.5) {
@@ -282,27 +316,89 @@ void fragment() {
 	float own_c = edge_code - 1.0;
 	float own_wear = own_c - floor(own_c / 5.0 + 0.01) * 5.0;
 	vec2 flip = vec2(1.0, (mirror && own_wear > 1.5) ? -1.0 : 1.0);
-	vec2 tuv = turned ? vec2(uv.y, -uv.x) : uv * flip;
+	vec2 lain = vec2(dot(uv, lie.xy), dot(uv, lie.zw));   // the block's own turn (never on a path's worn tops)
+	vec2 tuv = turned ? vec2(uv.y, -uv.x) : lain * flip;
 	// Gradients taken outside the branch: a 2x2 pixel block can straddle faces.
 	vec2 uv_dx = dFdx(uv);
 	vec2 uv_dy = dFdy(uv);
-	vec2 tuv_dx = turned ? vec2(uv_dx.y, -uv_dx.x) : uv_dx * flip;
-	vec2 tuv_dy = turned ? vec2(uv_dy.y, -uv_dy.x) : uv_dy * flip;
+	vec2 tuv_dx = turned ? vec2(uv_dx.y, -uv_dx.x) : vec2(dot(uv_dx, lie.xy), dot(uv_dx, lie.zw)) * flip;
+	vec2 tuv_dy = turned ? vec2(uv_dy.y, -uv_dy.x) : vec2(dot(uv_dy, lie.xy), dot(uv_dy, lie.zw)) * flip;
 	// The own wear's diagonal layer: the shift of the wear this top is.
 	float own_shift = own_wear > 3.5 ? worn_diag_shift.w : (own_wear > 2.5 ? worn_diag_shift.z : (own_wear > 1.5 ? worn_diag_shift.y : 0.0));
-	vec3 tex = textureGrad(blocks, vec3(tuv, layer + (diag ? own_shift : 0.0)), tuv_dx, tuv_dy).rgb;
+	vec4 texel = textureGrad(blocks, vec3(tuv, layer + (diag ? own_shift : 0.0)), tuv_dx, tuv_dy);
 	if (n.y > 0.5 && voff >= 1.0) {
-		tex = path_edge(tex, uv, uv_dx, uv_dy, edge_code, turn);
+		texel = path_edge(texel, uv, uv_dx, uv_dy, edge_code, turn);
 	}
-	tex = season_dry(season_spring_grass(tex));   // fresh in early spring (question 910), straw in autumn and winter (question 202)
+	vec3 tex = season_dry(season_spring_grass(texel.rgb));   // fresh in early spring (question 910), straw in autumn and winter (question 202)
 	float wet = rain_wet * (n.y > 0.5 ? 1.0 : 0.35);
-	ALBEDO = tex * srgb_to_linear(COLOR.rgb) * (1.0 - 0.32 * wet);
-	ROUGHNESS = mix(0.95, 0.45, wet);
-	SPECULAR = mix(0.3, 0.45, wet);
+	// Under a roof stays dry: the cover map says what stands over the column a
+	// face looks into (a wall's face looks into the one beside it).
+	float open = 1.0;
+	if (rain_wet > PUDDLE_WET) {
+		vec2 cuv = (world_pos.xz + n.xz * 0.05 - (cover_origin - world_origin.xz)) / cover_size;
+		bool in_map = cuv.x >= 0.0 && cuv.y >= 0.0 && cuv.x < 1.0 && cuv.y < 1.0;
+		vec2 cv = textureLod(cover, cuv, 0.0).rg;
+		open = !in_map || world_pos.y >= cv.r + cv.g * tide_m - 0.02 ? 1.0 : 0.0;
+		wet *= mix(0.2, 1.0, open);
+	}
+	// Puddles: on wet ground open to the sky, water stands in the low parts of
+	// the surface, deeper in some spots than others; what stands clear of it is
+	// only damp.
+	float pool = 0.0;
+	if (rain_wet > PUDDLE_WET && n.y > 0.5) {
+		vec2 at = world_pos.xz + world_origin.xz;
+		float level = rain_wet * 1.05 - 0.22 + (snow_noise(at * 0.45) - 0.5) * 0.9 + (snow_noise(at * 1.7) - 0.5) * 0.25;
+		pool = smoothstep(-0.04, 0.05, level - texel.a) * open * shade.a * smoothstep(PUDDLE_WET, 0.4, rain_wet);
+	}
+	// Relief: the face's normal leans down the slope of the height, worked out
+	// from the next pixels' heights, and fades as the picture's pixels get
+	// smaller than the screen's.
+	float shown = 1.0 - smoothstep(0.6, 2.2, max(length(uv_dx), length(uv_dy)) * 64.0);
+	// Where the next pixel lies on another block's picture its height says
+	// nothing about the slope here.
+	vec2 block = floor(uv + 0.0001);
+	shown *= dot(abs(dFdx(block)) + abs(dFdy(block)), vec2(1.0)) > 0.5 ? 0.0 : 1.0;
+	vec3 flat_normal = NORMAL;
+	vec3 px = dFdx(VERTEX);
+	vec3 py = dFdy(VERTEX);
+	vec3 rx = cross(py, NORMAL);
+	vec3 ry = cross(NORMAL, px);
+	float area = dot(px, rx);
+	vec3 slope = (rx * dFdx(texel.a) + ry * dFdy(texel.a)) * (relief_m * shown * (1.0 - pool) * sign(area) / max(abs(area), 1e-9));
+	slope *= min(1.0, RELIEF_MAX / max(length(slope), 1e-4));
+	NORMAL = normalize(NORMAL - slope);
+	// The damp band beside water, about 0.35 m wide with a ragged edge.
+	float damp = shore > 0.3 ? smoothstep(0.0, 0.22, shore - 0.7 + (snow_noise((world_pos.xz + world_origin.xz + world_pos.y) * 2.3) - 0.5) * 0.3) : 0.0;
+	ALBEDO = tex * clamp(tone, vec3(0.5), vec3(1.5)) * srgb_to_linear(shade.rgb) * (1.0 - max(0.45 * wet, 0.62 * damp)) * (1.0 - 0.35 * pool);
+	ALBEDO = dreary_look(ALBEDO);   // before the snow, which stays white
+	wet = max(wet, damp);
+	ROUGHNESS = mix(mix(0.96, 0.72, stone * smoothstep(0.45, 0.9, texel.a)) - 0.5 * wet - 0.12 * damp, 0.05, pool);
+	SPECULAR = mix(mix(0.3, 0.55, wet), 0.7, pool);
+	// Where drops land while it rains: rings across the puddles, and a brief
+	// pale spatter on wet ground open to the sky (too fine to see far off).
+	if (rain_rate > 0.0 && n.y > 0.5 && open > 0.5) {
+		vec2 slope2 = vec2(0.0);
+		float spatter = 0.0;
+		for (int i = 0; i < 2; i++) {
+			vec2 g = (world_pos.xz + world_origin.xz) * (i == 0 ? 2.2 : 3.1) + float(i) * 7.3;
+			vec2 cell = floor(g);
+			vec2 h = fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 43758.5453);
+			float tt = fract(TIME * 0.9 + h.x);
+			if (h.y < rain_rate) {
+				vec2 d = fract(g) - (0.25 + 0.5 * h);
+				float dist = length(d);
+				float ring = sin((dist - tt * 0.45) * 60.0) * smoothstep(0.08, 0.0, abs(dist - tt * 0.45)) * (1.0 - tt);
+				slope2 += (dist > 0.001 ? d / dist : vec2(0.0)) * ring * 0.5;
+				spatter += tt < 0.16 ? smoothstep(0.035, 0.0, abs(dist - 0.02 - tt * 0.7)) : 0.0;
+			}
+		}
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(-slope2.x, 0.0, -slope2.y, 0.0)).xyz * pool);
+		ALBEDO += vec3(0.11, 0.12, 0.13) * min(spatter, 1.0) * shown * (1.0 - pool * 0.5);
+	}
 	// Daylight reaching this face underground (caves, question 661; the
 	// mesher's Caves.shade_vertices): sky light only, so a torch or fire
 	// still lights the rock fully.
-	AO = COLOR.a;
+	AO = shade.a;
 	AO_LIGHT_AFFECT = 0.0;
 	float snow_cm = snow_any > 0.05 && n.y > 0.5 ? snow_at(world_pos.y) : 0.0;
 	if (snow_cm > 0.05) {
@@ -324,6 +420,7 @@ void fragment() {
 			vec3 snow = vec3(0.86, 0.89, 0.93) * (0.94 + 0.06 * snow_noise(at * 9.0));
 			ALBEDO = mix(ALBEDO, snow, clamp(cover_share, 0.0, 1.0));
 			ROUGHNESS = mix(ROUGHNESS, 0.8, cover_share);
+			NORMAL = normalize(mix(NORMAL, flat_normal, clamp(cover_share, 0.0, 1.0)));   // snow lies smooth
 		}
 	}
 }

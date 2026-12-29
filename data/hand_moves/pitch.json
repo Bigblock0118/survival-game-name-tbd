@@ -1,0 +1,46 @@
+{
+	"_about": "Pitch, tar and paint on a flat stone, bark vessels, and shafts with glue in them (rest of slice 3; plan approved by Block, 2026-12-28; docs/design/pitch-and-paint.md). 'clay': 'slab' is worked one gold place at a time on a flat stone, as clay is ('tone': the colour it comes out). 'vessel': a box of bark or, 'round', a log, in columns of 2 cm; 'out' says which face of the bark is outside. 'warn', 'worn' and 'spoil' are said about a place that is done already, 'off' about one worked off the gold line.",
+	"looks": {
+		"melt": {"move": "heat", "order": true, "wears": true, "hint": "Push each lump to the fire's side; one that shines is done", "lay": "Push it to the fire", "smooth": "", "spoil": "It shines already: working it again scorches it", "warn": "That lump shines already: leave it, or it scorches.", "worn": "You scorched that lump: a little less quality."},
+		"roll_up": {"move": "tie", "order": true, "hint": "Roll the bark up tight, one gold sheet after the other", "lay": "Roll it up", "smooth": ""},
+		"scrape_tar": {"move": "rub", "order": true, "hint": "Scrape each strip out to the gold ends, or tar stays behind", "lay": "Scrape the tar off", "smooth": "", "off": "Not scraped to the ends: tar stays on the stone"},
+		"grind": {"move": "mix", "order": true, "hint": "Grind round on the gold ring, wider each time", "lay": "Grind it round here", "smooth": "", "off": "Ground wide of the ring: streaks are left in it"},
+		"fold": {"move": "fit", "order": true, "hint": "Fold each side up in turn; skip one and it leans"},
+		"pierce": {"move": "cut", "hint": "Pierce the holes round the rim"},
+		"stitch": {"move": "tie", "order": true, "hint": "Stitch round from the gold mark; skip a place and it stays loose"},
+		"lid": {"move": "fit", "order": true, "hint": "Fold the lid's sides up in turn, beside the box"},
+		"handle": {"move": "tie", "order": true, "hint": "Bend it over from one side to the other"},
+		"seal": {"move": "mix", "order": true, "hint": "Run pitch down each corner in turn; skip one and a gap stays"},
+		"hew": {"move": "cut", "hint": "Hew the bark side off all round"},
+		"hollow_log": {"move": "cut", "hint": "Chop it hollow, round the wall and then the middle"},
+		"bore_rim": {"move": "cut", "hint": "Bore the marked holes under the rim"},
+		"seal_end": {"move": "mix", "hint": "Rub pitch into both halves"},
+		"fletch": {"move": "tie", "hint": "Lay a feather along each side"},
+		"groove": {"move": "cut", "hint": "Cut along the edge from mark to mark"},
+		"fill": {"move": "mix", "hint": "Run pitch along the groove in turn; skip a place and it stays bare"},
+		"flakes": {"move": "fit", "hint": "Press a flake in at each mark"}
+	},
+	"sets": {
+		"poor_batch": {"per_place": 0.05, "step": 0.1, "most": 0.2, "lay_s": 5.0, "paint_fade": 3.0}
+	},
+	"groups": [
+		{"recipes": ["spruce_pitch"], "clay": "slab", "batch": true, "stages": ["melt", {"look": "mix", "tone": "8a5220"}]},
+		{"recipes": ["ochre_pitch"], "clay": "slab", "batch": true, "stages": ["melt", {"look": "mix", "tone": "8a4028"}]},
+		{"recipes": ["wax_pitch"], "clay": "slab", "batch": true, "stages": ["melt", {"look": "mix", "tone": "a8702c"}]},
+		{"recipes": ["resin_salve"], "clay": "slab", "batch": true, "stages": ["melt", {"look": "mix", "tone": "dcb468"}]},
+		{"recipes": ["birch_tar"], "clay": "slab", "batch": true, "stages": ["roll_up", "scrape_tar"]},
+		{"recipes": ["white_paint"], "clay": "slab", "batch": true, "stages": [{"look": "grind", "tone": "ece8dc"}]},
+		{"recipes": ["red_paint"], "clay": "slab", "batch": true, "stages": [{"look": "grind", "tone": "a83c26"}]},
+		{"recipes": ["green_paint"], "clay": "slab", "batch": true, "stages": [{"look": "grind", "tone": "2f8a5a"}]},
+		{"recipes": ["black_paint"], "clay": "slab", "batch": true, "stages": [{"look": "grind", "tone": "262424"}]},
+		{"recipes": ["bark_container"], "vessel": {"w": 14, "d": 10, "h": 7}, "stages": ["fold", "pierce", "stitch", "seal"]},
+		{"recipes": ["bark_box"], "vessel": {"w": 16, "d": 11, "h": 7}, "stages": ["fold", "pierce", "stitch", "lid", "seal"]},
+		{"recipes": ["bark_tub"], "vessel": {"w": 20, "d": 16, "h": 11}, "stages": ["fold", "pierce", "stitch", "seal"]},
+		{"recipes": ["bark_bucket"], "vessel": {"w": 13, "d": 13, "h": 14, "out": "white"}, "stages": ["fold", "pierce", "stitch", "handle", "seal"]},
+		{"recipes": ["log_pail"], "vessel": {"w": 14, "d": 14, "h": 13, "round": true}, "stages": ["hew", "hollow_log", "bore_rim", "handle", "seal_end"]},
+		{"recipes": ["arrow"], "rods": [{"len": 0.7, "r": 0.011}], "head": {"from": "arrowhead", "size": 0.08, "seat": 1}, "stages": ["shave", "seat", "coat", "fletch", "wrap"]},
+		{"recipes": ["dart"], "rods": [{"len": 1.0, "r": 0.013}], "head": {"from": "arrowhead", "size": 0.09, "seat": 1}, "stages": ["shave", "seat", "coat", "fletch", "wrap"]},
+		{"recipes": ["sickle"], "rods": [{"len": 0.5, "r": 0.02}], "stages": ["shave", "groove", {"look": "fill", "order": true}, "flakes"]},
+		{"recipes": ["incisor_chisel"], "rods": [{"len": 0.4, "r": 0.02, "item": "stick"}], "head": {"from": "input", "size": 0.09, "seat": 1}, "stages": ["slit", "seat", {"look": "coat", "order": true}, "wrap"]}
+	]
+}

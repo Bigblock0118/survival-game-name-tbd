@@ -1,16 +1,18 @@
 class_name StartTips
 extends RefCounted
 ## The tips a new world opens with, in the tips box at the top right: the
-## basic controls first, then the numbered steps towards the first night, in
-## Block's outline (2026-12-25: the old tips were "too vague and don't start
+## basic controls first, then the numbered steps to a first fire, after which
+## they retire with one line pointing at I and G (Block, 2026-12-28: only "the
+## first few minutes (controls + first stone/fire)"). The steps follow Block's
+## outline (2026-12-25: the old tips were "too vague and don't start
 ## you directly towards first night survival"; "Top right hints start with
 ## basic controls for 45s, then 1- find 3 solid stones ... 2- strike one on a
 ## solid rock face to shape it into a hammerstone 3 use your hammerstone to
 ## knap one stone into a hand axe and the other into a crude knife...").
 ## Steps 4 and 5 carry the outline on to the fire.
 ##
-## The controls tip shows in every new world for 45 s (`HUD.tip`). With
-## Options → Gameplay "Tips at the start" on, the steps follow it one at a
+## The controls tip shows in every new world (`HUD.tip`). With
+## Options → Gameplay "Tips at the start" on, the steps follow as it fades, one at a
 ## time, each in its own row at the top of the tips box (`HUD.set_step`), and
 ## "Each tip 1- should stay up until that task is completed, or skipped"
 ## (Block, 2026-12-25): a step stays until what it asks for is done (`done`),
@@ -25,23 +27,27 @@ extends RefCounted
 ## inventory and never changes anything, so it needs no request_*.
 
 const SECTION := "start_tips"
-const CONTROLS := ["Early spring, day 1. You start with nothing, and the night will be near freezing. Move with WASD. Right click picks things up (E does too), left mouse works, right click on the ground or a thing uses what you hold (Shift+right click lays it down to craft with), and 1-8 choose it. Tab is your inventory, G the field guide, F1 every control.", 45.0]
-const STEPS_AT := 45.0   # seconds after the world opens, when the controls tip fades
+const STEPS_AT := HUD.TIP_S   # seconds of play until the controls line fades and step 1 shows
+const CONTROLS := ["Day 1, and tonight will freeze. WASD moves, right-click picks up and uses, left-click digs and strikes, Tab inventory, F1 all controls.", STEPS_AT]
+## One short line each: the pictures, counts and keys on the card are
+## StepNeeds.card's (Block, 2026-12-28: "so there's less to read").
 const STEPS := [
-	{"id": "stones", "text": "1. Find 3 hard stones along a stream or river and pick them up with E: a grey cobble of granite, quartzite or basalt (not pale limestone) and 2 chert stones. Chert also lies on limestone hills."},
-	{"id": "hammerstone", "text": "2. Right-click the cobble onto solid rock, press E and choose Hammerstone. Hold left mouse to strike it against the rock until it is shaped."},
-	{"id": "knap", "text": "3. With the hammerstone in hand, lay a chert stone on rock, press E and knap it into a Stone hand axe. Knap the other into Sharp flakes: a flake is your first knife."},
-	{"id": "fire_kit", "text": "4. Before dark, make fire. Gather 5 dry fallen sticks: 2 for a fire drill and 3 to lay on the tinder. Only dry wood lights; green or rotting wood won't. Peel birch bark with a flake and press E on it to shred it into tinder. Lay a stick down, press E and make a Fire drill (2 dry sticks)."},
-	{"id": "fire", "text": "5. Right-click the tinder onto the ground, lay 3 dry sticks on it and hold left mouse on it with the drill. Sticks burn out in minutes: once they burn, add raw timber cut from a dead fallen log with the hand axe, which burns for hours, and sleep beside it (Z)."},
-	{"id": "shelter", "text": "6. The nights freeze, so build a shelter before night 3: a closed room with walls, a roof and a door. The cheapest is pole uprights at the corners, brush walls between them (2 stakes, 4 sticks and 5 boughs each, boughs lopped from trees with a flake or axe) and a bough roof; woven wattle walls and thatch are sturdier. Close the last gap with a hurdle door. G opens the guide's shelter page."},
+	{"id": "stones", "text": "1. Find a granite, quartzite or basalt cobble and 2 chert stones along a stream."},
+	{"id": "hammerstone", "text": "2. Strike the cobble on solid rock to shape a Hammerstone."},
+	{"id": "knap", "text": "3. Knap one chert stone into a Stone hand axe, the other into Sharp flakes."},
+	{"id": "fire_kit", "text": "4. Before dark: a tinder bundle from birch bark and a Fire drill (2 dry sticks)."},
+	{"id": "fire", "text": "5. Light your fire: set down the tinder, add dry sticks, then drill."},
 ]
+## Said once, when the steps are over: the rest is found by looking.
+const AFTER := "You have fire. Press I to think about things; G opens your journal and tech tree."
 const KNIFE_ITEMS := ["chert_flake", "stone_knife"]
 const DRILLS := ["fire_drill", "bow_drill", "pyrite"]
 
 var step := -1         # index into STEPS of the step shown; -1 before they begin, STEPS.size() when over
 var world := ""        # the world's id, the key its step is kept under ("" keeps nothing)
 var persist := true    # tests pass false so the settings file is left alone
-var _begun := false    # the 45 s have passed (or the world was loaded part way)
+var _begun := false    # the controls line has had its time (or the world was loaded part way)
+var _hud: HUD           # where the closing line is said
 
 
 func _init(load_settings := true) -> void:
@@ -53,6 +59,7 @@ func _init(load_settings := true) -> void:
 ## once. `steps`: the "Tips at the start" option.
 func start(hud: HUD, world_id: String, is_new: bool, steps: bool) -> void:
 	world = world_id
+	_hud = hud
 	step = STEPS.size()
 	_begun = false
 	if is_new:
@@ -70,7 +77,7 @@ func start(hud: HUD, world_id: String, is_new: bool, steps: bool) -> void:
 		_begun = true
 
 
-## The 45 s of controls are over: the first step shows.
+## The controls line has had its time: the first step shows.
 func begin() -> void:
 	_begun = true
 
@@ -88,7 +95,23 @@ func update(f: Dictionary, inv: Dictionary) -> String:
 		moved = true
 	if moved:
 		_keep()
+		_retire()
 	return "" if step >= STEPS.size() else str(STEPS[step]["text"])
+
+
+## The id of the step showing, "" when none does.
+func step_id() -> String:
+	return str(STEPS[step]["id"]) if showing() else ""
+
+
+## The warning or first-time tip to show under the start steps ({} none): they
+## wait while the steps run. The hints are asked every time, so what was
+## reached during the steps (a fire, raw timber) is remembered.
+func hint_now(hints: ProgressHints, f: Dictionary, step_text: String) -> Dictionary:
+	var shown := step_text == "" and not pending()
+	f["quiet"] = not shown   # a first-time tip isn't used up unseen
+	var hint := hints.hint(f)
+	return hint if shown else {}
 
 
 ## H while a step shows: on to the next one.
@@ -98,10 +121,16 @@ func skip() -> void:
 	PlaytestLog.event("start_step", {"step": STEPS[step]["id"], "how": "skipped"})
 	step += 1
 	_keep()
+	_retire()
 
 
-## The start steps are on and not over, even in the 45 s of controls before the
-## first shows: the next-step hints wait for them, so the older hint for a
+func _retire() -> void:
+	if step == STEPS.size() and is_instance_valid(_hud):
+		_hud.tip(AFTER, 20.0)
+
+
+## The start steps are on and not over, even while the controls line shows, before the
+## first shows: the warnings and tips wait for them, so another line for a
 ## stick doesn't show beside the new tips (Block's playtest, 2026-12-26).
 func pending() -> bool:
 	return step >= 0 and step < STEPS.size()
@@ -126,9 +155,7 @@ static func done(id: String, f: Dictionary, inv: Dictionary) -> bool:
 		"fire_kit":
 			return (have.has("tinder_bundle") and ProgressHints._has_any(have, DRILLS)) or bool(f.get("fire", false))
 		"fire":
-			return bool(f.get("fire", false)) and bool(f.get("asleep", false))
-		"shelter":
-			return bool(f.get("sheltered", false))
+			return bool(f.get("fire", false))
 	return false
 
 
@@ -141,16 +168,18 @@ static func has_stones(inv: Dictionary) -> bool:
 	var knaps: Array = GameData.recipe("hand_axe").get("stones", [])
 	var n_hard := 0
 	var n_knap := 0
+	var n_all := 0   # a stone good for both (granite, basalt, quartzite) counts for either, but only once
 	for st in ProgressHints.carried_stacks(inv):
 		if str(st["item"]) != "chert_nodule":
 			continue
 		var m := ItemDefs.stone_of(st)
 		var n := int(st.get("count", 1))
-		if hard.has(m):
-			n_hard += n
-		elif m == "" or knaps.has(m):
-			n_knap += n
-	return n_hard >= 1 and n_knap >= 2
+		var is_hard := hard.has(m)
+		var is_knap := m == "" or knaps.has(m)
+		n_hard += n if is_hard else 0
+		n_knap += n if is_knap else 0
+		n_all += n if is_hard or is_knap else 0
+	return n_hard >= 1 and n_knap >= 2 and n_all >= 3
 
 
 ## The step kept for world `id` (STEPS.size(), none, when there is no entry).

@@ -10,8 +10,8 @@ extends RefCounted
 ## "power". The wind thread's windmills follow the same shape (watts).
 ##
 ## Where the water comes from: the generator's current (`VoxelWorld.flow_at`)
-## and water surface for the river and streams; still water (ponds, holes the
-## player let fill) has no current. `flow_mult` is the hook for the seasons
+## and water surface for the river and streams, and a dug channel's own
+## (WaterRaces); still water (ponds, holes the player let fill) has no current. `flow_mult` is the hook for the seasons
 ## (spring floods, summer lows, frozen streams): 1 for now (question 166).
 
 const KINDS := ["undershot", "breastshot", "overshot"]
@@ -23,24 +23,38 @@ static func cfg() -> Dictionary:
 
 ## What the water at block column (x, z) is doing, at game time `hours`:
 ## water (bool), kind ("running", "still" or "none"), surface_y (top water
-## block, -1 without), depth_m, velocity (Vector2, m/s, x and z), speed
+## block, -1 without), surface_m (its height), depth_m, velocity (Vector2, m/s, x and z), speed
 ## (m/s), dir (unit Vector2 or zero) and slope (metres the surface falls per
 ## metre downstream, from the generator's levels).
 static func sample(w: VoxelWorld, x: int, z: int, hours := 0.0) -> Dictionary:
-	var out := {"water": false, "kind": "none", "surface_y": -1, "depth_m": 0.0,
+	var out := {"water": false, "kind": "none", "surface_y": -1, "surface_m": 0.0, "depth_m": 0.0,
 		"velocity": Vector2.ZERO, "speed": 0.0, "dir": Vector2.ZERO, "slope": 0.0}
 	var top := w.water_surface(x, z)
-	if top < 0 or w.get_block(x, top, z) != VoxelDefs.WATER:
-		return out
-	var depth := 0
-	var y := top
-	while y > 0 and w.get_block(x, y, z) == VoxelDefs.WATER:
-		depth += 1
-		y -= 1
+	var depth := 0.0
+	var surface := 0.0
+	if top < 0:
+		# Water in a channel or hole the player dug (WaterRaces).
+		top = WaterRaces.dug_top(w, x, z)
+		if top < 0:
+			return out
+		var sd := WaterRaces.surface_depth(w, x, top, z)
+		surface = sd.x
+		depth = sd.y
+		if depth <= 0.0:
+			return out
+	else:
+		if w.get_block(x, top, z) != VoxelDefs.WATER:
+			return out
+		surface = float(top + 1)
+		var y := top
+		while y > 0 and w.get_block(x, y, z) == VoxelDefs.WATER:
+			depth += 1.0
+			y -= 1
 	var v := w.flow_at(x, z) * flow_mult(hours)
 	out["water"] = true
 	out["surface_y"] = top
-	out["depth_m"] = float(depth)
+	out["surface_m"] = surface
+	out["depth_m"] = depth
 	out["velocity"] = v
 	out["speed"] = v.length()
 	if v.length() > 0.01:
@@ -62,8 +76,8 @@ static func _slope(w: VoxelWorld, x: int, z: int, dir: Vector2) -> float:
 	var dist := (up as Vector3).z + (down as Vector3).z
 	if dist < 1.0:
 		return 0.0
-	var ya := w.water_surface(floori(up.x), floori(up.y))
-	var yb := w.water_surface(floori(down.x), floori(down.y))
+	var ya := w.water_top(floori(up.x), floori(up.y))
+	var yb := w.water_top(floori(down.x), floori(down.y))
 	return maxf(0.0, float(ya - yb)) / dist
 
 
@@ -76,7 +90,7 @@ static func _follow(w: VoxelWorld, p: Vector2, way: float, n: int) -> Vector3:
 		if v.length() < 0.01:
 			break
 		var q := p + v.normalized() * way
-		if w.water_surface(floori(q.x), floori(q.y)) < 0 or w.flow_at(floori(q.x), floori(q.y)).length() < 0.01:
+		if w.water_top(floori(q.x), floori(q.y)) < 0 or w.flow_at(floori(q.x), floori(q.y)).length() < 0.01:
 			break
 		p = q
 		walked += 1

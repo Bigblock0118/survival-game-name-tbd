@@ -11,6 +11,7 @@ Design: `docs/design/marker-stones.md`. Questions in `docs/questions/` from this
 - **Found on main while planning:** erratic granite boulders already exist (`WorldGenerator._place_erratics`, 2x2 and one or two blocks tall, in about 6 of 10 cells of 40 m, always granite wherever they stand). So "boulders" here means new boulders that are not always granite, and the stones are the new part.
 - **Decided by Block (2026-12-27): every loose cobble shows one of 3 or 4 looks (same item, so they still stack; the look is only drawn differently to add variety).** Built as four looks per cobble (ridged, egg, flat, angular), chosen by id. The new shapes wait for Block's look at `previews/marker-stones/cobble_styles_v1.png` before the pull request is marked ready.
 - **Decided by Block (2026-12-27, question 98403): rare lumps of copper ore lie on the ground over shallow ore, as built.**
+- **Decided by Block (2026-12-29, question 98402): sandstone and shale cobbles are too soft to knap or use as hammerstones, as built.**
 - **First draft on branch `claude/boulders-marker-stones`:** see the pull request.
 - **Waits on:** the save version and the generation golden, taken just before the pull request is marked ready (iron ore with slate and hot springs change generation too). Art for the sandstone and shale cobbles approved by Block (2026-12-27: "the art looks good").
 

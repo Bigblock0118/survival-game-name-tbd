@@ -25,7 +25,7 @@ const EASE := 10.0
 const FLY := 12.0         # free flying speed (m/s), x2.5 with Shift
 const SENS := 0.0022
 ## Keys that would open panels or act while watching: swallowed.
-const BLOCKED := [KEY_TAB, KEY_F6, KEY_M, KEY_E, KEY_Q, KEY_I, KEY_Z, KEY_F, KEY_X, KEY_C, KEY_R, KEY_V, KEY_B]
+const BLOCKED := [KEY_F6, "inventory", "map", "use", "drop", "inspect", "sleep", "offhand", "belt", "pitch", "work", "fly", "emotes"]   # KeyBinds actions, and F6
 
 var authority: GameAuthority
 var player: Player
@@ -77,15 +77,28 @@ func stop() -> void:
 	_hide_hands(false)
 
 
+## The same with a gamepad in use: its buttons for what the keys do here.
+func _pad_text() -> String:
+	var n := func(key: String) -> String: return PadPrompts.parts_words(PadPrompts.parts(key))
+	var menu := "Press %s for the menu." % n.call("Esc")
+	if not flying:
+		return "Watching %s.  %s and %s for the next player, %s to fly freely.  %s" % [_name_of(watching), n.call("LMB"), n.call("RMB"), n.call("F"), menu]
+	if OneLife.living(authority).is_empty() or _only_me():
+		return "Looking around.  Left stick to fly, %s up, %s down, %s faster.  %s" % [n.call("Space"), n.call("Ctrl"), n.call("Shift"), menu]
+	return "Flying freely.  %s to watch the others again.  %s" % [n.call("LMB"), menu]
+
+
 ## What to show under the crosshair while watching.
 func status_text() -> String:
 	if not active:
 		return ""
+	if PadPrompts.active():
+		return _pad_text()
 	if flying:
 		if OneLife.living(authority).is_empty() or _only_me():
-			return "Looking around.  WASD to fly, Space up, Ctrl down, Shift faster.  Esc for the menu."
+			return KeyBinds.words("Looking around.  WASD to fly, Space up, Ctrl down, Shift faster.  Esc for the menu.")
 		return "Flying freely.  Left click to watch the others again.  Esc for the menu."
-	return "Watching %s.  Left/right click for the next player, F to fly freely.  Esc for the menu." % _name_of(watching)
+	return "Watching %s.  Left/right click for the next player, %s to fly freely.  Esc for the menu." % [_name_of(watching), KeyBinds.shown("offhand")]
 
 
 func _only_me() -> bool:
@@ -188,9 +201,9 @@ func _forward() -> Vector3:
 func _fly(delta: float) -> Vector3:
 	if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not (get_viewport().gui_get_focus_owner() is LineEdit):
 		var input := Vector3(
-			float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
-			float(Input.is_key_pressed(KEY_SPACE)) - float(Input.is_key_pressed(KEY_CTRL)),
-			float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
+			float(KeyBinds.held("right")) - float(KeyBinds.held("left")),
+			float(KeyBinds.held("jump")) - float(KeyBinds.held("sneak")),
+			float(KeyBinds.held("back")) - float(KeyBinds.held("forward")))
 		var stick := PadInput.move_vector()   # a gamepad's left stick (PadInput)
 		if input.x == 0.0 and input.z == 0.0:
 			input.x = stick.x
@@ -199,17 +212,17 @@ func _fly(delta: float) -> Vector3:
 		var v := b * Vector3(input.x, 0, input.z) + Vector3(0, input.y, 0)
 		if v.length() > 1.0:
 			v = v.normalized()
-		_view += v * FLY * (2.5 if Input.is_key_pressed(KEY_SHIFT) else 1.0) * delta
+		_view += v * FLY * (2.5 if KeyBinds.held("sprint") else 1.0) * delta
 	return _view
 
 
 func _input(event: InputEvent) -> void:
-	if not active or not (event is InputEventKey) or not event.pressed:
+	if not active or KeyBinds.event_code(event) == KeyBinds.NONE or not event.is_pressed():
 		return
 	if get_viewport().gui_get_focus_owner() is LineEdit:
 		return   # typing in the chat line (ChatBox)
-	if (event as InputEventKey).keycode in BLOCKED:
-		if (event as InputEventKey).keycode == KEY_F and not event.echo:
+	if KeyBinds.action_or_key(event) in BLOCKED:
+		if KeyBinds.hit(event, "offhand") and not event.is_echo():
 			if flying:
 				_watch(_next_living(1))
 			else:

@@ -9,7 +9,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 ## Plan
 
 Block chose all six ideas from the field guide work's proposal, to teach the early game through the world and the character rather than through menus.
-They build on the next-step hints and "Leads to" lines above, and the field guide stays the deeper reference.
+They build on the journal's next step and "Leads to" lines above, and the field guide stays the deeper reference.
 Built in order of early-game impact, one pull request per idea or small batch.
 Numbers live in `data/discovery.json`.
 
@@ -21,6 +21,8 @@ Numbers live in `data/discovery.json`.
      Hovering an item in the inventory shows its thought under the details.
      Shown as a quoted line in a warmer colour (`HUD.thought`).
      Read-only, like the hints (no `request_*`), so every co-op player gets their own.
+   - **Asked for by Block (2026-12-28):** I is a tool for finding out: key things say something when looked at with nothing else carried ("Soft enough to shape..." at raw clay).
+     First draft on main (pull request 1151): bare thoughts for stones by their rock, many blocks and wild plants, and a block's half, rubble and loose forms count as the block.
 2. **Abandoned camps:** world generation places a few old campsites: a cold fire pit with a drill beside it, a snare on a game trail, a half-built lean-to, a knapping spot with flakes and a broken axe head.
    The player learns by seeing what was possible and can loot a few starter parts.
    - **Built (first draft, branch `claude/progression-camps`):** `Camps` (`scripts/world/camps.gd`) places five camps per 512 m region (`data/discovery.json` "camps"): the first 30 to 70 m from the spawn area with every part, the others spread over the map at least 90 m apart, each with a cold fire pit plus two of the other parts.
@@ -52,19 +54,33 @@ Numbers live in `data/discovery.json`.
    Every page of the guide stays open (decided by Block).
    - **Built (first draft, branch `claude/progression-journal`):** "Your journal" sits at the top of the field guide's list (`Journal`, `scripts/gameplay/journal.gd`; texts in `data/discovery.json` "journal").
      It notes each thing the first time: made (a finished workpiece), found (a first pickup of something not made), the first fire lit, the first animal of each kind brought down, the first time in a closed shelter and coming upon an old camp, each with its day ("First fire, day 1"), newest first.
-     The suggestion at the top comes from the player's own history: the newest thing made or found that a recipe could turn into something not made yet ("Stone axe head could become a hafted stone axe.", a link to the recipe), else the next-step hint.
+     The suggestion at the top comes from the player's own history: the newest thing made or found that a recipe could turn into something not made yet ("Stone axe head could become a hafted stone axe.", a link to the recipe), else the next step along the road.
      The entries live in the player's state (`players[pid]["journal"]`), so they are saved and reach co-op clients; the authority writes them where those things happen (no new `request_*`).
      Nothing in the guide is locked.
    - **A tech tree page beside the journal (asked for by Kyle, 2026-12-24):** "a tech tree that opens up with the new things you pick up; it will unlock the thing it can be used to craft with".
      Decided by Kyle (2026-12-24): the tree only reveals; crafting stays open and so does every other guide page (Block's question 8 stands).
      First draft on main (pull request 728; `TechTree`, `docs/design/progression-aids.md`): each thing picked up or made opens the recipes it goes into, a recipe unlocks once everything it needs has been come across, and needs not found yet show as ???.
-     Open: questions 4120 to 4122 (`docs/questions/q4120-tech-tree.md`).
+     Decided by Block (2026-12-28, question 4122): a tips line the first time a recipe unlocks, at most one a minute. First draft on main (pull request 1118; `UnlockNotes`, `scripts/ui/unlock_notes.gd`).
+     Changed by Block the same day: one grouped line at once on first pickup ("Clay found — opens pottery, bricks & kiln work (G)") and a small unread dot on newly opened tech tree and guide nodes, instead of the trickle.
+     First draft on main (pull request 1151); the dot on tech tree boxes also needs the hook in pull request 1146.
+   - **Fewer places that push advice (decided by Block, 2026-12-28):** "Let StartTips cover only the first few minutes (controls + first stone/fire) and then retire; merge the rest into pull-based discovery (I to inspect, G Journal/Tech Tree, and your optional Pinned Project)."
+     First draft on main (pull request 1151): the start steps end with the first fire (the shelter step Block asked for that week goes with it), the next step along the road is no longer shown on screen, and the journal lists the early goals.
+     Kept on screen, as the building session's reading since the message named neither: warnings (the first night by a fire, cold, spoiling pelt or fish, two parts in the hands) and the first-time tips Block asked for on all added content.
+     "Current goals" is off the Tab screen too (its list is in the journal); the tech tree's "Next to try" line gives way to the pinned project in pull request 1146.
+     Open: questions 4120 and 4121 (`docs/questions/q4120-tech-tree.md`).
    - **A drawn tech tree (asked for by Block, 2026-12-26, plan approved on a card the same day: "Build it, reveal-only"):** "a true tree showing what each tool unlocks and growing to aid direction to progress, toggleable settings to only show certain segments".
      First draft on main (pull request 917): the same page drawn as boxes joined by lines, laid out by making step (`CraftOrder`), a Show choice (next steps, what I have found, the whole tree), segment toggles, and a click on a box showing what it needs and opens.
      Still reveal-only: nothing is locked (Kyle's design and Block's question 8 stand).
-     Decided by Block (2026-12-27, question 91701): finished goods (baskets, clothes, huts) are drawn by default and the toggle hides them. This is a first draft on main (pull request 993).
-     Decided by Block (2026-12-27, question 91702): a tool line goes from every tool that can do the work, including later alternatives. This is a first draft on main (pull request 993).
+     Decided by Block (2026-12-28, question 103101, from his build 6 check sheet "its too difficult to follow the tech tree through progression", on a card from three mock-ups): the tree is a pruned trunk (only tools, stations and the materials leading to them are boxes, one line per real need, plain materials named in the box), finished goods are off by default and listed under the box that opens them, and a tap on a box lights its way back and lists it in the panel.
+     This replaces his answers of 2026-12-27 to questions 91701 (finished goods on by default) and 91702 (a line from every tool that can do the work).
+     First draft on main (pull request 1031); Block looked at the picture and said "all good" (2026-12-28).
      The list stays as the page's second view; Kyle's data (`TechTree.known`, the recipe graph) is reused unchanged.
+     Asked for by Block (2026-12-28): keep the current style and polish it, and "the tech tree needs a lot more polishing then the inventory system"; the polished page is first draft on main (pull request 1128).
+     Block on the polished look (2026-12-28): "That looks good, the goal is to keep it covering all progression, but still be easy enough to follow to be useful without much effort. If that holds true with the actual in game systems I'm happy."
+     So the tree carries what the recipes cannot say (the same pull request): tin, bronze, iron behind a bronze pick and hammer, the bloomery, the forge, the kiln and lime, copper smelting with its charcoal and tongs, fire drills, workstations and mills; a system added later adds its steps to `data/discovery.json` "tech_graph".
+     Asked for by Block (2026-12-28, "Turn the tech tree into a map you can read"): age chapters (Stone, Hearth and clay, Copper, Bronze, Iron), turning points that stand out, a project the player pins themself (never one the game picks) kept in a screen corner, and a one-line place clue under a missing raw material, with no map marks; first draft on main (pull request 1146).
+     Redesigned before it merged (asked for by Block, 2026-12-28, after the first pictures): leather tabs for an overview of the turning points and one page per age instead of one wide canvas, earlier ages as pills at the left, centred branches with curved arrows on one parchment sheet, wax seals for what is unknown, one Filter button beside search, and a card with only the next few steps; first draft on main (pull request 1146).
+     Asked for by Block (2026-12-28): "tech tree needs to include bulding elements"; shown a picture of a separate Building tab, Block picked "Put parts on the age pages" (card, 2026-12-29): a Building parts section under each age's tree (`TechBuilding`), built (pull request 1301); Block looked at the pages: "Yes that looks good" (2026-12-29).
 5. **Clues in the world:** a chert nodule glints on wet gravel, a stump's cut face shows the notch, a felled log shows where it would split, and the place-preview outline appears for building parts before the player can afford them.
    Block approved the preview (2026-12-17, "Go").
    - **Built (first draft, branch `claude/project-thread-av4bjk`):** numbers in `data/discovery.json` "clues".
@@ -92,6 +108,10 @@ Finding one writes its step in the journal and unlocks its hint.
   Question 3401 answered (c): the hints stay as they are, and a site is also marked on a map you carry.
 - **Old work sites on the map (Block, question 3401 c): first draft on main (pull request 650).**
   Walking up to a site marks it on every map you carry whose marked page covers it, once per map, with an "Old work site" sign named for the kind ("Old charcoal mound"), not counted against the page's sign cap (`Maps.mark_place`, `OldSites.step`).
-  Open questions 3790 and 3791 (`docs/questions/q3790-old-sites-on-maps.md`): one sign for every kind or one each, and whether a blank map gets a page laid for the site.
-  Waits on: Block's answers to questions 3790 and 3791.
+  One sign per kind (question 3790), and a map marks a site only where its page already covers it (question 3791; Block, on cards, 2026-12-24 and again 2026-12-29).
+  Nothing here waits on an answer.
+- **A worksite for each change of age (asked for by Block, 2026-12-28): first draft on main (pull request 1142).**
+  Two or three rare abandoned worksites tied to the change between ages, so players learn what a station looks like and which ground holds the next age by exploring.
+  Built as the three Block named: a caved-in firing pit where clay lies, an old panning place with a worn dish on a tin stream below a granite moor, and a ruined bloomery in bog-iron country.
+  They join the old work sites (`OldSites`), which is the wait for the next age that question 3406 (a) asked for.
 (From the Vintage Story comparison check, `docs/report/2026-12-22-vintage-story-ideas-check.md`.)

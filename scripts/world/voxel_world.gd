@@ -69,7 +69,8 @@ var erratics := {}
 var gen: WorldGenerator = null
 var filling_dams := {}   # chunk column -> {pool id: upstream seed}, independent of column storage
 var water_over := {}   # chunk column -> {column index: [water top, current]} (dams' pools, Dams)
-var spills := {}       # block column Vector2i -> Vector3(strength, head m, m^3/s) where a dam spills
+var race_water := {}   # chunk column -> {column index: [top cell, current]}: the dug channels that run (WaterRaces)
+var spills := {}       # block column Vector2i -> Vector3(strength, head m, m^3/s) where a dam spills (a head below 0 is not read yet: `spill_info`)
 var flow_version := 0  # bumped by mark_flow_changed
 var dam_seeds: Array = []   # Vector2i upstream water columns of beaver dams just laid, for Dams to fill their pools
 var _region_queue: Array[Vector2i] = []   # regions to make in the background, nearest first (step_regions)
@@ -99,6 +100,10 @@ const CARVE_BUDGET_US := 2000   # time a frame spends looking for a carving's ro
 const REGION_OFF_WAY := 4.0   # in the background queue's order a metre off a moving player's way counts as this many along it
 const REGION_WAY_STEP_M := 64.0   # queue_regions_near looks along a moving player's way in steps of this
 const KEEP_M := 384.0
+## A short view (Low's 96 m) keeps land less far: about 140 MB less on an
+## 8 GB computer, with nothing seen to change (speed on weaker PCs).
+const SHORT_VIEW_M := 96.0
+const SHORT_KEEP_M := 256.0
 var keep_m := KEEP_M
 var _air := PackedByteArray()            # shared by every chunk not generated yet
 ## Springs where streams rise (water surface position), from the generator.
@@ -135,6 +140,8 @@ var quiet_edits := false
 ## Game hour the ice is read at (Ice.refresh); -1 turns ice off (tests, a
 ## fixed climate). Frozen water cells then block movement (Ice.holds).
 var ice_hours := -1.0
+## Holes broken in the ice (GameAuthority.ice_holes; ThinIce): column -> game hour.
+var ice_holes := {}
 ## How far the sea's surface stands below its generated level now, as a
 ## height (0 or less, metres; the tide, Sea.refresh). 0 in a fixed climate.
 var tide_m := 0.0
@@ -146,6 +153,9 @@ var tide_eases := false
 ## How far storm surges lift the sea round each player now: player id ->
 ## {"at": Vector2, "m": metres over the tide, ...} (StormSurge.ease_spot).
 var surge_spots := {}
+## True while water a storm surge laid is still in the world, waiting to be
+## drained or under a player's surge (the host's StormSurge.step sets it).
+var surge_laid := false
 var tide_at_us := -1
 ## Game hour the sea's waves are read at (Sea.refresh); -1 turns them off
 ## (a fixed climate), and the sea state lately worked out (SeaWaves.state).
@@ -214,6 +224,7 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	_pack_size = 0
 	_pack_from = []
 	water_over.clear()
+	race_water.clear()
 	filling_dams.clear()
 	spills.clear()
 	erratics.clear()
@@ -339,6 +350,7 @@ func _finish_fill(cc: Vector2i) -> void:
 	CaveCamps.stamp(self, [cc])
 	OldSites.stamp(self, [cc])
 	Ruins.stamp(self, [cc])
+	TinCamps.stamp(self, [cc])
 	SettlementSites.stamp(self, [cc])   # band camps' lean-tos (settlements)
 	BeaverDams.stamp(self, [cc])
 	Caves.stamp(self, cc)
@@ -383,10 +395,9 @@ func prefill(cols: Array) -> void:
 			todo.append(cc)
 	if todo.is_empty():
 		return
-	for cc in todo:
-		_ensure_region_of(cc)
-		_make_column(cc)   # workers only read the chunks dictionary
-		column(cc)   # and the column's data, unpacked first (pack_far)
+	todo = _make_ready(todo)
+	if todo.is_empty():
+		return
 	if gen != null:
 		var g := gen
 		var gid := WorkerThreadPool.add_group_task(func(i: int) -> void:
@@ -404,6 +415,24 @@ func prefill(cols: Array) -> void:
 
 
 
+## Get these columns' regions, chunks and data ready for the fill workers, and
+## return the ones still to fill. Making a region reads the land round it, which
+## fills and finishes some of the listed columns on the spot: filled again by a
+## worker, those lost what finishing them had stamped, or changed under a
+## neighbour that had already read them (from Gemini's review, 2026-12-28; 36 to
+## 72 of 1,024 columns, a few wrong blocks in one region of three).
+func _make_ready(cols: Array[Vector2i]) -> Array[Vector2i]:
+	for cc in cols:
+		_ensure_region_of(cc)
+		_make_column(cc)   # workers only read the chunks dictionary
+		column(cc)   # and the column's data, unpacked first (pack_far)
+	var left: Array[Vector2i] = []
+	for cc in cols:
+		if _chunk_raw(Vector3i(cc.x, 0, cc.y)).pending and not _async_fill.has(cc):
+			left.append(cc)
+	return left
+
+
 ## Start filling these chunk columns on the worker threads without waiting
 ## for them (Block's hitch pass: a fill that waited could sit behind a
 ## background region's work for half a second). `prefill_poll` finishes them
@@ -417,10 +446,9 @@ func prefill_start(cols: Array) -> int:
 			todo.append(cc)
 	if todo.is_empty():
 		return 0
-	for cc in todo:
-		_ensure_region_of(cc)
-		_make_column(cc)   # workers only read the chunks dictionary
-		column(cc)   # and the column's data, unpacked first (pack_far)
+	todo = _make_ready(todo)
+	if todo.is_empty():
+		return 0
 	if gen == null:
 		for cc in todo:
 			if not filled.has(cc):   # once only (see prefill)
@@ -430,7 +458,7 @@ func prefill_start(cols: Array) -> int:
 	var job := {"todo": todo}
 	job["gid"] = WorkerThreadPool.add_group_task(func(i: int) -> void:
 		if columns.has(todo[i]):
-			g.fill_column(todo[i]), todo.size(), WorkerThreads.count(), true, "worldfill_async")
+			g.fill_column(todo[i]), todo.size(), WorkerThreads.land_count(), true, "worldfill_async")
 	_async_jobs.append(job)
 	for cc in todo:
 		_async_fill[cc] = job
@@ -443,10 +471,48 @@ func prefill_poll(wait := false) -> bool:
 	var i := 0
 	while i < _async_jobs.size():
 		var job: Dictionary = _async_jobs[i]
-		if wait or WorkerThreadPool.is_group_task_completed(int(job["gid"])):
+		if wait or job.has("done") or WorkerThreadPool.is_group_task_completed(int(job["gid"])):
 			_end_async(job)
 		else:
 			i += 1
+	return _async_jobs.is_empty()
+
+
+## `prefill_poll` for the chunk renderer while playing (the land loading
+## pass, asked for by Kyle, 2026-12-28): the columns of fills whose workers
+## are done are finished for about `budget_us` a call (always `at_least`),
+## the rest on later calls, so a large batch coming in doesn't finish every
+## column in one frame. True when no fill is left in flight or waiting to be
+## finished. A column still waiting is finished at once by anything that
+## touches it, as while its workers ran (`_fill`).
+func prefill_poll_some(budget_us: int, at_least := 1) -> bool:
+	var t0 := Time.get_ticks_usec()
+	var i := 0
+	var n := 0
+	while i < _async_jobs.size():
+		var job: Dictionary = _async_jobs[i]
+		if not job.has("done"):
+			if not WorkerThreadPool.is_group_task_completed(int(job["gid"])):
+				i += 1
+				continue
+			WorkerThreadPool.wait_for_group_task_completion(int(job["gid"]))
+			job["done"] = true
+		var todo: Array[Vector2i] = job["todo"]
+		var k := int(job.get("next", 0))
+		var spent := false
+		while k < todo.size() and not spent:
+			if not filled.has(todo[k]):   # once only (see prefill)
+				_async_fill.erase(todo[k])
+				_finish_fill(todo[k])
+				n += 1
+				spent = n >= at_least and Time.get_ticks_usec() - t0 >= budget_us
+			k += 1
+		job["next"] = k
+		if k < todo.size():
+			return false   # the rest next call
+		_async_jobs.erase(job)   # (gone already if finishing a column ended the job, `_end_async`)
+		for cc in todo:
+			_async_fill.erase(cc)
 	return _async_jobs.is_empty()
 
 
@@ -478,7 +544,9 @@ func fills_held() -> bool:
 
 
 func _end_async(job: Dictionary) -> void:
-	WorkerThreadPool.wait_for_group_task_completion(int(job["gid"]))
+	if not job.has("done"):   # (waited for already by `prefill_poll_some`)
+		WorkerThreadPool.wait_for_group_task_completion(int(job["gid"]))
+		job["done"] = true
 	_async_jobs.erase(job)
 	for cc in job["todo"]:
 		_async_fill.erase(cc)
@@ -636,7 +704,8 @@ func refresh_tables() -> void:
 func _after_generate(c: ChunkData) -> void:
 	var ident: PackedInt32Array = BlockRegistry.tables()["identity"]
 	if c.gen_extra.is_empty():
-		c.reset_palette(ident)
+		if not c.has_palette(ident):   # (a chunk made for this fill has it already)
+			c.reset_palette(ident)
 	else:
 		var pal := ident.duplicate()
 		pal.append_array(c.gen_extra)
@@ -776,8 +845,16 @@ func spill_at(x: int, z: int) -> float:
 ## 1, head of fall in metres, water over it in m^3/s, or -1 for a waterfall:
 ## the river's own), zero where none.
 func spill_info(x: int, z: int) -> Vector3:
-	var s = spills.get(Vector2i(x, z), falls.get(Vector2i(x, z)))
-	return Vector3.ZERO if s == null else s
+	var k := Vector2i(x, z)
+	var s = spills.get(k)
+	if s == null:
+		s = falls.get(k)
+		return Vector3.ZERO if s == null else s
+	var v: Vector3 = s
+	if v.y < 0.0:   # the head not read yet: the spill was set on land not filled then (`Dams._set_spill`)
+		v.y = Dams.head_at(self, k, int(-v.y) - 1)
+		spills[k] = v
+	return v
 
 
 ## The water at these block columns changed (a pool rose, fell or spills).
@@ -943,8 +1020,44 @@ func wdist(x: int, z: int) -> float:
 	return (c[1] as PackedFloat32Array)[(x & 15) + (z & 15) * 16]
 
 
-## Generator current at column (x, z) in m/s (x, z); zero where not loaded.
+## The running dug channel at column (x, z): [its water's top cell height, its
+## current], or [] (WaterRaces).
+func race_at(x: int, z: int) -> Array:
+	var d = race_water.get(Vector2i(x >> 4, z >> 4))
+	if d == null:
+		return []
+	return (d as Dictionary).get((x & 15) + (z & 15) * 16, [])
+
+
+func set_race(c: Vector2i, top: int, flow: Vector2) -> void:
+	(race_water.get_or_add(Vector2i(c.x >> 4, c.y >> 4), {}) as Dictionary)[(c.x & 15) + (c.y & 15) * 16] = [top, flow]
+
+
+func clear_race(c: Vector2i) -> void:
+	var cc := Vector2i(c.x >> 4, c.y >> 4)
+	if race_water.has(cc):
+		(race_water[cc] as Dictionary).erase((c.x & 15) + (c.y & 15) * 16)
+		if (race_water[cc] as Dictionary).is_empty():
+			race_water.erase(cc)
+
+
+## The top block of the water at column (x, z), the world's own or a running
+## dug channel's; -1 where there is neither.
+func water_top(x: int, z: int) -> int:
+	var top := water_surface(x, z)
+	if top >= 0 or race_water.is_empty():
+		return top
+	var r := race_at(x, z)
+	return -1 if r.is_empty() else int(r[0]) >> 1
+
+
+## The current at column (x, z) in m/s (x, z), the generator's or a dug
+## channel's; zero where not loaded.
 func flow_at(x: int, z: int) -> Vector2:
+	if not race_water.is_empty():
+		var r := race_at(x, z)
+		if not r.is_empty():
+			return r[1]
 	var v := column_flow(x, z)
 	if filling_dams.is_empty() or v == Vector2.ZERO:
 		return v
@@ -1803,18 +1916,28 @@ func _mark_edit(c: ChunkData, bx: int, by: int, bz: int) -> void:
 	var lx := bx & 15
 	var ly := by & 15
 	var lz := bz & 15
-	if lx == 0: _dirty_neighbor(c.coord + Vector3i(-1, 0, 0))
-	if lx == 15: _dirty_neighbor(c.coord + Vector3i(1, 0, 0))
-	if ly == 0: _dirty_neighbor(c.coord + Vector3i(0, -1, 0))
-	if ly == 15: _dirty_neighbor(c.coord + Vector3i(0, 1, 0))
-	if lz == 0: _dirty_neighbor(c.coord + Vector3i(0, 0, -1))
-	if lz == 15: _dirty_neighbor(c.coord + Vector3i(0, 0, 1))
-	# A column at the chunk's corner is a diagonal neighbour of the chunk
-	# across that corner (path edges and corner joints read it).
-	if (lx == 0 or lx == 15) and (lz == 0 or lz == 15):
-		var dc := c.coord + Vector3i(1 if lx == 15 else -1, 0, 1 if lz == 15 else -1)
-		if chunks.has(dc):
-			_dirty_neighbor(dc)
+	var dx := -1 if lx == 0 else (1 if lx == 15 else 0)
+	var dy := -1 if ly == 0 else (1 if ly == 15 else 0)
+	var dz := -1 if lz == 0 else (1 if lz == 15 else 0)
+	if dx != 0: _dirty_neighbor(c.coord + Vector3i(dx, 0, 0))
+	if dy != 0: _dirty_neighbor(c.coord + Vector3i(0, dy, 0))
+	if dz != 0: _dirty_neighbor(c.coord + Vector3i(0, 0, dz))
+	# A block at the chunk's edge or corner also touches the chunks across it,
+	# whose faces it shades the corners of (path edges and corner joints read
+	# the ones beside it too). They are redrawn, never made or filled.
+	if dx != 0 and dz != 0: _dirty_across(c.coord + Vector3i(dx, 0, dz))
+	if dy != 0:
+		if dx != 0: _dirty_across(c.coord + Vector3i(dx, dy, 0))
+		if dz != 0: _dirty_across(c.coord + Vector3i(0, dy, dz))
+		if dx != 0 and dz != 0: _dirty_across(c.coord + Vector3i(dx, dy, dz))
+
+
+## _dirty_neighbor for a chunk across an edge or corner, only when it exists
+## and has something to draw.
+func _dirty_across(cc: Vector3i) -> void:
+	var n = chunks.get(cc)
+	if n != null and not (n as ChunkData).is_all_air():
+		_dirty_neighbor(cc)
 
 
 ## Redraw the chunks holding the blocks one up and one to the side of b, where
@@ -1853,7 +1976,7 @@ func pop_dirty() -> Array:
 func ground_height_at(x: float, z: float, from_y: float) -> float:
 	var mx := floori(x * 2.0)
 	var mz := floori(z * 2.0)
-	var my := floori(from_y * 2.0)
+	var my := mini(floori(from_y * 2.0), size_blocks.y * 2 - 1)   # nothing above the world's top
 	if filled.has(Vector2i(mx >> 5, mz >> 5)):
 		my = mini(my, levels(mx >> 5, mz >> 5) * 32 - 1)   # nothing above the column's top chunk
 	while my >= 0:
@@ -1983,6 +2106,45 @@ func _diagonal_edges(cc: Vector3i) -> Array:
 	return out
 
 
+## The blocks of the chunks that touch chunk cc along a level edge or at a
+## corner (ChunkMesher.ROUND), for the shading of its faces' corners: [blocks,
+## palette, cells of the subdivided ones on that edge], [] for one that is
+## solid all through, or null for one that is all air, outside the world or not
+## filled yet (it isn't filled here, as for `_diagonal_edges`). Along an edge
+## the mesher picks the 16 blocks it needs, since a copy of the chunk's bytes is
+## quicker here than looking them up; at a corner the one block is given.
+func _round_blocks(cc: Vector3i) -> Array:
+	var out := []
+	out.resize(ChunkMesher.ROUND.size())
+	for e in ChunkMesher.ROUND.size():
+		var dg: Vector3i = ChunkMesher.ROUND[e]
+		var n = chunks.get(cc + dg)
+		if n == null:
+			continue
+		var nc: ChunkData = n
+		if nc.pending or nc.non_air == 0:
+			continue
+		if nc.opaque_full == VoxelDefs.CHUNK_VOLUME:
+			out[e] = []
+			continue
+		if e >= ChunkMesher.ROUND_EDGES:
+			var ci := ChunkMesher.round_first(dg)
+			var raw: int = nc.blocks[ci]
+			if raw != 0:
+				out[e] = [PackedByteArray([raw]), nc.palette.duplicate(),
+					{0: (nc.micro[ci] as PackedByteArray).duplicate()} if nc.micro.has(ci) else {}]
+			continue
+		var cells := {}
+		if not nc.micro.is_empty():
+			var at := ChunkMesher.round_first(dg)
+			for i in 16:
+				if nc.micro.has(at):
+					cells[at] = (nc.micro[at] as PackedByteArray).duplicate()
+				at += 1 if dg.x == 0 else 16
+		out[e] = [nc.blocks.duplicate(), nc.palette.duplicate(), cells]
+	return out
+
+
 ## Snapshot used by the mesher thread. Block arrays are shared, not copied
 ## (GDScript packed arrays are references): an edit during meshing bumps the
 ## chunk version and the stale result is dropped. Palettes are copied, since
@@ -2012,8 +2174,10 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["nmicro"] = nm
 	snap["npalette"] = np
 	snap["nedge"] = _diagonal_edges(cc)
+	snap["nround"] = _round_blocks(cc)
 	var t := BlockRegistry.tables()
 	snap["solid"] = t["solid"]
+	snap["crowd"] = t["crowd"]
 	snap["colors"] = t["colors"]
 	snap["side_as"] = t["side_as"]
 	snap["shape"] = t["shape"]
@@ -2021,6 +2185,7 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["half_top"] = t["half_top"]
 	snap["piece"] = t["piece"]
 	snap["roof_kind"] = t["roof_kind"]
+	snap["wall"] = t["wall"]
 	snap["step"] = t["step"]
 	snap["sill"] = t["sill"]
 	snap["worn"] = t["worn"]
@@ -2039,6 +2204,7 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	# around the chunk; empty when the chunk is wholly above the ground.
 	snap["sky"] = Caves.sky_input(self, cc)
 	snap["surge"] = StormSurge.mesh_input(self, cc)
+	snap["tide_pools"] = TidePools.mesh_input(self, cc)
 	snap["fall_sheet"] = FallSheet.for_column(self, cc.x, cc.z)
 	var cv := GameData.caves_cfg()
 	snap["sky_lit"] = float(cv.get("lit_m", 2.0))

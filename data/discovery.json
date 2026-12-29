@@ -120,7 +120,10 @@
       {"id": "cave_deer", "title": "The red deer herd", "page": "entry:animals", "tells": "Stags and hinds walk one behind the other, drawn in charcoal and filled with red."},
       {"id": "cave_boar", "title": "The wounded boar", "page": "entry:hunting", "tells": "A boar with spears in its flank turns on the hunters."},
       {"id": "cave_bear", "title": "The great bear", "page": "entry:hive_raiders", "tells": "A bear rears up, huge beside the small figures, drawn where it once slept."},
-      {"id": "cave_torch", "title": "Light into the dark", "page": "entry:lighting", "tells": "A figure carries a burning torch into the cave, its flames drawn in red."}
+      {"id": "cave_torch", "title": "Light into the dark", "page": "entry:lighting", "tells": "A figure carries a burning torch into the cave, its flames drawn in red."},
+      {"id": "cave_waterbirds", "title": "Waterbirds and fish", "page": "entry:fishing", "tells": "Herons and ducks wade over a shoal of fish, drawn in charcoal and filled with red."},
+      {"id": "cave_wolves_deer", "title": "Wolves round a deer", "page": "entry:hunting", "tells": "A pack of wolves rings a stag, crouching low in charcoal around its red flank."},
+      {"id": "cave_family_fire", "title": "A family round a fire", "page": "entry:fire", "tells": "Tall and small figures sit together round a bright red flame under the rock."}
     ]
   },
   "clues": {
@@ -130,14 +133,16 @@
     "glint_max": 24
   },
   "markers": {
-    "_doc": "Surface marker stones and rock boulders (Block, 2026-12-27; MarkerStones, docs/design/marker-stones.md). Loose stones lie on open ground and are the rock under the soil there: one chance per cell m cell, `chance` times exposed[soil depth] (soil depth 0 and 1; deeper soil counts 1). A rock block with no entry in rocks becomes the knapping stone material of its own name, if the knapping stone has one; chert counts as limestone. Over an ore block within ore_depth blocks under the soil (the panning depth) a lump of the ore's item lies, one chance per cell of ore_chance. Boulders (the granite erratics, 40 m cells as before, and the rock boulders of the local rock, one chance of boulders.chance per boulders.cell m cell) are blobs: a size class by its share, a radius range in blocks and a height range, an ellipse turned any way, higher in the middle. Tuning numbers, as built until a playtest.",
+    "_doc": "Surface marker stones and rock boulders (Block, 2026-12-27; MarkerStones, docs/design/marker-stones.md). Loose stones lie on open ground and are the rock under the soil there: one chance per cell m cell, `chance` times exposed[soil depth] (soil depth 0 and 1; deeper soil counts 1). A rock block with no entry in rocks becomes the knapping stone material of its own name, if the knapping stone has one; chert counts as limestone. Over an ore block within ore_depth blocks under the soil (the panning depth) a lump of the ore's item lies, one chance per cell of ore_chance, kept with the share ore_keep gives that ore; the ores in unmarked leave no lump or stone (iron ore takes a bronze pick, IronGate; Block, question 107101). Boulders (the granite erratics, 40 m cells as before, and the rock boulders of the local rock, one chance of boulders.chance per boulders.cell m cell) are blobs: a size class by its share, a radius range in blocks and a height range, an ellipse turned any way, higher in the middle. Tuning numbers, as built until a playtest.",
     "cell": 8,
     "chance": 0.05,
     "exposed": [4.0, 2.0],
     "ore_depth": 6,
     "ore_chance": 0.1,
+    "ore_keep": {"copper_ore": 1.0},
     "rocks": {"chert": "limestone", "flint_band": "chalk"},
-    "ores": {"copper_ore": "copper_ore", "hematite_ore": "hematite_ore", "limonite_ore": "limonite_ore", "coal": "coal"},
+    "ores": {"copper_ore": "copper_ore", "grey_copper_ore": "grey_copper_ore", "coal": "coal"},
+    "unmarked": ["hematite_ore", "limonite_ore"],
     "erratics": {"classes": [
       {"share": 0.5, "radius": [0.8, 1.5], "tall": [1.0, 2.0]},
       {"share": 0.35, "radius": [1.5, 2.6], "tall": [2.0, 3.0]},
@@ -171,6 +176,7 @@
       "iron_bloom": "Pulled the first iron bloom",
       "forge": "Built a forge hearth",
       "shelter": "First time in a real shelter",
+      "timber_house": "Raised a timber house",
       "camp": "Came upon an old camp",
       "cave_camp": "Came upon an old camp in a cave",
       "carving": "Copied a rock drawing: %s"
@@ -189,21 +195,187 @@
     "hidden": "%d more recipes are still hidden."
   },
   "tech_graph": {
-    "_doc": "The drawn tech tree (asked for by Block, 2026-12-26; TechGraph, TechTreePanel). Boxes are items, laid out in columns by CraftOrder's making step. `segments`: toggles for the page, the first rule that matches an item names its segment (`ids`, `prefix`, `suffix`, `contains` match the item id; `category` and `flag` (an item field it has) match its data), an item no rule matches is in `other`. `groups`: items that are one box (all the animals' pelts, say), matched by id prefix and suffix (both, when both are given). `bands`: the stage headings over the columns, by making step. Only reveals: nothing is locked.",
+    "_doc": "The drawn tech tree (asked for by Block, 2026-12-26; TechGraph, TechTreePanel). Boxes are items, laid out in columns by how far each box is from the start (see below). `segments`: toggles for the page, the first rule that matches an item names its segment (`ids`, `prefix`, `suffix`, `contains` match the item id; `category` and `flag` (an item field it has) match its data), an item no rule matches is in `other`. `groups`: items that are one box (all the animals' pelts, say), matched by id prefix and suffix (both, when both are given). `eras`: the stripe and the heading over the columns (stone age to iron; the first rule that matches any item of a box). Redone 2026-12-28 at Block's word (the trunk tree, question 103101): the boxes are the trunk, the things that lead to a tool or to one of `trunk_extra` (finished goods are drawn only when asked); a box has one line per real need (an input or a process; a box made only from what is found gets the one tool that does the most work); `steps` are what a box really takes where the recipes can't say it (a station does it, or a rule such as iron needing bronze), each of its `ways` enough on its own, replacing what the recipes gave; `boxes` are steps with no item of their own, because bronze and iron things are the copper items in another metal (a box counts as found once any of its `keys` is: an item, an item~metal, or journal:<key>); a recipe whose metals leave out copper starts from that metal's box (`metal_stock`); a casting also takes `cast_with`; a source in `lines_only_to` draws its line to those boxes alone and is named in the others; `skip_links` are lines the data makes that are no step, and a material in `common_ids` (cordage) is named in the box, not drawn as lines; columns are how many steps a box is from the start. Only reveals: nothing is locked.",
     "rows_per_column": 14,
-    "bands": [
-      {"name": "Found in the world", "from": 0, "to": 0},
-      {"name": "First tools", "from": 1, "to": 2},
-      {"name": "Stone age crafts", "from": 3, "to": 6},
-      {"name": "Copper, bronze and machines", "from": 7, "to": 99}
+    "rare_tools": ["razor_shell"],
+    "building": {
+      "_doc": "The building parts under each age's tree (Block, 2026-12-29; TechBuilding), a column a kind, each on the page of its age. `takes` says it where the recipes can't, or would name only one of several ways; without it the card counts the first recipe. A part that is already a box of the tree (planks, hewn beams, cut stone) is not listed. A new part that is placed needs a line here (the smoke test says so).",
+      "skip": ["bracken_bedding", "heather_bedding", "straw_bedding", "down_bedroll", "leaf_litter", "cloth_blanket", "shale_slab"],
+      "columns": [
+        {"name": "Wood walls", "parts": [
+          {"id": "brush_wall"},
+          {"id": "wattle_panel"},
+          {"id": "bark_panel"},
+          {"id": "wall_log"},
+          {"id": "log_block"},
+          {"id": "rough_log_block"},
+          {"id": "plank_block"},
+          {"id": "daub", "takes": "Clay or subsoil and cut grass, for wattle"},
+          {"id": "wattle_daub_block"},
+          {"id": "framed_wall"},
+          {"id": "framed_braced_wall"},
+          {"id": "framed_plank_wall"}]},
+        {"name": "Stone and earth walls", "parts": [
+          {"id": "sod_block", "takes": "Cut with a wooden spade; walls or a roof"},
+          {"id": "dirt_block", "takes": "Cut with a wooden spade"},
+          {"id": "dry_stone", "takes": "Any loose rubble, fitted by hand"},
+          {"id": "mud_brick_block"},
+          {"id": "cob"},
+          {"id": "brick_block"},
+          {"id": "lime_plaster"},
+          {"id": "limewash"}]},
+        {"name": "Roof", "parts": [
+          {"id": "boughs", "takes": "Lopped from a tree or log with a blade"},
+          {"id": "thatch_bundle", "takes": "A sheaf of reeds, straw or eelgrass, tied"},
+          {"id": "bark_shingles"},
+          {"id": "roofing_slate"},
+          {"id": "chimney", "takes": "Stones of one rock and clay"}]},
+        {"name": "Floors and stairs", "parts": [
+          {"id": "plank_floor"},
+          {"id": "woven_mat"},
+          {"id": "slate_slab", "takes": "Quarried from slate"},
+          {"id": "wooden_stairs"},
+          {"id": "wooden_ladder"},
+          {"id": "rope_ladder"}]},
+        {"name": "Doors and fences", "parts": [
+          {"id": "hurdle_door"},
+          {"id": "plank_door"},
+          {"id": "plank_shutter"},
+          {"id": "drive_fence"},
+          {"id": "pen_hurdle"}]},
+        {"name": "Posts, beams and rafters", "parts": [
+          {"id": "pole_upright"},
+          {"id": "wooden_post"},
+          {"id": "rafter"}]}
+      ]
+    },
+    "common_ids": ["cordage", "root_lashing", "twine", "thread", "cloth", "plank", "stake", "stick", "pole", "billet", "withies", "cut_grass", "birch_bark", "sand", "straw",
+"charcoal",
+"tongs"
+],
+    "skip_links": [["iron_bloom", "copper_bar"]],
+    "lines_only_to": {
+     "crucible": ["copper_cake"]
+    },
+    "cast_with": "crucible",
+    "metal_stock": {
+     "bronze": "bronze_metal",
+     "wrought_iron": "iron_bar"
+    },
+    "boxes": [
+      {"id": "dry_stone", "name": "Dry stone wall", "icon": "granite_rubble", "era": "stone", "seg": "building", "keys": [], "page": "entry:walls", "about": "Loose rubble fitted stone by stone into a wall, with no mortar. It holds up and does not slump."},
+     {"id": "updraft_kiln", "name": "Updraft kiln", "icon": "fireclay_brick", "era": "hearth", "seg": "clay", "page": "entry:kiln",
+      "keys": ["journal:kiln"],
+      "about": "Fired fireclay bricks built up on a cold fire pit and sealed with fireclay. It fires pots evenly, burns limestone or chalk into quicklime and bakes coal into coke."},
+     {"id": "bronze_metal", "name": "Bronze", "icon": "copper_cake~bronze", "era": "bronze", "seg": "metal", "page": "entry:furnaces",
+      "keys": ["journal:bronze", "copper_cake~bronze", "copper_bar~bronze"],
+      "about": "About one part tin to nine of copper, melted together in a crucible."},
+     {"id": "bronze_pick", "name": "Bronze pick", "icon": "copper_pick~bronze", "era": "bronze", "seg": "metal", "page": "entry:bronze_working",
+      "keys": ["copper_pick~bronze", "cast_pick_head~bronze"],
+      "about": "Cast in the same mould as a copper pick. Iron ore only breaks under a bronze or iron pick."},
+     {"id": "bronze_hammer", "name": "Bronze hammer", "icon": "copper_hammer~bronze", "era": "bronze", "seg": "metal", "page": "entry:bronze_working",
+      "keys": ["copper_hammer~bronze", "cast_hammer_head~bronze"],
+      "about": "Cast in the same mould as a copper hammer. A bloom only gives way to a bronze or iron hammer."},
+     {"id": "bronze_tools", "name": "Bronze tools", "icon": "copper_axe~bronze", "era": "bronze", "seg": "metal", "page": "entry:bronze_working",
+      "keys": ["copper_axe~bronze", "copper_knife~bronze", "cast_axe_head~bronze", "cast_knife_blade~bronze", "cast_chisel~bronze", "cast_adze_head~bronze", "cast_hoe_blade~bronze", "cast_sickle_blade~bronze"],
+      "about": "Axe, knife, chisel, adze, hoe and sickle, cast in the copper moulds. They stay sharp longer."},
+     {"id": "iron_ore", "name": "Iron ore", "icon": "hematite_ore", "ready": "You can dig it now", "era": "iron", "seg": "metal", "page": "entry:mining",
+      "keys": ["hematite_ore", "limonite_ore", "bog_iron_ore", "roasted_hematite", "roasted_limonite", "roasted_bog_iron"],
+      "about": "Hematite, limonite or bog iron, dug with a bronze or iron pick. Roasting it on a fire first gives a better bloom."},
+     {"id": "bloomery", "name": "Bloomery", "icon": "straw_clay", "era": "iron", "seg": "metal", "page": "entry:bloomery",
+      "keys": ["journal:bloomery"],
+      "about": "Courses of straw-tempered clay and a tuyere, built on a cold fire pit."},
+     {"id": "forge_hearth", "name": "Forge hearth", "icon": "tuyere", "era": "iron", "seg": "metal", "page": "entry:forge",
+      "keys": ["journal:forge"],
+      "about": "Courses of cut stone or fired brick, a tuyere and a hood on a cold fire pit. Iron only works hot beside it with a blower going."},
+     {"id": "iron_bar", "name": "Iron bar", "icon": "copper_bar~wrought_iron", "era": "iron", "seg": "metal", "page": "entry:forge",
+      "keys": ["copper_bar~wrought_iron", "copper_sheet~wrought_iron"],
+      "about": "Beaten from a bloom on an anvil beside the forge. A mill's trip hammer can beat blooms too."},
+     {"id": "iron_tools", "name": "Iron tools", "icon": "copper_axe~wrought_iron", "era": "iron", "seg": "metal", "page": "entry:iron_tools",
+      "keys": ["copper_axe~wrought_iron", "copper_knife~wrought_iron", "copper_pick~wrought_iron", "copper_hammer~wrought_iron", "cast_axe_head~wrought_iron", "cast_knife_blade~wrought_iron", "cast_pick_head~wrought_iron", "cast_hammer_head~wrought_iron", "cast_chisel~wrought_iron", "cast_adze_head~wrought_iron", "cast_hoe_blade~wrought_iron", "cast_sickle_blade~wrought_iron", "bronze_saw~wrought_iron"],
+      "about": "Axe, knife, pick, hammer, chisel, adze, hoe, sickle and saw, forged from iron bars."}
     ],
+    "steps": [
+      {"to": "dry_stone", "ways": [["granite_rubble"], ["limestone_rubble"], ["sandstone_rubble"], ["shale_rubble"], ["basalt_rubble"]]},
+      {"to": "sod_block", "ways": [["wooden_spade"]]},
+      {"to": "dirt_block", "ways": [["wooden_spade"]]},
+      {"to": "boughs", "ways": [["chert_flake"], ["stone_hand_axe"]]},
+     {"to": "log_raft", "ways": [["rope", "pole"]]},
+     {"to": "dugout_canoe", "ways": [["hafted_stone_adze"]]},
+     {"to": "updraft_kiln", "ways": [["fireclay_brick", "fireclay"]]},
+     {"to": "quicklime", "ways": [["limestone_rubble", "updraft_kiln"], ["chalk_rubble", "updraft_kiln"]]},
+     {"to": "lime_putty", "ways": [["quicklime"]]},
+     {"to": "coke", "ways": [["coal", "updraft_kiln"]]},
+     {"to": "charcoal", "ways": [["billet"]]},
+     {"to": "picked_ore", "ways": [["copper_ore", "crushing_stone"]]},
+     {"to": "malachite_grains", "ways": [["panning_dish"]]},
+     {"to": "copper_cake", "ways": [["picked_ore", "crucible", "charcoal", "tongs", "ingot_mould"], ["malachite_grains", "crucible", "charcoal", "tongs", "ingot_mould"], ["native_copper", "crucible", "charcoal", "tongs", "ingot_mould"]]},
+     {"to": "tin_sand", "ways": [["panning_dish"]]},
+     {"to": "tin_stone", "ways": [["tin_sand"]]},
+     {"to": "tin_cake", "ways": [["tin_stone", "furnace_lining", "furnace_shaft", "tuyere", "leather_bellows", "charcoal"]]},
+     {"to": "bronze_metal", "ways": [["copper_cake", "tin_cake", "crucible"]]},
+     {"to": "bronze_pick", "ways": [["bronze_metal", "pick_mould", "haft", "cordage"]]},
+     {"to": "bronze_hammer", "ways": [["bronze_metal", "hammer_mould", "haft", "cordage"]]},
+     {"to": "bronze_tools", "ways": [["bronze_metal", "axe_mould", "haft", "cordage"]]},
+     {"to": "iron_ore", "ways": [["bronze_pick"]]},
+     {"to": "bloomery", "ways": [["straw_clay", "tuyere"]]},
+     {"to": "iron_bloom", "ways": [["iron_ore", "bloomery", "leather_bellows", "charcoal"]]},
+     {"to": "forge_hearth", "ways": [["stone_block", "tuyere", "leather_bellows"]]},
+     {"to": "iron_bar", "ways": [["iron_bloom", "bronze_hammer", "stone_anvil", "forge_hearth"]]},
+     {"to": "iron_anvil", "ways": [["iron_bloom", "bronze_hammer", "stone_anvil", "forge_hearth", "billet"]]},
+     {"to": "iron_tools", "ways": [["iron_bar", "forge_hearth", "stone_anvil"]]}
+    ],
+"trunk_extra": ["iron_bloom", "iron_anvil", "iron_fan", "stone_anvil", "leather_bellows", "crucible", "tuyere", "furnace_shaft", "saw_mill", "millstones",
+     "bronze_metal",
+     "bronze_pick",
+     "bronze_hammer",
+     "bronze_tools",
+     "iron_ore",
+     "bloomery",
+     "forge_hearth",
+     "iron_bar",
+     "iron_tools",
+     "tin_cake",
+     "charcoal",
+     "picked_ore",
+     "malachite_grains",
+     "updraft_kiln",
+     "quicklime",
+     "lime_putty",
+     "coke",
+     "fire_drill",
+     "bow_drill",
+     "drying_rack",
+     "soaking_jar",
+     "saddle_quern",
+     "spinning_wheel",
+     "warp_loom",
+     "pot_bellows",
+     "treadwheel",
+     "waterwheel_mill",
+     "post_windmill",
+     "trip_hammer",
+     "stamp_mill",
+     "mill_bellows",
+     "grindstone"
+    ],
+    "eras": [
+      {"id": "iron", "name": "Iron", "tab": "Iron", "color": "5f7c91", "ids": ["iron_bloom", "iron_anvil", "iron_fan", "bog_iron_ore", "roasted_bog_iron", "hematite_ore", "limonite_ore"], "contains": ["iron"]},
+      {"id": "bronze", "name": "Bronze", "tab": "Bronze", "color": "c9a227", "ids": ["socketed_axe", "cast_socketed_axe_head", "smith_tongs", "tin_cake", "tin_piece", "tin_stone", "tin_sand", "saw_mill"], "contains": ["bronze"]},
+      {"id": "hearth", "name": "Hearth and clay", "tab": "Hearth & Clay", "color": "a9603f", "ids": ["fire_drill", "bow_drill", "charcoal", "clay", "straw_clay", "unfired_pot", "unfired_bowl", "unfired_jar", "unfired_clay_core", "unfired_loom_weight", "unfired_soaking_jar", "clay_pot", "clay_bowl", "clay_core", "loom_weight", "soaking_jar", "potsherd", "grog", "fireclay", "unfired_fireclay_brick", "fireclay_brick", "quicklime", "lime_putty", "coke"]},
+      {"id": "copper", "name": "Copper", "tab": "Copper", "color": "c0683a", "prefix": ["cast_", "copper_"], "ids": [
+"trip_hammer","crucible", "large_crucible", "tuyere", "furnace_shaft", "furnace_lining", "unfired_furnace_shaft", "unfired_furnace_lining", "unfired_tuyere", "leather_bellows", "pot_bellows", "native_copper"], "contains": ["fireclay", "mould", "crucible", "malachite", "framed_"]},
+      {"id": "stone", "name": "Stone age", "tab": "Stone", "color": "8d8a80"}
+    ],
+    "era_order": ["stone", "hearth", "copper", "bronze", "iron"],
+    "keystones": ["hammerstone", "stone_hand_axe", "hafted_stone_axe", "cordage", "fire_drill", "clay_pot", "updraft_kiln", "furnace_lining", "copper_cake", "copper_axe", "tin_cake", "bronze_metal", "bloomery", "iron_tools"],
     "other": {"id": "parts", "name": "Other parts and materials"},
     "segments": [
       {"id": "hunting", "name": "Hunting, fishing and traps", "category": ["ammo"],
         "ids": ["bow", "harpoon", "leister", "spear_thrower", "stone_tipped_spear", "throwing_stick", "wooden_spear", "snare", "deadfall", "box_trap", "fish_trap", "fishing_net", "gorge_line", "bone_fishhook", "bone_hook_line", "copper_fishhook", "copper_hook_line", "barbed_point", "arrowhead", "spear_point", "unstrung_bow", "bowstring", "bow_stave", "pit_cover"]},
       {"id": "fire", "name": "Fire and light", "ids": ["fire_drill", "bow_drill", "tinder_bundle", "amadou", "fat_lamp", "unfired_lamp", "leather_bellows", "pot_bellows", "birch_tar", "spruce_pitch", "ochre_pitch"], "contains": ["torch"]},
       {"id": "tools", "name": "Tools", "category": ["tool"], "ids": ["haft", "knee_haft", "stone_axe_head", "stone_adze_head", "ground_axe_head", "ground_adze_head", "tamping_rammer", "wooden_wedge", "paddle"]},
-      {"id": "machines", "name": "Machines and power", "ids": ["line_shaft", "gear_box", "drive_clutch", "belt_pulley", "pulley_block", "waterwheel_mill", "post_windmill", "stamp_mill", "saw_mill", "mill_bellows", "trip_hammer", "threshing_drum", "rope_walk_jack", "juice_press", "spinning_wheel", "warp_loom", "millstones", "saddle_quern", "crushing_stone", "plank_sluice", "mortar_stone"], "prefix": ["copper_shaft", "copper_gear", "copper_clutch", "copper_belt"]},
+      {"id": "machines", "name": "Machines and power", "ids": ["line_shaft", "gear_box", "drive_clutch", "belt_pulley", "pulley_block", "waterwheel_mill", "overshot_wheel", "post_windmill", "stamp_mill", "saw_mill", "mill_bellows", "trip_hammer", "threshing_drum", "rope_walk_jack", "powered_winch", "juice_press", "spinning_wheel", "warp_loom", "millstones", "saddle_quern", "crushing_stone", "plank_sluice", "mortar_stone"], "prefix": ["copper_shaft", "copper_gear", "copper_clutch", "copper_belt"]},
       {"id": "metal", "name": "Metal", "prefix": ["copper_", "bronze_", "cast_", "tin_", "native_copper", "smith_"], "contains": ["_mould", "crucible", "furnace", "tuyere", "socket"]},
       {"id": "hides", "name": "Hides and clothing", "flag": ["clothing"], "suffix": ["_pelt_scraped", "_hide_scraped", "sheepskin_scraped", "_pelt_brained", "sheepskin_brained", "_hide_bare", "_rawhide", "_fur", "_pelt", "_hide", "sheepskin", "rawhide_bag", "waterskin"], "ids": ["hide_brained", "hide_pit_liner", "cloth", "cloth_blanket", "cloth_cloak", "leather", "down_bedroll"]},
       {"id": "clay", "name": "Clay and pottery", "prefix": ["unfired_", "fireclay", "potsherd", "grog"], "ids": ["clay_pot", "clay_bowl", "clay", "cob"]},
@@ -222,26 +394,64 @@
       {"id": "rawhides", "name": "Rawhide", "suffix": ["_rawhide"]},
       {"id": "furs", "name": "Furs", "suffix": ["_fur", "sheepskin_fur"]}
     ],
+    "clues": {
+      "clay": "Dug from the beds of ponds and rivers.",
+      "chert_nodule": "On limestone hills and among stream cobbles.",
+      "copper_ore": "Green-stained rock in sandstone and shale, near faults.",
+      "native_copper": "Now and then in a pan on a copper stream, or freed from green ore rock.",
+      "tin_sand": "Streams running off a granite moor, far from your first camp.",
+      "tin_stone": "Heavy grains washed from the sand of a granite moor stream.",
+      "iron_ore": "A rusty crust under fen peat, or a red bed in shale and slate.",
+      "coal": "Black seams in a coal basin, with loose lumps along its streams.",
+      "limestone_rubble": "Broken from the rock of the limestone hills.",
+      "chalk_rubble": "Soft white rock in belts across the downs.",
+      "sandstone_slab": "Flat slabs on the gravel bars at river fords.",
+      "granite_slab": "Now and then split whole from granite you break.",
+      "basalt_slab": "The dark rock of old lava flows in volcanic country.",
+      "razor_shell": "Washed up along the tide line.",
+      "antler": "From a red deer.",
+      "beaver_incisor": "From a beaver.",
+      "boar_tusk": "From a wild boar.",
+      "walrus_tusk": "From a walrus, far north.",
+      "spruce_root": "Loosen the ground close to a spruce."
+    },
     "labels": {
+      "building": "Building parts",
+      "building_more": "+ %d more not shown",
+      "building_jump": "Building parts  ▾",
+      "takes": "Takes:",
       "title": "Your tech tree",
       "show": "Show",
       "mode_next": "Next steps only",
       "mode_found": "What I have found",
       "mode_all": "The whole tree",
       "segments": "Segments",
-      "ends": "Hide finished goods",
-      "ends_tip": "Hide things that lead to nothing else, including baskets, clothes and huts.",
+      "contents": "Contents",
+      "sub_ready": "You can make this now",
+      "pin": "Pin as project",
+      "unpin": "Unpin project",
+      "pinned": "Pinned",
+      "pin_find": "Find %s",
+      "pin_make": "Make %s",
+      "needs_one": "One of",
+      "ends": "Show finished goods",
+      "ends_tip": "Also draw baskets, clothes, huts and other finished goods, each next to the box that opens it.",
       "all_on": "All on",
-      "fit": "Fit",
-      "list": "Open the list view",
+      "list": "List view",
       "tree": "Open the tree view",
-      "next_try": "Next to try: %s",
       "nothing_next": "Nothing is within reach yet. Pick something up to start your tree.",
-      "pick": "Click a box to see what it needs and what it opens.",
+      "pick": "Click a box to see the way to it from what you have.",
+      "filter": "Filter", "overview": "Overview", "pill_from": "From %s", "show_on": "Show on the %s page", "steps_more": "+ %d more after these", "page_empty": "Nothing found in this age yet.",
+      "way": "Next steps",
+      "do_now": "now",
+      "more_goods": "and %d more finished goods",
+      "also_needs": "Also needs",
       "needs": "Needs",
       "opens": "Opens",
       "works_as": "Does the work of",
       "guide_page": "Open its guide page",
+      "steps_done": "\u2713 %d earlier steps done",
+      "step_done": "\u2713 1 earlier step done",
       "state_made": "Made",
       "state_have": "Found",
       "state_ready": "You can make it now",
@@ -251,7 +461,7 @@
     }
   },
   "old_sites": {
-    "_doc": "Old work sites that teach a technique (decided by Block, question 2212, 2026-12-22: all four kinds; OldSites). World generation rolls each kind once per 512 m region against its `chance`, then tries up to `tries` places (an adit starts from the region's rock outcrops and searches `search_m` blocks round one for a rock face with `depth` blocks of rock behind it, `min_depth` at least). A site keeps `spacing_m` from the other old sites of its region and `camp_m` from its camps. Open ground sites (mound, heap, kiln ring) need one level over a `radius` footprint, `from_water_m` from water, `tree_clear_m` clear of trees. Walking within `find_m` writes `note` in the journal with a link (`link`) to the guide `page`, and says `found`; every map you carry with a marked page there marks the site once with the `map_sign` sign named `map_name`, and says `map_marked` (Block, question 3401). Per kind: `loot` lies about (the same item fields as the camps' loot; `chance` for some, `at` for an adit: end or mid of the tunnel); the charcoal mound's earth ring (`ring_m` radius from and to, `gap` chance a block has washed away, `earth` block); the slag heap's `rubble` block and `hearth_m` (its smelting hearth's distance); the kiln ring's `bricks` still laid (a kiln's first courses: 4 is the firebox) and `ash`.",
+    "_doc": "Old work sites that teach a technique (decided by Block, question 2212, 2026-12-22: all four kinds; OldSites). World generation rolls each kind once per 512 m region against its `chance`, then tries up to `tries` places (an adit starts from the region's rock outcrops and searches `search_m` blocks round one for a rock face with `depth` blocks of rock behind it, `min_depth` at least). A site keeps `spacing_m` from the other old sites of its region and `camp_m` from its camps. Open ground sites (mound, heap, kiln ring) need one level over a `radius` footprint, `from_water_m` from water, `tree_clear_m` clear of trees. Walking within `find_m` writes `note` in the journal with a link (`link`) to the guide `page`, and says `found`; every map you carry with a marked page there marks the site once with the `map_sign` sign named `map_name`, and says `map_marked` (Block, question 3401). Per kind: `loot` lies about (the same item fields as the camps' loot; `chance` for some, `at` for an adit: end or mid of the tunnel); the charcoal mound's earth ring (`ring_m` radius from and to, `gap` chance a block has washed away, `earth` block); the slag heap's `rubble` block and `hearth_m` (its smelting hearth's distance); the kiln ring's `bricks` still laid (a kiln's first courses: 4 is the firebox) and `ash`. The three for the changes of age (Block, 2026-12-28; rarer, numbers as built until a playtest, question 114201): the firing pit takes its own `tries` and needs clay within `clay_m`, banks its spoil (`earth`, `gap`) and leaves loot `at` pit on its floor; the panning place looks only where a granite dome lies within `dome_m` of the region's middle, at `tries` places `from_water_m` from water stepping at most `lean` blocks, asking at most `looks` of them for their stream's tin (`min_tin`), its hearth `hearth_m` off; the ruined bloomery goes over the fens in the region on a grid of `step_m` for bog iron under the peat to cut its trench to (at most `looks` trenches try for a shaft), its shaft stump of `courses` courses on dry ground `shaft_m` from there, its heap of `rubble` behind it.",
     "tries": 40,
     "spacing_m": 70.0,
     "camp_m": 25.0,
@@ -412,6 +622,141 @@
         "page": "entry:kiln",
         "map_name": "Old kiln",
         "link": "the updraft kiln"
+      },
+      "pit_kiln": {
+        "chance": 0.25,
+        "tries": 400,
+        "radius": 2,
+        "from_water_m": [
+          5.0,
+          60.0
+        ],
+        "tree_clear_m": 4.0,
+        "clay_m": 32,
+        "earth": "dirt_half",
+        "gap": 0.25,
+        "ash": 1.0,
+        "loot": [
+          {
+            "item": "potsherd",
+            "count": 3,
+            "at": "pit"
+          },
+          {
+            "item": "potsherd",
+            "count": 2,
+            "at": "pit"
+          },
+          {
+            "item": "charcoal",
+            "count": 3,
+            "at": "pit"
+          },
+          {
+            "item": "wood_ash",
+            "count": 3,
+            "at": "pit"
+          },
+          {
+            "item": "clay_bowl",
+            "count": 1,
+            "chance": 0.35,
+            "q_mult": 0.7,
+            "at": "pit"
+          },
+          {
+            "item": "cut_grass",
+            "count": 4
+          },
+          {
+            "item": "clay",
+            "count": 2
+          }
+        ],
+        "found": "A shallow pit, black on its floor, with broken pot pieces trodden into the ash: someone set clay pots here, heaped fuel over them and burned them hard.",
+        "note": "Came upon an old firing pit, caved in",
+        "page": "entry:pit_firing",
+        "map_name": "Old firing pit",
+        "link": "pit firing"
+      },
+      "panning_spot": {
+        "chance": 0.7,
+        "dome_m": 420.0,
+        "tries": 400,
+        "looks": 8,
+        "from_water_m": [
+          2.0,
+          7.0
+        ],
+        "lean": 1,
+        "tree_clear_m": 3.0,
+        "min_tin": 0.1,
+        "hearth_m": 3.0,
+        "ash": 0.5,
+        "radius": 3,
+        "loot": [
+          {
+            "item": "panning_dish",
+            "dur": 0.15
+          },
+          {
+            "item": "tin_sand",
+            "count": 2
+          },
+          {
+            "item": "potsherd",
+            "count": 2,
+            "chance": 0.6
+          },
+          {
+            "item": "charcoal",
+            "count": 2,
+            "chance": 0.5
+          }
+        ],
+        "found": "Heaps of washed gravel by the stream, a cold hearth and a worn wooden dish with black, heavy sand still in it: someone swirled this gravel for something the water carries down from the granite hills.",
+        "note": "Came upon an old panning place by a stream",
+        "page": "entry:tin_camp",
+        "map_name": "Old panning place",
+        "link": "stream tin"
+      },
+      "bloomery_ruin": {
+        "chance": 0.7,
+        "step_m": 3,
+        "looks": 12,
+        "shaft_m": [
+          5,
+          32
+        ],
+        "tree_clear_m": 4.0,
+        "courses": 2,
+        "rubble": "basalt_rubble",
+        "ash": 1.0,
+        "radius": 3,
+        "loot": [
+          {
+            "item": "charcoal",
+            "count": 6
+          },
+          {
+            "item": "potsherd",
+            "count": 3
+          },
+          {
+            "item": "wood_ash",
+            "count": 3
+          },
+          {
+            "item": "charcoal",
+            "count": 2,
+            "chance": 0.5
+          }
+        ],
+        "found": "The broken foot of a clay shaft, baked red, a heap of heavy dark waste, and a trench cut down through black peat to a rusty crust: someone won metal out of this bog.",
+        "note": "Came upon a ruined bloomery in bog-iron country",
+        "page": "entry:bloomery",
+        "map_name": "Ruined bloomery",
+        "link": "the bloomery"
       }
     }
   },
@@ -544,6 +889,8 @@
         ],
         "gap": 0.12,
         "door_dot": 0.93,
+        "posts": 8,
+        "post_m": 1.8,
         "ash": 0.6,
         "midden_m": 5.5,
         "shell_sea_m": 300.0,
@@ -613,7 +960,7 @@
             }
           ]
         },
-        "found": "A ring of tumbled stones, a door's gap on the south-east side and a cold hearth in the middle: the footing of a round hut.",
+        "found": "A ring of tumbled stones, a door's gap on the south-east side, the holes where roof posts stood and a cold hearth in the middle: the footing of a round hut.",
         "midden_found": {
           "shell": "Heaped behind it, broken shells: they lived off the shore.",
           "fish": "Heaped behind it, small bones and a lost hook: they fished the water close by.",
@@ -622,6 +969,59 @@
         "map_name": "Old hut ring"
       }
     }
+  },
+  "tin_camp": {
+    "_doc": "The old tinners' camp on a granite moor (Block, 2026-12-28: 'Old tinners' camp you repair'; TinCamps, docs/design/tin-camp.md). One on each granite dome that has a place for it: places within `within` x the dome's radius of its middle, the hut's middle `from_water_m` from a stream that runs at least `min_flow` m/s and is at most `max_depth` blocks deep under the whole trough (set where the distance to water is `trough_in` or less, found within `trough_reach` steps), on open ground stepping at most `lean` blocks (cut and filled level; each past the first counts `slope_cost` against it; ground off the heath lacks `moor_worth`), clear of trees and `spacing_m` from the region's camps, work sites and ruins, with at least `min_tin` tin richness in the stream; the search stops at `pick_of` level places on the heath and takes the best. The hut has a `footing` under a wall of `turf`: whole for `turf_whole` of it, half a block up to `turf_left`, gone for the rest; a cold hearth (`ash`) and an old `bed`. The diggings reach `dig_m` from their middle with `heaps` heaps of washed gravel. `loot` lies in the hut, or `at` the dig. Walking within `find_m` writes the journal line once and says `found`, and every map you carry marks it with the `map_sign` sign named `map_name` (says `map_marked`). The trough's own numbers are in metal.json 'tin_trough'. All numbers as built until a playtest (question 107501).",
+    "pick_of": 5,
+    "slope_cost": 0.2,
+    "moor_worth": 0.5,
+    "within": 1.25,
+    "from_water_m": [7.0, 16.0],
+    "trough_in": 1.0,
+    "trough_reach": 18,
+    "min_flow": 0.15,
+    "max_depth": 2,
+    "lean": 3,
+    "tree_clear_m": 7.0,
+    "spacing_m": 40.0,
+    "min_tin": 0.1,
+    "footing": "moss_packed_dry_stone_granite",
+    "turf": "heath",
+    "turf_whole": 0.4,
+    "turf_left": 0.75,
+    "bed": "heather_bedding",
+    "ash": 0.4,
+    "dig_m": 3.8,
+    "heaps": 4,
+    "loot": [
+      {"item": "pole", "count": 1},
+      {"item": "pole", "count": 1},
+      {"item": "pole", "count": 1},
+      {"item": "tin_sand", "count": 3},
+      {"item": "potsherd", "count": 2, "chance": 0.7},
+      {"item": "tin_piece", "count": 1, "chance": 0.5},
+      {"item": "antler_pick", "count": 1, "at": "dig", "q_mult": 0.6, "dur": 0.15}
+    ],
+    "find_m": 14.0,
+    "map_sign": "old_site",
+    "map_name": "Old tin camp",
+    "map_marked": "You mark the %s on your %s.",
+    "found": "A roofless hut of turf and stone, a hollow of bare gravel and a long wooden trough choked in the stream. People came a long way to wash something out of this water.",
+    "journal": {
+      "found": "Came upon an old tinners' camp on the moor",
+      "mended": "Mended the old tinners' trough"
+    },
+    "word": {
+      "_doc": "What a band's elder says of the far tin (Block, 2026-12-28: 'A camp's elder tells you'; TinWord), once a player has poured a first casting and has at least `likes` goodwill with the band (the 'glad to see you' standing); below it a caster hears `stranger`. walk_m_a_day: how far a person walks in a day's light with a pack, for the days said (question 107503).",
+      "likes": 4.0,
+      "walk_m_a_day": 2500.0,
+      "stranger": "The elder looks a while at your copper, and says nothing. It is not a thing to tell a stranger.",
+      "say": "%s turns your copper over. \"There is a stone that makes this hard. Our old people washed it from streams on the high heath to the %s, %s from here.\"",
+      "look": "\"Look for grey stacks of rock and purple heather, and black sand that lies heavy in the water.\"",
+      "journal": "The elder of %s spoke of a stone that hardens copper, washed from streams on the high heath to the %s, %s from their camp"
+    },
+    "page": "entry:tin_camp",
+    "link": "the old tin camp"
   },
   "teaching": {
     "_doc": "Teaching in co-op (Block's aid 6; Teaching): practising beside another player (awake, within near_m) who is at least min_gap skill levels ahead multiplies your skill gain by up to 1 + max_bonus, reached at a lead of full_gap levels. The teacher gains teacher_share of the learner's practice (Block, question 171).",
@@ -632,6 +1032,25 @@
     "teacher_share": 0.2,
     "learning": "Working beside %s, you pick up something of their %s."
   },
+  "unlock_lines": {
+    "stick": "digging sticks, fire drills & handles",
+    "chert_nodule": "hammerstones & knapped tools",
+    "hammerstone": "stone knapping",
+    "chert_flake": "carving & cutting work",
+    "billet": "handles, bowls & wooden tools",
+    "pole": "shelter frames & racks",
+    "withies": "wattle walls & baskets",
+    "reeds": "thatch & mats",
+    "cut_grass": "twine & bedding",
+    "nettle_stalks": "cord & thread",
+    "cordage": "bound tools, nets & snares",
+    "birch_bark": "tinder, bark vessels & maps",
+    "clay": "pottery, bricks & kiln work",
+    "malachite_grains": "copper smelting",
+    "charcoal": "smelting & forge work",
+    "tin_cake": "bronze work",
+    "iron_bloom": "iron work"
+  },
   "thoughts": [
     {"id": "stick_dig", "on": ["item:stick"], "with": [], "text": "Snapped to a point, this would scratch into the ground better than my fingers."},
     {"id": "stick_carve", "on": ["item:stick"], "with": [["action:carve"]], "text": "With a sharp edge I could shave this into something better: a proper digging stick, a club, a haft."},
@@ -639,7 +1058,9 @@
     {"id": "hammerstone_chert", "on": ["item:hammerstone"], "with": [], "text": "Heavy and round. It would knock the edge off a harder stone, if I had the right one."},
     {"id": "hammerstone_knap", "on": ["item:hammerstone"], "with": [["chert_nodule"]], "text": "Struck right, at the edge of that chert, this would shear off a flake sharp as anything."},
     {"id": "nodule", "on": ["item:chert_nodule"], "with": [], "text": "Glassy under the rind. If I had a good round hammerstone, this would break into edges."},
-    {"id": "cobble_hammer", "on": ["item:chert_nodule"], "with": [], "text": "A hard granite, quartzite or basalt cobble, struck on solid rock, would make a hammerstone. Limestone crumbles; chert shatters."},
+    {"id": "cobble_hammer", "on": ["item:chert_nodule"], "with": [], "text": "If I struck a hard granite, quartzite or basalt cobble against solid rock, it would make a hammerstone. Limestone would only crumble."},
+    {"id": "stone_hard", "on": ["stone:granite", "stone:quartzite", "stone:basalt"], "with": [], "text": "Hard, heavy and hard to split. Struck against solid rock, this cobble would shape into a hammerstone."},
+    {"id": "stone_soft", "on": ["stone:limestone", "stone:chalk", "stone:sandstone", "stone:shale", "stone:slate"], "with": [], "text": "Too soft to make a hammer or hold an edge. It would only crumble."},
     {"id": "nodule_knap", "on": ["item:chert_nodule"], "with": [["hammerstone", "antler_hammer"]], "text": "Laid on something firm and struck at the edge, this could become flakes, a hand axe, even an axe head."},
     {"id": "flake", "on": ["item:chert_flake"], "with": [], "text": "This edge cuts wood and grass well enough on its own."},
     {"id": "flake_knife", "on": ["item:chert_flake"], "with": [["stick"]], "text": "Glued or bound into a slot at the end of a stick, this flake would make a knife I could really grip."},
@@ -653,6 +1074,7 @@
     {"id": "haft", "on": ["item:haft"], "with": [["stone_axe_head"]], "text": "The head would sit in a socket cut here, lashed tight."},
     {"id": "hand_axe_tree", "on": ["tree"], "with": [["action:chop"]], "text": "A notch on the side I want it to fall, then a cut from behind. Not straight through."},
     {"id": "tree_nothing", "on": ["tree"], "with": [], "text": "Too big to do anything with bare hands. A chopping edge would be a start."},
+    {"id": "birch", "on": ["tree:birch"], "with": [], "text": "The white bark peels away from a birch with a sharp edge. Shredded fine, it would catch a spark."},
     {"id": "birch_bark", "on": ["tree:birch"], "with": [["action:carve", "action:chop"]], "text": "That white bark peels off in sheets. It burns even damp, and it would fold into a box."},
     {"id": "spruce_root", "on": ["tree:spruce"], "with": [], "text": "Spruce roots run shallow and tough. Dug up and split, they'd lash and stitch things."},
     {"id": "spruce_resin", "on": ["tree:spruce", "tree:pine"], "with": [["action:carve"]], "text": "Sticky resin weeps from the wounds in the bark. Warmed with ash, it would set like glue."},
@@ -662,6 +1084,7 @@
     {"id": "tinder", "on": ["item:tinder_bundle"], "with": [], "text": "Dry and loose. One coal in the middle of this and a gentle breath, and it would flare."},
     {"id": "tinder_drill", "on": ["item:tinder_bundle"], "with": [["fire_drill", "bow_drill"]], "text": "Laid on the ground with sticks ready and dry wood beside it, the drill could give it a coal."},
     {"id": "bark_tinder", "on": ["item:birch_bark"], "with": [], "text": "Shredded fine, this bark would catch a spark. Whole, it would fold into a vessel."},
+    {"id": "bark_map", "on": ["item:birch_bark"], "with": [["action:carve"]], "text": "Shredded, this bark is tinder. Flat and scratched with my edge, it could hold a map of where I walk."},
     {"id": "bark_vessel", "on": ["item:birch_bark"], "with": [["root_lashing"], ["action:carve"]], "text": "Folded white side in and stitched with root, this would hold water."},
     {"id": "grass_twine", "on": ["item:cut_grass"], "with": [], "text": "Long blades like these roll into twine. Dried, they'd make tinder too."},
     {"id": "nettle_cord", "on": ["item:nettle_stalks"], "with": [], "text": "The fibres in these stalks are strong. Split and twisted, they'd make cord."},
@@ -675,7 +1098,25 @@
     {"id": "fire_resin", "on": ["fire"], "with": [["spruce_resin"], ["wood_ash"]], "text": "Resin warmed by these embers, stirred with ash... that's glue."},
     {"id": "fire_stick", "on": ["fire"], "with": [["digging_stick_basic", "digging_stick_improvised", "digging_stick_refined"]], "text": "A digging stick laid on the embers a while would come out harder. Not too long, though."},
     {"id": "fungus", "on": ["tree:birch"], "with": [["action:carve"]], "text": "Those hoof-shaped fungi on old birches: the inner layer holds a coal like nothing else."},
-    {"id": "clay_block", "on": ["block:clay"], "with": [], "text": "Sticky clay. Kneaded wet, it would bed stones together."},
+    {"id": "limestone_lamp", "on": ["item:limestone_rubble"], "text": "Soft stone, easy to chip. A shallow bowl in it would hold fat and a wick."},
+    {"id": "clay_block", "on": ["item:clay", "block:clay"], "with": [], "text": "Sticky clay, soft enough to shape. Dried and baked in a hot fire, this would hold water."},
+    {"id": "dirt_block", "on": ["block:dirt"], "with": [], "text": "Dark, crumbly topsoil. Turned and weeded, it might grow something."},
+    {"id": "grass_block", "on": ["block:grass"], "with": [], "text": "Thick turf, knit with roots. Cut out in blocks with a spade, it would stack into walls."},
+    {"id": "sand_block", "on": ["block:sand"], "with": [], "text": "Loose sand. It takes every footprint, and mixed with lime it would make mortar."},
+    {"id": "subsoil_block", "on": ["block:subsoil"], "with": [], "text": "Pale, stony earth. Poor for growing, but it could stand in for clay in daub or mud bricks."},
+    {"id": "mud_block", "on": ["block:mud"], "with": [], "text": "Soft wet mud. It drags at the feet, but daubed on woven rods it would stop a draught."},
+    {"id": "peat_block", "on": ["block:peat", "block:cut_peat"], "with": [], "text": "Black, springy peat, old moss pressed down. Cut and dried, it might burn slow and long."},
+    {"id": "moss_block", "on": ["block:bog_moss", "plant:sphagnum"], "with": [], "text": "Thick wet moss. Tied into a pad it would dress a wound, and it packs gaps in a wall."},
+    {"id": "granite_block", "on": ["block:granite"], "with": [], "text": "Speckled rock, very hard. A solid face like this is what a cobble should be struck against."},
+    {"id": "basalt_block", "on": ["block:basalt"], "with": [], "text": "Dark rock from some old river of fire. Hard and firm: a good face to strike a cobble on."},
+    {"id": "obsidian_block", "on": ["block:obsidian"], "with": [], "text": "Black glass, born of fire. It would break to the keenest edge there is."},
+    {"id": "sandstone_block", "on": ["block:sandstone"], "with": [], "text": "Gritty stone. A flat slab of it would grind an edge smooth, or take a hollow for a mould."},
+    {"id": "shale_block", "on": ["block:shale"], "with": [], "text": "Soft rock in thin layers. A red, heavy band sometimes lies in beds like these."},
+    {"id": "chalk_block", "on": ["block:chalk"], "with": [], "text": "Soft white rock that marks the fingers. Black flint lies in bands through country like this."},
+    {"id": "flint_block", "on": ["block:flint_band"], "with": [], "text": "A black band in the white. Broken out, this would knap to a keen edge."},
+    {"id": "chert_block", "on": ["block:chert"], "with": [], "text": "Glassy stone set in the rock. Break it out and a sound piece for knapping may come free."},
+    {"id": "coal_block", "on": ["block:coal", "item:coal"], "with": [], "text": "Black stone that breaks bright. It might burn far longer and hotter than any wood."},
+    {"id": "salt_block", "on": ["block:salt_crust"], "with": [], "text": "A white crust that tastes of salt. Something like this would keep meat from spoiling."},
     {"id": "limestone", "on": ["block:limestone"], "with": [], "text": "Pale limestone. Chert grows in stone like this, in knobs and seams."},
     {"id": "gravel", "on": ["block:gravel"], "with": [], "text": "Washed stones. Some of the darker, glassier ones might be chert."},
     {"id": "hazel", "on": ["plant:hazel_coppice", "plant:willow"], "with": [], "text": "Straight shoots. Cut, they'd make poles and willow rods for weaving."},
@@ -683,6 +1124,21 @@
     {"id": "pole_rafter", "on": ["item:pole"], "with": [["action:chop"]], "text": "Trimmed and notched at the foot, a pole like this would lean as a rafter."},
     {"id": "reeds_thatch", "on": ["item:reeds", "plant:reeds"], "with": [], "text": "Reeds shed rain. Bundled and tied, they'd thatch a roof."},
     {"id": "cattail", "on": ["plant:cattail"], "with": [], "text": "The roots are starchy food. The fluffy heads would catch a spark."},
+    {"id": "nettle_patch", "on": ["plant:nettle"], "with": [], "text": "Stinging, but the stalks are full of fibre. Soaked a day on the ground and twisted, they'd make cord."},
+    {"id": "mullein_plant", "on": ["plant:mullein"], "with": [], "text": "Tall woolly mullein. The soft grey leaves would crumble into tinder."},
+    {"id": "yarrow_plant", "on": ["plant:yarrow"], "with": [], "text": "Feathery leaves under flat white heads. Chewed into a poultice, they'd help a cut close."},
+    {"id": "plantain_plant", "on": ["plant:plantain"], "with": [], "text": "Broad ribbed leaves, low to the ground. Crushed and laid on a sore, they'd soothe it."},
+    {"id": "greens_plant", "on": ["plant:dandelion", "plant:ramps"], "with": [], "text": "Green leaves good enough to eat. A plain meal, but it would keep me from going without."},
+    {"id": "acorn_ground", "on": ["plant:oak_acorns", "item:acorns"], "with": [], "text": "Acorns. Bitter as they lie; boiled long enough, the bitterness would leave them and they'd grind to meal."},
+    {"id": "beech_ground", "on": ["plant:beech_mast", "item:beech_nuts"], "with": [], "text": "Small three-sided nuts, rich and good to eat as they are. Pressed, they might give oil."},
+    {"id": "grain_wild", "on": ["plant:wild_einkorn", "plant:wild_barley"], "with": [], "text": "Wild grain. Ripe ears hold seed: food now, or a patch of my own another year."},
+    {"id": "flax_wild", "on": ["plant:wild_flax", "item:flax_stalks"], "with": [], "text": "Thin, tough stems. Left a day on the ground, they'd spin into finer thread than nettle."},
+    {"id": "bracken_plant", "on": ["plant:bracken", "item:bracken"], "with": [], "text": "Tall fronds. An armful or two spread out would make a softer bed than bare ground."},
+    {"id": "gorse_plant", "on": ["plant:gorse", "item:gorse"], "with": [], "text": "Spiny and stubborn. The dead stems would catch quickly and burn hot."},
+    {"id": "rushes_plant", "on": ["plant:rushes", "item:rushes"], "with": [], "text": "Round green rushes. Good for tying thatch, and for weaving."},
+    {"id": "pyrite_ground", "on": ["plant:pyrite_nodules", "item:pyrite"], "with": [], "text": "Brassy, heavy lumps. Struck with a hard stone they'd throw sparks onto tinder."},
+    {"id": "ochre_ground", "on": ["plant:ochre_seam", "item:red_ochre"], "with": [], "text": "Red earth that stains the fingers. It would leave a mark on stone that lasts."},
+    {"id": "water_food", "on": ["plant:crayfish", "plant:mussel_bed", "plant:snails"], "with": [], "text": "Small creatures, easy to gather. Food, if they're cooked through first."},
     {"id": "berry_bush", "on": ["plant:raspberry", "plant:blackberry", "plant:elderberry"], "with": [], "text": "Berries, when the fruit is ripe. They'd spoil in a couple of days, but dried on a rack they'd keep."},
     {"id": "mushroom_pale", "on": ["plant:field_mushroom", "plant:death_cap", "item:field_mushroom", "item:death_cap"], "with": [], "text": "Pale mushrooms with gills. Some of these are good eating and some kill: I'd look closely at the gills and the foot before I ate one."},
     {"id": "mushroom_funnel", "on": ["plant:chanterelle", "plant:false_chanterelle", "item:chanterelle", "item:false_chanterelle"], "with": [], "text": "Yellow mushrooms shaped like little funnels. The underside would tell a good one from one that turns the stomach."},
@@ -699,11 +1155,12 @@
     {"id": "bone", "on": ["item:bone"], "with": [["hammerstone"]], "text": "Cracked with a stone, this would give marrow and splinters to grind into an awl or a needle."},
     {"id": "clay_pot_sherds", "on": ["item:clay_pot", "item:clay_bowl"], "with": [["hammerstone"]], "text": "If I needed grit for fireclay, this would knock apart into sherds on a flat stone."},
     {"id": "potsherd", "on": ["item:potsherd"], "with": [], "text": "Fired clay never softens again. Pounded to grit in a mortar, it would stiffen fresh clay against great heat."},
-    {"id": "copper_ore", "on": ["item:copper_ore", "block:copper_ore"], "with": [], "text": "Green-stained stone, heavy for its size. Crushed on a rock, the greenest bits could be picked out."},
+    {"id": "grey_ore", "on": ["item:grey_copper_ore", "block:grey_copper_ore"], "with": [], "text": "Steel-grey and glinting beside the green ore, smelling of garlic where struck. It might melt into a different metal."},
+    {"id": "copper_ore", "on": ["item:copper_ore", "block:copper_ore"], "with": [], "text": "Heavy green rock, too tough to knap. Crushed, the greenest bits might melt in a fierce charcoal fire."},
     {"id": "malachite", "on": ["item:malachite_grains", "item:picked_ore"], "with": [], "text": "Green and heavy. Enough of it, in a fire far hotter than wood gives, might run out as metal."},
     {"id": "hematite_ore", "on": ["item:hematite_ore", "block:hematite_ore"], "with": [], "text": "Red-grey, far heavier than the rock round it, glinting like dull metal. Something is locked in this stone."},
     {"id": "limonite_ore", "on": ["item:limonite_ore", "block:limonite_ore"], "with": [], "text": "Soft, rusty brown and heavy: the red bed gone to rust near the air. The same something is in it."},
-    {"id": "bog_iron_ore", "on": ["item:bog_iron_ore", "block:bog_iron"], "with": [], "text": "Rusty knobs packed under the peat, light for stone. The same something as the red bed."},
+    {"id": "bog_iron_ore", "on": ["item:bog_iron_ore", "block:bog_iron"], "with": [], "text": "Rusty knobs set hard together under the peat, light for stone. The same something as the red bed."},
     {"id": "slate", "on": ["item:slate_rubble", "block:slate"], "with": [], "text": "Darker and harder than shale, splitting into thin, even sheets: good paving for a floor or a hearth."},
     {"id": "native_copper", "on": ["item:native_copper"], "with": [], "text": "Soft enough to dent with a stone. Hammered cold it would take an edge; melted with more, it could be cast."},
     {"id": "charcoal", "on": ["item:charcoal"], "with": [], "text": "Light, black and clean. It burns hotter than any wood: hot enough, perhaps, to melt that green stone."},
@@ -715,6 +1172,7 @@
     {"id": "furnace_parts", "on": ["item:furnace_lining", "item:tuyere", "item:furnace_shaft"], "with": [], "text": "Fired clay that takes a fierce fire. A lined pit, a tuyere for the blast and a shaft on top would make a furnace that holds its heat."},
     {"id": "tin_ingot", "on": ["item:tin_cake", "item:tin_piece"], "with": [], "text": "Soft and dull, no good for a tool on its own. Melted into copper, about one part in nine, it would harden the metal."},
     {"id": "large_crucible", "on": ["item:large_crucible"], "with": [], "text": "Room for a whole charge. Nine parts copper to one of tin, melted together in it, would pour as bronze."},
+    {"id": "water_bare", "on": ["water"], "with": [], "text": "Water to drink, though a pond's is safer boiled. A vessel to carry it would let me go further off."},
     {"id": "water", "on": ["water"], "with": [["bark_container", "bark_tub", "bladder_flask"]], "text": "Pond water is safer boiled. Running water is cleaner."}
   ]
 }

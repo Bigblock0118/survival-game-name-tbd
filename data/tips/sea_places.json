@@ -1,0 +1,14 @@
+{
+	"tips": {
+		"sea_places": {
+			"page": "sea_places",
+			"when": {
+				"have": [
+					"anemones_raw",
+					"sea_sponge"
+				]
+			},
+			"text": "Far out are fishing banks and boulder reefs, and calm lagoons lie behind pebble bars."
+		}
+	}
+}

@@ -1,0 +1,5 @@
+{
+	"tips": {
+		"bird_cliffs": {"page": "sea", "when": {"have": ["gull_egg"]}, "text": "Gulls also nest on ledges in some high sea cliffs. A rope ladder from the top reaches them."}
+	}
+}

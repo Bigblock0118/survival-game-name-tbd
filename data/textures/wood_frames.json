@@ -1,0 +1,665 @@
+{
+	"_about": "The framed walls of the timber house in every wood (tools/items/wood_frame_art.py writes this file and the strips it names): each wood's frame and braces recoloured, the daub filling kept, the plank wall's boards in the wood. See wood_blocks.json.",
+	"wood_looks": {
+		"framed_wall": {
+			"types": [
+				"FRAMED_WALL"
+			],
+			"top": [
+				"framed_wall_top"
+			],
+			"side": [
+				"framed_wall"
+			],
+			"bottom": [
+				"framed_wall_top"
+			],
+			"faces_by_wood": {
+				"oak": {
+					"top": [
+						"wood_frame_oak#6"
+					],
+					"side": [
+						"wood_frame_oak#0",
+						"wood_frame_oak#1"
+					],
+					"bottom": [
+						"wood_frame_oak#6"
+					]
+				},
+				"birch": {
+					"top": [
+						"wood_frame_birch#6"
+					],
+					"side": [
+						"wood_frame_birch#0",
+						"wood_frame_birch#1"
+					],
+					"bottom": [
+						"wood_frame_birch#6"
+					]
+				},
+				"hazel": {
+					"top": [
+						"wood_frame_hazel#6"
+					],
+					"side": [
+						"wood_frame_hazel#0",
+						"wood_frame_hazel#1"
+					],
+					"bottom": [
+						"wood_frame_hazel#6"
+					]
+				},
+				"willow": {
+					"top": [
+						"wood_frame_willow#6"
+					],
+					"side": [
+						"wood_frame_willow#0",
+						"wood_frame_willow#1"
+					],
+					"bottom": [
+						"wood_frame_willow#6"
+					]
+				},
+				"elm": {
+					"top": [
+						"wood_frame_elm#6"
+					],
+					"side": [
+						"wood_frame_elm#0",
+						"wood_frame_elm#1"
+					],
+					"bottom": [
+						"wood_frame_elm#6"
+					]
+				},
+				"beech": {
+					"top": [
+						"wood_frame_beech#6"
+					],
+					"side": [
+						"wood_frame_beech#0",
+						"wood_frame_beech#1"
+					],
+					"bottom": [
+						"wood_frame_beech#6"
+					]
+				},
+				"linden": {
+					"top": [
+						"wood_frame_linden#6"
+					],
+					"side": [
+						"wood_frame_linden#0",
+						"wood_frame_linden#1"
+					],
+					"bottom": [
+						"wood_frame_linden#6"
+					]
+				},
+				"ash": {
+					"top": [
+						"wood_frame_ash#6"
+					],
+					"side": [
+						"wood_frame_ash#0",
+						"wood_frame_ash#1"
+					],
+					"bottom": [
+						"wood_frame_ash#6"
+					]
+				},
+				"maple": {
+					"top": [
+						"wood_frame_maple#6"
+					],
+					"side": [
+						"wood_frame_maple#0",
+						"wood_frame_maple#1"
+					],
+					"bottom": [
+						"wood_frame_maple#6"
+					]
+				},
+				"hornbeam": {
+					"top": [
+						"wood_frame_hornbeam#6"
+					],
+					"side": [
+						"wood_frame_hornbeam#0",
+						"wood_frame_hornbeam#1"
+					],
+					"bottom": [
+						"wood_frame_hornbeam#6"
+					]
+				},
+				"crab_apple": {
+					"top": [
+						"wood_frame_crab_apple#6"
+					],
+					"side": [
+						"wood_frame_crab_apple#0",
+						"wood_frame_crab_apple#1"
+					],
+					"bottom": [
+						"wood_frame_crab_apple#6"
+					]
+				},
+				"wild_cherry": {
+					"top": [
+						"wood_frame_wild_cherry#6"
+					],
+					"side": [
+						"wood_frame_wild_cherry#0",
+						"wood_frame_wild_cherry#1"
+					],
+					"bottom": [
+						"wood_frame_wild_cherry#6"
+					]
+				},
+				"alder": {
+					"top": [
+						"wood_frame_alder#6"
+					],
+					"side": [
+						"wood_frame_alder#0",
+						"wood_frame_alder#1"
+					],
+					"bottom": [
+						"wood_frame_alder#6"
+					]
+				},
+				"larch": {
+					"top": [
+						"wood_frame_larch#6"
+					],
+					"side": [
+						"wood_frame_larch#0",
+						"wood_frame_larch#1"
+					],
+					"bottom": [
+						"wood_frame_larch#6"
+					]
+				},
+				"yew": {
+					"top": [
+						"wood_frame_yew#6"
+					],
+					"side": [
+						"wood_frame_yew#0",
+						"wood_frame_yew#1"
+					],
+					"bottom": [
+						"wood_frame_yew#6"
+					]
+				},
+				"pine": {
+					"top": [
+						"wood_frame_pine#6"
+					],
+					"side": [
+						"wood_frame_pine#0",
+						"wood_frame_pine#1"
+					],
+					"bottom": [
+						"wood_frame_pine#6"
+					]
+				},
+				"spruce": {
+					"top": [
+						"wood_frame_spruce#6"
+					],
+					"side": [
+						"wood_frame_spruce#0",
+						"wood_frame_spruce#1"
+					],
+					"bottom": [
+						"wood_frame_spruce#6"
+					]
+				}
+			}
+		},
+		"framed_braced_wall": {
+			"types": [
+				"FRAMED_BRACED_WALL"
+			],
+			"top": [
+				"framed_wall_top"
+			],
+			"side": [
+				"framed_braced_wall"
+			],
+			"bottom": [
+				"framed_wall_top"
+			],
+			"faces_by_wood": {
+				"oak": {
+					"top": [
+						"wood_frame_oak#6"
+					],
+					"side": [
+						"wood_frame_oak#2",
+						"wood_frame_oak#3"
+					],
+					"bottom": [
+						"wood_frame_oak#6"
+					]
+				},
+				"birch": {
+					"top": [
+						"wood_frame_birch#6"
+					],
+					"side": [
+						"wood_frame_birch#2",
+						"wood_frame_birch#3"
+					],
+					"bottom": [
+						"wood_frame_birch#6"
+					]
+				},
+				"hazel": {
+					"top": [
+						"wood_frame_hazel#6"
+					],
+					"side": [
+						"wood_frame_hazel#2",
+						"wood_frame_hazel#3"
+					],
+					"bottom": [
+						"wood_frame_hazel#6"
+					]
+				},
+				"willow": {
+					"top": [
+						"wood_frame_willow#6"
+					],
+					"side": [
+						"wood_frame_willow#2",
+						"wood_frame_willow#3"
+					],
+					"bottom": [
+						"wood_frame_willow#6"
+					]
+				},
+				"elm": {
+					"top": [
+						"wood_frame_elm#6"
+					],
+					"side": [
+						"wood_frame_elm#2",
+						"wood_frame_elm#3"
+					],
+					"bottom": [
+						"wood_frame_elm#6"
+					]
+				},
+				"beech": {
+					"top": [
+						"wood_frame_beech#6"
+					],
+					"side": [
+						"wood_frame_beech#2",
+						"wood_frame_beech#3"
+					],
+					"bottom": [
+						"wood_frame_beech#6"
+					]
+				},
+				"linden": {
+					"top": [
+						"wood_frame_linden#6"
+					],
+					"side": [
+						"wood_frame_linden#2",
+						"wood_frame_linden#3"
+					],
+					"bottom": [
+						"wood_frame_linden#6"
+					]
+				},
+				"ash": {
+					"top": [
+						"wood_frame_ash#6"
+					],
+					"side": [
+						"wood_frame_ash#2",
+						"wood_frame_ash#3"
+					],
+					"bottom": [
+						"wood_frame_ash#6"
+					]
+				},
+				"maple": {
+					"top": [
+						"wood_frame_maple#6"
+					],
+					"side": [
+						"wood_frame_maple#2",
+						"wood_frame_maple#3"
+					],
+					"bottom": [
+						"wood_frame_maple#6"
+					]
+				},
+				"hornbeam": {
+					"top": [
+						"wood_frame_hornbeam#6"
+					],
+					"side": [
+						"wood_frame_hornbeam#2",
+						"wood_frame_hornbeam#3"
+					],
+					"bottom": [
+						"wood_frame_hornbeam#6"
+					]
+				},
+				"crab_apple": {
+					"top": [
+						"wood_frame_crab_apple#6"
+					],
+					"side": [
+						"wood_frame_crab_apple#2",
+						"wood_frame_crab_apple#3"
+					],
+					"bottom": [
+						"wood_frame_crab_apple#6"
+					]
+				},
+				"wild_cherry": {
+					"top": [
+						"wood_frame_wild_cherry#6"
+					],
+					"side": [
+						"wood_frame_wild_cherry#2",
+						"wood_frame_wild_cherry#3"
+					],
+					"bottom": [
+						"wood_frame_wild_cherry#6"
+					]
+				},
+				"alder": {
+					"top": [
+						"wood_frame_alder#6"
+					],
+					"side": [
+						"wood_frame_alder#2",
+						"wood_frame_alder#3"
+					],
+					"bottom": [
+						"wood_frame_alder#6"
+					]
+				},
+				"larch": {
+					"top": [
+						"wood_frame_larch#6"
+					],
+					"side": [
+						"wood_frame_larch#2",
+						"wood_frame_larch#3"
+					],
+					"bottom": [
+						"wood_frame_larch#6"
+					]
+				},
+				"yew": {
+					"top": [
+						"wood_frame_yew#6"
+					],
+					"side": [
+						"wood_frame_yew#2",
+						"wood_frame_yew#3"
+					],
+					"bottom": [
+						"wood_frame_yew#6"
+					]
+				},
+				"pine": {
+					"top": [
+						"wood_frame_pine#6"
+					],
+					"side": [
+						"wood_frame_pine#2",
+						"wood_frame_pine#3"
+					],
+					"bottom": [
+						"wood_frame_pine#6"
+					]
+				},
+				"spruce": {
+					"top": [
+						"wood_frame_spruce#6"
+					],
+					"side": [
+						"wood_frame_spruce#2",
+						"wood_frame_spruce#3"
+					],
+					"bottom": [
+						"wood_frame_spruce#6"
+					]
+				}
+			}
+		},
+		"framed_plank_wall": {
+			"types": [
+				"FRAMED_PLANK_WALL"
+			],
+			"top": [
+				"framed_wall_top"
+			],
+			"side": [
+				"framed_plank_wall"
+			],
+			"bottom": [
+				"framed_wall_top"
+			],
+			"faces_by_wood": {
+				"oak": {
+					"top": [
+						"wood_frame_oak#6"
+					],
+					"side": [
+						"wood_frame_oak#4",
+						"wood_frame_oak#5"
+					],
+					"bottom": [
+						"wood_frame_oak#6"
+					]
+				},
+				"birch": {
+					"top": [
+						"wood_frame_birch#6"
+					],
+					"side": [
+						"wood_frame_birch#4",
+						"wood_frame_birch#5"
+					],
+					"bottom": [
+						"wood_frame_birch#6"
+					]
+				},
+				"hazel": {
+					"top": [
+						"wood_frame_hazel#6"
+					],
+					"side": [
+						"wood_frame_hazel#4",
+						"wood_frame_hazel#5"
+					],
+					"bottom": [
+						"wood_frame_hazel#6"
+					]
+				},
+				"willow": {
+					"top": [
+						"wood_frame_willow#6"
+					],
+					"side": [
+						"wood_frame_willow#4",
+						"wood_frame_willow#5"
+					],
+					"bottom": [
+						"wood_frame_willow#6"
+					]
+				},
+				"elm": {
+					"top": [
+						"wood_frame_elm#6"
+					],
+					"side": [
+						"wood_frame_elm#4",
+						"wood_frame_elm#5"
+					],
+					"bottom": [
+						"wood_frame_elm#6"
+					]
+				},
+				"beech": {
+					"top": [
+						"wood_frame_beech#6"
+					],
+					"side": [
+						"wood_frame_beech#4",
+						"wood_frame_beech#5"
+					],
+					"bottom": [
+						"wood_frame_beech#6"
+					]
+				},
+				"linden": {
+					"top": [
+						"wood_frame_linden#6"
+					],
+					"side": [
+						"wood_frame_linden#4",
+						"wood_frame_linden#5"
+					],
+					"bottom": [
+						"wood_frame_linden#6"
+					]
+				},
+				"ash": {
+					"top": [
+						"wood_frame_ash#6"
+					],
+					"side": [
+						"wood_frame_ash#4",
+						"wood_frame_ash#5"
+					],
+					"bottom": [
+						"wood_frame_ash#6"
+					]
+				},
+				"maple": {
+					"top": [
+						"wood_frame_maple#6"
+					],
+					"side": [
+						"wood_frame_maple#4",
+						"wood_frame_maple#5"
+					],
+					"bottom": [
+						"wood_frame_maple#6"
+					]
+				},
+				"hornbeam": {
+					"top": [
+						"wood_frame_hornbeam#6"
+					],
+					"side": [
+						"wood_frame_hornbeam#4",
+						"wood_frame_hornbeam#5"
+					],
+					"bottom": [
+						"wood_frame_hornbeam#6"
+					]
+				},
+				"crab_apple": {
+					"top": [
+						"wood_frame_crab_apple#6"
+					],
+					"side": [
+						"wood_frame_crab_apple#4",
+						"wood_frame_crab_apple#5"
+					],
+					"bottom": [
+						"wood_frame_crab_apple#6"
+					]
+				},
+				"wild_cherry": {
+					"top": [
+						"wood_frame_wild_cherry#6"
+					],
+					"side": [
+						"wood_frame_wild_cherry#4",
+						"wood_frame_wild_cherry#5"
+					],
+					"bottom": [
+						"wood_frame_wild_cherry#6"
+					]
+				},
+				"alder": {
+					"top": [
+						"wood_frame_alder#6"
+					],
+					"side": [
+						"wood_frame_alder#4",
+						"wood_frame_alder#5"
+					],
+					"bottom": [
+						"wood_frame_alder#6"
+					]
+				},
+				"larch": {
+					"top": [
+						"wood_frame_larch#6"
+					],
+					"side": [
+						"wood_frame_larch#4",
+						"wood_frame_larch#5"
+					],
+					"bottom": [
+						"wood_frame_larch#6"
+					]
+				},
+				"yew": {
+					"top": [
+						"wood_frame_yew#6"
+					],
+					"side": [
+						"wood_frame_yew#4",
+						"wood_frame_yew#5"
+					],
+					"bottom": [
+						"wood_frame_yew#6"
+					]
+				},
+				"pine": {
+					"top": [
+						"wood_frame_pine#6"
+					],
+					"side": [
+						"wood_frame_pine#4",
+						"wood_frame_pine#5"
+					],
+					"bottom": [
+						"wood_frame_pine#6"
+					]
+				},
+				"spruce": {
+					"top": [
+						"wood_frame_spruce#6"
+					],
+					"side": [
+						"wood_frame_spruce#4",
+						"wood_frame_spruce#5"
+					],
+					"bottom": [
+						"wood_frame_spruce#6"
+					]
+				}
+			}
+		}
+	}
+}

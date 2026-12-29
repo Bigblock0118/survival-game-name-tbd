@@ -112,6 +112,22 @@ static func quick_draw(inv: Dictionary) -> String:
 	return ""
 
 
+## Does anything hang on this belt (worn or not)?
+static func holds_anything(st: Dictionary) -> bool:
+	return not StackState.blank(st.get("hangs"))
+
+
+## What hangs on it in a word: "tools", "pouches" or "tools and pouches".
+static func hung_word(st: Dictionary) -> String:
+	var pouches := false
+	var tools := false
+	for h in st.get("hangs", []):
+		if h != null:
+			pouches = pouches or is_pouch(str(h["item"]))
+			tools = tools or not is_pouch(str(h["item"]))
+	return "tools and pouches" if pouches and tools else ("pouches" if pouches else "tools")
+
+
 ## Ids of the tools hanging on the worn belt, by hang point ("" for empty).
 static func hung_ids(inv: Dictionary) -> Array:
 	var out := []
@@ -154,6 +170,8 @@ static func pouch_refuse(inv: Dictionary, n: int, st: Dictionary) -> String:
 	if d.has("container"):
 		return "A container doesn't go inside a pouch."
 	var lim := float((GameData.item(str(pouch["item"])).get("pouch", {}) as Dictionary).get("max_item_kg", 0.25))
-	if Inventory.unit_weight(str(st["item"])) > lim:
+	if holds_anything(st):
+		return "Take what hangs on the %s off it first." % name.to_lower()
+	if Inventory.stack_weight(st) / maxi(1, int(st["count"])) > lim:   # a filled cup weighs what is in it too
 		return "%s is too big for the pouch." % name
 	return ""

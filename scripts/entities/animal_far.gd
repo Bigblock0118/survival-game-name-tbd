@@ -5,8 +5,8 @@ extends RefCounted
 ## in five or six materials, so a herd in view made hundreds of draws at Low
 ## (309 for 59 animals in the census view). Past FAR_M the parts are hidden
 ## and the animal is drawn from this mesh instead: its parts joined in their
-## rest pose, one surface per material. The mesh is built once per species
-## and age (the models vary by nothing else) and shared by every animal of it,
+## rest pose, one surface per material. The mesh is built once per species,
+## age, coat and gear (AnimalModels.look_key: the models vary by nothing else) and shared by every animal of it,
 ## so the renderer draws them together, and so are its materials: parts that
 ## differ only by colour share one (question 1712), so a goose is 6 surfaces,
 ## not 10.
@@ -34,8 +34,10 @@ static func mesh_for(e: Dictionary) -> Mesh:
 	var sp := String(e.get("species", ""))
 	if not AnimalModels.has_model(sp):
 		return null
+	if SeaModels.has(sp):
+		return SeaModels.far_mesh(LandModels.look(e))   # made ahead, in bigger voxels
 	var cache := _cache()
-	var key := "%s|%s" % [sp, Husbandry.is_young(e)]
+	var key := AnimalModels.look_key(e)
 	if cache.has(key):
 		return cache[key]
 	var model := AnimalModels.build(e)
@@ -139,7 +141,7 @@ static func _add_part(mesh: Mesh, src: Material, xf: Transform3D, groups: Dictio
 ## Whether a part's material is a flat colour (no texture): a plain
 ## StandardMaterial3D, or the textured shader with no texture layer.
 static func is_flat(src: Material) -> bool:
-	return not src is ShaderMaterial or float((src as ShaderMaterial).get_shader_parameter("layer")) < 0.0
+	return AnimalModels.is_glass(src) or not src is ShaderMaterial or float((src as ShaderMaterial).get_shader_parameter("layer")) < 0.0
 
 
 ## What a part's vertices carry in CUSTOM2 for the shared material: a
@@ -149,7 +151,9 @@ static func is_flat(src: Material) -> bool:
 static func vertex_colour(src: Material) -> Color:
 	var c := Color.WHITE
 	var rough := 1.0
-	if src is StandardMaterial3D:
+	if AnimalModels.is_glass(src):
+		pass   # its own material carries its colour (far_material)
+	elif src is StandardMaterial3D:
 		c = (src as StandardMaterial3D).albedo_color
 		rough = (src as StandardMaterial3D).roughness
 	elif src is ShaderMaterial:
@@ -165,6 +169,8 @@ static func vertex_colour(src: Material) -> Color:
 ## every flat colour, and one per texture layer and repeat (the parts' tints
 ## ride on the vertices, `vertex_colour`), all on the baked shader.
 static func far_material(src: Material) -> Material:
+	if AnimalModels.is_glass(src):
+		return src   # a jellyfish stays see-through and fades by the water over it
 	var cache := _cache()
 	var ck := "flat"
 	var s: ShaderMaterial = null

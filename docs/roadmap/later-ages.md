@@ -54,8 +54,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
        Block asked for them to look like modern blacksmith tongs (2026-12-24): long reins clipped shut by a ring, a riveted round boss and short flat-bit jaws, kept in bronze; Block OK'd the art (2026-12-24: "those look good"; `previews/bronze/smith_tongs_v2.png` in the project files).
        Both ways of controlling the melt (Block, question 4411 (c)): the heat a pour is made at sets the casting's quality (best a good way above the melting point; just molten it misruns, far too hot it comes out gassy, and the crucible's line says which), and copper smelted from ore in the crucible carries dross that a stick skims off before the pour.
        Built: all of it (`SmithTongs`, `MeltControl`, `docs/design/copper-working.md`).
-       Next: none of the bronze plan lines above is left unbuilt; what comes next is for Block or Kyle to choose (carts and wheelbarrows stay a suggestion, question 2218).
-    Carts and wheelbarrows are a suggestion only (question 2218), and wells, mine air and the treadle wheel come with iron, so they wait.
+       Next: none of the bronze plan lines above is left unbuilt; what comes next is for Block or Kyle to choose (ox carts are built, see below; wheelbarrows stay a suggestion, question 2218).
+    Wheelbarrows are a suggestion only (question 2218), and wells, mine air and the treadle wheel come with iron, so they wait.
 - **Iron (Stage 5):** a bloomery, where the airflow has to be balanced: more air means higher heat, but the fuel also burns faster.
   The bloomery and the first iron are built: first draft on main (pull request 987), plan in `bloomery.md`, with the forge, anvils and blowers next (asked for by Block, 2026-12-27; planned in `iron-forge.md`, pull request 998).
   Too little air never reaches the heat; too much wastes charcoal.
@@ -67,7 +67,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   - Farming: an ard or plough (with draft animals), fertilizing at scale, irrigation, larger-scale farming.
   - Straw-tempered bloomery linings (decided by Block; see "Tall grass" under M4).
   - **Treadle spinning wheel (decided by Block, question 1562, 2026-12-21: yes, in the iron age):** a foot-driven wheel that spins faster than the hand-turned great wheel and leaves both hands free to draft the fibre.
-    Not built: it needs iron for its working parts, and there is no iron yet, so it waits on this stage (the great wheel, `docs/design/cordage.md`, is the Stone Age and copper one).
+    First draft on main (pull request 1318, carrying 1178): `treadle_wheel` with forged `iron_flyer` (wrought iron only), reusing `SpinningWheels` (`docs/design/spinning-and-weaving.md`); art preview waits on Block's look.
 - **Lighting through the ages (decided by Block):** after M5's torches, candles, lanterns and other light sources used in history, changing with each age.
 
 - **Suggested additions (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 332):**
@@ -83,7 +83,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       Their warmth follows the fibre (`by_material` in the item's `clothing`, `Clothing.numbers`): wool warmest and keeping most warmth wet, willow bast coolest; cloth can't be treated with fat.
       Voxel icons (`icons_cloth_voxel.py`), player-model garments in three fibre colours, a held spindle model and a spin motion.
     - **Built (first draft, branch `claude/project-thread-pazmdo`, Block, questions 1490 to 1493, 2026-12-21):** wild flax and milkweed as fibres (retted, then spun or twisted), plied twine and laid rope, and a hand-turned great wheel after copper tools that spins faster and better than the spindle; see [cordage](cordage.md).
-    - **Next:** a spin progress bar on the HUD; picking up a loom with cloth on it should give the weave back.
+    - **First draft on branch.** The held-action bar tracks spindle and wheel turns. Picking up a loom unwinds the warp and recovers spare thread.
   - **Soaking vessels:** one process (a lined pit or storage jar, a liquid and game time) for oak-bark tanning, brining and lime.
     Barrels come with metal tools (both games soak, brine and tan in barrels).
     - **Decided (Block, 2026-12-23, question 3534 (b)):** the first soaking vessel is a lidded clay jar, the kind pickling uses.
@@ -91,10 +91,13 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       Block answered questions 3900 to 3909 (2026-12-24): its own big jar, one liquor at any temperature that wears out only by the litre, oak bark easy to peel in spring and early summer and slow otherwise, no oak galls for now, oak-tanned leather the same item with better quality, limewater the same lid on or off, brine as built, and brine and lime kept apart.
       Block OK'd its art (2026-12-24).
   - **Arsenical copper:** copper smelted from mixed ores comes out harder, a step between copper and tin bronze.
+    Being built (pull request 1079): [arsenical copper](arsenical-copper.md).
 
 - **Suggested additions (Vintage Story comparison check, listed as suggestions by Block, question 2218, 2026-12-22; not decided):**
-  - **Carts and wheelbarrows** with bronze tools (wheels need finer woodworking).
-  - **Pack animals** once animals are tamed.
+  - **Carts pulled by oxen (decided by Block, 2026-12-28, as a bronze age landmark: "oxen pull them, so roads become worth building"):** first draft on main (pull request 1112; `Carts`; `docs/design/draft-animals.md`): a cart with plank wheels that rolls well only on roads, bogs down in mud and is heaved over a whole block's step at a crawl.
+    Decided by Block on cards, 2026-12-28: "Slow off road, fast on roads", and up a full one-block step "Yes, but slowly".
+  - **Hand carts and wheelbarrows** (still a suggestion) with bronze tools (wheels need finer woodworking).
+  - **Pack animals** once animals are tamed: pack cattle are decided (Block, question 106404 (a), 2026-12-28; `farming-and-husbandry.md`); horses stay a suggestion.
   - **Wells** with iron tools.
   - **Air and water in deep mines** with iron: ventilation shafts and drainage as mines go deeper.
   Each comes back to Block or Kyle before it is built (`docs/report/2026-12-22-vintage-story-ideas-check.md`).

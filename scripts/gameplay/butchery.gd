@@ -18,12 +18,22 @@ static func carcass_cfg(kind: String) -> Dictionary:
 
 static func make(animal: Dictionary) -> Dictionary:
 	var kind: String = Animals.spec(animal["species"])["carcass"]
-	var pos: Vector3 = animal["pos"]
+	var pos: Vector3 = WildFliers.foot(animal)   # shot in the air or up a tree, it falls to the ground
 	var c := {"type": "carcass", "species": animal["species"], "kind": kind, "pos": pos,
 		"yaw": float(animal.get("yaw", 0.0)), "step": 0, "work": 0, "spoil": 0.0}
+	if bool(animal.get("white", false)):
+		c["white"] = true   # in its winter coat (the mountain hare)
 	if Husbandry.is_young(animal):
 		c["young"] = true   # drawn and sized as the young one it was
 		c["yield"] = Husbandry.scale_of(animal)   # a young one gives less (Husbandry)
+	if Cattle.is_cattle(animal):
+		c["bred"] = Cattle.bred(animal)   # drawn as the cow it was
+		c["coat"] = Cattle.coat_of(animal)
+	var gear := Leading.gear_stacks(animal)
+	if not gear.is_empty():
+		c["gear"] = gear   # what it wore, taken off at the first cut (Packs.shed)
+	if animal.has(Lifting.CARGO):
+		c[Lifting.CARGO] = (animal[Lifting.CARGO] as Array).duplicate(true)   # and what it carried
 	return c
 
 
@@ -85,6 +95,7 @@ static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 		return a._fail(pid, "")
 	if not a._rate_ok(pid, swing_seconds(tool_id, q, edge)):
 		return {"ok": false, "reason": "rate"}
+	Packs.shed(a, e)
 	var need := swings_needed(e, tool_id, edge)
 	e["work"] = int(e["work"]) + 1
 	var res := {"ok": true, "action": "butcher", "verb": st["verb"], "progress": float(e["work"]) / need}

@@ -16,6 +16,8 @@ static func run(t) -> void:
 	(bad["play"] as Dictionary)["a"] = "NotAKey"
 	(bad["play"] as Dictionary)["zz"] = "E"
 	t.check(PadInput.check(bad).size() == 2, "a made-up key and a made-up button are both refused")
+	t.check(PadInput.binding_ok("Shift+mouse_right") and PadInput.binding_ok("Ctrl+Q") and not PadInput.binding_ok("Shift+mouse_rihgt")
+		and not PadInput.binding_ok("Shfit+Q") and not PadInput.binding_ok("Shift+"), "each part of a chord has to be real")
 	_shape(t)
 	_play(t)
 	_menu(t)
@@ -129,6 +131,32 @@ static func _play(t) -> void:
 	t.check(_keys(got) == ["+Shift"], "a click of L3 while walking holds Shift as long as you walk %s" % str(_keys(got)))
 	p.step(_st({}, {"ly": -0.1}), dt, true)
 	t.check(_keys(got) == ["+Shift", "-Shift"], "sprint lets go when the left stick comes back to the middle %s" % str(_keys(got)))
+	got.clear()
+	# Clicked while standing still it stays down (Shift+E off a pile), until the next click or the end of a walk.
+	p.step(_st({"l3": true}), dt, true)
+	p.step(_st({"l3": false}), dt, true)
+	p.step(_st({}), dt, true)
+	t.check(_keys(got) == ["+Shift"], "a click of L3 standing still holds Shift %s" % str(_keys(got)))
+	p.step(_st({"l3": true}), dt, true)
+	p.step(_st({"l3": false}), dt, true)
+	t.check(_keys(got) == ["+Shift", "-Shift"], "and the next click lets it go %s" % str(_keys(got)))
+	got.clear()
+	# Sneaking by R3, B sets down one thing; View and D-pad down is Ctrl+Q, the whole stack.
+	p.step(_st({"r3": true}), dt, true)
+	p.step(_st({"r3": false}), dt, true)
+	p.step(_st({"b": true}), dt, true)
+	p.step(_st({"b": false}), dt, true)
+	var q: InputEventKey = got[1] if got.size() == 3 else null
+	t.check(q != null and q.keycode == KEY_Q and not q.ctrl_pressed, "B while sneaking is Q alone, not Ctrl+Q %s" % str(_keys(got)))
+	got.clear()
+	p.step(_st({"back": true}), dt, true)
+	p.step(_st({"back": true, "dpad_down": true}), dt, true)
+	p.step(_st({"back": true, "dpad_down": false}), dt, true)
+	p.step(_st({"back": false}), dt, true)
+	q = got[1] if got.size() > 1 else null
+	t.check(_keys(got) == ["+Ctrl", "+Q", "-Q"] and q.ctrl_pressed, "View and D-pad down is Ctrl+Q, and the sneaking goes on %s" % str(_keys(got)))
+	p.step(_st({"r3": true}), dt, true)
+	p.step(_st({"r3": false}), dt, true)
 	got.clear()
 	# A toggle lets go when a menu opens, so Shift or Ctrl don't change clicks there.
 	p.step(_st({"r3": true}), dt, true)
@@ -251,8 +279,21 @@ static func _prompts(t, cfg: Dictionary) -> void:
 	t.check(keys.get("E") == ["", "x"] and keys.get("Z") == ["back", "a"] and keys.get("Shift") == ["", "l3"] and keys.get("mouse_right") == ["", "lt"],
 		"the prompts read which pad button sends each key from data/controls.json, chords and toggles too")
 	t.check(PadPrompts.parts("Hold LMB", keys) == [{"text": "Hold"}, {"button": "rt"}], "Hold LMB is Hold and the right trigger")
-	t.check(PadPrompts.parts("Shift+RMB", keys) == [{"button": "l3"}, {"text": "+"}, {"button": "lt"}], "Shift+RMB is the left stick click and the left trigger")
-	t.check(PadPrompts.parts("F1", keys).is_empty(), "a key no pad button sends stays a key")
+	t.check(PadPrompts.parts("Shift+RMB", keys) == [{"button": "back"}, {"text": "+"}, {"button": "lt"}], "Shift+RMB is View and the left trigger, the chord the layout sends")
+	t.check(PadPrompts.parts("Shift+E", keys) == [{"button": "l3"}, {"text": "+"}, {"button": "x"}], "a chord no button sends whole is its parts: Shift+E is the left stick click and X")
+	t.check(PadPrompts.parts("Hold RMB", keys) == [{"text": "Hold"}, {"button": "lt"}], "Hold RMB is Hold and the left trigger")
+	for pair in [
+			["2/9  H skips", "2/9  View + B skips"],
+			["Z gets you up. It is 20 C is it not.", "View + A gets you up. It is 20 C is it not."],
+			["Walk with WASD.", "Walk with the left stick."],
+			["Hold right click to eat.", "Hold LT to eat."],
+			["Then hold the left mouse button on it, holding left click longer.", "Then hold RT on it, holding RT longer."],
+			["Right click picks it up; Shift+right-click a stick to lay it.", "LT picks it up; press View + LT a stick to lay it."],
+			["A right click works too.", "A press of LT works too."]]:
+		var out := PadPrompts.words_for(str(pair[0]), keys, "xbox")
+		t.check(out == str(pair[1]), "'%s' reads '%s' (%s)" % [pair[0], pair[1], out])
+	t.check(PadPrompts.parts("F2", keys).is_empty(), "a key no pad button sends stays a key")
+	t.check(keys.get("F1") == ["back", "start"], "View and Menu together open the F1 list")
 	var said := PadPrompts.words_for("Aim at water and press E. Right-click a stick down, then Tab opens the basket (Z).", keys, "xbox")
 	t.check(said == "Aim at water and press X. Press LT a stick down, then Y opens the basket (View + A).", "hint text names the Xbox buttons: %s" % said)
 	said = PadPrompts.words_for("Hold E to take it up. I think so.", keys, "ps")

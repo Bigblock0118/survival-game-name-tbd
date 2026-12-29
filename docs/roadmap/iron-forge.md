@@ -6,6 +6,7 @@ Block answered questions 99801 to 99807 (`docs/questions/q99800-iron-forge.md`) 
 First draft on main (pull request 998): the forge hearth, the stone and iron anvils, iron's working heat, the wooden and iron fans and the trip hammer on iron (`docs/design/forge.md`).
 Block looked at the art previews on 2026-12-27 ("art is good").
 Next step: forge welding (Block, question 99806 (a)).
+The rest of the iron tools and the building fittings are first drafts on main (pull request 1087, below).
 
 ## What the game has now
 
@@ -42,7 +43,45 @@ Next step: forge welding (Block, question 99806 (a)).
 - The wooden fan keeps a fire blasting as hot as pot bellows; the iron fan 80 °C hotter again.
 - The tuning numbers are questions 99808 to 99812, as built until a playtest.
 
+## Forging by hand at the anvil (asked for by Block, 2026-12-28)
+
+Block, after the forge test on test build 7: "forging doesnt seem to function at all and is not very intuativce, forging also needs actual in world crafting not just click through steps".
+
+- How hot metal is shaped: **decided by Block (2026-12-28, on a card): real smithing moves: aim at the end, middle or edge to draw out, thicken, punch or bend, and watch the shape change; every item has its own shape.**
+- One player alone: **asked for by Block (2026-12-28): "the blower should be able to heat iron by hand as well".**
+  A turn of the fan's crank now keeps the blast up for about 20 seconds, so one player can crank, lift the iron and hammer it.
+- The tongs and the coals: **asked for by Block (2026-12-28): "the tongs should physically hold the iron, it shgould also visibly place it in the coals".**
+- The look of it: **asked for by Block (2026-12-28), on the forging video: "The shaft needs a visual connection, and the metal needs a better heat visual probably with a temperature shown in the tip, the mechanic looks good without testing it otherwise."**
+  So the way of forging stands as built until a playtest, the shaft is drawn running into the machine it drives, and hot metal glows smoothly by its own temperature, shown as a number and a bar in the target box.
+- A shaft and its machine turn together: **asked for by Block (2026-12-28), on the second forging clip: "The shaft spins opposite to the blower and it doesn't look like there's a gear box to change rotation."**
+- A machine fed through another machine it doesn't visibly line up with (the forge test's fan, fed through the trip hammer) is the automation work's to fix (`docs/roadmap/automation.md`).
+
+Built, first draft on main (pull request 1089; `docs/design/forge.md`, "Forging by hand"):
+
+1. The moves: a piece is a row of parts, each with a width and a thickness; a blow at the tip draws it longer, in the middle spreads it, at a side edge thickens it; R stands it on end (a blow shortens it) or hangs it over the anvil's edge (a blow bends the end); a chisel punches a hole or cuts a strip away.
+2. The piece drawn as it stands, a gold outline of the shape to reach, and what the aimed blow will do in the target box.
+3. The heat: the piece itself is lifted with tongs, laid in the coals, seen to glow, and carried back to the anvil.
+   Hammering iron no longer asks for the blower to be going beside the anvil at that moment; the metal has to have been brought to its heat in a blown forge (question 99802 stands).
+   It glows by its temperature as it warms and cools, lights the anvil, and the target box shows that temperature and where it can be hammered.
+4. All 24 hot-forged recipes have a shape, the iron tool set's eight included; the recipes stay in the data as they are.
+5. The numbers are questions 108901 to 108904, as built until a playtest (`docs/questions/q108900-hand-forging.md`).
+
+The look of the hot metal, the heat gauge and the shafts running into their machines was OK'd by Block (2026-12-28).
+
+Next step: a playtest of the numbers in the forge test world.
+
 ## Later steps (not decided)
 
 - Forge welding, then steeled edges, quench and temper (Block, question 99806 (a)).
-- Iron goods that need the forge: more tools (saw, chisel, hoe, sickle, spade shoe), fittings and the treadle spinning wheel's iron parts (Block, question 1562).
+- The treadle spinning wheel's iron parts (Block, question 1562).
+
+## The full iron tool set (first draft on main, pull request 1087)
+
+**Decided by Block (2026-12-28), on a card: "Full set, forged from bars"**: an iron saw, chisel, adze, hoe, sickle and spade shoe forged from bars, plus hinges, brackets and strap fittings for building.
+
+- Iron chisel, adze, hoe and sickle heads and the saw are forged on an anvil beside a blown forge and finished like the copper and bronze ones.
+- The spade shoe is nailed onto a wooden spade to make an iron-shod spade.
+- Hinges were already there (iron strap hinges, pull request 987).
+- Brackets brace a level beam about a third longer than it would hold, and strap fittings make an iron-banded plank door or shutter.
+  Block chose what comes in the set; he also picked what the fittings do in building: longer beams and banded doors (question 108701, `docs/questions/q108700-iron-tools.md`).
+- Block OK'd the look of the new iron pieces and icons (2026-12-28).

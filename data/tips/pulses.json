@@ -1,0 +1,7 @@
+{
+	"_about": "First-time tips for peas, lentils and farm flax (FirstTips, pull request 1094).",
+	"tips": {
+		"pulses": {"page": "pulses", "when": {"have": ["wild_peas", "peas", "wild_lentils", "lentils"]}, "text": "Sow peas or lentils where grain grew: harvesting them gives the plot back some leaf strength."},
+		"farm_flax": {"page": "pulses", "when": {"have": ["farm_flax_seed"]}, "text": "Farm flax seed sows like any other, and grows more stalks to spin than wild flax."}
+	}
+}

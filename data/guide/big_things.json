@@ -1,0 +1,44 @@
+{
+	"_about": "Field guide pages for big things put up piece by piece (Block, question 109104). Keep it in step with docs/design/building-big-things.md, BuildSites and data/hand_moves/big.json and machines.json.",
+	"chapters": [
+		{
+			"id": "mechanics",
+			"entries": [
+				{
+					"id": "big_things",
+					"title": "Putting up big things",
+					"text": [
+						"Racks, fish frames, the {recipe:raised_cache|raised cache}, the {recipe:compost_bin|compost bin}, the {recipe:warp_loom|loom}, the {recipe:hide_boat|hide boat}, the {recipe:travois|pole drag sled}, the {recipe:plank_sledge|plank sledge} and the {recipe:cart_bed|cart} are too big to make in your lap. You put them up piece by piece where they will stand.",
+						"[b]Starting one.[/b] Lay its first piece down as for any craft ({recipe:drying_rack|a drying rack} starts from a stick, most others from a pole or a stake) and pick the thing with E. You get the piece back, and an outline of the whole thing follows where you look: green where it can stand, red where it can't, and the box under the crosshair says why. Right-click to start it there. It needs fairly level ground, clear of tall grass. If you change your mind, Shift+right-click lays the piece down for something else.",
+						"[b]Setting the parts.[/b] The next part's place shows in gold. Hold that part and right-click to set it. The parts that come later show faintly.",
+						"[b]Fixing them.[/b] Hold the left mouse button and go from mark to mark, as with {entry:hand_moves|other work by hand}: lash a joint, drive a peg, bend a rib in, sew a hide on. Carry the cordage, rods or hides it takes, and hold the tool the box asks for. Walk round a boat or a cart to reach its far side.",
+						"[b]Finish what you begin.[/b] Tie one joint off before you go to the next, and sew along a seam without jumping. While a joint is half done its own marks stay gold and the others turn pale. Going to a pale one leaves the joint loose, which lowers the quality a little.",
+						"[b]Taking it back.[/b] Press E and the last part comes out again, with the cordage that held it. Hold E to take it all apart. You get back just what went in.",
+						"[b]Leaving it.[/b] A half-built one stays where it is until you come back. In a shared world friends can set parts and tie joints on it at the same time as you.",
+						"When the last mark is done it stands there, ready to use. You can still pick it up and set it down somewhere else.",
+						"Mills and machines go up the same way: see {entry:big_machines}."
+					]
+				},
+				{
+					"id": "big_machines",
+					"title": "Putting up mills and machines",
+					"text": [
+						"The {recipe:waterwheel_mill|water mill}, the {recipe:post_windmill|windmill}, shafts, gears, pulleys, chutes, grindstones, the {recipe:juice_press|juice press}, the {recipe:treadwheel|treadwheel} and every machine a mill drives go up piece by piece, as {entry:big_things|racks and boats} do. Lay the first piece down, pick the thing with E, and right-click its outline where it should stand.",
+						"[b]Where it can stand.[/b] The outline is red where the machine wouldn't work, and the box under the crosshair says why. A water mill needs a bank with water beside it, and its outline shows where the wheel will hang. The mill bellows and the wooden fan need a fire or furnace to blow into. A shaft or a gear turns the way it will lie, so line it up with the run it joins before you start.",
+						"[b]Hewing and shaping.[/b] The first marks are often on the piece you started with: hew an axle round, chip a grindstone to shape, or pour a copper shaft and hammer it true. Rough trestles hold it up until its frame is there. They cost nothing and are gone when the frame carries it.",
+						"[b]What it takes.[/b] The box asks for each tool as you come to it: an adze for beams and axles, a sharp edge for pegs and joints, a hammerstone for stone, a hammer for copper. Carry the parts of one stage at a time, since boards and beams are heavy.",
+						"[b]Small parts of machines.[/b] {recipe:cart_wheels|Cart wheels}, the {recipe:iron_fan|iron fan}, the {recipe:plank_sluice|sluice}, belts, hand bellows, the {recipe:drive_fence|drive fence} and the {recipe:pulley_block|pulley block} are worked where their first piece lies. Set their parts and work their marks in the same way, and the finished thing goes into your hands.",
+						"E takes the last part out again, and a half-built machine waits for you, just like a rack."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"build a mill": ["water mill", "windmill"],
+		"trestle": ["trestles", "machines"],
+		"piece by piece": ["outline", "gold place"],
+		"build a rack": ["drying rack", "fish frame"],
+		"half built": ["take back", "parts"]
+	}
+}

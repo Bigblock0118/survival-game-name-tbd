@@ -1,16 +1,14 @@
 extends RefCounted
 
+const SeaShore := preload("res://tests/sea_shore.gd")
+
 
 static func run(t) -> void:
 	var seed: int = t.world.world_seed
-	var lk := Basins.lake(Basins._near_sea(seed), seed)
-	# From the sea's middle toward the start: the shore, then spots out from it.
-	var toward := (Vector2(512.0, 512.0) - Vector2(lk.x, lk.y)).normalized()
-	var shore := Vector2(lk.x, lk.y)
-	for i in 400:
-		shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
-		if Basins.sea_dist_at(shore.x, shore.y, seed, false) >= 0.0:   # the mainland, not an island on the way
-			break
+	# An open stretch of coast, then spots out from it.
+	var coast := SeaShore.open_shore(seed)
+	var shore := coast[0]
+	var toward := coast[1]
 	var mid := shore - toward * 150.0
 	var w := VoxelWorld.new()
 	w.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS + 2, WorldGenerator.SPAN_REGIONS + 2)

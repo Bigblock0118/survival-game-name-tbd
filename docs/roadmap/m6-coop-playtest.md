@@ -58,8 +58,27 @@ His order: connection and player ids, the request bridge, remote player models, 
     The debug +1 hour moved from T to Shift+T.
     Field guide page "Text chat" under "Playing together", F1 help line; checked over real ENet in `tests/smoke_chat.gd`.
     Next step: a real playtest with 2 to 4 players.
+- **The host no longer freezes when a joined player turns up in land it hasn't made (first draft on main (pull request 1055); from Block's co-op playtest of test build 6, 2026-12-28):** an F6 jump on the joiner's side, or a join into far land, is held where the host had the player until the host has made that land in the background (`Arrivals`).
+  On Block's World 18 in the cloud the host's longest frame round a joiner's sea jump went from 9 to 19 s to under a second; the jumper shows at their old place for the 25 to 30 s the land takes.
+  A host that loads a saved world now also sets the save's absent players aside after the load: before, they stayed in play (meters running, their far land made at once, a returning name given a second character).
 - **Tested:** the smoke test runs a host and a client over real ENet on loopback in one process, each with its own world: joining, matching worlds and entities, the client's position and swings reaching the host, dug cells, dropped items, added and removed entities, the sweep, inventories and meters, map arrows by player id, remote models, leaving, the save keeping a player who left, and rejoining.
   Two game processes (host and client, headless) also join on loopback.
+- **Joining makes less land at once (first draft on branch `claude/coop-join-freezes-1798435067`, pull request 1047; from Block's co-op playtest of test build 6, 2026-12-28):** a full pool's spill restored by a load or a client's mirror no longer makes the land under it, a join makes only the view's land at once as a load does, and drawing another player far off no longer makes the land under them.
+  On Block's World 18 in the cloud the join's reading of the host's world went from 24 s to 0.3 s and the host's own load from 66 s to 41 s.
+  Still slow: meshing the land round the joiner behind the loading screen, and the F6 far jump (about 20 s making land and 9 s meshing in one frame); making the jump run over several frames is the next step if wanted.
+- **Co-op comfort (from the outside review Block shared, 2026-12-28; first draft on main (pull request 1167); Block approved the spec and mock-up on a card the same day):**
+  Two things the review found, both checked on `main`.
+  - **Sleep messages** (`CoopSleep`).
+    A sleeper whose friend is up reads "Waiting for the others to sleep (1 of 2)." until everyone sleeps, then how fast time runs; before, it read "Time runs 1 times as fast.".
+    A player who is up gets a chip under the meters, "Kyle is asleep (1/2)" (two names at most, then "3 are asleep (3/4)"), with a first-time tip.
+    "Z to get up." became "Press Z to get up.", so a gamepad shows its own button.
+    An out player of a one-life world is counted in neither number.
+    The chip is one the HUD keeps on screen (`HudMeters.urgent`), though it is not red.
+  - **Where a new player starts** (`JoinSpot`; decided by Block, question 116701): a player joining this world for the first time starts beside the host's camp.
+    It applies only while the host has a camp that still passes `HomeCamp.missing`; otherwise they start at the world's start, as before.
+    Until they make their own camp they wake at that same spot after dying.
+    Returning players come back where they left.
+  - Finding each other after that is the maps' job: pull request 1130 shows the other players on both maps, with a marker at the edge for one off the shown part.
 - **Not built yet / next steps:**
   - A playtest with 2, then 3–4 real players (step 6 of the brief), on a LAN or a forwarded port.
     Kyle's first join over the internet (2026-12-22) got "Could not connect": no answer from the host, so the address, the router's UDP port forward or the firewall.
@@ -78,6 +97,10 @@ His order: connection and player ids, the request bridge, remote player models, 
     A joined game makes the land ahead of its own player in the background as the host does, instead of each region at once when first read (the joiner froze 8.5 s walking 180 m from where it joined, on a 4-core machine with no graphics card).
     A generated thing the host removed in land a client hasn't made yet no longer stands again for that client when it makes the land.
     Next step: a real two-PC or two-window join; Kyle sent it for review before trying one (2026-12-24).
+  - A long frame no longer drops the joined player (Block and Kyle's co-op play on test build 6, 2026-12-28): first draft on main (pull request 1033).
+    Kyle's F6 jump to the sea held his game 63.8 s in one frame, the host dropped him at 60 s, and his game, never told, played on alone; now the side about to hold a long frame (any land made at once while online: an F6 jump, a save loaded, a longer view chosen while playing) tells the other first, which waits for it as for a join (`NetSession.long_step_ahead`, `docs/design/coop.md`).
+    Kyle's pull request 1029 fixed the same drop; Block chose this one to go in (2026-12-28), and Kyle's extra cases are carried in it.
+    Next step: Block and Kyle play test build 7; the joined game's own long frames while making land (49 to 53 s joining, up to 10 s walking into new land, the jump itself) are still there.
   - Debug tools host-only (decided by Block, 2026-12-25): first draft on main (pull request 865).
     A joined player's F6 debug calls are refused unless the host ticks "Let joined players use the debug tools" (F6 Player page, off each time hosting starts); a second hello from a joined peer is ignored.
     Next step: a real join with an outside player.

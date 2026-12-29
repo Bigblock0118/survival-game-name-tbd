@@ -18,6 +18,11 @@ extends Node
 ## D-pad sends the arrow keys. Raw pad events are kept from the GUI, so the
 ## D-pad doesn't move focus twice.
 ##
+## Stage 3 (Block, 2026-12-28): a tap of LB or RB steps the hotbar as before
+## and holding it opens the hotbar wheel (HotbarWheel), pointed with the right
+## stick; in an open inventory the D-pad jumps the cursor from slot to slot
+## (InventoryPad), so A, X and the hover details work where it lands.
+##
 ## Steam Input shows any controller to the game as an Xbox-style pad, so this
 ## also works through Steam with no Steam code.
 
@@ -30,6 +35,7 @@ const META_DEAD_ZONE := "pad_dead_zone"
 ## and the arrows never pressed or moved between a menu's buttons (Block's pad
 ## test, 2026-12-25). Keys made here are known by `_own` instead.
 const SYNTH_DEVICE := 7101
+const META_SENT := "from_pad"   # on the keys made here, so the player can tell (HoldToggle)
 ## How many keys sent recently are remembered as made here.
 const OWN_KEEP := 64
 
@@ -47,10 +53,13 @@ const WHEEL := {"wheel_up": MOUSE_BUTTON_WHEEL_UP, "wheel_down": MOUSE_BUTTON_WH
 const CLICK_OR_ENTER := "click_or_enter"
 ## "toggle:KEY": a click holds the key down, the next click lets it go.
 ## "toggle_sprint:KEY": the same, and it also lets go once the left stick is
-## back in the middle (sprint until you stop; Block, question 83402).
+## back in the middle after a walk (sprint until you stop; Block, question
+## 83402). Clicked while standing still it stays down until the next click or
+## the end of a walk, so Shift with another button works standing too.
 const TOGGLE := "toggle:"
 const TOGGLE_SPRINT := "toggle_sprint:"
 const TABLES := ["play", "play_layer", "menu"]
+const DPAD := {"dpad_up": Vector2.UP, "dpad_down": Vector2.DOWN, "dpad_left": Vector2.LEFT, "dpad_right": Vector2.RIGHT}
 
 var cfg: Dictionary = {}
 ## Where made events go: Input.parse_input_event, or a test's list.
@@ -61,6 +70,10 @@ var test_screen := Vector2(1600, 900)
 var test_cursor := Vector2(800, 450)
 ## The view-to-window transform used when not in a tree (tests): the HUD size.
 var test_window := Transform2D.IDENTITY
+## The hotbar wheel and the open panel that takes the D-pad are found by their
+## groups; a test with no tree hands them in here.
+var test_wheel: HotbarWheel
+var test_panel: InventoryPad
 
 var _down := {}        # pad button name -> was it down last step
 var _held := {}        # pad button name -> the binding its press sent
@@ -72,8 +85,14 @@ var _cursor := Vector2(-1, -1)
 var _cursor_set := Vector2(-INF, -INF)
 var _scroll := 0.0
 var _toggled := {}     # key name held down by a toggle -> true for toggle_sprint
+var _walked := {}      # a toggle_sprint key held down -> has the left stick been moved since
+var _chord: Array = [] # the modifiers of the chord being sent ("Ctrl" of Ctrl+Q)
 var _pad_last := false # the pad, not the keyboard or mouse, was used last (PadPrompts)
+var _sent := {}        # key name of the layout -> the key code its press sent (KeyBinds)
 var _own: Array = []   # key events sent here and not yet seen by _input
+var _hold := ""        # a hotbar_wheel button held down, its tap not sent yet
+var _hold_t := 0.0
+var _wheel_open: HotbarWheel   # the wheel that button has open
 
 
 ## Adds the one PadInput under the root (kept across scene changes), unless
@@ -98,11 +117,18 @@ static func load_config() -> Dictionary:
 ## What is wrong with a layout: unknown buttons or bindings (empty when fine).
 static func check(c: Dictionary) -> Array[String]:
 	var errs: Array[String] = []
-	for key in ["dead_zone", "trigger_press", "trigger_release", "look_rad_s", "look_curve", "cursor_px_s", "cursor_curve", "scroll_per_s"]:
+	for key in ["dead_zone", "trigger_press", "trigger_release", "look_rad_s", "look_curve", "cursor_px_s", "cursor_curve", "scroll_per_s", "hotbar_hold_s"]:
 		if not (c.get(key) is float or c.get(key) is int):
 			errs.append("%s is missing or not a number" % key)
 	if not (BUTTONS.has(str(c.get("layer_button", ""))) or TRIGGERS.has(str(c.get("layer_button", "")))):
 		errs.append("layer_button %s is not a pad button" % str(c.get("layer_button", "")))
+	var wheel = c.get("hotbar_wheel")
+	if not wheel is Array:
+		errs.append("hotbar_wheel is missing")
+	else:
+		for b in wheel:
+			if not BUTTONS.has(str(b)):
+				errs.append("hotbar_wheel: %s is not a pad button" % str(b))
 	for t in TABLES:
 		if not (c.get(t) is Dictionary):
 			errs.append("%s table is missing" % t)
@@ -121,6 +147,14 @@ static func binding_ok(b: String) -> bool:
 		b = b.substr(TOGGLE_SPRINT.length())
 	elif b.begins_with(TOGGLE):
 		b = b.substr(TOGGLE.length())
+	if b.contains("+") and b != "+":
+		# A chord: every part but the last is a key held with it, and each part has to be real.
+		var bits := b.split("+")
+		for i in bits.size() - 1:
+			if bits[i] == "" or OS.find_keycode_from_string(bits[i]) == KEY_NONE:
+				return false
+		var last := bits[bits.size() - 1]
+		return MOUSE.has(last) or WHEEL.has(last) or (last != "" and OS.find_keycode_from_string(last) != KEY_NONE)
 	return b == "" or b == CLICK_OR_ENTER or MOUSE.has(b) or WHEEL.has(b) or OS.find_keycode_from_string(b) != KEY_NONE
 
 
@@ -279,25 +313,73 @@ func step(state: Dictionary, delta: float, captured: bool) -> void:
 	for k in _toggled.keys():
 		# Toggles end in menus (Shift or Ctrl held there changes clicks), and a
 		# sprint toggle ends when the left stick comes back to the middle.
-		if not captured or (bool(_toggled[k]) and shape(left, dz, 1.0) == Vector2.ZERO):
+		var still := shape(left, dz, 1.0) == Vector2.ZERO
+		if not captured or (bool(_toggled[k]) and still and _walked.has(k)):
 			_toggled.erase(k)
+			_walked.erase(k)
 			_send(k, false)
+		elif bool(_toggled[k]) and not still:
+			_walked[k] = true
 	var right := Vector2(float(axes.get("rx", 0.0)), float(axes.get("ry", 0.0)))
+	_step_hold(delta, captured, shape(right, dz, 1.0))
 	if captured:
-		_look(shape(right, dz, float(cfg.get("look_curve", 2.0))), delta)
+		if _wheel_open == null:   # the wheel open: the right stick points, the view stays
+			_look(shape(right, dz, float(cfg.get("look_curve", 2.0))), delta)
 	else:
 		_move_cursor(shape(left, dz, float(cfg.get("cursor_curve", 2.0))), delta)
 		_scroll_by(shape(right, dz, 1.0).y, delta)
 
 
+## A hotbar_wheel button still down: open the wheel after hotbar_hold_s, then
+## let the right stick point. A menu opening, or the wheel closing itself,
+## ends it with what was held kept.
+func _step_hold(delta: float, captured: bool, stick: Vector2) -> void:
+	if _hold == "":
+		return
+	if not captured or (_wheel_open != null and (not is_instance_valid(_wheel_open) or not _wheel_open.is_open())):
+		_drop_hold()
+		return
+	if _wheel_open == null:
+		_hold_t += delta
+		var wheel := _wheel()
+		if _hold_t < float(cfg.get("hotbar_hold_s", 0.3)) or wheel == null or not wheel.can_open():
+			return
+		wheel.open(_hold)
+		_wheel_open = wheel
+	_wheel_open.aim(stick)
+
+
+## Forget the held wheel button: no tap, no change of hotbar slot.
+func _drop_hold() -> void:
+	if _wheel_open != null and is_instance_valid(_wheel_open):
+		_wheel_open.close(false)
+	_wheel_open = null
+	_hold = ""
+
+
+func _wheel() -> HotbarWheel:
+	if test_wheel != null:
+		return test_wheel
+	return get_tree().get_first_node_in_group(HotbarWheel.GROUP) as HotbarWheel if is_inside_tree() else null
+
+
+func _panel() -> InventoryPad:
+	var p := test_panel
+	if p == null and is_inside_tree():
+		p = get_tree().get_first_node_in_group(InventoryPad.GROUP) as InventoryPad
+	return p if p != null and p.takes_pad() else null
+
+
 ## Let go of everything the pad holds down (a pad unplugged, the node leaving).
 func release_all() -> void:
 	_layer_down = false   # no tap of the layer button's own binding on the way out
+	_drop_hold()
 	for n in _held.keys():
 		_release(n)
 	for k in _toggled.keys():
 		_send(k, false)
 	_toggled.clear()
+	_walked.clear()
 	_down.clear()
 	_trig = {"lt": false, "rt": false}
 
@@ -316,6 +398,25 @@ func _press(n: String, captured: bool) -> void:
 	if captured and _layer_down and layered.has(n):
 		b = str(layered[n])
 		_layer_used = true
+	elif captured and _wheel_open != null and n == "b":
+		_drop_hold()   # B closes the wheel and keeps what was held: no drop
+		_held[n] = ""
+		return
+	elif captured and _hold == "" and (cfg.get("hotbar_wheel", []) as Array).has(n) and _wheel() != null:
+		# A tap sends this button's own binding when it comes up; a hold opens the wheel.
+		_hold = n
+		_hold_t = 0.0
+		_held[n] = ""
+		return
+	var panel: InventoryPad = null if captured else _panel()
+	if panel != null:
+		if DPAD.has(n):
+			warp(panel.pad_move(DPAD[n], _mouse_pos()))
+			_dpad_last = false
+			_held[n] = ""
+			return
+		if b == CLICK_OR_ENTER:
+			b = "mouse_left"
 	if not captured and n.begins_with("dpad_"):
 		_dpad_last = true
 		if _focus_first():
@@ -329,6 +430,7 @@ func _press(n: String, captured: bool) -> void:
 		_held[n] = ""   # the button's release does nothing; the next click does
 		if _toggled.has(k):
 			_toggled.erase(k)
+			_walked.erase(k)
 			_send(k, false)
 		else:
 			_toggled[k] = sprint
@@ -350,10 +452,25 @@ func _release(n: String) -> void:
 			_send(tap, true)
 			_send(tap, false)
 		return
+	if n == _hold:
+		var wheel := _wheel_open
+		_hold = ""
+		_wheel_open = null
+		if wheel != null:
+			if is_instance_valid(wheel):
+				wheel.close(true)
+		else:
+			var tap := str((cfg.get("play", {}) as Dictionary).get(n, ""))
+			_send(tap, true)
+			_send(tap, false)
+		return
 	_send(b, false)
 
 
-func _send(b: String, pressed: bool) -> void:
+## A key the layout names is sent as the key the player has moved it to
+## (KeyBinds), so a pad button goes on doing the same thing. `as_named`: a
+## chord's Shift or Ctrl, which stays the real one.
+func _send(b: String, pressed: bool, as_named := false) -> void:
 	if b == "" or sink.is_null():
 		return
 	if b.contains("+") and b != "+":
@@ -362,14 +479,17 @@ func _send(b: String, pressed: bool) -> void:
 		var parts := b.split("+")
 		var last := parts[parts.size() - 1]
 		var mods := parts.slice(0, parts.size() - 1)
+		_chord = Array(mods)
 		if pressed:
 			for m in mods:
-				_send(m, true)
+				_send(m, true, true)
 			_send(last, true)
 		else:
 			_send(last, false)
 			for i in range(mods.size() - 1, -1, -1):
-				_send(mods[i], false)
+				if not _toggled.has(mods[i]):   # still held by a click of L3 or R3
+					_send(mods[i], false, true)
+		_chord = []
 		return
 	if WHEEL.has(b):
 		if pressed:   # a wheel notch is a press and a release at once
@@ -379,14 +499,30 @@ func _send(b: String, pressed: bool) -> void:
 	if MOUSE.has(b):
 		sink.call(_mouse_event(int(MOUSE[b]), pressed))
 		return
+	var code: int = OS.find_keycode_from_string(b)
+	if not as_named:
+		code = KeyBinds.moved_code(code) if pressed or not _sent.has(b) else int(_sent[b])   # let go of what was pressed
+		if pressed:
+			_sent[b] = code
+		else:
+			_sent.erase(b)
+	if code == KeyBinds.NONE:
+		return
+	if code < 0:
+		sink.call(_mouse_event(-code, pressed))   # moved to an extra mouse button
+		return
 	var k := InputEventKey.new()
 	k.device = InputEvent.DEVICE_ID_KEYBOARD
-	k.keycode = OS.find_keycode_from_string(b)
+	k.set_meta(META_SENT, true)
+	k.keycode = code as Key
 	k.physical_keycode = k.keycode
 	k.pressed = pressed
 	# Modifiers as a keyboard sets them: a Shift press says Shift, its release doesn't.
-	k.shift_pressed = (pressed and k.keycode == KEY_SHIFT) or (k.keycode != KEY_SHIFT and Input.is_key_pressed(KEY_SHIFT))
-	k.ctrl_pressed = (pressed and k.keycode == KEY_CTRL) or (k.keycode != KEY_CTRL and Input.is_key_pressed(KEY_CTRL))
+	# A chord's are its own, since the keys sent just before may not have reached Input yet.
+	# Sneaking by R3 isn't Ctrl held with another button: B sets down one, not the stack.
+	var ctrl := _chord.has("Ctrl") or (Input.is_key_pressed(KEY_CTRL) and not _toggled.has("Ctrl"))
+	k.shift_pressed = (pressed and k.keycode == KEY_SHIFT) or (k.keycode != KEY_SHIFT and (_chord.has("Shift") or Input.is_key_pressed(KEY_SHIFT)))
+	k.ctrl_pressed = (pressed and k.keycode == KEY_CTRL) or (k.keycode != KEY_CTRL and ctrl)
 	k.alt_pressed = Input.is_key_pressed(KEY_ALT)
 	_own.append(k)
 	if _own.size() > OWN_KEEP:
@@ -404,8 +540,8 @@ func _mouse_event(button: int, pressed: bool) -> InputEventMouseButton:
 	var mask := Input.get_mouse_button_mask()
 	var bit := 1 << (button - 1)
 	m.button_mask = (mask | bit) if pressed else (mask & ~bit)
-	m.shift_pressed = Input.is_key_pressed(KEY_SHIFT)
-	m.ctrl_pressed = Input.is_key_pressed(KEY_CTRL)
+	m.shift_pressed = _chord.has("Shift") or Input.is_key_pressed(KEY_SHIFT)
+	m.ctrl_pressed = _chord.has("Ctrl") or Input.is_key_pressed(KEY_CTRL)
 	return m
 
 
@@ -432,8 +568,18 @@ func _move_cursor(v: Vector2, delta: float) -> void:
 	var at := _mouse_pos()
 	if _cursor.x < 0.0 or at.distance_to(_cursor_set) > 1.5:
 		_cursor = at   # the mouse moved it, or it is the first move
-	var size := _screen()
-	_cursor = (_cursor + v * float(cfg.get("cursor_px_s", 1100.0)) * delta).clamp(Vector2.ZERO, size - Vector2.ONE)
+	_cursor = (_cursor + v * float(cfg.get("cursor_px_s", 1100.0)) * delta).clamp(Vector2.ZERO, _screen() - Vector2.ONE)
+	_warp_to_cursor()
+
+
+## Put the cursor at `at` for the pad (a D-pad jump, a panel opening), known
+## as the pad's own move so the prompts stay on the pad.
+func warp(at: Vector2) -> void:
+	_cursor = at.clamp(Vector2.ZERO, _screen() - Vector2.ONE)
+	_warp_to_cursor()
+
+
+func _warp_to_cursor() -> void:
 	_cursor_set = _cursor.round()
 	if is_inside_tree():
 		get_viewport().warp_mouse(_cursor_set)

@@ -60,10 +60,15 @@ static func found(a: GameAuthority, pid: int, item_id: String) -> void:
 static func step(a: GameAuthority, pid: int) -> void:
 	var p: Dictionary = a.players[pid]
 	var pos: Vector3 = p["pos"]
-	if not has(a, pid, "shelter"):
+	# The room check runs only while there is something left for it to note: the
+	# first shelter, or a timber house once anyone here has made a framed wall.
+	var house := not has(a, pid, "timber_house") and _framed_made(a)
+	if house or not has(a, pid, "shelter"):
 		var st := Shelters.evaluate(a.world, pos)
 		if str(st.get("class", "")) in ["shelter", "solid_shelter"]:
 			note(a, pid, "shelter")
+		if house and bool((st.get("timber", {}) as Dictionary).get("done", false)):
+			note(a, pid, "timber_house")
 	var near := float(cfg().get("camp_m", 8.0))
 	for s in Camps.sites_of(a.world):
 		if (s["pos"] as Vector3).distance_to(pos) <= near:
@@ -72,7 +77,16 @@ static func step(a: GameAuthority, pid: int) -> void:
 	CaveCamps.step(a, pid)
 	OldSites.step(a, pid)
 	Ruins.step(a, pid)
+	TinCamps.step(a, pid)
 	Carvings.step(a, pid)
+
+
+static func _framed_made(a: GameAuthority) -> bool:
+	for id in a.players:
+		for wall in TimberHouse.WALLS:
+			if has(a, int(id), "made:" + str(wall)):
+				return true
+	return false
 
 
 # --- showing it (read-only; the guide panel, on host and clients) ---------------
@@ -95,6 +109,10 @@ static func line(en: Dictionary) -> String:
 			what = OldSites.journal_text(id)
 		"ruin":
 			what = Ruins.journal_text(id)
+		"tin_camp":
+			what = TinCamps.journal_text(id)
+		TinWord.KEY:
+			what = TinWord.journal_text(id)
 		_:
 			what = str(texts.get(key, key))
 	return "%s, day %d" % [what, int(float(en["h"]) / 24.0) + 1]
@@ -145,7 +163,7 @@ static func ladder_suggestion(a: GameAuthority, pid: int, reached := {}) -> Stri
 ## find (a shell, a herb) never hides the way to tools, fire and shelter
 ## (the night-3 path review, 2026-12-24; it used to show only the history's
 ## suggestion whenever there was one).
-static func page_text(a: GameAuthority, pid: int, reached := {}) -> String:
+static func page_text(a: GameAuthority, pid: int, reached := {}, goals := "") -> String:
 	var out := ""
 	var road := ladder_suggestion(a, pid, reached)
 	var from_history := history_suggestion(a, pid)
@@ -155,6 +173,8 @@ static func page_text(a: GameAuthority, pid: int, reached := {}) -> String:
 		out += "[i]%s[/i] %s\n" % [str(cfg().get("also", "From what you've found:") if road != "" else cfg().get("next", "Next, perhaps:")), from_history]
 	if out != "":
 		out += "\n"
+	if goals != "":
+		out += "[b]%s[/b]\n%s\n\n" % [str(cfg().get("goals", "Early goals")), goals]
 	var j := entries(a, pid)
 	if j.is_empty():
 		return out + str(cfg().get("empty", "Nothing written yet."))

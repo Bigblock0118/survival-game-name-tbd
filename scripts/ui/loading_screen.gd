@@ -44,22 +44,22 @@ const RELOAD := ["save", "camp"]   # Load last save, with the world already runn
 
 ## True of the game as it is: check a tip when its mechanic changes.
 const TIPS: Array[String] = [
-	"Nights are near freezing. Have a fire going by dusk and sleep beside it.",
-	"Look for fallen sticks under the trees, and for cobbles along the banks: struck on rock, a granite, quartzite or basalt one makes a hammerstone.",
-	"Chert stones wash down onto stream banks and gravel bars. Wet ones glint.",
-	"Boil pond water before you drink it. Springs and running streams are safer.",
-	"Press I at a thing to think about what it might be good for.",
-	"Press G for the field guide. Its first page is your own journal.",
-	"Lay a material on a rock or stump, then press E on it to choose what to make.",
-	"Stone is the best surface for knapping, and wood for carving.",
-	"Keep flaws outside the outline: right-click moves it, until your first strike.",
-	"Leave nettle stalks on the ground for a day before you twist them into cordage.",
-	"Hang meat over a smoky fire or dry it on a rack, and it keeps far longer.",
-	"Weight only slows you down. It never stops you picking things up.",
-	"Following water downhill always leads to a lake, or on to the sea.",
-	"Wet clothes let the cold in. Dry off by a fire before you set out again.",
-	"Lit fires burn. Don't stand in the flames.",
-	"You get better at what you do often, and you keep your skill when you die.",
+	"Nights are close to freezing. Light a fire before dark and sleep beside it.",
+	"Sticks lie under trees, cobbles along stream banks. Strike a granite, quartzite or basalt cobble on rock to make a hammerstone.",
+	"Look for chert stones on stream banks and gravel bars. Wet chert glints.",
+	"Boil pond water before drinking it. Water from springs and running streams is safer.",
+	"Look at something and press I to think about what you could use it for.",
+	"Press G to open the field guide. Its first page is your journal.",
+	"Shift+right-click to lay a material on a rock or stump, then press E on it to choose what to make.",
+	"Knap on a stone surface and carve on a wooden one for the best results.",
+	"Before your first strike, right-click to move the outline so it misses any flaws in the material.",
+	"Leave nettle stalks on the ground for a day to ret before twisting them into cordage.",
+	"Meat keeps much longer if you smoke it over a fire or dry it on a rack.",
+	"You can always pick things up, but a heavy load slows you down.",
+	"Follow water downhill and you will reach a lake or the sea.",
+	"Wet clothes make you cold. Dry off by a fire before you head out again.",
+	"Fire burns. Don't stand in the flames.",
+	"The more you practise something, the better you get. You keep your skills when you die.",
 ]
 
 var title := ""      # the world's name, or the host being joined
@@ -328,9 +328,9 @@ func _paint_front(view: Vector2) -> void:
 		_text(_font, detail, y + 2.0 * u, view, 15, u, UiStyle.TEXT_DIM)
 	_text(_font, words, by - 32.0 * u, view, 17, u, UiStyle.TEXT)
 	if can_cancel:
-		_text(_font, "Esc goes back to the main menu.", by + 28.0 * u, view, 15, u, UiStyle.TEXT_DIM)
+		_text(_font, PadPrompts.words("Esc goes back to the main menu."), by + 28.0 * u, view, 15, u, UiStyle.TEXT_DIM)
 	else:
-		_text(_font, str(tip[0]), by + 28.0 * u, view, 16, u, Color(UiStyle.ACCENT, float(tip[1])))
+		_text(_font, PadPrompts.words(str(tip[0])), by + 28.0 * u, view, 16, u, Color(UiStyle.ACCENT, float(tip[1])))
 
 
 ## A line in the middle of the window with its top at `y`; returns the next

@@ -31,6 +31,12 @@ The rules are "Engine and code" and "Workflow" in `CLAUDE.md`; this is the list 
 - Numbers with units are written as `{c:37}`, `{dc:10}`, `{m:5}` or `{cm:5}`, and in code go through `Units`.
 - A picture (`{img:NAME}`) carries no numbers with units.
 
+## Tips and hints
+
+- A first-time tip in `data/tips/<feature>.json` (format in `docs/design/progression-hints.md`): one line of at most 110 characters, brought up by carrying the item (`have`), looking at its block or entity (`aim_block`, `aim_entity`) or a HUD badge (`status`).
+- Every field guide page has a tip or a reason in `no_tip`: run `--only=smoke_first_tips`.
+- A target box or right-click line for it (below), and check that older tips and hints are still true.
+
 ## Code
 
 - Every world or inventory change goes through `GameAuthority.request_*`; the logic sits in a focused helper, not in `game_authority.gd`.
@@ -43,7 +49,8 @@ The rules are "Engine and code" and "Workflow" in `CLAUDE.md`; this is the list 
 
 - New behaviour gets smoke checks in the same branch, as a new row in `_steps()` that passes alone with `--only`.
 - No free items: a new way of giving things back adds a round to `tests/smoke_no_free_items.gd`.
-- `python3 tools/progression/progression_check.py` before and after: a new item under "Nothing gives" or "Nothing uses" needs a recipe, a source or a use, or a line in the pull request saying why not.
+- `python3 tools/progression/progression_check.py` before and after: a new item under "Nothing gives" or "Nothing uses" needs a recipe, a source or a use, or a line in `tools/progression/allowed_gaps.txt` saying why not.
+  `--against origin/main` is what CI runs, and fails on such an item.
 - `python3 tools/progression/test_gaps.py` after: a new recipe, item, animal or plant that no test names shows there, so add the check that uses it or say in the pull request why not.
 - Saved state changed: skill `bump-save-version`.
 
@@ -51,5 +58,5 @@ The rules are "Engine and code" and "Workflow" in `CLAUDE.md`; this is the list 
 
 - The system's file in `docs/design/` (and a line in `docs/design/README.md` for a new system, in its sorted place).
 - The part's file in `docs/roadmap/`, with status as it is on `main`.
-- A report in `docs/report/<yyyy-mm-dd>-<topic>.md`.
+- What was built and why, in the pull request description (no report file).
 - Choices the plan doesn't cover: skill `open-question`.

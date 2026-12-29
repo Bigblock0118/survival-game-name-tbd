@@ -1,0 +1,34 @@
+{
+	"_about": "Field guide page for making camp as a respawn point. Keep it in step with docs/design/camp-respawn.md, HomeCamp and data/survival.json respawn.",
+	"chapters": [
+		{
+			"id": "survival",
+			"entries": [
+				{
+					"id": "camp_respawn",
+					"title": "Making camp",
+					"text": [
+						"Without a camp, dying sends you back to the world's starting point. Setting up a camp at a bed lets you wake there instead (see {entry:death|death and respawn}).",
+						"[b]What a camp needs.[/b] Place a piece of bedding (such as a leaf bed, straw bed or down bedroll) with a fire pit — lit or unlit — within {m:6} across the ground and no more than {m:3} above or below it, and a roof or cover within {m:3} above the bed. Aim at the bed to see which of the three is still missing.",
+						"[b]Setting it.[/b] Hold [b]E[/b] on the bedding to make camp there. A quick tap of [b]E[/b] still lies down to sleep. You can only have one camp at a time; setting a new camp replaces the old one, and the Surroundings panel in Tab shows your camp status.",
+						"[b]Friends.[/b] Someone joining your co-op world for the first time starts beside the host's camp, when there is one, and wakes there until they make their own.",
+						"[b]What goes wrong.[/b] If the bed, fire pit or roof is broken or removed before you die, the camp no longer counts: you wake at the world's start point instead, with a message saying what was missing."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"camp": [
+			"respawn",
+			"home camp",
+			"bed",
+			"wake"
+		],
+		"make camp": [
+			"camp",
+			"respawn",
+			"bed"
+		]
+	}
+}

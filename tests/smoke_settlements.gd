@@ -1,7 +1,7 @@
 extends RefCounted
 ## Smoke checks for settlements, first test version (Block, 2026-12-23:
 ## Stone Age bands, people near players, a trade window with a balance bar,
-## goodwill, seasonal goods, copper goods once copper is smelted;
+## goodwill, seasonal goods;
 ## Settlements, SettlementSites). Own file so parallel branches don't collide
 ## in smoke_test.gd; run from there with `t` = the smoke test. Sets up all it
 ## needs itself.
@@ -105,8 +105,8 @@ static func _sites(t, a: GameAuthority) -> Dictionary:
 	return first
 
 
-## A band's record comes from the seed; its goods come by season, copper
-## goods once a player has smelted copper.
+## A band's record comes from the seed; its goods come by season, and copper
+## only with the walking traders (smoke_traders).
 static func _records(t, a: GameAuthority, s: Dictionary) -> void:
 	var sid := str(s["id"])
 	var r1 := Settlements.make_record(a.world.world_seed, sid)
@@ -115,6 +115,22 @@ static func _records(t, a: GameAuthority, s: Dictionary) -> void:
 	var pr: Array = Settlements.cfg("band")["people"]
 	t.check((r1["people"] as Array).size() >= int(pr[0]) and (r1["people"] as Array).size() <= int(pr[1]) and r1["people"][0]["role"] == "elder",
 		"a band of %d, its elder first" % (r1["people"] as Array).size())
+	# Most men of the bands have facial hair (Block, 2026-12-28), and no woman.
+	var men := {}
+	var women := 0
+	for k in 200:
+		for p: Dictionary in Settlements.make_record(k, sid)["people"]:
+			var beard := str(p["look"]["beard"])
+			if str(p["body"]) == "male":
+				men[beard] = int(men.get(beard, 0)) + 1
+			else:
+				women += 0 if beard == "none" else 1
+	var count := 0
+	for k: String in men:
+		count += int(men[k])
+	var bare := int(men.get("none", 0)) + int(men.get("stubble", 0))
+	t.check(count > 200 and bare * 3 < count and men.size() == PlayerLook.BEARDS.size() and women == 0,
+		"most men of the bands have a beard or a moustache, of every kind (%s of %d)" % [str(men), count])
 	var rec := Settlements.record(a, sid)
 	t.check(not rec.is_empty() and (rec["stores"] as Array).is_empty(), "a band's record is made when first needed, with no goods yet")
 	t.check(Settlements.catch_up(a, rec) and not (rec["stores"] as Array).is_empty(), "catching up gives the season's goods")
@@ -125,12 +141,11 @@ static func _records(t, a: GameAuthority, s: Dictionary) -> void:
 	a.clock.hours += Calendar.season_days() * 24.0
 	a.settlements["copper"] = true
 	t.check(Settlements.catch_up(a, rec), "a new season brings new goods")
-	t.check(_has_copper(rec) or (rec["stores"] as Array).size() > 0, "once copper is known, the bands' goods can hold copper")
-	var any_copper := false
+	var any_copper := _has_copper(rec)
 	for k in 8:
-		if _has_copper({"stores": Settlements.season_goods(a.world.world_seed, sid, 100 + k, "summer", true)}):
+		if _has_copper({"stores": Settlements.season_goods(a.world.world_seed, sid, 100 + k, "summer")}):
 			any_copper = true
-	t.check(any_copper, "copper goods turn up within a few seasons once copper is known")
+	t.check(not any_copper, "bands have no copper of their own: it comes with the walking traders (question 3424)")
 	a.settlements["copper"] = false
 	var j_key := str((Settlements.cfg("band")["copper_journal"] as Array)[0])
 	Journal.note(a, 1, j_key)
@@ -509,7 +524,7 @@ static func _season_turn(t, a: GameAuthority, s: Dictionary) -> void:
 	rec["brought"] = {"meat_dried": 4, "chert_nodule": 3}
 	a.clock.hours += Calendar.season_days() * 24.0
 	var sn := Settlements.season_no(a.clock.hours)
-	var fresh := Settlements.season_goods(a.world.world_seed, sid, sn, Calendar.season(a.clock.hours), Settlements.copper_known(a))
+	var fresh := Settlements.season_goods(a.world.world_seed, sid, sn, Calendar.season(a.clock.hours))
 	t.check(Settlements.catch_up(a, rec), "a new season")
 	var meat := _count(rec["stores"], "meat_dried") - _count(fresh, "meat_dried")
 	var chert := _count(rec["stores"], "chert_nodule") - _count(fresh, "chert_nodule")

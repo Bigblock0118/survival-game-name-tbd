@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bif7wxhg6el6i"
+path="res://.godot/imported/wood_plank.png-c96d94b3786688b19c2bc86c6db8c2a6.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/wood_plank.png"
+dest_files=["res://.godot/imported/wood_plank.png-c96d94b3786688b19c2bc86c6db8c2a6.image"]
+
+[params]
+

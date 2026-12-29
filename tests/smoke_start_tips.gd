@@ -19,17 +19,17 @@ static func _text(t) -> void:
 	for s in StartTips.STEPS:
 		text += str(s["text"]) + "\n"
 	var first := str(StartTips.CONTROLS[0])
-	t.check(first.contains("WASD") and first.contains("Tab") and first.contains("F1") and float(StartTips.CONTROLS[1]) == 45.0
-		and StartTips.STEPS_AT == 45.0, "the controls show alone for 45 seconds, then the steps (Block)")
+	t.check(first.contains("WASD") and first.contains("Tab") and first.contains("F1") and float(StartTips.CONTROLS[1]) == HUD.TIP_S
+		and StartTips.STEPS_AT == HUD.TIP_S, "the controls line shows alone and step 1 follows as it fades (Block)")
 	var at := -1
 	var in_order := true
-	for w in ["granite, quartzite or basalt", "chert stones", "Hammerstone", "Stone hand axe", "Sharp flakes", "tinder", "Fire drill (2 dry sticks)", "raw timber", "sleep", "shelter"]:
+	for w in ["granite, quartzite or basalt", "chert stones", "Hammerstone", "Stone hand axe", "Sharp flakes", "tinder", "Fire drill (2 dry sticks)", "Light your fire"]:
 		var i := text.find(w, maxi(at, 0))
 		if i < 0:
 			in_order = false
 			print("   missing or out of order: ", w)
 		at = maxi(at, i)
-	t.check(in_order, "the steps go stones, hammerstone, hand axe and flakes, tinder and drill, fire, timber, sleep, shelter")
+	t.check(in_order, "the steps go stones, hammerstone, hand axe and flakes, tinder and drill, fire, and stop there (Block, 2026-12-28)")
 	var numbered := true
 	for i in StartTips.STEPS.size():
 		numbered = numbered and str(StartTips.STEPS[i]["text"]).begins_with("%d. " % (i + 1))
@@ -72,8 +72,8 @@ static func _done_checks(t) -> void:
 	t.check(not StartTips.done("fire_kit", {"have": {"tinder_bundle": 1}}, inv)
 		and StartTips.done("fire_kit", {"have": {"tinder_bundle": 1, "fire_drill": 1}}, inv)
 		and StartTips.done("fire_kit", {"have": {}, "fire": true}, inv), "tinder and a drill, or a fire lit, finish step 4")
-	t.check(not StartTips.done("fire", {"have": {}, "fire": true}, inv) and StartTips.done("fire", {"have": {}, "fire": true, "asleep": true}, inv),
-		"step 5 is done once you sleep beside a lit fire")
+	t.check(not StartTips.done("fire", {"have": {}}, inv) and StartTips.done("fire", {"have": {}, "fire": true}, inv),
+		"step 5 is done once a fire is lit")
 	t._clear_inv()
 
 
@@ -86,12 +86,16 @@ static func _hud(t) -> void:
 	st.start(hud, "", true, false)
 	t.check(hud.tip_count() == 1 and str(hud._tips[0][2]) == str(StartTips.CONTROLS[0]) and st.update({}, {}) == "" and not st.showing(),
 		"with Tips at the start off only the controls show")
+	t.paused = true
+	hud._process_step(HUD.TIP_S * 4.0)
+	t.paused = false
+	t.check(hud.tip_count() == 1, "the controls line isn't used up while the game is paused (the character creator)")
 	hud.queue_free()
 	hud = HUD.new()
 	t.get_root().add_child(hud)
 	st = StartTips.new(false)
 	st.start(hud, "", true, true)
-	t.check(st.update({}, {}) == "", "no step shows during the 45 seconds of controls")
+	t.check(st.update({}, {}) == "", "no step shows while the controls line has its time")
 	st.begin()
 	var none := {"have": {}}
 	var text := st.update(none, {})
@@ -109,12 +113,12 @@ static func _hud(t) -> void:
 	t.check(text == str(StartTips.STEPS[2]["text"]), "carrying a hammerstone moves on to step 3")
 	text = st.update({"have": {"stone_hand_axe": 1, "chert_flake": 1, "tinder_bundle": 1, "fire_drill": 1}}, {})
 	t.check(text == str(StartTips.STEPS[4]["text"]), "steps done before they show are passed at once (here 3 and 4)")
-	text = st.update({"have": {}, "fire": true, "asleep": true}, {})
-	t.check(text == str(StartTips.STEPS[5]["text"]) and text.contains("night 3"), "after a fire and sleep beside it, step 6 asks for a shelter before night 3 (Block, 2026-12-26)")
-	t.check(text.contains("brush walls") and text.contains("bough roof"), "step 6 names the cheap shelter, brush walls and a bough roof (Block, question 95103)")
-	text = st.update({"have": {}, "fire": true, "asleep": true, "sheltered": true}, {})
+	var before := hud.tip_count()
+	text = st.update({"have": {}, "fire": true}, {})
 	hud.set_step(text)
-	t.check(text == "" and not st.showing() and not st.pending() and hud.step_text() == "", "standing in a shelter finishes step 6, and no step shows")
+	t.check(text == "" and not st.showing() and not st.pending() and hud.step_text() == "", "lighting the fire ends the steps (Block, 2026-12-28)")
+	t.check(hud.tip_count() == before + 1 and str(hud._tips[-1][2]).contains("Press I") and str(hud._tips[-1][2]).contains("journal"),
+		"and one line points at I and G")
 	st.skip()
 	t.check(st.update(none, {}) == "", "H with no step showing does nothing to the steps")
 	# A loaded world carries on at its kept step; one with none shows no steps.
@@ -162,10 +166,13 @@ static func _starts(t) -> void:
 	st.begin()
 	t.check(st.update({"have": {}}, {}) == "", "a player who has played the host's world before gets no steps")
 	st.start(hud, "", true, true)
-	t.check(st.pending() and st.update({"have": {}}, {}) == "", "during the 45 s of controls the steps are pending though none shows")
+	t.check(st.pending() and st.update({"have": {}}, {}) == "", "while the controls line shows the steps are pending though none shows")
 	st.begin()
 	t.check(st.update({"have": {}}, {}) == str(StartTips.STEPS[0]["text"]), "a new player joining gets step 1 after the controls")
 	st.start(hud, "", true, false)
 	t.check(not st.pending(), "with the start steps turned off the older hints are not held back")
-	t.check(src.contains("hints.hint(hf) if step == \"\" and not start_tips.pending()"), "the next-step hints wait while the start steps are pending, so the old digging-stick tip can't show first (Block's playtest, 2026-12-26)")
+	st.start(hud, "", true, true)
+	var held := st.hint_now(ProgressHints.new(false), {"have": {}, "fire": true, "hour": 22.0}, "")
+	t.check(src.contains("start_tips.hint_now(hints, hf, step)") and held.is_empty(),
+		"the warnings and tips wait while the start steps are pending (Block's playtest, 2026-12-26)")
 	hud.queue_free()

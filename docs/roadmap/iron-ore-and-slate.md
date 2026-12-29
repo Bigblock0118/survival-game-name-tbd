@@ -3,7 +3,7 @@
 Asked for by Block (2026-12-27), from the short list of the missing blocks research ("these are good additions we can start on now as well"): items 1 and 2, iron ore in the rock (hematite and limonite) and a slate rock band.
 First draft on main (pull request 982): slate belts, the ironstone bed with hematite and limonite, their blocks, items, art, guide page and checks (save version 97).
 Bog iron under the fen's peat: first draft on main (pull request 995).
-Next: iron smelting in the bloomery (pull request 987), slate roofs later.
+Next: iron smelting in the bloomery (pull request 987), slate roofs (pull request 1007, `slate-roofs.md`).
 
 ## Scope
 
@@ -23,6 +23,7 @@ Next: iron smelting in the bloomery (pull request 987), slate roofs later.
   Each has its block, its rubble (collected as the ore item) and a half block.
   Neither ore has a use until the bloomery (Block, question 98203 (b), 2026-12-27); the ores are there to be found, mined and stockpiled.
   The ore lies in an ironstone bed one or two blocks thick in the shale or slate, missing in patches, showing as a red stripe on hillsides; within 4 blocks of the ground it is limonite (Block, question 98202 (a)).
+  Both ores take a bronze or iron pick, and no loose lumps of them lie on the ground (Block, question 107101, 2026-12-28; `bronze-landmarks.md`).
 - **New block states:** slate, its rubble, half, paving and four dry stone finishes; hematite and limonite with their rubble and halves: 14.
   The generator's old limit of 64 ground states is gone (pull request 973), so they can sit anywhere in `data/blocks.json`.
 - **Art:** textures, icons and ground looks in the game's 64 x 64 stylised style (`tools/ground/iron_slate_textures.py`, `tools/items/iron_slate_art.py`).
@@ -37,11 +38,21 @@ Next: iron smelting in the bloomery (pull request 987), slate roofs later.
 - Bog iron was Kyle's fen question 3105; Block took chalk, mud and bog iron on while Kyle is away ("we are building them now kyle is waiting on a credit reset to go back to working on this project", 2026-12-27), which answers 3105 (a): the ore is placed now.
 - **Its own ore (Block, on a card, 2026-12-27: "Its own bog iron ore"):** a one-block bed under the bare peat of a fen's wet hollows, as its own block and item with their own look, not the rock's limonite; the bloomery gets one more ore.
 - In patches (`Fens.IRON_FROM`), a peat hollow is three blocks of peat on one of bog iron (`Fens.IRON_SOIL`); the moor's peat and the raised bog's moss have none.
-- Bog iron is dug like hard earth (a digging stick or spade) into loose bog iron, collected as the `bog_iron_ore` item (0.5 kg, a bulk ore); it has a field guide page ("Bog iron").
+- Bog iron is a hard, rusted crust that takes a bronze or iron pick (Block, question 107101, 2026-12-28; before that a digging stick or spade), broken into loose bog iron, collected as the `bog_iron_ore` item (0.5 kg, a bulk ore); it has a field guide page ("Bog iron").
 - The bloomery (pull request 987) takes it as a leaner charge than limonite, and it roasts in an open fire into roasted bog iron like the other ores (question 98703 (a)).
 - Art: `tools/ground/bog_iron_textures.py` and `tools/items/bog_iron_art.py`; preview `previews/bog-iron/bog_iron_v1.png` (the blocks, a dug fen hollow, the item): "looks good" (Block, 2026-12-27); roasted bog iron's icon, preview `previews/bog-iron/roasted_v1.png`: "icons are good" (Block, 2026-12-27).
 - Bog oak (question 3106) stays Kyle's.
 - Numbers as built until a playtest: question 99501.
+
+## Rebalancing copper, iron and clay (Block, 2026-12-28; pull request 1023)
+
+- Block's playtest remark: "Copper is too rare, iron is too easy to find and clay is too common."
+- Built as tuning numbers, no new mechanics (questions 102301 to 102304 in `docs/questions/q102300-rebalance-ores-clay.md`, as built until a playtest):
+  - **Copper** is about 2.6 times as common: more ore on fault planes and at the sandstone-shale contact, so more cut faces and more ground lumps.
+  - **Iron** is rarer: the ironstone bed lies under fewer patches of land and is thick in fewer of them, bog iron lies under fewer fen hollows, and iron ore lumps on the ground are kept at 30% (hematite) and 40% (limonite) of their old chance, so lumps of iron on the ground are about a tenth as many and far fewer than copper's; Block's check sheet for test build 6 said iron was "way to common" at the slate and iron belt, so the bed's patches were cut to about an eighth of the land.
+    Since iron needs bronze (Block, question 107101) no iron lumps lie on the ground at all.
+  - **Clay** on the ground is about half as common (banks and pond beds, and cave floors).
+- This changes what the seed generates, so the branch takes save version 109 and writes the generation golden again.
 
 ## Open questions
 

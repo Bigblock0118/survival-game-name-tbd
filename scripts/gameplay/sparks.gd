@@ -31,7 +31,7 @@ static func strikes_sparks(tool_id: String, st: Dictionary) -> bool:
 
 
 static func has_striker(a: GameAuthority, pid: int, tool_id: String) -> bool:
-	for pair in Inventory.stacks(a.inventory(pid)):
+	for pair in Inventory.with_belt(a.inventory(pid)):
 		if strikes_sparks(tool_id, pair[1]):
 			return true
 	return false
@@ -48,7 +48,7 @@ static func refusal(a: GameAuthority, pid: int, e: Dictionary, tool_id: String) 
 	if has_amadou(a, pid):
 		return ""
 	var t: Dictionary = e.get("tinder", {})
-	var dry := Fires.tinder_dryness(t["material"], t["condition"])
+	var dry := Fires.tinder_dryness(t["material"], t["condition"], Fires.tinder_item(t))
 	if dry < float(spark_cfg(tool_id).get("min_dryness", 0.0)):
 		return "Pyrite sparks die in this tinder: it isn't dry enough. Use drier tinder, or carry fungus tinder to catch the sparks on."
 	return ""

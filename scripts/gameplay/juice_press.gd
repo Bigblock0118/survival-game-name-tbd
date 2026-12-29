@@ -66,25 +66,36 @@ static func litres_of(mash: String) -> float:
 	return float(Juicing.how(mash).get("litres", 0.15)) * float(cfg().get("share", 1.3))
 
 
-## Right-click the press item on top of the ground: set it down there.
-static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+## Where the press set down at `target` would stand, or why it can't
+## (Systems.plan_item). Read only.
+static func plan_at(a: GameAuthority, pid: int, _item: String, target: Dictionary) -> Dictionary:
 	if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
-		return a._fail(pid, "Set the press down on top of the ground.")
+		return Systems.no("Set the press down on top of the ground.")
 	var mc: Vector3i = target["micro"]
 	for dy in range(1, 4):
 		if a.world.get_micro(mc.x, mc.y + dy, mc.z) != VoxelDefs.AIR:
-			return a._fail(pid, "No room for the press here.")
+			return Systems.no("No room for the press here.")
 	var c := GameAuthority.micro_center(mc)
 	var pos := Vector3(c.x, (mc.y + 1) * VoxelDefs.MICRO_SIZE, c.z)
 	if not a._in_reach(pid, pos):
-		return a._fail(pid, "Too far away.")
+		return Systems.no("Too far away.")
 	if not PlacedThings.is_free(a, pos, 0.7):   # one list for every placed thing (Block, question 1651)
-		return a._fail(pid, "There's something there already.")
+		return Systems.no("There's something there already.")
 	var eye: Vector3 = a.players[pid]["pos"]
-	var yaw := atan2(eye.x - pos.x, eye.z - pos.z)   # the crank and spout face the player
-	var st := Inventory.remove(a.inventory(pid), addr, 1)
+	var yaw := snappedf(atan2(eye.x - pos.x, eye.z - pos.z), PI / 2.0)   # the crank and spout face the player
+	return {"why": "", "e": {"type": TYPE, "pos": pos, "yaw": yaw, "load": {}, "work": 0.0, "pulp": {}, "trough": {"item": ITEM}}, "turn": yaw}
+
+
+## Right-click the press item on top of the ground: set it down there.
+static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var p := plan_at(a, pid, ITEM, target)
+	if str(p["why"]) != "":
+		return a._fail(pid, str(p["why"]))
+	var e: Dictionary = p["e"]
+	var pos: Vector3 = e["pos"]
+	e["stack"] = Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
-	var id := a.entities.add({"type": TYPE, "pos": pos, "yaw": snappedf(yaw, PI / 2.0), "stack": st, "load": {}, "work": 0.0, "pulp": {}, "trough": {"item": ITEM}}, true)
+	var id := a.entities.add(e, true)
 	a.feedback.emit(pid, "You set the press down. Right-click berry mash into its basket, then turn the crank (hold the left mouse button).")
 	return {"ok": true, "action": "set_down_press", "id": id, "position": pos}
 
@@ -313,6 +324,7 @@ static func system_hooks() -> Dictionary:
 			"redraw": true,
 		}},
 		"place_item": [is_press_item, set_down],
+		"plan_item": plan_at,
 		"rmb_hint": PressHints.rmb,
 	}
 

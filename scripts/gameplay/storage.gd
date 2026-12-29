@@ -228,6 +228,9 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		if rack_of(a.entities.get_entity(id)) == "wheel":
 			a.feedback.emit(pid, "You set the spinning wheel up. Right-click fibre onto it to load its distaff (the fibre holder), then hold right click at it with an empty hand to spin.")
 			return {"ok": true, "action": "set_down_storage", "id": id, "position": pos}
+		if rack_of(a.entities.get_entity(id)) == "treadle_wheel":
+			a.feedback.emit(pid, "You set the treadle spinning wheel up. Right-click fibre onto it to load its distaff, then hold right click at it with an empty hand to spin.")
+			return {"ok": true, "action": "set_down_storage", "id": id, "position": pos}
 		if rack_of(a.entities.get_entity(id)) == "loom":
 			a.feedback.emit(pid, "You set the loom up. Right-click spun thread onto it to hang the warp (the threads that hang down) and weave cloth.")
 			return {"ok": true, "action": "set_down_storage", "id": id, "position": pos}
@@ -472,6 +475,9 @@ static func take_entity(a: GameAuthority, pid: int, e: Dictionary) -> Dictionary
 		return a._fail(pid, "The %s is too big to carry full. Empty it first." % name)
 	if a.give_stack(pid, st.duplicate(true)) == 0:
 		return a._fail(pid, a._room_for(pid, st["item"]))
+	# Only unwind once the frame fits. A partial take leaves the loom usable.
+	if Looms.is_loom(e):
+		Looms.unwarp(a, pid, id)
 	Ownership.tell_owner(a, e, pid, "picked up your %s%s." % [name, " with what was in it" if used(e) > 0 else ""])
 	if int(a.players[pid].get("open_store", -1)) == id:
 		close(a, pid)
@@ -482,7 +488,7 @@ static func take_entity(a: GameAuthority, pid: int, e: Dictionary) -> Dictionary
 ## Food inside spoils at the storage's rate, out of the sun; a pit is
 ## cooler. Everything else cures as if carried. True if what shows changed.
 static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) -> bool:
-	if hours <= 0.0 or (used(e) == 0 and Lifting.cargo_of(e).is_empty()):
+	if hours <= 0.0 or (used(e) == 0 and Lifting.cargo_of(e).is_empty() and ColdStores.snow_kg(e) <= 0.0):
 		return false
 	var stacks := []
 	for c in contents(e):
@@ -505,17 +511,45 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 	var mult := spoil_mult(e)
 	if a.world != null:
 		mult *= LimeWash.spoil_mult(a.world, e["pos"])   # a limewashed room keeps food cleaner
+	# Snow (ColdStores, question 4303): cold and damp while any is left.
+	var pool := float(place.get("snow_kg", 0.0))
+	var own := ColdStores.snow_kg(e)
+	var shown := ColdStores.shown(own)
+	var dry := DampStores.keeps_dry(e)
+	# What rides on it keeps food as its own basket, box or jar does (Block, 2026-12-28).
+	var own_n := stacks.size() - Lifting.cargo_stacks(e).size()
+	var cargo := []   # [stack, the rate in its container, does that keep it dry]
+	for c in Lifting.cargo_of(e):
+		for st in (c["item"] as Dictionary).get("contents", []):
+			if st != null:
+				cargo.append([st, spoil_mult(c), DampStores.keeps_dry(c)])
 	for i in slices:
 		var t := now_h - hours + (i + 0.5) * dt
-		var m := Spoilage.temp_mult(keep_air_c(place, t)) * mult
-		var wet := bool(place["damp"]) or DampStores.rained_on(bool(place["open_sky"]), place["where"], t)
-		for st in stacks:
+		var air := open_air_c(place, t)
+		var snowy := pool > 0.0
+		var m := Spoilage.temp_mult(ColdStores.chill_c(air) if snowy else air) * mult
+		var wet := bool(place["damp"]) or (snowy and not dry) or DampStores.rained_on(bool(place["open_sky"]), place["where"], t)
+		if snowy:
+			var melted := minf(pool, ColdStores.melt_kg(air, dt))
+			own -= melted * (own / pool)
+			pool -= melted
+		for k in own_n:
+			var st: Dictionary = stacks[k]
 			if Spoilage.advance(st, dt, m * DampStores.mult(str(st["item"]), wet)):   # damp moulds dried food (question 4301)
+				changed = true
+		for r in cargo:
+			if Spoilage.advance(r[0], dt, m * float(r[1]) * DampStores.mult(str(r[0]["item"]), wet and not bool(r[2]))):
 				changed = true
 	if Pickling.soak(e, hours):
 		changed = true
 	if BrineJars.soak(e, hours):
 		changed = true
+	for c in Lifting.cargo_of(e):   # a jar goes on pickling on a cart
+		if Pickling.soak(c, hours) or BrineJars.soak(c, hours):
+			changed = true
+	if ColdStores.snow_kg(e) > 0.0:
+		ColdStores.set_snow(e, own)
+		changed = changed or ColdStores.shown(ColdStores.snow_kg(e)) != shown
 	return changed or Spoilage._tags(stacks) != before
 
 
@@ -530,6 +564,7 @@ static func keep_place(a: GameAuthority, e: Dictionary) -> Dictionary:
 	# Damp or dry (Kyle, question 4301): rain only reaches what stands open to the sky.
 	var open_sky := not DampStores.keeps_dry(e) and not is_pit(e) and Weather.exposed(a.world, e["pos"])
 	return {"cool": float(pit_cfg().get("pit_cool_c", 0.0)) if is_pit(e) else 0.0, "cellar": cellar,
+		"snow_kg": ColdStores.pool_kg(a, e, room),   # packed snow (question 4303)
 		"even": float(room["even"]), "heat_c": float(room.get("heat_c", 0.0)),   # a fire in the room (question 4300)
 		"damp": DampStores.damp_place(e, room, cave), "open_sky": open_sky, "where": Weather.place(a.world, e["pos"]),
 		"lat": Climate.latitude_at(a.world, e["pos"]), "up_c": Climate.cool_at(a.world, e["pos"])}   # the air and ground where it stands
@@ -537,6 +572,12 @@ static func keep_place(a: GameAuthority, e: Dictionary) -> Dictionary:
 
 ## The temperature (°C) things in placed storage feel at game hour `t`.
 static func keep_air_c(place: Dictionary, t: float) -> float:
+	var air := open_air_c(place, t)
+	return ColdStores.chill_c(air) if float(place.get("snow_kg", 0.0)) > 0.0 else air
+
+
+## The same without any packed snow: what melts it (ColdStores).
+static func open_air_c(place: Dictionary, t: float) -> float:
 	var lat := float(place["lat"])
 	var up := float(place.get("up_c", 0.0))   # colder up high (question 3225)
 	var air := Survival.air_c(t, lat, up)
@@ -552,7 +593,8 @@ static func damp_line(a: GameAuthority, e: Dictionary) -> String:
 	if a == null or a.clock == null or Raiders.food_portions(e) == 0:
 		return ""
 	var place := keep_place(a, e)
-	return DampStores.line(bool(place["damp"]), DampStores.rained_on(bool(place["open_sky"]), place["where"], a.clock.hours))
+	var snowy := float(place.get("snow_kg", 0.0)) > 0.0 and not DampStores.keeps_dry(e)
+	return DampStores.line(bool(place["damp"]) or snowy, DampStores.rained_on(bool(place["open_sky"]), place["where"], a.clock.hours))
 
 
 ## Player-facing lines for the HUD.

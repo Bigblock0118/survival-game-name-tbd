@@ -1,9 +1,9 @@
 class_name ProgressGoals
 extends RefCounted
-## A small "Current goals" list for the early game (decided by Block, M6
+## A small list of early goals (decided by Block, M6
 ## playtest, priority 3 after the hints and "Leads to" lines): the next 2-3 of
-## a fixed set of early goals, shown in the Tab panel under Surroundings and
-## folded away with its header. Read-only like ProgressHints: it watches the
+## a fixed set of early goals, listed on the journal page under "Early goals"
+## (Block, 2026-12-28; it was on the Tab screen before). Read-only like ProgressHints: it watches the
 ## local player's facts (`ProgressHints.facts`) every frame and never changes
 ## anything. A goal reached stays done for the session, even if the tool that
 ## did it breaks later.
@@ -22,14 +22,18 @@ const GOALS := [
 	["copper", "Find copper"],
 	["charcoal", "Make charcoal"],
 	["casting", "Cast a copper tool"],
+	["timber_house", "Raise a timber house with a copper chisel"],
 	["tin", "Find tin on a granite moor"],
 	["furnace", "Smelt tin in a shaft furnace"],
 	["bronze", "Cast a bronze tool"],
+	["iron_bloom", "Pull an iron bloom"],
+	["iron_tools", "Forge an iron bar or tool"],
 ]
 ## Goals reached by carrying what a next-step hint's step makes (the copper
 ## age; asked for by Block, 2026-12-18).
 ## The bronze goals come the same way (the spawn-to-bronze path page, 2026-12-24).
-const STEP_GOALS := ["pottery", "copper", "charcoal", "casting", "tin", "furnace", "bronze"]
+## The iron goals follow bronze (asked for by Block, 2026-12-28).
+const STEP_GOALS := ["pottery", "copper", "charcoal", "casting", "tin", "furnace", "bronze", "iron_bloom", "iron_tools"]
 const SHOWN := 3
 const NIGHT_FROM := 21.0     # a fire seen burning from this hour...
 const NIGHT_TO := 5.0        # ...to this one counts as burning at night
@@ -52,6 +56,12 @@ static func is_hafted(item_id: String) -> bool:
 
 static func is_night(h: float) -> bool:
 	return h >= NIGHT_FROM or h < NIGHT_TO
+
+
+## A save was loaded: what was reached in the world before it isn't here yet.
+func forget() -> void:
+	done.clear()
+	night_fires.clear()
 
 
 ## Take in this frame's facts (ProgressHints.facts).
@@ -84,6 +94,8 @@ func observe(f: Dictionary) -> void:
 			done["snare"] = true
 	if bool(f.get("dressed", false)):
 		done["clothes"] = true
+	if bool(f.get("timber_house", false)):
+		done["timber_house"] = true
 	var steps := ProgressHints.done_steps(f)
 	for g in STEP_GOALS:
 		if bool(steps.get(g, false)):
@@ -122,7 +134,7 @@ func done_count() -> int:
 	return n
 
 
-## The list as text for the Tab panel.
+## The list as text for the journal page.
 func text() -> String:
 	var cur := current()
 	if cur.is_empty():

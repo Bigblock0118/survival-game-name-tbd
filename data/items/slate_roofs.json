@@ -1,0 +1,10 @@
+{
+	"_about": "Roofing slates (Block, 2026-12-28, questions 100701 and 100702; docs/roadmap/slate-roofs.md): thin squared slates split from a slate slab, laid on rafters, walls and beams like the other roof coverings (Roofs, roof_cover). Art: tools/items/slate_roof_art.py and tools/ground/slate_roof_textures.py.",
+	"items": {
+		"roofing_slate": {"name": "Roofing slate", "category": "material", "stage": "basic", "weight": 0.4, "stack": 128,
+			"roof_cover": {"roof": "slate", "per_block": 4, "reach": 1},
+			"_about": "Four to a roof block, the same reach as thatch and bark. Slate does not burn, sheds rain and lasts, but keeps less heat in than thatch or sod (data/blocks.json slate_roof).",
+			"parts": [{"role": "percussor", "label": "Stone", "weight": 1.0, "default": "slate", "default_condition": "sound"}],
+			"look": {"shape": "flake", "color": [0.31, 0.34, 0.4]}}
+	}
+}

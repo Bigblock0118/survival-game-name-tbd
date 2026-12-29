@@ -10,19 +10,16 @@ extends RefCounted
 
 const SWIMMERS := ["harbour_porpoise", "white_beaked_dolphin", "basking_shark"]
 
+const SeaShore := preload("res://tests/sea_shore.gd")
 
 static func run(t) -> void:
 	print("-- sea animals: porpoises, dolphins, basking sharks, whales")
 	_data(t)
 	var seed: int = t.world.world_seed
-	var sb := Basins._near_sea(seed)
-	var lk := Basins.lake(sb, seed)
-	var toward := (Vector2(512.0, 512.0) - Vector2(lk.x, lk.y)).normalized()
-	var shore := Vector2(lk.x, lk.y)
-	for i in 400:
-		shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
-		if Basins.sea_dist_at(shore.x, shore.y, seed) >= 0.0:
-			break
+	# An open stretch of coast, then spots out from it.
+	var coast := SeaShore.open_shore(seed)
+	var shore := coast[0]
+	var toward := coast[1]
 	var w := VoxelWorld.new()
 	w.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS + 2, WorldGenerator.SPAN_REGIONS + 2)
 	w.generate(seed, true, [Vector3(shore.x, 0, shore.y)])
@@ -33,10 +30,43 @@ static func run(t) -> void:
 	w.tide_m = 0.0
 	_surfacing(t, a, shore, toward)
 	_cruising(t, a, shore, toward)
+	_sinking(t, a, shore, toward)
 	_strandings(t, a, shore, toward)
 	_sightings(t, w, shore, toward)
 	a.world = was
 	w.free()
+
+
+## Jellyfish and fish near the top go down with the falling tide instead of
+## hanging over the water (Kyle, 2026-12-28).
+static func _sinking(t, a: GameAuthority, shore: Vector2, toward: Vector2) -> void:
+	var spot := Vector3.INF
+	for i in range(4, 200):
+		var p := shore - toward * (i * 2.0)
+		var wh := FishHabits.water_here(a, p.x, p.y)
+		if wh.x >= 3.0 and Sea.at(a.world, floori(p.x), floori(p.y)):
+			spot = Vector3(p.x, wh.y + wh.x - 0.2, p.y)
+			break
+	t.check(spot != Vector3.INF, "there is sea 3 m deep near the shore")
+	if spot == Vector3.INF:
+		return
+	var e := Animals.make("moon_jellyfish", spot)
+	var id := a.entities.add(e)
+	var deep := Animals.make("moon_jellyfish", spot - Vector3(0, 2.2, 0))
+	var deep_id := a.entities.add(deep)
+	var tide := a.world.tide_m
+	var ok := true
+	for fall in [0.0, 0.3, 0.8, 1.2]:
+		a.world.tide_m = tide - fall
+		FishHabits.sink_with_tide(a, e)
+		FishHabits.sink_with_tide(a, deep)
+		var wh := FishHabits.water_here(a, spot.x, spot.z)
+		ok = ok and absf((e["pos"] as Vector3).y - (wh.y + wh.x - FishHabits.UNDER_M)) < 0.03
+	t.check(ok, "a jellyfish near the top stays %.1f m under the surface as the tide falls" % FishHabits.UNDER_M)
+	t.check(absf((deep["pos"] as Vector3).y - (spot.y - 2.2)) < 0.01, "one already deep enough keeps its height")
+	a.world.tide_m = tide
+	a.entities.remove(id)
+	a.entities.remove(deep_id)
 
 
 static func _data(t) -> void:
@@ -253,6 +283,17 @@ static func _strandings(t, a: GameAuthority, shore: Vector2, toward: Vector2) ->
 				"the F6 whale lies within reach of the player")
 			a.entities.remove(int(ce["id"]))
 	t.check(ReplicaAuthority.args_ok("debug_strand_whale", []), "a co-op client's F6 button reaches the host")
+	# The F6 crab button (Kyle, 2026-12-28, testing crabs): one on the sea
+	# bed near the player, where a crab can live.
+	var crab_id := Animals.debug_spawn_near(a, pid, "edible_crab")
+	var crab := a.entities.get_entity(crab_id) if crab_id >= 0 else {}
+	t.check(not crab.is_empty() and crab["species"] == "edible_crab"
+		and Animals.habitat_spot(a, "edible_crab", crab["pos"].x, crab["pos"].z) != null
+		and Vector2(crab["pos"].x, crab["pos"].z).distance_to(Vector2(pl["pos"].x, pl["pos"].z)) <= 62.0
+		and ReplicaAuthority.args_ok("debug_spawn_crab", []),
+		"the F6 button puts an edible crab on the sea bed near the player, for clients too")
+	if crab_id >= 0:
+		a.entities.remove(crab_id)
 	var sc := Strandings.cfg()
 	t.check(float(sc["after_storm_chance"]) > float(sc["chance_per_day"]) * 4.0,
 		"whales wash up most often after a storm")
@@ -279,5 +320,14 @@ static func _sightings(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> voi
 			break
 	t.check(found != Vector2.INF and Sea.shore_dist(w, found.x, found.y) < -float(WhaleSightings.cfg()["open_m"]),
 		"whales are seen over open sea well out from the shore")
-	var inland := Vector3(shore.x + toward.x * 2000.0, 20.0, shore.y + toward.y * 2000.0)
-	t.check(WhaleSightings.pick_spot(w, inland, rng) == Vector2.INF, "no whale is seen from far inland")
+	# Inland is farther from any sea than a whale is ever looked for: the seas
+	# are wide, so straight on from one shore can come out at another.
+	var clear := float((WhaleSightings.cfg()["dist_m"] as Array)[1]) + 80.0
+	var inland := Vector3.INF
+	for m in range(300, 6000, 50):
+		var p := shore + toward * float(m)
+		if Sea.shore_dist(w, p.x, p.y) > clear:
+			inland = Vector3(p.x, 20.0, p.y)
+			break
+	t.check(inland != Vector3.INF, "there is land far from any sea")
+	t.check(inland != Vector3.INF and WhaleSightings.pick_spot(w, inland, rng) == Vector2.INF, "no whale is seen from far inland")

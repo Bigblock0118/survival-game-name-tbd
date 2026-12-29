@@ -16,7 +16,7 @@ How it works: `docs/design/floodplain.md`.
 
 - A silt ground look (question 3431).
 - Spring floods (question 3432; Block's question 166 says water levels don't change with the seasons).
-- Reed beds round the oxbows (3435), mosquitoes (3437), eels and pike in the oxbows (3438).
+- Reed beds round the oxbows (3435), and pike and eels in the oxbows (3438; decided by Block, on cards, 2026-12-24). No mosquitoes (3437, the same day).
 
 ## Decisions so far
 
@@ -25,4 +25,4 @@ How it works: `docs/design/floodplain.md`.
 - Alder and oak stakes and weirs wear more slowly in water (Block, 2026-12-24, question 3434 (a)): first draft on main (pull request 795) (`Weirs.wood_mult`, `docs/roadmap/m5-building.md`).
 
 - Kyle approved the look from the previews (2026-12-23); nothing else decided beyond starting it; the builder's choices are listed as questions 3430 to 3438 with what was built.
-- Meadowsweet in fermenting mead (Block, question 3436), first draft on main (pull request 965; Block approved the Meadwort icon, 2026-12-27).
+- Meadowsweet in fermenting mead (Block, question 3436, with mild relief from finished Meadwort in the draft for 97101), first draft on main (pull request 965; Block approved the Meadwort icon, 2026-12-27).

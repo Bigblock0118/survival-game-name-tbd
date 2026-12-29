@@ -63,7 +63,7 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
   An exported build names its commit in the F10 report: CI's Windows export writes `scripts/update/build_commit.txt`, read by `BuildInfo` when there is no clone (decided by Block, 2026-12-22, question 2092; first draft on main (pull request 648)).
 - **Between Minimum and Recommended, first measure (GMKtec M8, Radeon 660M, 2026-12-22 00:24 to 00:39 UTC, a `main` after PR 417, debugger attached, small windows):** Medium 22.7 FPS and High 17.2 FPS, held by the graphics card (36 and 47.5 ms a frame), not by the processor.
   The shadow pass is half of the card's work (about 8 million triangles); shadows off took Medium to 30.9 FPS, and the Shadow distance option saved nothing.
-  So Medium misses the Recommended tier's 30 FPS on a card of about that tier's class; see `docs/report/2026-12-22-m8-f10-review.md` and questions 1910 to 1912 (answered by Block, 2026-12-22, not built yet).
+  So Medium misses the Recommended tier's 30 FPS on a card of about that tier's class; see `docs/report/2026-12-22-m8-f10-review.md` and questions 1910 to 1912 (answered by Block, 2026-12-22; 1911 and 1912 are on main, pull requests 440 and 445; 1910's shadow cut is built on a branch and not merged, question 1950).
 - **Snow and a low sun on the graphics card (Block's F10 runs on `main` 4a48370, 2026-12-23; thread "Cut snow and low-sun GPU cost"):** snow costs nothing measurable on lavapipe (the 15 ms snowy night was a second game copy sharing the card); a light with no brightness no longer draws a shadow pass, and the drops' ground map is drawn only while rain or snow falls (both the same picture; first draft on main (pull request 570), report `docs/report/2026-12-23-snow-low-sun-gpu.md`).
   A sun within a few degrees of the horizon about doubles the shadow pass's time by filling the shadow map, not by triangles; below 5° the light now casts its shadows in one split instead of two (decided by Block, question 3310, 2026-12-23; same pull request).
   Measured on one game copy on Block's PC (question 3322, `docs/report/2026-12-23-low-sun-snow-measure.md`): snow costs nothing on the card, shadows cost about 1.3 ms a frame in the open and 2.4 ms in thick forest, and the sun's height changes little now; his 15.5 M sunset was thick forest with two splits.
@@ -120,8 +120,34 @@ Measured first on `main` 3eb80bdb (4-core cloud machine, no graphics card): a sp
 - **The voxel item models are built on every worker thread** (`VoxelItems.prewarm`), the same meshes.
 - Next step: Kyle's PC (a load timed on his processor, and an F10 run for the graphics card's side: triangles, draws and video memory were not measured here).
 - A load makes only the land round the saved spot; a save's changes in far land not made yet wait for it, and that land is made in the background after the load (decided by Kyle, 2026-12-24, question 93301; first draft on main (pull request 725)).
-- Models built behind the loading screen are kept in a file in the user folder between runs, named by a hash of the model files and the builder (decided by Block, 2026-12-27, question 93303 (a)); not built yet.
+- Models built behind the loading screen are kept in a ZSTD-compressed file in the user folder between runs, named by a hash of the model files and the builder (decided by Block, 2026-12-27, question 93303 (a)); first draft on main (pull request 1123; `ModelCache`, `46.84 MB` on disk, `EntityViews.prewarm_models()` `10.1 s` cold / `~8.9 s` build-only vs `5.4 s` warm on an i7-12700F, 20 threads).
 - Not part of this pass: the wildwood's far tree pictures (uncompressed, no mipmaps; its own thread), far views of built trees, a node each for far logs, stumps, fires and traps (question 1122).
+
+## First draft on main: the land loading pass (2026-12-28)
+
+Asked for by Kyle (2026-12-28: "making chunk of land load faster"); first draft on main (pull request 1090); report `docs/report/2026-12-28-land-loading.md`.
+Measured first on `main` f9a6631a0 (4-core cloud machine, no graphics card, held to 60 frames a second): on High, land came in at about 18 chunk columns a second, half of what a flight at 14 m/s uncovers, and the worker threads stood idle most of the time.
+
+- **A chunk column's blocks are filled about nine times faster, the same blocks** (the granite under the beds in runs and whole chunks; the generation fingerprint is unchanged, no save change).
+- **The chunk mesher keeps its share of the worker threads busy**: lanes that go straight on to the next chunk, at high priority (the engine ran its low priority tasks on one thread of four), with finished meshes uploaded before the next are sent.
+- **New land goes first**: ahead of chunks meshed again for their ground group, and not held up behind columns whose region is still being made; a player's edit goes ahead of both.
+- Flying at 14 m/s on High there, the nearest land not drawn yet was about 290 m off where it had been about 180 m (the view is 300 m), and after a longer view was chosen its land was in after about 19 s where it took 49 s.
+- Next step: Kyle's PC, where the graphics card draws too (a flight and a jump on High, and an F10 run), since nothing here measured drawing.
+- Not part of this pass: making a region's own data and entities faster (land waits on its region when flying far; `docs/design/regions-on-demand.md`), and meshing a chunk only once when it comes in at the view's edge (it is meshed again for its ground group when that joins, 95 KB of arrays a chunk being too much to keep).
+
+## First draft on main (pull request 1309): the speed audit, first slice (2026-12-29)
+
+Block pasted an outside audit of drawing and processor costs and asked for it next in line (Block, 2026-12-28 and 2026-12-29).
+Its claims were checked against the code first; this slice takes what held up and looks the same.
+
+- **Water** (`water.gdshader`): each noise is read only where its result can show (foam and white caps far off, the bank line away from a bank, fast-water streaks in still water), and the ice sums are skipped when `SnowView` says there is no ice (`ice_any`).
+  The picture is the same: old and new shader drawn in the same frame differ in no pixel over five views (one pixel by 1/255 with ice on).
+  In the software renderer a frame of open water costs about 5 to 20 % less; a real graphics card is not measured yet.
+- **Screen text:** the hints, goals, start step card and unlock lines are worked out 5 times a second, on the frame after the meters, not every frame; they can show 0.2 s later. Headless in the cloud a frame's text update went from 0.39 ms to 0.12 ms off that beat.
+- **Low preset memory:** a view of 96 m or less keeps land to 256 m, not 384 m. A 150 s sprint into new land on Low, headless in the cloud: 2,399 MB against 2,536 MB static (peak 2,459 against 2,564), and no frame over 100 ms either way.
+- **Medium shadows:** the sun's shadow map is 2048 for a shadow distance up to 60 m (Medium), 4096 above it (High), and a square of items or plants all under 25 cm as drawn casts no sun shadow (`ShadowCasting`). In the cloud's software renderer, before and after pictures of a camp at noon and evening differ no more than two shots with the same settings, and a view has about 10 to 13 % fewer draws. Block saw the pictures and said to use the new shadows (Block, 2026-12-29).
+- **Not built, with why:** restoring LODs and shadow meshes (no drawn model goes through the code that drops them, and the fading shaders can't use shadow meshes); FSR by default (decided, question 82401: the player chooses); remeshing off the main thread (already there; the F10 line measures one thread on purpose); merging flat faces (about 12 % on real land, and it breaks the sea's waves); a shortcut in the block shader (about 70 % of land, and branches there have reset Kyle's card's driver before); Rust or C++ (GDScript only). Trees are pull request 1158's.
+- **Later, each with its own preview:** lighter models for the heavy placed props; an FXAA option.
 
 ## Test machines
 
@@ -152,7 +178,7 @@ Each F10 run is done after standing still for a minute, so new land has finished
   **Direct3D 12 crash, fixed on main (pull request 738, 2026-12-24):** a playtest build of main at 27415866 closed as soon as a world drew on Block's PC, and so did main run from the project, both on Direct3D 12 (Godot's fatal `MAX_SUBRESOURCES` check); with `--rendering-driver vulkan` it played.
   The cause was one texture array of 600 layers x 7 mip levels, over Direct3D 12's 4096; pull request 738 splits it into a block array and an entity array and adds a smoke check, and Windows stays on Direct3D 12.
   **Entity textures in pages, first draft on main (pull request 819, 2026-12-24; asked for by Kyle through Block):** with every open pull request merged the entity array would have reached 643 layers (4,501 layers x mip levels) and crashed again, so it is cut into pages of 512 layers, three of them, room for 1,536 (`docs/report/2026-12-24-entity-texture-pages.md`); whether every system should share one set of pages is question 81900.
-  Every system is to share one set of entity texture pages instead of building four copies (decided by Block, 2026-12-27, question 81900 (a)); not built yet.
+  Every system shares one set of entity texture pages built once per session in `BlockTextures` and dropped by `tests/exit_cleanup.gd` (decided by Block, 2026-12-27, question 81900 (a); first draft on main (pull request 1122), `tests/smoke_entity_texture_pages.gd`).
   The build stays a CI artifact for now (question 1721) and stays two files, the `.exe` and the `.pck`, in one zip (question 1722); both decided by Block, 2026-12-21.
 - **Update button (asked for by Kyle, 2026-12-22; first draft on main (pull request 480); `docs/design/updates.md`).**
   The start screen has an Update button: a copy run from its project files through the playtest launcher (`tools/playtest/play_game.bat`) downloads Block's newest main from GitHub and installs it on restart, warning when old worlds won't load and that co-op needs the same version; a git clone is told to `git pull`.

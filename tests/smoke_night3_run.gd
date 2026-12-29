@@ -538,6 +538,14 @@ static func _work(c: Dictionary, wid: int, n := 80) -> Dictionary:
 		var e := a.entities.get_entity(wid)
 		if e.is_empty():
 			return r
+		if Workpieces.asks(a, PID, e):   # an optional step: done when it can be, else left out by the same held click
+			_spend(c, HAND_S)
+			if not a.request_craft_orient(PID, wid, Workpieces.APPLY).get("ok", false):
+				r = _swing(c, wid, Workpieces.SKIP_S)
+				if r.get("completed", false) or not r.get("ok", false):
+					return r
+				continue
+			e = a.entities.get_entity(wid)
 		var need := str(Crafting.current_stage(e).get("tool", ""))
 		if need != "":
 			var held := ""
@@ -941,6 +949,9 @@ static func _live_until(c: Dictionary, until_h: float) -> void:
 			if _feedable(c) and Fires.hours_left(a.entities.get_entity(int(c["fire"]))) < 0.75:
 				a.request_wake(PID)   # the fire is burning low
 				continue
+			if float(v["awake"]) <= 0.0:
+				a.request_wake(PID)   # rested: sleep goes on past 0 h now, so the player gets up
+				continue
 			_wait(c, slice)
 			c["did"]["slept_h"] = float(c["did"]["slept_h"]) + slice
 			var woke := a.vitals(PID)
@@ -1338,17 +1349,19 @@ static func _nettles(c: Dictionary) -> bool:
 	return n >= 12
 
 
-## A hard cobble from the bank, laid on solid rock and struck against it into
-## a hammerstone (Block, 2026-12-25).
+## A hard cobble from the bank, held and struck against solid rock into a
+## hammerstone (Block, 2026-12-28: "Just hit it").
 static func _hammerstone(c: Dictionary) -> bool:
 	var t = c["t"]
 	var rock: Vector3i = c["rock"]
 	var n := _gather(c, "chert_nodule", 1, HARD, ["sound"], Vector3(rock) + Vector3(0.5, 1, 0.5))
 	var r := {}
-	if n >= 1:
-		var wid := _lay(c, "chert_nodule", rock, HARD)
-		if wid >= 0 and _choose(c, wid, "strike_hammerstone"):
-			r = _work(c, wid)
+	if n >= 1 and _hold(c, "chert_nodule", HARD):
+		_walk_by(c, rock)
+		for i in StoneStriking.blows_needed():
+			t.tick(5000)
+			_spend(c, SWING_S)
+			r = (c["a"] as GameAuthority).request_swing(PID, _top(rock))
 	t.check(r.get("completed", false) and _count(c, "hammerstone") == 1,
 		"a hard cobble struck on solid rock becomes a hammerstone (%d cobble, %s)" % [n, str(r.get("reason", ""))])
 	_note(c, "a hammerstone")

@@ -22,6 +22,10 @@ extends PanelContainer
 ## Password (Block, 2026-12-25): typed by the host before Host this game,
 ## and by a joiner before Join; blank lets anyone join (JoinGuard). It is
 ## never saved, and the invite only says the game has one.
+##
+## PvP (Kyle, 2026-12-28): "Players can hurt each other (PvP)" is the host's
+## switch for this world (Pvp), off by default and saved with the world; a
+## joined player sees the host's choice greyed.
 
 signal host_requested(port: int, player_name: String, open_port: bool)
 signal join_requested(address: String, port: int, player_name: String)
@@ -35,6 +39,7 @@ var _name: LineEdit
 var _address: LineEdit
 var _port: SpinBox
 var _upnp: CheckBox
+var _pvp: CheckBox
 var _password: LineEdit
 var _host_btn: Button
 var _join_btn: Button
@@ -60,15 +65,12 @@ func setup(n: NetSession, launch: Dictionary) -> void:
 	maker.setup(n)
 	maker.made.connect(_on_invite)
 	add_child(maker)
-	add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.94)))
+	MenuSkin.dress(self, Color(0.07, 0.07, 0.06, 0.94))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	box.custom_minimum_size = Vector2(420, 0)
 	add_child(box)
-	var title := Label.new()
-	title.text = "Co-op (playtest)"
-	title.add_theme_font_size_override("font_size", 20)
-	box.add_child(title)
+	box.add_child(UiStyle.title("Co-op (playtest)", "coop"))
 	_name = _row(box, "Your name", str(launch.get("name", CoopPrefs.last_name())))
 	_name.max_length = 24
 	_address = _row(box, "Host address", str(launch.get("address", CoopPrefs.last_address())))
@@ -96,6 +98,12 @@ func setup(n: NetSession, launch: Dictionary) -> void:
 	_upnp.button_pressed = bool(launch.get("upnp", CoopPrefs.upnp()))
 	_upnp.toggled.connect(func(on: bool): CoopPrefs.set_upnp(on, persist))
 	box.add_child(_upnp)
+	_pvp = CheckBox.new()
+	_pvp.name = "Pvp"
+	_pvp.text = "Players can hurt each other (PvP)"
+	_pvp.tooltip_text = "For this world, saved with it. On: strikes, thrown spears and arrows hurt other players as they hurt animals, and a player killed drops what they carried. Off: they pass harmlessly. Only the host can change it."
+	_pvp.toggled.connect(set_pvp)
+	box.add_child(_pvp)
 	var brow := HBoxContainer.new()
 	brow.add_theme_constant_override("separation", 8)
 	box.add_child(brow)
@@ -123,7 +131,7 @@ func setup(n: NetSession, launch: Dictionary) -> void:
 	_who.add_theme_font_size_override("font_size", 13)
 	box.add_child(_who)
 	var hint := Label.new()
-	hint.text = "Joining loads the host's world (your solo game is not saved first: F5 before you join).\nThe host's game is the save: it autosaves with everyone in it (Options → Gameplay sets how often).\nEsc closes"
+	hint.text = "Joining saves your own world first, then loads the host's.\nThe host's game is the save: it autosaves with everyone in it (Options → Gameplay sets how often).\nEsc closes"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -146,6 +154,14 @@ func _row(box: VBoxContainer, label: String, value: String) -> LineEdit:
 
 
 ## The password typed in the panel ("" for none).
+## The PvP box pressed (or a test): the host's switch for this world.
+func set_pvp(on: bool) -> void:
+	if net == null or net.authority == null:
+		return
+	net.authority.set_pvp(net.local_pid, on)
+	refresh()
+
+
 func password() -> String:
 	return _password.text.strip_edges()
 
@@ -230,6 +246,9 @@ func refresh() -> void:
 	_join_btn.disabled = online
 	_upnp.disabled = online
 	_leave_btn.visible = online
+	if net.authority != null:
+		_pvp.set_pressed_no_signal(Pvp.is_on(net.authority))
+	_pvp.disabled = net.is_client()
 	_invite_btn.visible = net.mode == "host"
 	if not _invite_btn.visible:
 		_invite_note = ""

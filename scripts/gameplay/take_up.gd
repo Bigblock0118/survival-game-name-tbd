@@ -15,11 +15,12 @@ const MAX_STEPS := 400
 
 ## Entity types hold E works on. On an "item" (a pile or loose things on the
 ## ground) a tap takes one and the hold the whole pile, as far as it fits
-## (Block, 2026-12-20). Animals, carcasses, trees and logs have their own E.
+## (Block, 2026-12-20). On an animal the hold takes its yoke or halter off
+## (Leading); carcasses, trees and logs have their own E.
 ## Registered systems say so themselves ("take_up" in Systems: hold E
 ## repeats their E until the thing is gone).
 const TYPES := ["item", "workpiece", "fire", "woodpile", "storage", "rack", "vessel", "mortar",
-	"trap", "beehive", "light"]
+	"trap", "beehive", "light", "animal"]
 
 
 ## True when hold E would take `e` up (the player waits for the hold on
@@ -38,12 +39,14 @@ static func holds(e: Dictionary) -> bool:
 			# 2026-12-24: it still offered "Take back all the wood and tinder").
 			return Kiln.built(e) or Oven.built(e) or Bloomery.built(e) or Forge.built(e) or not (e.get("lay", []) as Array).is_empty() \
 				or not (e.get("tinder", {}) as Dictionary).is_empty() or not (e.get("cook", []) as Array).is_empty()
+		"animal":
+			return Leading.has_halter(e)
 		"woodpile":
 			return not Charcoal.is_clamp(e)
 		"beehive":
 			return not bool(e.get("bees", false))
 		"storage":
-			return Canoes.is_canoe(e) or Haulers.take_up_refusal(e).is_empty()
+			return Canoes.is_canoe(e) or Carts.can_take_wheel(e) or Haulers.take_up_refusal(e).is_empty()
 	return true
 
 
@@ -66,6 +69,11 @@ static func label(e: Dictionary) -> String:
 			return "Take the whole pile (as much as you can carry)"
 		"workpiece":
 			return "Pick it up"
+		"animal":
+			return Leading.take_label(e)
+		"storage":
+			if Carts.can_take_wheel(e):
+				return "Take a wheel off it"
 	return "Pick it all up (with what's in it)"
 
 
@@ -76,6 +84,9 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 	var e := a.entities.get_entity(id)
 	if e.is_empty():
 		return a._fail(pid, "")
+	var keep := Smithies.hands_off(a, pid, e)
+	if not keep.is_empty():
+		return keep
 	if not a._in_reach(pid, a._closest_on(pid, EntityManager.aabb_of(e))):
 		return a._fail(pid, "Too far away.")
 	if not holds(e):
@@ -96,6 +107,8 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 			if Oven.built(e):
 				return Oven.take_down(a, pid, id, e)
 			return _repeat(a, pid, id, func() -> Dictionary: return Fires.interact(a, pid, id, e), ["take_back"])
+		"animal":
+			return Leading.take_off(a, pid, id, e)
 		"woodpile":
 			return take_all(a, pid, id, e)
 		"storage":
@@ -145,6 +158,8 @@ static func _repeat(a: GameAuthority, pid: int, id: int, step: Callable, only: A
 ## A knapped or carved piece that has lost cells is never thrown away by a
 ## hold: that stays a choice in its panel.
 static func _workpiece(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	if Smithing.lifts(e):
+		return Smithing.lift(a, pid, id, e)   # hot metal, in tongs (Block, 2026-12-28)
 	if Crafting.started(e):
 		var r := Crafting.recipe_of(e)
 		if r.is_empty() or str(r.get("kind", "")) == "pattern":
@@ -162,6 +177,8 @@ static func _storage(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	if Canoes.is_canoe(e):
 		Storage.open(a, pid, id, e)
 		return a.request_board(pid, true)
+	if Carts.can_take_wheel(e):
+		return Carts.take_wheel(a, pid, e)
 	var big := Storage.is_pit(e) or not Storage.carry_full(str(e["item"]["item"]))
 	var moved := 0
 	if big:

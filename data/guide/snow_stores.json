@@ -1,0 +1,22 @@
+{
+	"_about": "Snow stores (ColdStores; Block, question 4303, 2026-12-28).",
+	"chapters": [
+		{
+			"id": "building_chapter",
+			"entries": [
+				{
+					"id": "snow_stores",
+					"title": "Packing stores with snow",
+					"text": [
+						"Snow laid up in winter keeps food cold long after the frost has gone, as the old snow pits did.",
+						"[b]Pack it in.[/b] While snow lies outside, point at a lined storage pit with empty hands and right-click: each load packs more round your food. A {item:wooden_spade} moves twice as much at a time.",
+						"[b]In a cellar[/b] pack it round any box, basket or jar. The snow cools every store in that {entry:cellars|cellar}, and the loads round different stores add up.",
+						"[b]It melts.[/b] While any snow is left the food keeps near freezing. It goes faster the warmer the store would be without it: slowly in a cold spring, fast in high summer, not at all in a frost. A full pit packed as winter ends lasts into summer.",
+						"[b]It is wet.[/b] Meltwater makes the store damp, so keep dried food in a sealed box or a lidded jar.",
+						"Point at the store to see how much snow is left and about how many days it has. Picking a box up leaves its snow behind, and a right-click with anything else in hand still puts it in the store."
+					]
+				}
+			]
+		}
+	]
+}

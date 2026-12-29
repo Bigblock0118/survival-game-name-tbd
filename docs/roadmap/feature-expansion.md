@@ -45,7 +45,7 @@ Extend the existing farming-and-husbandry plan; do not create a second farming s
 - Consider weeds as a manageable consequence of neglected plots, with clear inspection and practical removal.
   Built: weeds, first draft on main (question 2211 (a); pull request 494, `Weeds`).
 - Improve crop variety and seed selection only where they create meaningful regional or seasonal choices.
-  **Decided by Block (2026-12-22, question 2215 (a)):** wild einkorn and barley are domesticated over generations by keeping seed from the best plots; not built yet (`docs/roadmap/farming-and-husbandry.md`).
+  **Decided by Block (2026-12-22, question 2215 (a)):** wild einkorn and barley are domesticated over generations by keeping seed from the best plots; first draft on main (pull request 1024, `docs/roadmap/farming-and-husbandry.md`).
 - Keep soil traits readable and the existing moisture, fertility, compost and manure model understandable.
 - Irrigation remains in its already-planned later technology stage; do not move it forward without a decision.
 
@@ -56,7 +56,7 @@ Extend the existing spoilage-and-preservation, farming-and-husbandry, and M5 cel
 - Connect threshing, winnowing, milling, flour, dough and baking into a coherent grain-to-food chain.
   Threshing floors, the saddle quern and the mills are on main; **decided by Block (2026-12-22, question 2213 (a)):** a clay bread oven and sourdough bread come first (first draft on main, pull request 496).
 - Continue planned dairy and cheese work and the existing smoking, drying, boiling and spoilage systems.
-  Milk souring, curds and cheese are a first draft on main (pull request 446, `docs/design/dairy.md`); salting young cheese before it hardens is decided and not built (question 2052).
+  Milk souring, curds and cheese are a first draft on main (pull request 446, `docs/design/dairy.md`); salting young cheese before it hardens is a first draft on main (pull request 610, question 2052).
 - Make storage conditions matter through a small number of understandable container or room properties (coolness, dryness, exposure and cleanliness), not per-item environmental simulation.
 - Add further preservation methods only when their ingredients, vessels and outputs connect to existing systems; soaking vessels are already suggested under later ages.
 - Avoid duplicating cellars, smokehouses, food cleanliness or preservation features already in the roadmap.

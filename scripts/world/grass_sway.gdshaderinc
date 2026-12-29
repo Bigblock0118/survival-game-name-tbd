@@ -13,7 +13,19 @@ global uniform float wind_strength;
 global uniform float wind_gust;
 #include "res://scripts/world/world_origin.gdshaderinc"
 #include "res://scripts/world/season.gdshaderinc"
+#include "res://scripts/world/dreary.gdshaderinc"
 #include "res://scripts/entities/fade_dither.gdshaderinc"
+#include "res://scripts/world/snow_height.gdshaderinc"
+#include "res://scripts/world/ground_tone.gdshaderinc"
+
+// Snow over the grass (Kyle, 2026-12-28: "snow should not show the grass in
+// it"): as it deepens to grass_bury_cm it presses the blades down, and from
+// there they are out of sight. In SnowView's cover map a stand under a roof
+// has no snow on it and stays; outside the map every stand is in the open.
+uniform float snow_any = 0.0;
+uniform float grass_bury_cm = 20.0;
+uniform sampler2D cover : filter_nearest, repeat_disable;
+uniform vec2 cover_origin = vec2(0.0);
 
 uniform vec2 grass_fade = vec2(76.0, 92.0);
 // How low a clump starts (share of its height) and the share of the band one
@@ -108,6 +120,15 @@ void vertex() {
 		float tip = fract(r.z * 5.31 + r.w * 2.9) * grass_vary_tint.y * clamp(t - 0.4, 0.0, 1.0);
 		grass_tint = mix(vec3(1.0 + warm * 0.6, 1.0, 1.0 - warm), vec3(1.25, 1.12, 0.7), tip);
 	}
+	grass_tint *= ground_tone(MODEL_MATRIX[3].xyz + world_origin);   // as the ground it stands on
+	if (snow_any > 0.05) {
+		vec3 foot = MODEL_MATRIX[3].xyz + world_origin;
+		ivec2 sc = ivec2(floor(foot.xz - cover_origin));
+		ivec2 ss = textureSize(cover, 0);
+		bool roofed = sc.x >= 0 && sc.y >= 0 && sc.x < ss.x && sc.y < ss.y && texelFetch(cover, sc, 0).r > foot.y + 0.6;
+		float buried = roofed ? 0.0 : snow_cm_at(foot.y) / max(grass_bury_cm, 0.1);
+		VERTEX *= buried >= 1.0 ? vec3(0.0) : vec3(1.0, mix(1.0, 0.15, smoothstep(0.2, 1.0, buried)), 1.0);
+	}
 	// Height above the clump's base in metres (pack meshes come in their
 	// own units, scaled by the instance transform).
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -128,6 +149,6 @@ void fragment() {
 	if (fade_hidden(grass_lod, FRAGCOORD.xy)) {
 		discard;
 	}
-	ALBEDO = season_dry(season_spring_grass(COLOR.rgb * grass_tint * grass_tone));   // fresh in early spring (question 910), straw in autumn and winter (question 202)
+	ALBEDO = dreary_look(season_dry(season_spring_grass(COLOR.rgb * grass_tint * grass_tone)));   // fresh in early spring (question 910), straw in autumn and winter (question 202)
 	ROUGHNESS = 1.0;
 }

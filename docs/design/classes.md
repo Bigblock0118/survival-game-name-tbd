@@ -20,7 +20,7 @@ Questions: `docs/questions/q3210-classes.md`.
 
 | Class | Head start | Strengths | Weakness | Tunic | Paint |
 |---|---|---|---|---|---|
-| Wanderer | none | none | none | rough fibre tunic | grey ash smudge |
+| Wanderer | none | none | none | rough fibre tunic | faint ash smudge on the cheeks |
 | Hunter | hide work, carving | throws and shots hit 10% more often; animals notice you 10% later | hunger 10% faster | hide tunic, fur collar | red ochre cheek stripes |
 | Forager | weaving, spinning | picking plants gives 15% more; food poisoning 15% milder | throws and shots hit 10% less often | bast tunic, grass cape | yellow ochre dots |
 | Toolmaker | knapping, carving | tools wear 10% slower | carries 10% less before slowing | fibre tunic, leather apron | charcoal marks on the brow |
@@ -46,6 +46,7 @@ Questions: `docs/questions/q3210-classes.md`.
 - `cast_q`: `Smelting.pour`, the cast's quality.
 - `pound_speed`: `Pounding.swing_seconds` and its rate check, every step on the threshing floor, crushing stone and quern.
 - `firing_crack`: a piece set into a firing pit or kiln by a potter carries `crack_mult`, read by `Pottery.crack_chance`.
+- Track reading (hunter class, Block question 3553 (c), pull request 1039): checked directly via `Footprints.is_hunter(a, pid)` (`Classes.of(a.players[pid]) == "hunter"`), not `data/classes.json`, so the existing trade trait balance is unchanged. Hunters read older prints (`hunter_life_mult`), see them further out (`hunter_view_m`), get exact hour ages, and see estimated group counts. See `docs/design/footprints.md`.
 
 ## Clothes, death and older saves
 
@@ -53,7 +54,7 @@ Questions: `docs/questions/q3210-classes.md`.
   A tunic you made is never swapped.
 - Starting items are kept on death (`PlayerSurvival`), so the class tunic stays with the player.
 - The tunics are drawn by `ClassClothes` on `PlayerModel`'s tunic with one piece of the trade on top; icons are the rough fibre tunic's recoloured (`/mnt/project-files/previews/player/classes/class_icons.py`).
-- The paint is thin boxes on the face (`PlayerFace.build_paint`), checked with every beard by the head face test in `tests/smoke_player_look.gd`.
+- The paint is smudged on the skin by the head's shader (`PlayerFace.PAINTS`), fading at its edges.
 
 ## Tests
 

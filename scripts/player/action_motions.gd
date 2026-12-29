@@ -21,7 +21,7 @@ extends RefCounted
 ## {"pos": metres, "rot": quaternion} for the tool's pivot.
 
 const JOINTS := ["held", "hips", "torso", "neck", "shoulder_l", "shoulder_r", "elbow_l", "elbow_r", "hip_l", "hip_r", "knee_l", "knee_r"]
-const KINDS := ["swing", "scoop", "place", "throw", "shoot", "eat", "drink", "map", "spin", "gather", "join"]
+const KINDS := ["swing", "scoop", "place", "throw", "shoot", "eat", "drink", "map", "spin", "gather", "join", "grind", "turn", "haul"]
 
 
 static func _data() -> Dictionary:
@@ -53,7 +53,7 @@ static func pick(item_id: String, kind: String, action := "") -> String:
 		var by_f: String = str((d.get("by_form", {}) as Dictionary).get(form, ""))
 		if by_f != "":
 			return by_f
-	if kind == "scoop" and item_id == "wooden_spade":
+	if kind == "scoop" and item_id in ["wooden_spade", "iron_shod_spade"]:
 		return "scoop"
 	if kind in ["throw", "shoot"]:
 		# A launcher names how it is used: the bow is drawn, the spear-thrower thrown.
@@ -66,11 +66,30 @@ static func pick(item_id: String, kind: String, action := "") -> String:
 	return str(d.get("default", "strike"))
 
 
+## Where the throw waits and lets go (motions.json "throw_windup").
+static func throw_windup() -> Dictionary:
+	return _data().get("throw_windup", {"hold": 0.45, "release": 0.56})
+
+
+## Where a drawn motion waits and lets go: "throw" by hand, "shoot" for a bow.
+static func windup(motion: String) -> Dictionary:
+	if motion == "shoot":
+		return _data().get("shoot_windup", {"hold": 0.65, "release": 0.7})
+	return throw_windup()
+
+
 ## How long a motion plays when the action takes `wanted_s` seconds
 ## (the swing's cooldown): clamped to the motion's min_s..max_s.
 static func duration(motion: String, wanted_s: float) -> float:
 	var m: Dictionary = (_data().get("motions", {}) as Dictionary).get(motion, {})
 	return clampf(wanted_s, float(m.get("min_s", 0.3)), float(m.get("max_s", 1.0)))
+
+
+## The stretch of a motion it goes round while held (motions.json "loops"),
+## as (from, to) in 0-1; zero for a motion that plays once.
+static func loop_of(motion: String) -> Vector2:
+	var l: Array = (_data().get("loops", {}) as Dictionary).get(motion, [])
+	return Vector2.ZERO if l.size() != 2 else Vector2(float(l[0]), float(l[1]))
 
 
 ## When the blow lands, as a share of the motion (0-1).
@@ -84,22 +103,43 @@ static func _ease(a: float) -> float:
 
 
 ## The two keys around t in a key list (rest at 0 and 1) and the eased blend:
-## [key_a or null, key_b or null, blend].
-static func _bracket(keys: Array, t: float, eased := true) -> Array:
+## [key_a or null, key_b or null, blend]. `hit` >= 0 is the impact of a
+## motion that strikes ("snap"): see _strike_ease.
+static func _bracket(keys: Array, t: float, eased := true, hit := -1.0) -> Array:
 	t = clampf(t, 0.0, 1.0)
 	var prev_t := 0.0
 	var prev = null
-	for k in keys:
+	for i in keys.size():
+		var k = keys[i]
 		var kt: float = float(k[0])
 		if t <= kt:
 			var span := maxf(0.0001, kt - prev_t)
 			var a := (t - prev_t) / span
-			return [prev, k, _ease(a) if eased else a]
+			var next_t := float(keys[i + 1][0]) if i + 1 < keys.size() else 1.0
+			return [prev, k, _strike_ease(a, prev_t, kt, next_t, hit) if eased else a]
 		prev_t = kt
 		prev = k
 	var tail := maxf(0.0001, 1.0 - prev_t)
 	var a2 := (t - prev_t) / tail
-	return [prev, null, _ease(a2) if eased else a2]
+	return [prev, null, _strike_ease(a2, prev_t, 1.0, 1.0, hit) if eased else a2]
+
+
+## A blow speeds up into its contact instead of slowing for it: the wind-up
+## eases out to the top, the strike eases in to the impact, what follows the
+## impact eases out. Every other stretch eases both ways.
+static func _strike_ease(a: float, from_t: float, to_t: float, next_t: float, hit: float) -> float:
+	if hit >= 0.0:
+		if is_equal_approx(to_t, hit):
+			return a * a
+		if is_equal_approx(from_t, hit) or is_equal_approx(next_t, hit):
+			return 1.0 - (1.0 - a) * (1.0 - a)
+	return _ease(a)
+
+
+## The impact of a hand-made motion that strikes, else -1.
+static func _snap(motion: String) -> float:
+	var m: Dictionary = (_data().get("motions", {}) as Dictionary).get(motion, {})
+	return impact(motion) if m.get("snap", false) else -1.0
 
 
 static func _q(a) -> Quaternion:
@@ -122,10 +162,17 @@ static func _v(a) -> Vector3:
 	return Vector3(float(arr[0]), float(arr[1]), float(arr[2]))
 
 
+## Hand-made first-person keys that stand in for a baked motion's own
+## (motions.json "fp_override"; the throw), [] when it has none.
+static func fp_override(motion: String) -> Array:
+	return (_data().get("fp_override", {}) as Dictionary).get(motion, [])
+
+
 ## First-person offset of the held tool at t: [position (m), rotation (deg)].
 static func fp_sample(motion: String, t: float) -> Array:
 	var m: Dictionary = (_data().get("motions", {}) as Dictionary).get(motion, {})
-	if bool(m.get("baked", false)):
+	var over := fp_override(motion)
+	if over.is_empty() and bool(m.get("baked", false)):
 		var bb := _bracket(m.get("fp", []), t, false)
 		var ka: Dictionary = {} if bb[0] == null else bb[0][1]
 		var kb: Dictionary = {} if bb[1] == null else bb[1][1]
@@ -136,7 +183,7 @@ static func fp_sample(motion: String, t: float) -> Array:
 			rot = unturn(rot, turn)
 		var e := rot.get_euler() * (180.0 / PI)
 		return [pos, e]
-	var b := _bracket(m.get("fp", []), t)
+	var b := _bracket(m.get("fp", []) if over.is_empty() else over, t, not m.get("linear", false), _snap(motion))
 	var pa := Vector3.ZERO if b[0] == null else _v(b[0][1])
 	var ra := Vector3.ZERO if b[0] == null else _v(b[0][2])
 	var pb := Vector3.ZERO if b[1] == null else _v(b[1][1])
@@ -162,14 +209,30 @@ static func unturn(rot: Quaternion, turn_deg: float) -> Quaternion:
 	return rot * tilt * Quaternion(Vector3.UP, deg_to_rad(turn_deg * w)) * tilt.inverse()
 
 
+## The same for another player's tool turned by turn_head: the pack's own turn
+## (fp_turn) taken back out while it swings, eased in and out at the ends.
+static func _unturn_tp(rot: Quaternion, motion: String, t: float) -> Quaternion:
+	var turn := float((_data().get("fp_turn", {}) as Dictionary).get(motion, 0.0))
+	if turn == 0.0:
+		return rot
+	var w := smoothstep(0.0, 0.12, minf(t, 1.0 - t))
+	var tilt := Quaternion(Vector3.RIGHT, deg_to_rad(HeldModels.HOLD_TILT))
+	return rot * tilt * Quaternion(Vector3.UP, deg_to_rad(-turn * w)) * tilt.inverse()
+
+
 ## Turn a first-person held model (HeldModels.build) so its head faces
 ## forward, by motions.json "fp_head_turn" degrees for item_id about the
-## shaft. Only the first-person tool: racks, fires and other players keep
-## the model as built.
-static func turn_head(model: Node3D, item_id: String) -> void:
-	var deg := float((_data().get("fp_head_turn", {}) as Dictionary).get(item_id, 0.0))
-	if deg == 0.0:
+## shaft. Racks and fires keep the model as built. In another player's hand
+## (holder: the "held" node) the tool points forward out of a hanging arm, so
+## the head turns the other way round to face ahead of them (Kyle, 2026-12-28:
+## a halberd's blade pointed back at its bearer), and pose() is told of it.
+static func turn_head(model: Node3D, item_id: String, holder: Node3D = null) -> void:
+	var table: Dictionary = _data().get("fp_head_turn", {})
+	if holder != null:
+		holder.set_meta("head_turned", table.has(item_id))
+	if not table.has(item_id):
 		return
+	var deg := float(table[item_id]) + (180.0 if holder != null else 0.0)
 	var spin := Transform3D(Basis(Vector3.UP, deg_to_rad(deg)), Vector3.ZERO)
 	for c in model.get_children():
 		if c is Node3D:
@@ -182,11 +245,13 @@ static func turn_head(model: Node3D, item_id: String) -> void:
 ## {} for a hand-made motion (FpHands.aim).
 static func fp_arms(motion: String, t: float) -> Dictionary:
 	var m: Dictionary = (_data().get("motions", {}) as Dictionary).get(motion, {})
-	if not bool(m.get("baked", false)):
+	var over := fp_override(motion)
+	if over.is_empty() and not bool(m.get("baked", false)):
 		return {}
-	var bb := _bracket(m.get("fp", []), t, false)
-	var ka: Dictionary = {} if bb[0] == null else bb[0][1]
-	var kb: Dictionary = {} if bb[1] == null else bb[1][1]
+	var bb := _bracket(m.get("fp", []), t, false) if over.is_empty() else _bracket(over, t)
+	var at := 1 if over.is_empty() else 3   # where a key holds its arms
+	var ka: Dictionary = {} if bb[0] == null or (bb[0] as Array).size() <= at else bb[0][at]
+	var kb: Dictionary = {} if bb[1] == null or (bb[1] as Array).size() <= at else bb[1][at]
 	var out := {}
 	for side in ["arm_r", "arm_l", "hand_l"]:
 		if ka.has(side) and kb.has(side):
@@ -202,7 +267,7 @@ static func fp_arms(motion: String, t: float) -> Dictionary:
 static func tp_sample(motion: String, t: float) -> Dictionary:
 	var m: Dictionary = (_data().get("motions", {}) as Dictionary).get(motion, {})
 	var baked := bool(m.get("baked", false))
-	var b := _bracket(m.get("tp", []), t, not baked)
+	var b := _bracket(m.get("tp", []), t, not baked, _snap(motion))
 	var ja: Dictionary = {} if b[0] == null else b[0][1]
 	var jb: Dictionary = {} if b[1] == null else b[1][1]
 	var w: float = b[2]
@@ -222,8 +287,9 @@ static func tp_sample(motion: String, t: float) -> Dictionary:
 ## walking, sitting, crouching, swimming; joint -> degrees, "hips_pos" -> m):
 ## the motion's joints replace the stance's, the rest keep the stance, so a
 ## crouched player knaps with the legs still bent. Rest rotations are kept on
-## each joint the first time it is touched.
-static func pose(model: Node3D, motion: String, t: float, base: Dictionary = {}, from_pose: Dictionary = {}, blend := 1.0) -> void:
+## each joint the first time it is touched. `add` turns joints further over
+## the result (degrees; LookPitch.lean).
+static func pose(model: Node3D, motion: String, t: float, base: Dictionary = {}, from_pose: Dictionary = {}, blend := 1.0, leave: Array = [], add: Dictionary = {}) -> void:
 	var offs := base.duplicate()
 	if motion != "" and t > 0.0 and t < 1.0:
 		var m := tp_sample(motion, t)
@@ -232,11 +298,20 @@ static func pose(model: Node3D, motion: String, t: float, base: Dictionary = {},
 		# doesn't snap; the authored motion is unchanged in mid-clip.
 		var stance_weight := 1.0 - smoothstep(0.0, 0.1, minf(t, 1.0 - t))
 		for j in m:
+			if j in leave:
+				continue   # the stance keeps this joint (legs that walk under a raised spear)
 			var stance_offset: Vector3 = base.get(j, Vector3.ZERO)
 			if m[j] is Quaternion:
 				offs[j] = Quaternion.from_euler(stance_offset * (stance_weight * PI / 180.0)) * (m[j] as Quaternion)
 			else:
 				offs[j] = (m[j] as Vector3) + stance_offset * stance_weight
+	for j in add:
+		var turn: Vector3 = add[j]
+		var now = offs.get(j, Vector3.ZERO)
+		if now is Quaternion:
+			offs[j] = Quaternion.from_euler(turn * (PI / 180.0)) * (now as Quaternion)
+		else:
+			offs[j] = (now as Vector3) + turn
 	for j in JOINTS:
 		var n := _joint(model, j)
 		if n == null:
@@ -246,6 +321,8 @@ static func pose(model: Node3D, motion: String, t: float, base: Dictionary = {},
 			n.set_meta("rest_pos", n.position)
 		var rest_r: Vector3 = n.get_meta("rest_rot")
 		var off = offs.get(j, Vector3.ZERO)
+		if j == "held" and off is Quaternion and bool(n.get_meta("head_turned", false)):
+			off = _unturn_tp(off, motion, t)
 		if off is Quaternion:
 			n.quaternion = Quaternion.from_euler(rest_r) * (off as Quaternion)
 		else:
@@ -326,9 +403,32 @@ static func validate(mo: Dictionary, errors: Array[String]) -> void:
 							errors.append("motions.json: %s tp names unknown joint '%s'" % [name, j])
 		if float(m.get("min_s", 0.3)) > float(m.get("max_s", 1.0)):
 			errors.append("motions.json: %s min_s is above max_s" % name)
+	for k: String in (mo.get("loops", {}) as Dictionary):
+		var l: Array = mo["loops"][k]
+		if not motions.has(k):
+			errors.append("motions.json: loops names unknown motion '%s'" % k)
+		if l.size() != 2 or float(l[0]) <= 0.0 or float(l[1]) <= float(l[0]) or float(l[1]) >= 1.0:
+			errors.append("motions.json: loops %s needs [from, to] rising between 0 and 1" % k)
+	var feels: Dictionary = mo.get("impact_feel", {})
+	if not feels.has("default"):
+		errors.append("motions.json: impact_feel needs a default")
+	for k in feels:
+		if k != "default" and not motions.has(k):
+			errors.append("motions.json: impact_feel names unknown motion '%s'" % k)
 	for k in (mo.get("fp_turn", {}) as Dictionary):
 		if not motions.has(k):
 			errors.append("motions.json: fp_turn names unknown motion '%s'" % k)
+	for k in (mo.get("fp_override", {}) as Dictionary):
+		if not motions.has(k):
+			errors.append("motions.json: fp_override names unknown motion '%s'" % k)
+		var prev := 0.0
+		for key in (mo["fp_override"][k] as Array):
+			if float(key[0]) <= prev or float(key[0]) >= 1.0 or key.size() < 3 or (key[1] as Array).size() != 3 or (key[2] as Array).size() != 3:
+				errors.append("motions.json: fp_override %s key needs [t rising in 0-1, [x,y,z], [x,y,z]]" % k)
+			prev = float(key[0])
+	var tw: Dictionary = mo.get("throw_windup", {})
+	if float(tw.get("hold", 0.0)) <= 0.0 or float(tw.get("release", 0.0)) <= float(tw.get("hold", 0.0)) or float(tw.get("release", 1.0)) >= 1.0:
+		errors.append("motions.json: throw_windup needs 0 < hold < release < 1")
 	for k in (mo.get("fp_head_turn", {}) as Dictionary):
 		if GameData.item(str(k)).is_empty():
 			errors.append("motions.json: fp_head_turn names unknown item '%s'" % k)
@@ -343,6 +443,8 @@ static func validate(mo: Dictionary, errors: Array[String]) -> void:
 			errors.append("motions.json: by_kind has unknown kind '%s'" % k)
 	if not motions.has(str(mo.get("default", ""))):
 		errors.append("motions.json: default names no motion")
+	PeopleLife.validate(mo.get("camp_life", {}), errors)
+	WorkPose.validate(mo, errors)
 	var st: Dictionary = mo.get("stances", {})
 	for key in ["gait", "idle", "sit", "crouch", "swim"]:
 		if not st.has(key):

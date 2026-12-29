@@ -42,7 +42,8 @@
 		"larch": {"green": 0, "seasoned": 90, "deadwood": 85, "punky": 40},
 		"grass": {"fresh": 30, "retted": 90, "rotten": 25}, "mullein": {"fresh": 90, "retted": 95, "rotten": 30}
 	},
-	"_wood_tinder_about": "Wood scraps (shavings and splinters from splitting) are tinder by their wood. Green scraps won't take a spark at all (0): season them in a woodpile first. Resinous pine catches best.",
+	"_wood_tinder_about": "Wood scraps (shavings and splinters from splitting) and sawdust (from sawing) are tinder by their wood. Green scraps or green sawdust won't take a spark at all (0): season them in a woodpile first. Sawdust is a little weaker than a tinder bundle (sawdust_dryness_mult).",
+	"sawdust_dryness_mult": 0.8,
 	"max_drill_factor": 4.0,
 
 	"_pieces_about": "What each item does on a fire. kindling: catches from tinder (if dry). fuel: catches once the kindling is going. Burn time = item weight (kg) x hours_per_kg x (ref_burn_rate / the wood's burn_rate trait), so dense slow woods (oak) last longest. hours_per_kg is 1.0 since Block's answer to question 2300 (2026-12-22: all wood burns twice as long; it was 0.5): a birch stick or piece of firewood about 24 game minutes, raw timber 3 game hours.",
@@ -249,7 +250,7 @@
 			"drive_fence": {"catch": 0.4, "hours": 0.8},
 			"plank_door": {"catch": 0.25, "hours": 1.5}, "plank_shutter": {"catch": 0.25, "hours": 1.2},
 			"post": {"catch": 0.15, "hours": 2.0}, "beam": {"catch": 0.15, "hours": 2.0}, "rafter": {"catch": 0.2, "hours": 1.5},
-			"bough_roof": {"catch": 0.7, "hours": 0.3}, "bough_cap": {"catch": 0.7, "hours": 0.3}, "brush_wall": {"catch": 0.7, "hours": 0.4},
+			"bough_roof": {"catch": 0.7, "hours": 0.3}, "bough_flat": {"catch": 0.7, "hours": 0.3}, "bough_cap": {"catch": 0.7, "hours": 0.3}, "brush_wall": {"catch": 0.7, "hours": 0.4},
 			"pole_post": {"catch": 0.2, "hours": 1.0}, "daubed_wall": {"catch": 0.1, "hours": 1.0},
 			"log_wall": {"catch": 0.12, "hours": 3.0}, "moss_packed_log_wall": {"catch": 0.1, "hours": 3.0}, "clay_packed_log_wall": {"catch": 0.08, "hours": 3.0}},
 		"woodpile": {"catch": 0.5, "green_catch": 0.1, "max_hours": 6.0},

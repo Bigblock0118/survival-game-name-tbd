@@ -67,6 +67,8 @@ static func swing_seconds(tool_id: String, q: float) -> float:
 ## Left click on an animal in reach. A hunting tool strikes with its own
 ## numbers; anything else held, or bare hands, makes a weaker improvised blow.
 static func strike(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
+	if Weapons.too_short(a, pid, tool_id, Animals.aabb_of(e)):
+		return a._fail(pid, "Too far away for the %s: step closer." % ItemDefs.item_name(tool_id).to_lower())
 	if not a._rate_ok(pid, swing_seconds(tool_id, q)):
 		return {"ok": false, "reason": "rate"}
 	return land_strike(a, pid, id, e, tool_id, q)
@@ -77,11 +79,18 @@ static func strike(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: 
 ## the damage (a sprinting thrust, question 911).
 static func land_strike(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float, mult := 1.0) -> Dictionary:
 	var res := {"ok": true, "action": "strike"}
-	var dmg := damage(tool_id, "strike", q) * mult * Classes.mult(a, pid, "melee")
+	var dmg := damage(tool_id, "strike", q) * mult * Classes.mult(a, pid, "melee") * Weapons.edge_mult(a, pid, tool_id)
+	if Fighters.is_person(e):
+		# One of a band's people or a bandit (Fighters; Block, question 2265).
+		Fighters.struck(a, pid, id, e, dmg * Jimbo.strike_mult(a, pid), res)
+		a._wear_held(pid, tool_id, -1, res)
+		return res
 	# A leister's prongs are made for fish.
 	if Animals.spec(e["species"]).get("habitat", "") == "water":
 		dmg *= float(strike_data(tool_id).get("fish_mult", 1.0))
 	_hit(a, pid, id, e, dmg, res)
+	if not res.has("killed") and Weapons.stagger(a, e, tool_id, dmg):
+		res["staggered"] = true
 	a._wear_held(pid, tool_id, -1, res)
 	return res
 
@@ -90,6 +99,7 @@ static func _hit(a: GameAuthority, pid: int, id: int, e: Dictionary, dmg: float,
 	dmg *= Jimbo.strike_mult(a, pid)   # the F6 Jimbo debuff (Block, 2026-12-23)
 	var nm := Animals.name_of(e).to_lower()
 	res["hit"] = true
+	res["target"] = id
 	if Animals.hurt(a, e, dmg, pid):
 		var c := Butchery.make(e)
 		a.entities.remove(id)
@@ -110,10 +120,11 @@ static func _hit(a: GameAuthority, pid: int, id: int, e: Dictionary, dmg: float,
 static func hit_chance(tool_id: String, d: float, running: bool) -> float:
 	var c := cfg()
 	var rng := reach_m(tool_id)
-	var sure := rng * float(c["sure_share"])
+	var own: Dictionary = ToolDefs.tool_data(tool_id).get("shoot", {})   # a launcher harder to aim says so itself (the sling)
+	var sure := rng * float(own.get("sure_share", c["sure_share"]))
 	var ch := 1.0
 	if d > sure:
-		ch = lerpf(1.0, float(c["far_chance"]), clampf((d - sure) / maxf(0.01, rng - sure), 0.0, 1.0))
+		ch = lerpf(1.0, float(own.get("far_chance", c["far_chance"])), clampf((d - sure) / maxf(0.01, rng - sure), 0.0, 1.0))
 	if running:
 		ch *= float(c["moving_mult"])
 	return ch
@@ -139,7 +150,8 @@ static func throw(a: GameAuthority, pid: int, dir: Vector3, roll := -1.0) -> Dic
 		return a._fail(pid, "The harpoon is already fast in an animal: hold right click to haul it in.")
 	if not a._rate_ok(pid, swing_seconds(tool_id, q)):
 		return {"ok": false, "reason": "rate"}
-	var res := _fly(a, pid, dir, roll, tool_id, damage(tool_id, "throw", q), "throw")
+	var res := _fly(a, pid, dir, roll, tool_id, damage(tool_id, "throw", q) * Weapons.edge_mult(a, pid, tool_id), "throw")
+	res["thrown"] = ItemDefs.look_id(st)   # what is seen to fly (ThrownViews)
 	if on_line:
 		# A harpoon on a line stays in the hand: fast in what it struck, or
 		# hauled back after a miss (HarpoonLines; Kyle, 2026-12-24).
@@ -232,16 +244,45 @@ static func _fly(a: GameAuthority, pid: int, dir: Vector3, roll: float, tool_id:
 	var td := stop
 	var slack := float(cfg().get("aim_slack_m", 0.25))
 	for e in a.entities.typed_shared("animal"):
-		var box := Animals.aabb_of(e).grow(slack)
-		var hit = box.intersects_ray(eye, d)
+		var hit = AimShapes.animal_hit(e, eye, d, slack)
 		if hit == null:
 			continue
 		var dist := (hit as Vector3).distance_to(eye)
 		if dist < td:
 			td = dist
 			target = e
+	# A person on the line before any animal (Fighters): a band's people or a bandit.
+	var pp := Fighters.on_line(a.entities, eye, d, td, slack)
+	if not pp.is_empty():
+		target = pp["e"]
+		td = float(pp["distance"])
 	var res := {"ok": true, "action": "throw"}
 	var land := eye + d * maxf(0.0, stop - 0.2)
+	# PvP (Kyle, 2026-12-28): another player nearer on the line than any animal or person.
+	var pf := Pvp.find(a, pid, eye, d, td)
+	if not pf.is_empty():
+		var tp: int = pf["pid"]
+		if roll < 0.0:
+			roll = WorldGenerator.hash3(tp, int(a.clock.hours * 3600.0), pid, 9919)
+		var pch := hit_chance(tool_id, float(pf["distance"]), Pvp.moving(a, tp))
+		if roll < minf(1.0, pch * Classes.mult(a, pid, "throw_hit")):
+			land = a.players[tp]["pos"]
+			Pvp.hit(a, pid, tp, dmg, res)
+		else:
+			res["missed"] = true
+			a.feedback.emit(pid, "You missed %s." % Pvp.name_of(a, tp))
+		target = {}
+	elif not target.is_empty() and Fighters.is_person(target):
+		if roll < 0.0:
+			roll = WorldGenerator.hash3(int(target["id"]), int(a.clock.hours * 3600.0), pid, 9917)
+		if roll < minf(1.0, hit_chance(tool_id, td, Fighters.in_fight(target)) * Classes.mult(a, pid, "throw_hit")):
+			land = pp["at"]
+			res["target"] = int(target["id"])
+			Fighters.struck(a, pid, int(target["id"]), target, dmg * Jimbo.strike_mult(a, pid), res)
+		else:
+			res["missed"] = true
+			a.feedback.emit(pid, "You missed %s." % Fighters.name_of(target))
+		target = {}
 	if not target.is_empty():
 		if roll < 0.0:
 			roll = WorldGenerator.hash3(int(target["id"]), int(a.clock.hours * 3600.0), pid, 9917)

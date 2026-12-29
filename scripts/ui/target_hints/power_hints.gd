@@ -17,7 +17,19 @@ static func fill_drive(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 
 
 static func fill_machine(c: HintCtx, e: Dictionary, b: HintBox) -> void:
+	if Winches.is_winch(e):
+		var wl := Winches.describe(e, c.entities.get_entity(int(e.get("hoist", 0))))
+		b.title = wl[0]
+		b.info = "  ·  ".join(wl.slice(1))
+		b.acts.append(["E", "Throw the lever: send the hook the other way", true])
+		return
 	var ml := Machines.describe(e)
+	if float(e.get("w", 0.0)) <= 0.0 and c.authority != null and e.has("id"):
+		var net := DriveTrain.net_for(c.authority, int(e["id"]))
+		if net.is_empty() or (net["sources"] as Array).is_empty():
+			var why := DriveJoins.why_unjoined(c.authority, e)
+			if why != "":
+				ml.append("not joined: " + why)
 	b.title = ml[0]
 	b.info = "  ·  ".join(ml.slice(1))
 	var made := not (e.get("done", []) as Array).is_empty()
@@ -36,6 +48,10 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 			var from := int(c.authority.players.get(c.pid, {}).get("belt_from", 0))
 			return ["RMB", "Tie the belt round this pulley" if from > 0 and from != int(t["id"]) else "Tie the %s's end round this pulley" % name, DriveTrain.belt_other(c.entities, e) == 0]
 		if DriveTrain.is_drive_item(item):
+			if DriveParts.goes_on_top(item, e):
+				return ["RMB", "Stand the %s on top" % name, true]
+			if str(e.get("kind", "")) in DriveParts.UPRIGHT_KINDS or DriveTrain.kind_of_item(item) in DriveParts.UPRIGHT_KINDS:
+				return ["RMB", "Only an upright shaft or crown gear stands on top", false]
 			return ["RMB", "Carry the run on with the %s" % name, str(e.get("kind", "")) != "gear"]
 		return null
 	if tt == Machines.TYPE:

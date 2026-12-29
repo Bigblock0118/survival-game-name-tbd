@@ -4,20 +4,22 @@ Asked for by Kyle (2026-12-23): fish for the sea, crabs and lobsters, edible sea
 Kyle chose the recommended list ("all recommended", 2026-12-23); mackerel, an optional extra, was left out.
 This is how it works now, a first draft built on the sea (`docs/design/sea.md`).
 When a branch changes this system, it updates this file in the same pull request.
+The fishing banks, boulder reefs and lagoons, and what crowds there, are in `docs/design/sea-places.md`.
 
 ## Fish and shellfish
 
+- F6, Player page, Sea row: "A crab near me (in the sea)" puts an edible crab on the sea bed within 60 m of the player where one could live (`Animals.debug_spawn_near`, `debug_spawn_crab`; Kyle, 2026-12-28, testing crabs).
 - Five sea species in `data/animals.json`: cod, herring, flounder, edible crab and lobster, all habitat `water`.
 - `waters` says which water a fish lives in: `fresh` (lakes, rivers, streams; the default), `sea` (out at sea, `Sea.at`) or `both` (the eel).
   `Animals.in_waters` checks it for spawning (`Animals.habitat_spot`) and for trap catches (`Traps.lives_here`), so trout, pike and perch no longer spawn or bite in the sea, and the sea kinds only there.
 - `bottom` species (flounder, crabs, lobster) rest a hand above the bed (`Animals.bed_spot`) and follow it up and down as they move (`Animals._step_spot`), instead of keeping one depth.
-- `spawn_chance` is the share of spawn attempts that go ahead: the edible crab 0.5, the lobster 0.25, so a lobster is a rare find.
+- `spawn_chance` is the share of spawn attempts that go ahead: the edible crab 0.9 (up to 4 near a player, in ones and twos; Kyle, 2026-12-28: "not many crab around"); the crab also looks harder and nearer for its ground (`spawn_tries` 32 and `spawn_min_m` 12 against the usual 8 tries from 24 m), so a shore has its crabs within a minute of the player coming instead of several (coordinator's pick for Kyle, 2026-12-28; Kyle can change the numbers), the lobster 0.25, so a lobster is a rare find.
 - Herring come in schools of 10 to 14 (`group`); a species' `school` {`herd_m`, `spread_m`} overrides the herd numbers (`AnimalGroups.herd_num`), so a school keeps within 2.5 m of its leader where a deer herd keeps within 7 m, and bolts together like a herd.
   Cod come in twos and threes; flounder, crabs and lobster alone.
 - Catching: the fish spear and harpoon as for any fish; hook and gorge lines catch cod and flounder; a net catches herring and flounder; the basket fish trap set in the sea catches edible crab, lobster and flounder (all scaled by the fish stock, which now includes the sea kinds).
 - Butchery: cod gives 3 raw fish, fat, a bone and skins; herring 1 raw fish; flounder 1 raw fish and a skin; an edible crab is cracked into 3 raw crab, a lobster into 2 raw lobster.
   Raw crab and lobster carry the raw shellfish risk (`raw_risk`, `FoodPoisoning`) and roast or boil.
-- Models in `AnimalModels` (`_cod`, `_herring`, `_flounder`, `_crab`, `_lobster`) with coats made by `tools/items/sea_life_art.py`; crabs (oval domed shell with a scalloped front edge, four jointed legs a side fanned forward and back, heavy black-tipped claws; reworked after Kyle's look, 2026-12-23: "work on the crabs more") and the lobster scuttle with the rig's `crab` gait, and their carcasses lie flat (`LIE_FLAT`).
+- Models: cod, herring, flounder, edible crab and lobster are small-voxel models in the animal's own shape and markings (`SeaModels`, Kyle, 2026-12-28; [textures-and-models.md](textures-and-models.md)); the crab and lobster scuttle with the rig's `crab` gait, and their carcasses lie flat (`LIE_FLAT`).
 
 ## Seaweed and shore plants
 
@@ -54,7 +56,11 @@ Kyle chose starfish, cockles and razor clams on a card and OK'd the model pictur
   - A razor shell is a small knife (Kyle's carving knife): tool form `flake`, so it carves wood and bone (`carve` at 0.6 against a stone flake's 1.0), strips and butchers, wears out in 30 uses against a flake's 60.
     It can be picked up before knapping is learned.
   - Both crush into shell grit (1 a shell) on the crushing stone.
-- Models (`plant.<species>_mature_1/2`, items in `assets/models/voxel_items_sea.json`, icons) from `tools/items/shellfish_art.py`; true to size (a cockle about 3 to 4 cm, a razor shell 13 cm).
+- Models (`plant.<species>_mature_1/2`, items in `assets/models/voxel_items_sea.json`, icons) from `tools/items/shellfish_art.py`.
+- Every shellfish and shell is about twice life size (asked for by Kyle, 2026-12-28: "make all the shellfish and shells bigger"): a cockle 7 to 9 cm across, a razor shell 24 cm, a whelk 15 to 20 cm, a periwinkle 6 to 8 cm.
+  Fewer shells lie in each bed, so a bed covers the same ground and stands no taller than its aim box; the food a bed gives and where beds grow are unchanged.
+  Loose shells and picked shellfish on the ground are 1.9 times their old size (`BIG` in the two shellfish art scripts); the freshwater mussel's shell was that big already and is as it was.
+  The shapes of all shells are in `tools/items/shell_shapes.py`.
 - Checks in `tests/smoke_sea_life.gd` (`_shellfish`, and the shore patches in `_plants`).
 
 ## Fish habits: depth, bed and height in the water
@@ -63,6 +69,8 @@ Asked for by Kyle, 2026-12-24: "cod should be in deeper water to be more realist
 
 - `FishHabits` (`scripts/gameplay/fish_habits.gd`) reads three optional keys on each water species in `data/animals.json`:
   - `depth_m` [min, max]: the water over the bed now, with the tide (`FishHabits.water_here`: the sea's from the generator's column data, fresh water from its cells), for spawning (`Animals.habitat_spot` asks `FishHabits.place`) and for every swimming step (`Animals._step_spot` asks `step_ok`: a fish won't swim into water too shallow or too deep for it, but may swim out of it toward its depth).
+    Out at sea `water_here` takes the bed from the generator's height (`FishHabits.sea_bed`) when the two cells at it still say so (the bed's top cell solid, water over it), and looks down through the water cell by cell only where the bed was dug or built on, or the fish asks from below it; `Animals.water_spot` does the same.
+    Looking down through 20 to 70 m of sea for every half metre of every way a fish might swim held frames 50 to 230 ms when porpoises fled (Kyle's slow sea, 2026-12-28; pull request 1116).
   - `swim_at` [day, night]: how high it keeps in the water, a share of the depth from the bed (day 06:00 to 20:00); set when it spawns.
   - `beds`: the beds a bottom species keeps to (`sand`, `gravel`, `rock`, `mud`, from the block under it, `bed_kind`).
 - A fish in water the falling tide has made too shallow for it goes to the nearest water of its own depth within 32 m (`TideStrand._too_shallow`; the views ease it over); with none, it swims on and looks again a quarter hour later.
@@ -71,7 +79,7 @@ Asked for by Kyle, 2026-12-24: "cod should be in deeper water to be more realist
   - Cod: adults near the bottom in deep water, `depth_m` 20 m and more as real adults live; in a world whose sea is less than 1.5 times that deep at its deepest (main's sea, 13 m) they keep to 5 m and more instead (`shallow_sea_m`, `FishHabits.DEEP_ROOM`), so with the deep sea of pull request 663 they are at 20 m; keeping low (`swim_at` 0.15 by day, 0.25 at night).
   - Herring: open water at least 3 m deep, low by day and near the surface at night, as schools rise after dark (`swim_at` 0.3, 0.8).
   - Flounder: on sand or mud, 0.5 to 20 m, feeding at night and lying still by day (`active` 17:00 to 09:00).
-  - Edible crab: on rock or gravel, at least 1 m, out foraging at night (18:00 to 07:00).
+  - Edible crab: on rock, gravel or sand, at least 1 m, out foraging at night (18:00 to 07:00).
   - Lobster: on rock or gravel, at least 2 m, out at night (19:00 to 06:00), hidden by day.
   Outside its active hours an animal rests: it flees later, and traps don't catch it then.
 - Not built: young cod in the kelp shallows (question 3851); fish moving up or down after they spawn as day turns to night (question 3852); seasonal moves inshore and offshore (question 3853).
@@ -85,7 +93,7 @@ Asked for by Kyle, 2026-12-24: "can we add dif sea biomes lie kelp forests in de
 - Rocky reefs (`SeaBiomes.is_reef`): patches about 44 m across, from 12 m out from the shore, in water 2 m deep or more; the generator leaves the bed there as bare rock from `Geology` (soil 0, a whole block on top), not sand or gravel.
   No new block state.
 - Kelp forests: kelp grows only on the reefs now (`where` "sea_reef", `GenPlacement.SEA_WHERE`, bed `ROCK_BED`), thick (density 0.06, patch cover 0.8), 2 to 24 m deep; about seven times as many stands as before along a coast.
-  Edible crabs and lobsters keep to rock and gravel (`beds`), so they find the reefs; adult cod hunt over them.
+  Edible crabs keep to rock, gravel and sand and lobsters to rock and gravel (`beds`), so they find the reefs; adult cod hunt over them.
 - Seagrass meadows (`SeaBiomes.in_meadow`): eelgrass grows only in its meadow patches on sand 0.4 to 4 m deep, from 3 to 140 m out (`where` "sea_meadow"), thick (density 0.2, patch cover 0.85); flounder keep to the sand round them.
 - Sea mussel beds (`sea_mussel_bed`, `where` "sea_rocks"): blue mussels on rock or gravel 0.4 to 2 m deep within 40 m of the shore, bared at low water; E gives 4 raw sea mussels (`sea_mussels_raw`) and a mussel shell.
   Raw sea mussels carry the raw shellfish risk and roast or boil into the same roasted and boiled mussels as freshwater ones.
@@ -120,7 +128,7 @@ Asked for by Kyle, 2026-12-23, after trying the tide: "when the tide goes out th
 - Sea animals never spawn or step into the sea cells the tide has left (`Animals._water_at` asks `Sea.water_left`).
 - One the tide leaves behind (`TideStrand.step`, before everything else in `Animals.step`) makes for the nearest spot within 16 m where it could spawn (`Animals.habitat_spot`): crabs and the lobster (`tide_walks` in `data/animals.json`) walk there over the flats at their walking pace, fish are moved there at once (they went out with the water) and the view eases them over.
 - Kelp, dulse, sea lettuce, eelgrass and bladderwrack (`low_tide_lies` in `data/plants.json`) stand no higher than the water holds them, at any tide (Kyle, 2026-12-24: "the plants should stay at the top of the water not past it"): `Sea.plant_reach` is the water over the plant's foot less a hand (`PLANT_UNDER_M`), read from the generator's column data (`Sea.depth_generated`) so drawing never fills land.
-  Near, the model is bent (`SeaweedDroop`; Kyle, 2026-12-23: "maybe instead of flipping it we can make this model droop"): below the surface it stands as it grows, and every part that would reach above lies along the surface outward from the holdfast, each frond its own way, as a kelp canopy floats, sinking a little as it goes out so it never domes up through the water; in water under 0.2 m (the film a low tide leaves on the flats) it lies flat on the bed, and from there to 0.45 m it rises with the water, so the flood lifts it smoothly (`Sea.reach_in`; Kyle, 2026-12-26: eelgrass stood up on bare sand at low tide) (`LIFT` -0.03; Kyle, 2026-12-25: "the plant is not flat with the water"); out of the water the surface is the bed, so it slumps open on the sand ("these plants need to lay down more flat"; Kyle of the droop: "looks way better").
+  Near, the model is bent (`SeaweedDroop`; Kyle, 2026-12-23: "maybe instead of flipping it we can make this model droop"): below the surface it stands as it grows, and every part that would reach above lies along the surface outward from the holdfast, each frond its own way, as a kelp canopy floats, sinking a little as it goes out so it never domes up through the water, but never lower than 3 cm over its foot (`ON_BED`), so out of the water it lies on top of the sand instead of in it (Kyle, 2026-12-28); in water under 0.2 m (the film a low tide leaves on the flats) it lies flat on the bed, and from there to 0.6 m it rises with the water; deeper its top keeps 0.25 m under the surface (`Sea.PLANT_UNDER_M`, was 0.08: a tall kelp's canopy showed on top of the water while the tide fell, since the views redraw seaweed only each tenth of a metre and the swell dips the surface; Kyle, 2026-12-28: "make it be like the other ones under the water barely"), so the flood lifts it smoothly (`Sea.reach_in`; Kyle, 2026-12-26: eelgrass stood up on bare sand at low tide) (`LIFT` -0.03; Kyle, 2026-12-25: "the plant is not flat with the water"); out of the water the surface is the bed, so it slumps open on the sand ("these plants need to lay down more flat"; Kyle of the droop: "looks way better").
   One bent mesh per eighth of the plant's height the water holds up, built from the plant's own model, only for plants near the camera; the step is rounded down so it never reaches above the water.
   Far, its sprite tips over as a whole until its top meets the surface, its breadth flat (`Sea.plant_lean`, `Sea.lean_basis`).
   The tiles that hold such plants are drawn again whenever the tide has moved 0.1 m (`EntityViews._tide_tiles`).

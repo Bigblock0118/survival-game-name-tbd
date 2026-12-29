@@ -21,6 +21,7 @@ const FLOATS := 20      # one instance: a 3 by 4 transform, its colour, its cust
 
 var authority: GameAuthority
 var focus_node: Node3D
+var viewer_pid: int = 0   # whose eyes: follows the player node, since a co-op client's id comes after the world is built
 var _mm := MultiMesh.new()
 var _timer := 0.0
 var _origin := Vector3.ZERO   # where the look round now running began
@@ -30,9 +31,10 @@ var _depths := {}
 var _snow_lift := 0.0         # how high the raised snow layer stands this look round (SnowView.layer_m)
 
 
-func setup(a: GameAuthority, focus: Node3D) -> void:
+func setup(a: GameAuthority, focus: Node3D, pid: int = 0) -> void:
 	authority = a
 	focus_node = focus
+	viewer_pid = pid
 	var quad := PlaneMesh.new()
 	quad.size = Vector2.ONE
 	_mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -46,7 +48,7 @@ func setup(a: GameAuthority, focus: Node3D) -> void:
 	mi.multimesh = _mm
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var r := float(Footprints.cfg()["view_m"]) + 2.0
+	var r := maxf(float(Footprints.cfg()["view_m"]), float(Footprints.cfg().get("hunter_view_m", 0.0))) + 2.0
 	mi.custom_aabb = AABB(Vector3(-r, -400.0, -r), Vector3(r * 2.0, 800.0, r * 2.0))
 	add_child(mi)
 
@@ -58,6 +60,9 @@ func _process(delta: float) -> void:
 		_timer -= delta
 		if _timer > 0.0:
 			return
+		var id: Variant = focus_node.get("player_id")
+		if id is int:
+			viewer_pid = id
 		_begin(WorldOrigin.world_of(focus_node))
 	var t0 := Time.get_ticks_usec()
 	_scan_some(FrameBudget.take(SCAN_BUDGET_US))
@@ -92,7 +97,7 @@ func _begin(p: Vector3) -> void:
 func _scan_some(budget_us: int) -> void:
 	var t0 := Time.get_ticks_usec()
 	var prints := Footprints.all(authority)
-	var r := int(Footprints.cfg()["view_m"])
+	var r := Footprints.view_range(authority, viewer_pid)
 	var side := r * 2 + 1
 	var ox := int(_origin.x) - r
 	var oz := int(_origin.z) - r
@@ -111,7 +116,7 @@ func _scan_some(budget_us: int) -> void:
 
 
 func _add(p: Array) -> void:
-	var clear := Footprints.clearness(authority, p, _depths)
+	var clear := Footprints.clearness(authority, p, _depths, Footprints.life_mult(authority, viewer_pid))
 	var k := Footprints.kind(p[Footprints.WALKER])
 	if clear <= 0.0 or k.is_empty():
 		return
@@ -122,10 +127,19 @@ func _add(p: Array) -> void:
 	var tint: Color = (TINT[p[Footprints.GROUND]] as Color).srgb_to_linear()   # the shader takes instance colours as they are
 	# The transform's rows: turned about Y by yaw, sized, moved to the print.
 	_buf.append_array([c, 0.0, sn, float(p[Footprints.X]) - _origin.x,
-		0.0, 1.0, 0.0, float(p[Footprints.Y]) - _origin.y + LIFT_M + (_snow_lift if str(p[Footprints.GROUND]) == "snow" else 0.0),
+		0.0, 1.0, 0.0, float(p[Footprints.Y]) - _origin.y + LIFT_M + (_snow_at(p) if str(p[Footprints.GROUND]) == "snow" else 0.0),
 		-sn, 0.0, c, float(p[Footprints.Z]) - _origin.z,
 		tint.r, tint.g, tint.b, sqrt(clear),
 		float(PRINTS.find(k["print"])), 0.0, 0.0, 0.0])
+
+
+## How high the snow stands under a print: the raised layer, less the path
+## pressed into it there.
+func _snow_at(p: Array) -> float:
+	if _snow_lift <= 0.0:
+		return 0.0
+	var at := Vector3(p[Footprints.X], p[Footprints.Y], p[Footprints.Z])
+	return maxf(_snow_lift - SnowTrails.groove_at(authority, at) * 0.01, minf(_snow_lift, 0.01))
 
 
 func _show() -> void:

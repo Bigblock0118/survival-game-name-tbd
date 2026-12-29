@@ -2,6 +2,8 @@
 
 Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
 
+- Copper bead necklace (656, first draft). Lay down cordage and thread three cold-hammered beads by hand. The necklace shows on the torso and grants no bonuses.
+
 - Copper working (M8, asked for by Block, 2026-12-18; first draft): `Panning` (numbers in `data/metal.json` "placer" and "panning", validated by `GameData._validate_metal`): the panning dish right-clicked on stream water over a sand or gravel bed (at most `max_depth_m`) swirls a panful in `swirls` right-clicks (progress on the dish stack's `pan`); a panful gives `malachite_grains` and sometimes `native_copper` by the bed's `pay_left`, and always a reading.
   A good panful (a good trail of copper or tin, or a nugget) marks itself on the maps you carry, and so does copper ore rock studied with I (`ProspectFinds`, `docs/design/maps.md`).
   `Panning.richness(world, x, z)` follows `flow_at` upstream and counts `copper_ore` just under `gen_height` through `gen_block` only (no chunk fills); each panful adds to the authority's `work` under a "pan" key per `cell_m` patch, working it poorer.
@@ -64,7 +66,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     `forge_copper_bar` (ingot into bar), `forge_copper_sheet` (bar into sheet) and `forge_copper_wire` (bar into 6 coils) are worked on stone ground with a fire beside the workpiece (stage `fire`): heat it by hand, then draw it with the hammer; the metal comes out `annealed` (recipe part `condition`), never brittle.
     So bars, sheet and wire no longer need a trip hammer.
     Bronze stock came with step 3 (below).
-  - **Whetting** (`Whetting`, data `metal.json` `whetting`; question 3466 (a)): a `whetstone` (4 split from a sandstone slab, recipe `whetstone`) held in the off hand, with a worn tool whose edge part is bronze in the main hand, right-click at nothing: after `seconds` the tool's wear is back to full, its quality drops `q_loss` points (not below `min_q`), and the whetstone wears `stone_wear`.
+  - **Whetting** (`Whetting`, data `metal.json` `whetting`; question 3466 (a)): a `whetstone` (4 split from a sandstone slab, recipe `whetstone`) held in the off hand, with a worn tool whose edge part is bronze or wrought iron in the main hand, right-click at nothing: after `seconds` the tool's wear is back to full, its quality drops `q_loss` points (not below `min_q`), and the whetstone wears `stone_wear`.
     Copper is refused with a pointer to re-edging; copper and bronze both still re-edge with a hammer.
     Routed through `PlaceUses` and `RightClick`; the right-click hint is in `LiquidHints`.
   - Models: `CopperModels` boxes `hammer_mould`, `cast_hammer_head`, `copper_hammer` (held) and `whetstone`; icons and ground models from the same boxes.
@@ -126,3 +128,13 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     A lifted crucible keeps `dross_kg` on its stack, and the right-click line says "Skim the dross off the molten copper" (`FireHints`).
     Native copper, ingots, bars, sheet and the shaft furnace's cakes bring no dross.
   - Models: `CopperModels` box `smith_tongs` (long reins with a rein ring, a riveted round boss and flat-bit jaws, as modern blacksmith tongs, asked for by Block, 2026-12-24), drawn in the hand and on the ground (`voxel_items.json`); Block OK'd the art (2026-12-24: "those look good"; `previews/bronze/smith_tongs_v2.png` in the project files).
+- Arsenical copper (question 332, Block: "soon"; [plan](../roadmap/arsenical-copper.md); questions 107901 to 107903; first draft, pull request 1079):
+  - **Grey ore:** `Geology.rock` turns a share of the fault copper into `grey_copper_ore` (pockets `GREY_CELL` blocks across, `GREY_SHARE` of them), never the contact copper; panning counts both, since they share the veins.
+    Crushed on a crushing stone it gives 2 `picked_grey_ore`; a crucible refuses the unpicked ore and the shaft furnace refuses the picked ore and arsenical stock (it would burn the arsenic off).
+  - **The melt** (`Arsenic`, numbers in `data/metal.json` smelting `arsenic`): a picked grey lump smelts like picked ore and brings arsenic with its copper, kept as `as_kg` beside `cu_kg` and `pool` (a property of the copper, not extra mass).
+    From `min` (1 part in 100) the bath is `arsenical_copper`: it melts a little below copper, and a casting's quality is `q_mult` times `q_by_arsenic`, best from 2 to 4.5 parts, brittle with grey ore alone; tin from bronze's `min_tin` up makes it bronze instead.
+    The crucible says the mix at each load and in its inspect line.
+  - **The metal** (`data/materials.json` `arsenical_copper`): between copper and bronze in hardness and edge; every copper mould casts it and the moulds, saw and tongs made for bronze alone still refuse it; it re-edges like copper (no whetting), a pick of it breaks what copper breaks, and it does not work iron.
+    Castings and stock carry `arsenic` on the stack, kept through forging, the trip hammer, stacking and remelting.
+  - **Fumes** (question 107902): a hot arsenical crucible smells of garlic; with a roof over the fire, everyone within `near_m` after `after_h` game hours gets arsenic sickness (`data/survival.json` poisoning `arsenic`).
+  - Art: `tools/items/grey_ore_art.py` draws the ore from the copper ore's; tools are the copper models recoloured (`StoneLooks`).

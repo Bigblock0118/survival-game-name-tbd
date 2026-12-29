@@ -20,7 +20,11 @@ const KIND := "spin"
 
 
 static func is_wheel(e: Dictionary) -> bool:
-	return e.get("type", "") == "storage" and Storage.rack_of(e) == "wheel"
+	return e.get("type", "") == "storage" and Storage.rack_of(e) in ["wheel", "treadle_wheel"]
+
+
+static func is_treadle(e: Dictionary) -> bool:
+	return e.get("type", "") == "storage" and Storage.rack_of(e) == "treadle_wheel"
 
 
 static func cfg(e: Dictionary) -> Dictionary:
@@ -151,7 +155,8 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, src: Dic
 	Workpieces._practice(a, pid, KIND, float(Skills.cfg()["xp_per_finish"]))
 	Workpieces._give_or_drop(a, pid, out, a.players[pid]["pos"])
 	var fibre_name := str(GameData.material(Cords.fibre(out)).get("name", Cords.fibre(out))).to_lower()
-	a.feedback.emit(pid, "The wheel %s a %s %s of %s." % ["twists" if bool(src["ply"]) else "spins", Quality.tier(float(out["q"])).to_lower(),
+	var wheel_name := "The treadle wheel" if is_treadle(e) else "The wheel"
+	a.feedback.emit(pid, "%s %s a %s %s of %s." % [wheel_name, "twists" if bool(src["ply"]) else "spins", Quality.tier(float(out["q"])).to_lower(),
 		"twine" if bool(src["ply"]) else "thread", fibre_name])
 	Journal.made(a, pid, str(out["item"]))
 	a.inventory_changed.emit(pid)

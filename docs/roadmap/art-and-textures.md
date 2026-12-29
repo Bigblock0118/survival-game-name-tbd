@@ -12,6 +12,18 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 - **Resolution (decided by Block):** 64×64 textures, one per 1 m block face. A 0.5 m cell shows its quarter of the texture.
 - **How they're drawn (decided by Block):** a texture array (one image per layer) sampled with world-position UVs, so cells and whole blocks line up seamlessly.
+- **Block faces redrawn from shapes (asked for by Block, 2026-12-28; first draft on main (pull request 1154)):** Block's three rules (macro shapes first, hue-shifted shadows, readable at 1, 10 and 40 m) are in `docs/texture_style.md`.
+  Every new picture carries height in its alpha channel.
+  Block picked Material Maker for every block face (decided by Block, 2026-12-28, question 115401); its sources go in `tools/materials/`.
+  The first set is redone in it (dirt, subsoil, gravel, granite, limestone, the dry stone walls and the planks), with plain edges so faces can still turn.
+  Block OK'd the look of the first set (2026-12-28).
+  The natural ground faces (grass, litter, heath, moss, peat, sand, clay, mud, loose heaps, tilled soil and trails) are redrawn too (pull request 1278; Block OK'd the in-game pictures, 2026-12-28).
+  The rock and ore faces (sandstone, shale, slate, basalt, obsidian, chalk, flint, chert, weathered limestone, coal, the ores, the crusts and the rubble) are redrawn too (pull request 1295; Block OK'd the in-game pictures, 2026-12-29).
+  The wood, plant and built faces and the framed walls are redrawn too, with the used wear on them and on the plank block and dry stone walls (pull request 1313; Block OK'd the in-game pictures, 2026-12-29).
+- **Art mood: dreary industrial (asked for by Block, 2026-12-28; first draft of the guide on main (pull request 1200)):** soot, wear and muted colours from the first day, two looks (clear days, and darker drained overcast fall and winter days), with fire and things you need to spot keeping their colour ([art_mood.md](../art_mood.md), questions 120001 to 120006).
+  Redrawn textures keep about today's colours and made things get soot and wear; only dreary weather drains the colour (decided by Block, question 120005).
+  On block faces made things look used, not sooty: dirt in the joints, stains and scratches at about today's brightness (picked by Block, 2026-12-29).
+  The light and weather part is a first draft on main ([dreary-days.md](../design/dreary-days.md)); next come textures, models and menus.
 - **One shade per material (asked for by Kyle, 2026-12-21; built):** neighbouring blocks of one textured material are drawn at the same brightness.
   The mesher used to give every block (and every 0.5 m cell) a random brightness tint of 0.93 to 1.05, which showed as a patchwork of light and dark squares on open grass and dirt.
   Textured faces now carry only the face shade; variety comes from the texture's look variants, which only rearrange detail.
@@ -36,6 +48,30 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Yew: a solid, dark, rounded cone on a fluted trunk, its skirt hanging low.
   Each tree's instance data is cached, so felling one no longer rebuilds the whole forest (about 45 ms instead of 160 ms on the test map); the forest draws about 5.5 million triangles instead of 3.2 million.
   Every number is a first-draft choice, open to change.
+- **Trees made of voxels (asked for by Kyle, 2026-12-28; first draft on main (pull request 1085)):** every species in its natural shape, built of 10 cm voxels ("dont make the trees square just make them for voxels"; Kyle picked 10 cm cells everywhere over 20 cm leaves from pictures).
+  This changes Block's 2026-12-19 choice to go back from 20 cm voxel birches and oaks to the pack models; Block's view of the new ones, passed on by Kyle, is "way better good job".
+  Kyle tried it on a real graphics card (RX 5600 XT, 2026-12-28): "the game runs fine", and asked for branches inside the trees, trunks that narrow evenly and trees that come in sooner; all three are in the same pull request.
+  Next step: Kyle looks at those three on a graphics card, from a main build (Block, 2026-12-28: finished drafts don't wait for that try) (`docs/design/voxel-trees.md`).
+  - **De-limbing a felled tree (Kyle's idea, 2026-12-28: "make note to de limb the tree ?"; noted for later, not decided how and not built):** a felled tree keeps its branches, and they are chopped off before the trunk is used.
+    What the game has now is close to it but not the same: felling drops a few loose sticks where the crown landed (`Gathering.crown_sticks`), the crown sinks away and a bare log is left, and E on that log with a blade lops up to 4 boughs (`Boughs`).
+    De-limbing would build on those two rather than add a third way.
+    The voxel trees already keep trunk, branches and leaves as separate parts of each model, so the branches can be shown and taken away on their own.
+    How it would work is question 108503.
+- **Trees move in the wind (asked for by Block, 2026-12-28; first draft on main with the overlapping hand-overs):** trunks bend above 3 m and leaves stir, driven by the same wind as the grass, near and far (`docs/design/voxel-trees.md`).
+- **Tree look trial (asked for by Block, 2026-12-28; partly built, branch `claude/project-thread-owsnbq`, pull request 1158):** one oak and one spruce are tried first and shown beside grass, dirt and a person at dawn, noon and dusk, before any other species changes.
+  Block's audit suggests rounded crown light, sun through the leaves, a darker trunk foot, noise in place of the dot grid, and handing over to the far view at about 45 to 55 m.
+  The audit also asks for one muted woodland palette across all 15 species, shaped apart by warmth and outline (not changed yet).
+  Block also asked to try painted leaf cards (2026-12-28, question 115802): a card oak and spruce were built to compare.
+  Block then chose to build them: "build card trees with current design style make them look natural in our world" (Block, 2026-12-28).
+  Redrawn in the blocks' 64 pixels a metre and muted colours, with the game's own bark pictures, root flare and the dreary light (first draft on branch `claude/project-thread-owsnbq`, pull request 1158; in pictures only).
+  Block then chose them: "go with card trees" (Block, 2026-12-28).
+  Then "build all trees in the card style" (Block, 2026-12-28): all 15 species are built (pull request 1158), merged on Block's go-ahead of 2026-12-29; Kyle has not answered #1294, and what is next is in [card-trees](card-trees.md).
+  Card trees replace Kyle's voxel trees, which the tree files still hold, and depart from Block's blocky voxel art rule of 2026-12-18.
+  Built as shader settings that are off in the game (`docs/design/voxel-trees.md`); next step: an answer on the far view (#1294).
+  The hand-over distance is not changed: a light copy is 20,000 to 72,000 triangles, so it needs a cheaper copy or a frame-time run first.
+  A speed audit Block pasted (2026-12-28) was checked for its tree claims (`docs/report/2026-12-28-tree-speed-claims.md`): its oak and birch model sizes and its lost LODs don't touch the block trees the game draws, but tree shadows are a large share of their triangles.
+  Suggested, not decided: a third, much lighter block-tree copy, used for tree shadows and then for a far hand-over further out.
+  Next step: a look on a graphics card, with its frame time.
 - **Old textures refreshed by Kyle with ChatGPT art (2026-12-24, asked for by Kyle):** the legacy item icons and voxel ground models are PR 705; the tree bark, leaf and needle, leaf cards (20 files; end grain is PR 731's) are on branch `claude/project-thread-uecmuj`.
   Still to refresh, in order from the old-textures list: soil, grass, rock and mineral blocks, animal coats and surfaces, flat plant sprites; baked far views of pine, spruce, elm and yew need `tools/trees/bake_built_impostors.gd` run again.
 - **Brighter spring leaves (asked for by Kyle, 2026-12-17; later):** the leaf art is darker than fresh early-spring foliage, which the reference photos show as a light yellow-green.
@@ -50,6 +86,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Better held models are still open; animation is below.
 - **Next art (decided by Block):** once the tools and items are done and Block is happy with their models, add a basic character model, then design the look of the wildlife that has been implemented.
   Block then chose wildlife first (2026-12-16); the character body moved to the HUD and equipment screen work (`PlayerModel`).
+- **Seeing a spear thrown (asked for by Block, 2026-12-28: "spear throwing needs animation"):** the arm draws back while right click is held, the spear leaves on release and is seen flying to where it lands, for you and for co-op players (`docs/design/action-animations.md`); first draft on main (pull request 1082), motion OK'd by Block on a preview, 2026-12-28.
+  Holding right click keeps the throw drawn back and letting go throws (decided by Block, question 108201).
+  Arrows and darts in flight are not part of it.
+
 - **Action animations (asked for by Block, 2026-12-17; first draft, branch `claude/project-thread-twa88t`):** every player action has a motion, in first person (the held tool's pivot in `ActionFeedback`) and in third person on `PlayerModel` (what co-op players see, `RemotePlayers.act` from `NetSession.acted`).
   Keyframes are data in `data/motions.json` (validated by `GameData`), sampled by `ActionMotions`: 18 motions (chop, strike, dig, scoop, hand scoop, till, knap, cut, fire drill, bow drill saw, stab, throw, shoot, gather, place, eat, drink, mark a map).
   A motion is picked from the result's action, then the held item, its tool form, then what kind of thing the player did; it stretches to the swing's time within its own limits.
@@ -65,6 +105,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   An empty hand is drawn as the bare hand.
   Numbers in `data/motions.json` "fp_hands" (branch `claude/fp-hands`).
   The off-hand slot's item is still drawn without an arm (option c, not chosen).
+- **Weight in swings and crafting (asked for by Block, 2026-12-28, from a set of animation notes on timing and feel):** built in steps, one pull request each.
+  Hit timing, first draft on main (pull request 1152): a swing's sounds and chips land at the motion's impact, a short stop and a view kick on solid contact, and hand-made strikes speed up into the blow ([action animations](../design/action-animations.md)).
+  Still to build, in order: first-person breathing, walk bob, look sway and a tool raise; new crafting motions and seamless loops; third-person and co-op crafting poses.
 - **Block's motion pack v03 (sent by Block, 2026-12-18; first draft, branch `claude/project-thread-oe9g7s`):** six authored clips (axe chop, digging stick, knapping, fire drill, spear throw, eat; Godot GLB libraries on a 28-bone humanoid, first and third person, with the v03 axe fix: the axe held rigidly at the right grip) replace the hand-made `chop`, `dig`, `knap`, `drill`, `throw` and `eat`.
   The game keeps its own box body and first-person hands, so the clips are **baked onto them** rather than played on a skinned skeleton: `tools/animation/bake_motion_pack.gd` (run headless; the pack's source files are in `tools/animation/pack_v03/`) retargets each bone's turn from the pack's rest pose (its T-pose with the arms let down) onto `PlayerModel`'s joints, puts the tool holder (`held`) where the pack's `RightGrip` holds the tool (the pack's axe is the same model as the tool pack's, so the grip lines up), and in first person moves the tool's pivot to the pack's grip under its camera, the forearms toward the pack's shoulders and the left fist to the pack's left grip (`FpHands.aim`).
   It writes `data/motion_pack.json` (quaternion keys, thinned where linear interpolation is within 0.8 degrees), whose motions replace `data/motions.json`'s of the same name (`GameData`); baked motions slerp between keys instead of easing (`ActionMotions.is_baked`, `fp_arms`).
@@ -79,6 +122,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Block merged it on 2026-12-23; next: tune it after his next co-op playtest if the motion or the textures look off in the game.
   Follow-up first draft on main (Block, 2026-12-23; pull request 596): blend interrupted action poses in both views and preserve remote pose on appearance rebuild; hand materials match the approved player texture style.
   Next: visual check on a real first-person and co-op playtest.
+- **Hands between swings (asked for by Block, 2026-12-28, part of the animation notes on weight and feel):** breathing, a walking bob, a lag behind a turn and a raise for a new item, first draft on main, pull request 1152 ([action animations](../design/action-animations.md)).
+- **Hands working a piece (asked for by Block, 2026-12-28, same notes; spec approved by Block):** both hands come up to the piece, each stroke makes the step's own gesture and the piece jolts, first draft on main, pull request 1182 ([action animations](../design/action-animations.md)).
+- **Held jobs that flow, and the lift of a finished craft (asked for by Block, 2026-12-28, same notes; spec approved by Block):** grinding, the great wheel and hauling a line have their own motions, held motions loop instead of restarting each stroke, and what you made is lifted in your hands. First draft on main (pull request 1281; Block liked the before and after clip, `previews/held-motions/`).
+- **Friends seen working (asked for by Block, 2026-12-28, same notes; spec approved by Block):** other players kneel, scrape, hammer and grind at their work and lean toward where they look, first draft on main, pull request 1297 ([action animations](../design/action-animations.md)).
 - **Wildlife (first draft):** `AnimalModels` builds the hare, grouse, brown trout and wolf from boxes in real metres (chunky shapes in the spirit of Vintage Story's animals, asked for by Block), textured with fur, feather and skin layers (`surface.fur_hare`, `fur_wolf`, `feathers_grouse`, `skin_trout`).
   An `AnimalRig` swings the legs (bounding hare, trotting wolf, stepping grouse), bobs the head, flicks the ears and beats the fish's tail from how fast the animal moves, and looks about when idle; render clock only, no game state.
   Carcasses lie on their side, show bare flesh (`surface.flesh`) once skinned or plucked, shrink once gutted and turn dull green-grey as they spoil.
@@ -208,13 +255,17 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       **Decided (Block, 2026-12-20, on the preview card):** every stage of each gets two voxel looks with the real plant's shape and key colour (`tools/plants/plants_voxel.py`), and far plant sprites keep their colour and shape (shader fix).
       Previews: `plant-looks/` in the project files.
       Open: questions 1150 to 1152 (grass around low plants, grass seed heads like ripe grain, far sprites redrawn from the models).
+    - **A better mullein (asked for by Kyle, 2026-12-28: "needs better model"; built on branch `claude/project-thread-7nt90u` (pull request 1105); Kyle on the previews, 2026-12-28: "better"):** the flowering plant read as a square post with yellow squares on it.
+      It is now a rosette of separate broad woolly leaves, leaves clasping the stem and shrinking up to a tapering bud spike set with five-cell yellow flowers; in seed it is a rough brown club on a dry stalk with limp leaves.
+      Looks only: heights, stages and what it gives are unchanged. Previews: `mullein/` in the project files.
     - **Far plant sprites, grass seed heads and far trees (asked for by Block, 2026-12-21, questions 1122, 1151, 1152; previews shown and "Build all three" chosen; built, branch `claude/project-thread-3sr0jy`, report `docs/report/2026-12-21-far-plant-tree-art.md`):**
       Far plant sprites are baked from each voxel model, two per stage, so near and far match (`tools/plants/far_sprites.py`; each sprite is a square frame the size of its model, `sprite_frames` in `data/far_art.json`).
       Tall grass seed heads are purple-brown and feathery, so ripe grain is the only gold in a meadow.
       Pine, spruce, elm and yew are drawn from their parts within 60 m and as baked far views beyond (`tools/trees/bake_built_impostors.gd`, `far_trees` in `data/far_art.json`): 330 trees past 55 m went from about 1,070,000 triangles to 660.
       **Decided (Block, 2026-12-21, on the previews card):** all three go in, the trees with a 60 m hand-over.
       Dotted crowns at the hand-over (Block's F10 run, 2026-12-26): the far views' spring brightness, parts fading by their tree and the dither's texture reads were fixed and the band narrowed to 6 m (pull request 885, merged on Block's word before his look on a graphics card, 2026-12-26: "can we merge that now and go back to it if it needs testing").
-      Still to check on a real graphics card: a tree inside the 6 m band keeps a faint, fine dot pattern for those few metres (its near parts are more detailed than its far view); if it still shows, next options are a narrower band or a smoother near look at that distance.
+      With the voxel trees the dots came back larger (the far view was brighter than the model and a different shape): the hand-overs now overlap and the far view's light matches (asked for by Block, 2026-12-28; first draft on main with the wind below, `docs/design/voxel-trees.md`).
+      Still to check on a real graphics card: the dots left in the last 2 m before the far view; if they still bother, the options are an instant swap (no dots, a small jump) or handing over further out (costs frame time).
       Open: questions 1421 to 1423 (spring shoots on far evergreens, ripe grain colour, far sprite brightness).
       **Answered (Block, 2026-12-21):** question 1422 (b), ripe grain a little more golden; built on main after Block approved the previews (`tools/plants/golden_grain.py` recolours the four ripe cereal models, `scenes_voxel.py` carries the same colours, the ripe far sprites are re-baked).
       Still smooth, not items: some placed pieces are built from round parts in code (traps, sap spouts, racks' poles, the placed loom, rope on the haulers, fire stones; question 961).

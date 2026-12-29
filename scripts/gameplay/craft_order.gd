@@ -100,7 +100,7 @@ static func build() -> Dictionary:
 		var needs: Array = [str(r.get("input", ""))]
 		for k in Crafting.all_uses(r):
 			needs.append(str(k))
-		var way := {"needs": needs, "works": CraftChoices.tools_needed(r), "rid": rid}
+		var way := {"needs": needs, "works": RecipeRequirements.tools(r), "rid": rid}
 		var outs: Array = [str(r.get("output", ""))]
 		for o in r.get("also", []):
 			outs.append(str(o.get("item", "")) if o is Dictionary else str(o))

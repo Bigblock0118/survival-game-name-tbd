@@ -2,7 +2,7 @@ class_name OptionsPanel
 extends PanelContainer
 ## Esc → Options... (asked for by Block, playtest notes 2026-12-17; first
 ## draft): tabs for graphics, sound, accessibility and gameplay, built from
-## GameSettings.OPTIONS. Every change is saved at once and announced with
+## GameSettings.OPTIONS, and one for the keys (KeysTab; Block, 2026-12-28). Every change is saved at once and announced with
 ## `changed`; main applies it. Units and HUD size (their own classes) sit
 ## under Accessibility, with text size (TextSize) just below HUD size, which
 ## this panel applies itself when the slider is let go. Centred on the screen
@@ -18,30 +18,32 @@ signal closed
 
 const TABS := [["graphics", "Graphics"], ["sound", "Sound"], ["accessibility", "Accessibility"], ["gameplay", "Gameplay"]]
 ## Options shown after their tab's buttons rather than in table order.
-const AFTER_BUTTONS := ["accessibility/hud_auto", "accessibility/hud_width", "accessibility/text_size", "accessibility/outline_colours"]
+const AFTER_BUTTONS := ["accessibility/hud_auto", "accessibility/hud_width", "accessibility/text_size", "accessibility/outline_colours", "accessibility/menu_look"]
 
-var persist := true       # tests set false so the settings file is never touched
+var persist := true:      # tests set false so the settings file is never touched
+	set(v):
+		persist = v
+		if keys != null:
+			keys.persist = v
 var _tabs: TabContainer
 var _rows := {}           # "section/key" -> [control, value Label or null]
 var _units: Button
 var _hud_size: Button
 var _dragging := false    # a slider is held: text size waits until it's let go
 var _apply: Button        # puts staged graphics changes in effect
+var keys: KeysTab         # the Keys tab (KeyBinds)
 var _note: Label          # "Graphics changes wait for Apply" while some do
 
 
 func _init() -> void:
 	name = "OptionsPanel"
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.95)))
+	MenuSkin.dress(self, Color(0.07, 0.07, 0.06, 0.95))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	box.custom_minimum_size = Vector2(520, 0)
 	add_child(box)
-	var title := Label.new()
-	title.text = "Options"
-	title.add_theme_font_size_override("font_size", 20)
-	box.add_child(title)
+	box.add_child(UiStyle.title("Options", "options"))
 	_tabs = TabContainer.new()
 	_tabs.custom_minimum_size = Vector2(520, 360)
 	box.add_child(_tabs)
@@ -68,6 +70,9 @@ func _init() -> void:
 		for o in GameSettings.OPTIONS:
 			if o[0] == t[0] and AFTER_BUTTONS.has("%s/%s" % [o[0], o[1]]):
 				_add_row(grid, o)
+	keys = KeysTab.new()
+	keys.changed.connect(_keys_changed)
+	_tabs.add_child(keys)
 	_note = Label.new()
 	_note.text = "Graphics changes take effect when you press Apply or leave Options."
 	_note.add_theme_color_override("font_color", Color(0.95, 0.8, 0.45))
@@ -165,6 +170,13 @@ func _apply_option(o: Array, v: Variant) -> void:
 	changed.emit(o[0], o[1])
 
 
+## A key was changed (KeysTab): every label that names keys follows.
+func _keys_changed() -> void:
+	if is_inside_tree():
+		KeyBinds.refresh(get_tree())
+	changed.emit("keys", "")
+
+
 ## Text size resizes this panel too, so while its slider is dragged only the
 ## value shows; the text changes when the slider is let go.
 func _drag_ended(o: Array) -> void:
@@ -201,6 +213,8 @@ func refresh() -> void:
 	_note.visible = waiting
 	_units.text = Units.setting_name()
 	_hud_size.text = UiScale.setting_name()
+	if is_inside_tree():
+		MenuSkin.apply_all(get_tree())   # a no-op unless the menu look changed
 	_refreshing = false
 
 
@@ -227,6 +241,8 @@ static func _choice_text(o: Array, c: Variant) -> String:
 			return "%d fps" % int(c)
 		"gameplay/autosave_min":
 			return "Off" if int(c) == 0 else "Every %d min" % int(c)
+		"accessibility/menu_look":
+			return {"leather": "Dark leather", "parchment": "Parchment"}[c]
 		"accessibility/hud_width":
 			return {"full": "Full screen", "21:9": "21:9 (ultrawide)", "16:9": "16:9"}[c]
 	return str(c)
@@ -248,6 +264,7 @@ func has_pending() -> bool:
 
 func reset_all() -> void:
 	GameSettings.reset(persist)
+	keys.reset_keys()
 	_apply_text_size()
 	UiScale.apply(get_tree().root if is_inside_tree() else null)
 	refresh()

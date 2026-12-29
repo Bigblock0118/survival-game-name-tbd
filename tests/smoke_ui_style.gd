@@ -79,8 +79,6 @@ static func run(t) -> void:
 
 	# Inventory (Block: use the panel's whole width for its reading text).
 	var ip := InventoryPanel.new()
-	ip.persist_goals = false
-	ip.goals = ProgressGoals.new()
 	t.get_root().add_child(ip)
 	ip.setup(t.authority, null)
 	# Camera-less inventory views (used by UI checks) must still show gear
@@ -96,11 +94,12 @@ static func run(t) -> void:
 		"camera-less placement cannot consume the worn basket")
 	inv["back"][0] = old_back
 	ip.refresh()
-	var outer: Control = ip.get_child(0)
-	var row: Control = ip._surround.get_parent().get_parent()
-	t.check(row.get_parent() == outer and ip._goals.get_parent().get_parent() == row,
-		"Surroundings and goals sit side by side under all the inventory's columns")
-	t.check(ip._surround.get_theme_font_size("font_size") >= 14 and ip._details.get_theme_font_size("font_size") >= 14
+	var outer: Control = ip._body
+	var cols: Node = ip._surround.get_parent().get_parent()
+	t.check(cols.get_parent() == outer and ip._shelter.get_parent().get_parent() == cols
+		and ip._shelter.get_parent() == ip._you.get_parent() and cols.get_child(cols.get_child_count() - 1).is_ancestor_of(ip._details),
+		"shelter needs sit under your figure, what is acting on you over your slots, the details to the right")
+	t.check(ip._surround.get_theme_font_size("normal_font_size") >= 14 and ip._details.get_theme_font_size("font_size") >= 14
 		and ip._details.vertical_alignment == VERTICAL_ALIGNMENT_TOP, "inventory reading text is 14 px or more, details from the top")
 	t.check(ip.position.y >= 0.0, "the inventory opens with its title on screen")
 	ip.queue_free()

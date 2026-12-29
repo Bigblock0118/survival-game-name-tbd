@@ -57,50 +57,34 @@ static func run(t, site: Vector3i) -> void:
 	# Put together in the hands, not on the ground (Block, 2026-12-26).
 	t.check(not bool(by["stone_knife"]["ready"]) and str(by["stone_knife"]["why"]).contains("in your hands"),
 		"a stone knife says it is made in the hands (\"%s\")" % str(by["stone_knife"]["why"]))
-	var seen_missing := false
-	var order_ok := true
-	for x in all:
-		if not bool(x["ready"]):
-			seen_missing = true
-		elif seen_missing:
-			order_ok = false
-	t.check(order_ok, "everything that can be made now comes before what can't")
-	# A hammerstone starts nothing carved: only what takes hands shows.
+	# What the held flake starts comes first and is marked, then the rest, and
+	# nothing is hidden for it (Block, 2026-12-28); each run is earliest first.
+	t.check(_in_order(all), "a stick's list is in the making order, what the flake starts at the top")
+	t.check(bool(all[0]["by_tool"]) and bool(by["haft"]["by_tool"]) and not bool(by["stone_knife"]["by_tool"]),
+		"what the flake starts is marked (%s first)" % str(all[0]["rid"]))
+	# A hammerstone starts nothing carved: no row is marked for it, all stay.
 	t._give_raw("stick", "oak", "deadwood", 4)
 	t._hold_last("hammerstone")
 	var all_h := CraftChoices.entries(a, 1, e)
-	var vis := CraftChoices.visible_entries(all_h, "hammerstone")
-	var unfit := all_h.filter(func(x): return not bool(x["fits_held"]))
-	var shown := (vis["rows"] as Array).filter(func(x): return not x.has("heading"))
-	t.check(int(vis["hidden"]) == unfit.size() and int(vis["hidden"]) > 0 and shown.all(func(x): return bool(x["fits_held"]))
-		and not shown.any(func(x): return str(x["rid"]) == "haft"),
-		"a hammerstone narrows a stick's list to work by hand (%d shown), %d carving jobs behind \"show more\"" % [shown.size(), int(vis["hidden"])])
+	t.check(all_h.size() == all.size() and _in_order(all_h) and not all_h.any(func(x): return str(x["rid"]) == "haft" and bool(x["by_tool"])),
+		"with a hammerstone in hand a stick's list keeps every recipe (%d)" % all_h.size())
 	# The pick list by the crosshair takes the same rows (CraftInWorld).
 	var pr := CraftInWorld.rows(e, a, 1)
 	var pick: Dictionary = pr[CraftInWorld.first_row(pr)]
-	var more := pr.filter(func(x): return str(x["id"]) == CraftInWorld.MORE)
-	t.check(not bool(pick.get("heading", false)) and bool(pick["ok"]) and str(pr[-1]["id"]) == CraftInWorld.TAKE and more.size() == 1
-		and str(more[0]["label"]).begins_with("Show %d more" % int(vis["hidden"])),
-		"the pick list by the crosshair narrows the same way, opens on a recipe, with \"%s\" above picking it back up" % (str(more[0]["label"]) if more.size() > 0 else "?"))
-	var pr_all := CraftInWorld.rows(e, a, 1, true)
-	var flail := pr_all.filter(func(x): return str(x["id"]) == "flail")
-	t.check(pr_all.size() > pr.size() and flail.size() == 1 and bool(flail[0]["ok"]) and bool(flail[0]["greyed"]) and str(flail[0]["why"]).contains("cordage"),
-		"showing all lists the rest; a flail is greyed, says it needs cordage, and can still be chosen")
-	var knife := pr_all.filter(func(x): return str(x["id"]) == "stone_knife")
+	t.check(bool(pick["ok"]) and str(pr[-1]["id"]) == CraftInWorld.TAKE and pr.size() == all_h.size() + 1,
+		"the pick list by the crosshair has them all, opens on a recipe and ends with picking it back up")
+	var flail := pr.filter(func(x): return str(x["id"]) == "flail")
+	t.check(flail.size() == 1 and bool(flail[0]["ok"]) and bool(flail[0]["greyed"]) and not bool(flail[0]["ready"]) and str(flail[0]["why"]).contains("cordage"),
+		"a flail is greyed, says it needs cordage, and can still be chosen")
+	var knife := pr.filter(func(x): return str(x["id"]) == "stone_knife")
 	t.check(knife.size() == 1 and not bool(knife[0]["ok"]) and bool(knife[0]["greyed"]),
 		"a stone knife is greyed and can't be chosen on the ground")
-	t.check(pr_all.any(func(x): return bool(x.get("heading", false))), "the long list in the world has headings too")
 	t._hold_last("chert_flake")
-	t.check(int(CraftChoices.visible_entries(all, ToolDefs.HAND)["hidden"]) == 0, "an empty hand shows everything")
-	t.check(int(CraftChoices.visible_entries(all, "chert_flake", "", true)["hidden"]) == 0, "show all shows everything")
-	var heads := (CraftChoices.visible_entries(all, ToolDefs.HAND)["rows"] as Array).filter(func(x): return x.has("heading"))
-	var head_names := heads.map(func(x): return str(x["heading"]))
-	# Headings are the two runs now, each listed earliest first (Block, 2026-12-25; smoke_craft_order).
-	t.check(heads.size() >= 2 and head_names[-1] == CraftChoices.MISSING_GROUP, "a long list gets headings, with \"%s\" last (%s)" % [CraftChoices.MISSING_GROUP, str(head_names)])
-	var dig := (CraftChoices.visible_entries(all, "chert_flake", "dig st")["rows"] as Array).filter(func(x): return not x.has("heading"))
+	var dig := CraftChoices.filtered(all, "dig st")
 	t.check(dig.size() == 3 and dig.all(func(x): return str(x["name"]).begins_with("Digging stick")),
 		"typing \"dig st\" finds the three digging sticks (%d)" % dig.size())
-	t.check(CraftChoices.wants_filter(all) and not CraftChoices.wants_filter(all.slice(0, 3)), "a stick's long list offers a filter box, a short one doesn't")
+	t.check(CraftChoices.wants_filter(all) and not CraftChoices.wants_filter(all.slice(0, 3)), "a stick's long list offers a search box, a short one doesn't")
+	t.check(not CraftChoices.wants_filter(all.slice(0, 10)) and CraftChoices.wants_filter(all.slice(0, 11)), "the search box comes with more than 10 recipes")
 	t.check(CraftChoices.matches({"name": "Spear-thrower (carve a board with a hook)", "group": "Hunting and traps"}, "spear thr"),
 		"the filter matches the start of each word, hyphens too")
 
@@ -150,7 +134,7 @@ static func run(t, site: Vector3i) -> void:
 	t.check(bool(p["ok"]) and int(p["total"]) == 6 + 8 + 4, "with a flake in the belt it plans 18 swings (%d, %s)" % [int(p.get("total", 0)), str(p["why"])])
 	t.check(not HandAssembly.suits(GameData.recipe("spear_point")) and HandAssembly.hands_from(GameData.recipe("copper_axe")) == 2,
 		"knapping needs a workpiece, and a copper axe's cold-hammering and grinding come before its hafting in the hands")
-	t.check(ReplicaAuthority.FORWARDED.has("request_hand_work") and ReplicaAuthority.args_ok("request_hand_work", []), "co-op clients forward request_hand_work")
+	t.check(ReplicaAuthority.FORWARDED.has("request_hand_work") and ReplicaAuthority.args_ok("request_hand_work", [-1]), "co-op clients forward request_hand_work")
 	a.players[1]["skills"] = {}
 	t.tick(5000)
 	var r := a.request_hand_work(1)
@@ -194,6 +178,16 @@ static func run(t, site: Vector3i) -> void:
 	a.players[1][CraftChoices.LAST_KEY] = saved_last
 	t._stand(saved_pos)
 	a.survival_frozen = false
+
+
+## Runs of chosen, last, started by the held tool and the rest, each by step.
+static func _in_order(all: Array) -> bool:
+	for i in range(1, all.size()):
+		var r0 := CraftChoices._rank(all[i - 1])
+		var r1 := CraftChoices._rank(all[i])
+		if r1 < r0 or (r1 == r0 and int(all[i]["step"]) < int(all[i - 1]["step"])):
+			return false
+	return true
 
 
 static func _stack(item: String, q: float) -> Dictionary:

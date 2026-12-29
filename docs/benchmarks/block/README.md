@@ -59,3 +59,7 @@ Its real path is in the vault's agent notes and in the folders the project has a
 From the clean clone, after the import step: `"<engine folder>\engine\Godot_v4.8-stable_win64_console.exe" --path . -s res://tools/bench/sun_bench.gd`, with no other copy of the game open; wait for the line "SUN BENCH DONE" (about 6 to 10 minutes).
 It writes `sun_bench_<date>.txt` in the same folder as F10's reports.
 The first run is `sun_bench_2026-12-23T13-20-11.txt`; see `docs/report/2026-12-23-low-sun-snow-measure.md`.
+
+`tools/bench/look_bench.gd` measures each part of the terrain look (block shader, ambient occlusion, rings at trunks, tone mapper, rain) against the same frame without it, in the same two places (pull request 1150).
+Write main's block shader to a file first (`git show origin/main:scripts/world/blocks.gdshader`, plain text without a byte order mark), then run it as above with `-- --preset=1 --before=<that file>`; it takes about 5 minutes, ends with "LOOK BENCH DONE" and writes `look_bench_<date>.txt`.
+Compare its GPU ms, each row with the "all on" rows beside it: the FPS and 1% lows swing too much between equal rows.

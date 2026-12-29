@@ -9,12 +9,18 @@ class_name PlaceUses
 
 static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, target: Dictionary) -> Dictionary:
 	var item: String = st["item"]
+	if BuildSites.starts(a, pid, item, target):
+		return BuildSites.start(a, pid, addr, target)   # a big thing put up piece by piece (Block, question 109104)
+	if BuildSites.wants(a, item, target):
+		return BuildSites.set_part(a, pid, item, target)
 	if HandLines.wants(a, pid, item, target):
 		return HandLines.use(a, pid, addr, target)   # a hand line from a canoe (Block, question 3565; Kyle, question 4955)
 	if item == "honeycomb" and Bees.wants_mead(a, pid, target):
 		return Bees.start_mead(a, pid, addr)
 	if Clothing.wants_treat(a.inventory(pid), item, target):
 		return Clothing.treat(a, pid, addr)
+	if Mending.wants(a.inventory(pid), item, target):
+		return Mending.use(a, pid, addr, target)   # mend worn clothes with an awl, thread and patch (Block, 2026-12-28)
 	if WoodFinish.wants(a, pid, st, target):
 		return WoodFinish.use(a, pid, addr, target)   # linseed oil into a wooden tool or a weir hurdle (Block, question 1757)
 	if Salting.wants(a, pid, st, target):
@@ -71,11 +77,17 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		var fe := a.entities.get_entity(int(target["id"]))
 		if Systems.owns(str(fe.get("type", ""))):
 			return Systems.use_on(a, pid, int(target["id"]), fe, addr, st, target)   # a registered system's own (a sluice, a threshing floor, a compost bin, a mill's hopper, a machine...)
+		if Carts.wants(a, item, target):
+			return Carts.put_on(a, pid, int(target["id"]), fe, addr)   # a wheel onto a cart
+		if Leading.wants(a, item, target):
+			return Leading.put_on(a, pid, int(target["id"]), fe, addr)   # a halter or a yoke
 		if Husbandry.wants_milk(a, item, target):
 			return Husbandry.milk(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "fire":
 			if FireSpread.wants_douse(fe, st):
 				return FireSpread.douse(a, pid, fe, addr)
+			if Smithing.wants_fire(st, fe):
+				return Smithing.lay_in_fire(a, pid, addr, int(target["id"]), fe)   # metal to forge, in the coals (Block, 2026-12-28)
 			if Embers.is_amadou(item):
 				return Embers.catch_ember(a, pid, int(target["id"]), fe, addr)
 			if Embers.is_ember(item):
@@ -163,6 +175,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return FishPonds.release(a, pid, addr, target)   # a live fish into a pond
 	if Husbandry.is_live_item(item):
 		return Husbandry.let_out(a, pid, addr, target)
+	if Workpieces.lays(st, target):
+		return Workpieces.place(a, pid, addr, target)   # onto a stump, a log or an anvil
 	if TallGrass.placing_blocked(a, item, target):
 		return a._fail(pid, "Tall grass grows here: pull or cut it first.")   # Kyle, 2026-12-20
 	if SoftGround.placing_blocked(a, item, target):
@@ -193,8 +207,6 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Mining.quench(a, pid, addr, target)   # water on fire-set rock (Block, question 602)
 	if WaterContainers.holds_water(item):
 		if bool(target.get("lay", false)) and target.get("kind", "") != "water":
-			if WaterContainers.water_l(st) <= 0.0 and Workpieces.wants(item, target):
-				return Workpieces.place(a, pid, addr, target)   # an empty pot laid down to break up for sherds
 			return Liquids.pour_out(a, pid, addr)   # Shift+right-click: pour it out
 		if target.get("kind", "") == "water":
 			if HotStones.is_vessel_item(item) and WaterContainers.water_l(st) >= WaterContainers.capacity(item) - 0.001:
@@ -207,10 +219,10 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Woodpiles.lay_new(a, pid, addr, target)
 	if Fires.is_tinder(item):
 		return Fires.lay_new(a, pid, addr, target)
-	if Survival.is_food(item) or (Remedies.is_remedy(item) and Remedies.wants(a.vitals(pid), item)):
-		return a.request_eat(pid, addr)
-	if Workpieces.wants(item, target):
-		return Workpieces.place(a, pid, addr, target)
+	if Workpieces.wants(item, target) and (not EatHold.edible(a, pid, st) or not Workpieces.surface_at(a, target).has("error")):
+		return Workpieces.place(a, pid, addr, target)   # food too: a tap lays it down, held it is eaten (EatHold; Block, 2026-12-28)
+	if EatHold.edible(a, pid, st):
+		return a._fail(pid, EatHold.how(item))
 	if DryStone.wants(item, target):
 		return DryStone.place(a, pid, addr, item, target)   # rubble fitted as dry stone (Block, 2026-12-20), bricks laid in mortar (question 2031)
 	if Shapes.is_shape_item(item):

@@ -251,6 +251,8 @@ static func describe(w: Dictionary) -> String:
 	var p := float(w["precip"])
 	var cl := float(w["cloud"])
 	var s: String
+	if Blizzards.strength(w) > 0.0:
+		return "Blizzard"
 	if bool(w.get("storm", false)):
 		s = "Thunderstorm"
 	elif p > 0.0:
@@ -341,7 +343,7 @@ static func wind_chill_for(a: GameAuthority, pid: int) -> float:
 	# Deep in a cave the wind doesn't reach (question 664).
 	var cave := Caves.pull_for(a, pid) / maxf(0.01, float(Caves.cfg().get("air_share", 0.85)))
 	keep = maxf(keep, clampf(cave, 0.0, 1.0))
-	return -float(fx()["wind_chill_c"]) * wind * (1.0 - keep)
+	return -(float(fx()["wind_chill_c"]) * wind + Blizzards.chill_c(a, pid)) * (1.0 - keep)
 
 
 ## Rain on a burning fire in the open: it soaks and goes out (Block). Called
@@ -379,7 +381,8 @@ static func rain_on_fire(a: GameAuthority, e: Dictionary, dt: float) -> String:
 		e.erase(k)
 	e.erase("kindle_eff")
 	e.erase("kindle_n")
-	return "The %s puts the fire out." % ("snow" if w["kind"] == "snow" else "rain")
+	var wet := "snow" if w["kind"] == "snow" else "rain"
+	return "The %s puts the fire out. Light it again with new tinder; a roof over the fire keeps the %s off." % [wet, wet]
 
 
 ## Whether a dome keeps the rain off this fire: a complete clay oven or a

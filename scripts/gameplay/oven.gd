@@ -211,11 +211,9 @@ static func refusal(a: GameAuthority, id: int, e: Dictionary) -> String:
 		return "Let the fire die and the pit cool before you build round it."
 	if built(e):
 		return ""
-	if Kiln.built(e):
-		return "A kiln stands round this pit already."
-	if Furnace.lined(e) or not Pottery.pieces(e).is_empty() or Boiling.has_pot(e) or not (e.get("stones", []) as Array).is_empty() \
-			or not (e.get("cook", []) as Array).is_empty():
-		return "Clear the pit first: take out what is in it (E)."
+	var there := FireStations.build_refusal(e)
+	if there != "":
+		return there
 	var c := cfg()
 	var p: Vector3 = e["pos"]
 	var r := float(c["clear_m"])
@@ -250,6 +248,9 @@ static func _lay_cob(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: S
 		return a._fail(pid, why)
 	var c := cfg()
 	var before := stage(e)
+	var slow := PoorBatch.hold_up(a, pid, Inventory.get_slot(a.inventory(pid), addr))
+	if not slow.is_empty():
+		return slow
 	Inventory.remove(a.inventory(pid), addr, 1)
 	if not built(e):
 		e["oven"] = {"cob": 0, "dry": 0.0, "heat": 0.0, "loaves": [], "fired_n": 0}
