@@ -13,6 +13,7 @@ signal quit_pressed
 signal menu_pressed   # Esc → Main menu: save and go back to the start screen (StartMenu)
 signal coop_pressed
 signal world_pause_pressed
+signal cheats_toggled(on: bool)   # Esc → Allow debug / cheats (Cheats)
 
 const HELP := """## Moving and your kit
 Move        WASD, Space jump, Shift sprint, Ctrl sneak, V fly
@@ -232,6 +233,7 @@ var _help: PanelContainer
 var _pause: PanelContainer
 var _world_pause_btn: Button
 var _world_pause_note: Label
+var _cheats_box: CheckButton
 var pin_box: HudPin   # the pinned tech tree project, bottom right
 var _messages: Array = []    # [Label, time_left]
 var _clock_panel: HudDateBox   # the date and time box, bottom left
@@ -548,6 +550,14 @@ func _build_pause() -> void:
 			_world_pause_btn.visible = false
 			UiStyle.menu_button(_world_pause_btn, "coop")
 			box.add_child(_world_pause_btn)
+		if pair[0] == "Load last save (F9)":
+			# This world's testing tools (Cheats), above the ways out.
+			_cheats_box = CheckButton.new()
+			_cheats_box.name = "AllowCheats"
+			_cheats_box.text = "Allow debug / cheats"
+			_cheats_box.tooltip_text = "For this world. On: the F6 debug menu, Shift+T and flying with V work. Only the host can change it."
+			_cheats_box.toggled.connect(func(on: bool): cheats_toggled.emit(on))
+			box.add_child(_cheats_box)
 		if pair[0] == "Resume":
 			# Graphics, sound, accessibility (units, HUD size) and gameplay
 			# options, kept in user://settings.cfg (GameSettings).
@@ -762,6 +772,12 @@ func perf_bottom() -> float:
 
 func set_perf(text: String) -> void:
 	_perf.text = text
+
+
+## What the pause menu's "Allow debug / cheats" shows; greyed on a joined client.
+func show_cheats(on: bool, client: bool) -> void:
+	_cheats_box.set_pressed_no_signal(on)
+	_cheats_box.disabled = client
 
 
 func set_paused(p: bool) -> void:

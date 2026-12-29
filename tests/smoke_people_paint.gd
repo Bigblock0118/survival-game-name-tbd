@@ -226,7 +226,7 @@ static func _layers(t) -> void:
 	var cases: Array = []
 	for bd: String in PlayerModel.BODIES:
 		for slot: String in PlayerModel.MODELS:
-			if slot in ["back", "belt"]:   # stiff things, not layers
+			if slot in ["back", "belt", "neck"]:   # stiff things, not layers
 				continue
 			for id: String in PlayerModel.MODELS[slot]:
 				if PeopleClothes.layers_of(id).is_empty():

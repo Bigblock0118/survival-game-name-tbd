@@ -50,7 +50,7 @@
 		"GRANITE_SLAB": {"all": ["granite_1", "granite_2"]},
 		"BASALT_SLAB": {"top": ["basalt_top"], "side": ["basalt_side"], "bottom": ["basalt_top"]},
 		"BEDROCK": {"all": ["bedrock"]},
-		"LIMESTONE": {"top": ["limestone_top"], "side": ["limestone_side"], "bottom": ["limestone_top"]},
+		"LIMESTONE": {"top": ["limestone_top", "limestone_top_2"], "side": ["limestone_side"], "bottom": ["limestone_top", "limestone_top_2"]},
 		"CHERT": {"all": ["chert_rock"]},
 		"SAND": {"all": ["sand_1", "sand_2"]},
 		"GRAVEL": {"all": ["gravel"]},
