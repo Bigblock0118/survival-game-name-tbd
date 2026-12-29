@@ -94,5 +94,14 @@ static func _guide_dots(t) -> void:
 	var panel := GuidePanel.new()
 	t.check(panel.unread_dot().get_width() == 10, "the dot picture")
 	panel.free()
+	var list := GuidePanel.new()
+	list.setup()
+	list.tech_text = func() -> String: return ""
+	list.list_own_pages()
+	list.unread["cordage"] = true   # found while the guide is closed
+	list.open_on("")
+	var rows := list._tree.get_root().get_children().filter(func(it: TreeItem) -> bool: return it.get_metadata(0) == GuidePanel.TECH)
+	t.check(rows.size() == 1 and rows[0].get_icon(0) != null, "opening the guide dots the tech tree's row for what was found while it was closed")
+	list.free()
 	var g: Dictionary = TechGraph.graph()
 	t.check(g.has("of") and g.has("nodes"), "the tree can tell which box holds an item")

@@ -50,6 +50,7 @@ var journal_text := Callable()
 ## what to call when some is looked at: a small dot until then (Block,
 ## 2026-12-28, question 4122).
 var unread := {}
+var _filled_unread := []   # what was unread when the list was last filled
 var _dot: Texture2D
 var on_seen := Callable()
 const JOURNAL := "journal"
@@ -288,6 +289,7 @@ func search_for(q: String) -> void:
 ## best first, each with its chapter and a line of text as its tooltip.
 ## Without: the chapters in reading order.
 func _fill_tree() -> void:
+	_filled_unread = unread.keys()
 	_tree.clear()
 	var root := _tree.create_item()
 	_found.visible = searching()
@@ -856,6 +858,8 @@ func current_page() -> String:
 
 
 func open_on(page := "") -> void:
+	if not visible and unread.keys() != _filled_unread:
+		_fill_tree()   # found while the guide was closed: dot their rows
 	var fresh := page == ""
 	if page == "" and _page == "":
 		page = GuideBook.CONTENTS
