@@ -30,6 +30,8 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
   Block OK'd the look on a mock-up before it was built.
 - **Date box beside the hotbar (asked for by Block, 2026-12-29; first draft on main (the pull request that adds `HudBottom`)).**
   "The box on the bottom left should land next to the hotbar not above it", said of a 1280×720 picture.
+- **Smaller health box (asked for by Block, 2026-12-29; first draft on main (the pull request that adds `HudBottom`)).**
+  "Health bar box should take up less of the screen."
 - **Hotbar parts (asked for by Block, 2026-12-29; first draft on main (the pull request that adds `HudBottom`)).**
   "Basket and off hand switching sides and all item boxes of the hotbar be seperate part then the tooltip whats in your hand messssage".
   The off-hand stands left of the numbered slots and the basket right, and the held-item message has its own box above them.

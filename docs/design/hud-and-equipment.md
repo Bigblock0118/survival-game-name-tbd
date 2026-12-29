@@ -5,6 +5,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 - HUD (made simpler at Block's ask, 2026-12-28): the meters are top left and the date and time box is bottom left, not merged.
   Meters (`HudMeters`): bars with their numbers for Health, Food and Water (food and water as percentages; food is energy over `nutrition.max_kcal`) and Breath while it is short, in the art's colours greyed and darkened; then a sign each for body heat, wet clothes and Exhaustion, with the stage name and no bar.
   The bars always show (Block, 2026-12-29), and a calm sign loses its word (Block, 2026-12-28).
+  The box is small so it leaves the view free (Block, 2026-12-29): short thin bars, small pictures, and a word beside a bar only while there is one to say.
   Date box (`HudDateBox`): time, day, season and weather with their pictures (`GlanceIcons`), the day bar, how warm the air feels (blue while losing heat) and the shelter you stand in.
   It stays beside the hotbar in smaller windows too (Block, 2026-12-29; `HudBottom`): the hotbar row slides right past the box and, if it would still run off the screen (a belt's slots), shrinks to no less than 85%.
   The hotbar is the item boxes alone on their leather plate: off-hand, the numbered slots, basket, belt and load (Block, 2026-12-29).
