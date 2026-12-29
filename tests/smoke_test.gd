@@ -22,7 +22,11 @@ const SEED := 20261215
 ## beside 420, 434 and 397, and its CI job hit the 25 minute cap once on a
 ## slower runner. Cut at smoke_sea_waves, smoke_storm_surge and smoke_moor they
 ## are about 560, 560, 490 and 500 s (found steps included).
-const SHARD_STARTS: Array[String] = ["smoke_sea_waves", "smoke_storm_surge", "smoke_moor"]
+## A fifth shard 2026-12-29 (Block): four had grown to about 830, 730, 970 and
+## 810 s. Cut at smoke_sea, smoke_seabirds, smoke_region_jobs and
+## smoke_summer_heat they are about 610, 700, 670, 670 and 690 s; shard 1 is the
+## lightest since only it makes the world twice.
+const SHARD_STARTS: Array[String] = ["smoke_sea", "smoke_seabirds", "smoke_region_jobs", "smoke_summer_heat"]
 
 var fails: Array[String] = []
 var passes := 0
@@ -41,6 +45,8 @@ const FRESH_STEPS := [
 	"smoke_settlements", "smoke_m5_weir", "smoke_weir_wood", "smoke_camps",
 	"smoke_flake_blades", "smoke_one_life_coop", "smoke_m5_farming", "smoke_long_beds",
 	"smoke_regions", "test_save_load",
+	# Found steps that the fifth shard put behind steps which change the shared world.
+	"smoke_mud_topsoil", "smoke_settlement_growth",
 ]
 
 var fixture_world: VoxelWorld
