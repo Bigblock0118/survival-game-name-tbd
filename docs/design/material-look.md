@@ -16,6 +16,8 @@ Looks and sounds only: nothing here changes game state, and nothing is saved.
 
 - Every action sound is a recording from `assets/sounds/materials/` (sources in `SOURCES.md` there), built by `tools/audio/make_materials.py`.
   `MaterialSounds` loads them and `ActionFeedback.play` plays them by name.
+- Every axe stroke on wood chops and throws chips: a standing tree, a felled log cut into raw timber, raw timber split or made into kindling, and hewing on a piece (Block, 2026-12-29).
+  The stroke that finishes adds its own sound: the tree crashing, the cut length dropping, the split timber parting.
 - Menus have quiet sounds (`UiSounds`): leather as the inventory opens, a page turn in the field guide, a wooden click on a slot.
 - `MaterialCues` picks what an authority result sounds like, so the player who acted, a co-op client and the others watching hear the same.
   - Soft stone (chalk, limestone, shale, sandstone, coal, ochre) thuds and puffs pale dust; hard stone (granite, chert, flint, basalt, obsidian, quartz, slate) rings, with sparks under a stone or metal tool.

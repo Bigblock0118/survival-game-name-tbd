@@ -854,6 +854,10 @@ func _step_blows(delta: float) -> void:
 			effects(blow[1], blow[2])
 
 
+## Fresh wood, for the chips an axe throws.
+const WOOD_CHIPS := Color(0.82, 0.70, 0.50)
+
+
 ## Sounds and chips for an authority result, at the moment of the blow.
 func effects(res: Dictionary, target: Dictionary) -> void:
 	var at: Vector3 = target.get("position", Vector3.ZERO)
@@ -909,7 +913,7 @@ func effects(res: Dictionary, target: Dictionary) -> void:
 			MaterialCues.worked(self, res, at)
 			match str(res.get("move", "")):
 				"cut":
-					play("chop", at, -11.0)
+					play("chop", at, -3.0 if ToolDefs.can_chop(_tool_id) else -11.0)   # an axe hewing, or a blade carving
 					if res["action"] == "craft":   # chips would fill the view close up in the hands
 						stance.shave(at, WorkpieceModels.FRESH_WOOD[0])
 				"tie", "mix":
@@ -920,8 +924,15 @@ func effects(res: Dictionary, target: Dictionary) -> void:
 					play("whiff", at, -20.0)
 				"fit":
 					play("thud", at, -10.0)
-		"chop":
-			play("chop", at, -3.0)
-			burst(at, normal, Color(0.82, 0.70, 0.50), 8)
+		"chop", "buck", "split", "kindle":   # wood struck: a standing tree, a felled log, raw timber on the ground
+			var action := str(res["action"])
+			play("chop", at, -9.0 if action == "kindle" else -3.0)
+			burst(at, normal, WOOD_CHIPS, 8)
 			if res.get("completed", false):
-				play("crash", at, 0.0)
+				match action:
+					"chop":
+						play("crash", at, 0.0)   # the tree comes down
+					"buck":
+						play("thud", at, -2.0)   # the cut length drops free
+					"split":
+						play("wood_snap", at, 0.0)   # the timber parts
