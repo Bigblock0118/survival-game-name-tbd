@@ -67,8 +67,6 @@ static func run(t) -> void:
 
 	# The inventory shows the block under the details; a link asks for the guide.
 	var ip := InventoryPanel.new()
-	ip.persist_goals = false
-	ip.goals = ProgressGoals.new()
 	t.get_root().add_child(ip)
 	ip.setup(t.authority, null)
 	ip.open()

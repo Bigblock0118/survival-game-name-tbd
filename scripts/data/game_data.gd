@@ -2377,6 +2377,9 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 	if not ruins.is_empty() and not str(ruins.get("page", "")).begins_with("entry:"):
 		errors.append("discovery.json: ruins needs an entry: page")
 	errors.append_array(TinCamps.data_errors(dc.get("tin_camp", {}), items))
+	for id in dc.get("unlock_lines", {}):
+		if not items.has(str(id)) or str(dc["unlock_lines"][id]) == "":
+			errors.append("discovery.json: unlock_lines names an unknown item or an empty line '%s'" % id)
 	var ids := {}
 	for th in dc.get("thoughts", []):
 		if typeof(th) != TYPE_DICTIONARY or not th.has("id") or str(th.get("text", "")) == "" or not th.has("on"):
@@ -2389,10 +2392,12 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 		for s in th["on"]:
 			var sub := str(s)
 			var kind := sub.get_slice(":", 0)
-			if not kind in ["item", "tree", "log", "stump", "plant", "block", "fire", "carcass", "fish", "water"]:
+			if not kind in ["item", "stone", "tree", "log", "stump", "plant", "block", "fire", "carcass", "fish", "water"]:
 				errors.append("discovery.json: thought '%s' has unknown subject '%s'" % [id, sub])
 			elif kind == "fish" and sub != "fish" and str(((db["animals"].get("species", {}) as Dictionary).get(sub.substr(5), {}) as Dictionary).get("habitat", "")) != "water":
 				errors.append("discovery.json: thought '%s' is on unknown fish '%s'" % [id, sub.substr(5)])
+			elif kind == "stone" and not (items.get("chert_nodule", {}).get("by_material", {}) as Dictionary).has(sub.substr(6)):
+				errors.append("discovery.json: thought '%s' is on unknown stone '%s'" % [id, sub.substr(6)])
 			elif kind == "item" and not items.has(sub.substr(5)):
 				errors.append("discovery.json: thought '%s' is on unknown item '%s'" % [id, sub.substr(5)])
 			elif kind == "plant" and not (db["plants"].get("species", {}) as Dictionary).has(sub.substr(6)):

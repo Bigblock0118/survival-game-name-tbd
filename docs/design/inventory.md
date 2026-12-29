@@ -96,7 +96,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     When packs, pouches or an open box make more than two rows of slots, the slots draw at 62 px and the square at 1.75 of one; past 16 slots a grid goes 10 across; an open box takes the place of the words above the slots.
     A pack or box of any size shows every slot; a bigger one only draws the whole screen smaller.
     Measured with three leather pouches as well: an 80 slot pack is drawn at about 70% at 1600x900.
-  - Under your figure: "Shelter and camp" (the next step; "All shelter needs" lists every tier, cellar and smokehouse) and "Current goals".
+  - Under your figure: "Shelter and camp" (the next step; "All shelter needs" lists every tier, cellar and smokehouse).
     `InventoryPanel.surroundings_text()` still gives the whole report in words.
   - Dragging a stack onto the "Drop item" square (128 px), or letting go of it off the inventory screen, drops it (Block, 2026-12-28); a cancelled drag keeps it.
   - An item's details show what it is and does; "How the quality is worked out" opens the parts' figures and how its materials rank (`DetailLines`).

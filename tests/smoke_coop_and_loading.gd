@@ -177,7 +177,7 @@ static func _reload(t) -> void:
 	NetSync.park_absent(a, [1])
 	t.check(a.players.keys() == [1] and a.away.has(2), "the save's other players wait aside")
 	var src := (load("res://scripts/main.gd") as GDScript).source_code.get_slice("func _load_save", 1).get_slice("\nfunc ", 0)
-	t.check(src.contains("NetSync.park_absent(") and src.contains("_unlock_notes = UnlockNotes.new()"), "main does so after every load, and tells of unlocks afresh")
+	t.check(src.contains("NetSync.park_absent(") and src.contains("unlock_notes.start(world_id)"), "main does so after every load, and tells of unlocks afresh")
 	if w.gen.job_region() != null:
 		w.gen.step_job(-1.0)
 	w.prefill_poll(true)

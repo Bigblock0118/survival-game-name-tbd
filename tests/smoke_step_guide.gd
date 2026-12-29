@@ -38,17 +38,9 @@ static func _needs(t) -> void:
 	t.check(StepNeeds.matches("dry_stick", _stick("deadwood", 1).merged({"type": "item"}))
 		and not StepNeeds.matches("dry_stick", _stick("punky", 1).merged({"type": "item"}))
 		and not StepNeeds.matches("dry_stick", _stick("green", 1).merged({"type": "item"})), "only dry sticks are outlined for the fire")
-	t.check(StepNeeds.wants("fire_kit", f, inv) == ["dry_stick", "birch"]
-		and StepNeeds.wants("fire", {"have": {}, "fire": true}, inv) == ["dead_log"], "the fire steps want sticks and birch bark, then a dead log")
+	t.check(StepNeeds.wants("fire_kit", f, inv) == ["dry_stick", "birch"] and StepNeeds.wants("fire", f, inv) == ["dry_stick", "birch"],
+		"the fire steps want dry sticks and birch bark")
 	t.check(StepNeeds.wants("", f, inv).is_empty(), "with no step nothing is wanted")
-	t.check(StepNeeds.wants("shelter", f, inv) == ["shelter_stuff", "stick"]
-		and StepNeeds.wants("shelter", {"have": {"sod_block": 8}}, inv) == ["shelter_stuff"], "earth blocks in hand: no sticks are asked for")
-	var guide := StepGuide.new()
-	guide.wants = ["shelter_stuff", "stick"]
-	t.check(guide.where_line(Vector3.ZERO, Vector3.FORWARD).contains("sod or dirt with a wooden spade"), "a stuck player with nothing for a shelter is told the fastest way")
-	guide._seen = {"sod_block": 8}
-	t.check(guide.where_line(Vector3.ZERO, Vector3.FORWARD).contains("walls two high"), "and with blocks in hand, where they go")
-	guide.free()
 	t._clear_inv()
 
 
@@ -68,12 +60,12 @@ static func _cards(t) -> void:
 	var hud := HUD.new()
 	t.get_root().add_child(hud)
 	var line := str(StartTips.STEPS[0]["text"])
-	hud.set_step(line, StepNeeds.card("stones", f, {}), 1, 6)
+	hud.set_step(line, StepNeeds.card("stones", f, {}), 1, 5)
 	var words: String = hud._step_card.all_text()
 	t.check(words.contains("Find 3 hard stones") and words.contains("Right-click") and words.contains("Chert stone\n0 / 2")
-		and words.contains("1/6") and hud.step_text() == line, "the tip shows the step's name, the key to press and how many are carried")
+		and words.contains("1/5") and hud.step_text() == line, "the tip shows the step's name, the key to press and how many are carried")
 	t.check(not words.contains("1. Look along"), "the line on the card drops its number, which the head already says")
-	hud.set_step(line, StepNeeds.card("stones", f, {}), 1, 6, "A chert stone lies about 8 m to the east, ahead of you.")
+	hud.set_step(line, StepNeeds.card("stones", f, {}), 1, 5, "A chert stone lies about 8 m to the east, ahead of you.")
 	t.check(hud._step_card.all_text().contains("about 8 m to the east"), "a stuck player's line shows under it")
 	hud.set_step("")
 	t.check(hud.step_text() == "" and not hud._step_card.visible, "no step, no card")

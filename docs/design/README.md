@@ -118,7 +118,7 @@ Systems, one file each:
 - [Plant growth, spread and trails](plants-and-trails.md): growth stages, spread, grass creeping back, trails, their trodden, trail earth and packed earth looks.
 - [Pottery](pottery.md): coiling, temper, burnishing, drying greenware, pit firing, clay pieces.
 - [Progression aids: thoughts, camps, journal, teaching, carvings, clues](progression-aids.md): inspect thoughts, abandoned camps, journal, the tech tree page that opens with what you pick up (`TechTree`), teaching, rock carvings, world clues.
-- [Progression hints and goals](progression-hints.md): next-step hints, tips box, Leads to lines, current goals.
+- [Progression hints and goals](progression-hints.md): tips box warnings, start tips, the journal's next step, Leads to lines, early goals, unlock line and dots.
 - [Quarter-block terrain](quarter-block-terrain.md): half-height ground blocks, so hills rise in 0.5 m steps.
 - [Regions built on demand](regions-on-demand.md): building regions near players and in the background, chunk dictionary.
 - [Remains where you fell](remains.md): dying leaves your own body lying where you fell with everything you carried heaped beside it as one pile, E taking the next stack and hold E all that fits, the heap spoiling as on the ground, the body gone after a month with the gear left loose (`Remains`, `RemainsMeshes`).

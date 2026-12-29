@@ -52,9 +52,9 @@ Inventory   Tab: drag to move, Ctrl+drag moves one,
 Guide       G: field guide (recipes, materials, how things work),
             opened on the page for what you're looking at;
             Ctrl+F or / searches it
-Hints       a note at the top right says what the next early step
-            could be; H hides it, Esc → Options → Gameplay turns them off
-Goals       Tab: "Current goals" (click to fold)
+Hints       warnings and new-thing tips pop up on a card; H hides
+            one, Esc → Options → Gameplay turns them off
+Goals       G: your journal lists what to try next
 Units       Esc → Options... → Accessibility: metric (Celsius, kilograms, metres) or US
 Bug report  F8 or Esc → Report a bug...: saved on this computer
             only, to share if you like

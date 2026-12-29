@@ -65,19 +65,12 @@ static func _ladder(t) -> void:
 		t.check(low.contains("(guide:"), "the %s hint names a guide page in brackets (%s)" % [sid, tx])
 	t.check(ProgressHints.text_for("iron_bloom", _f({"roasted_limonite": 1})) != ProgressHints.text_for("iron_bloom", _f({"limonite_ore": 1})),
 		"roasted iron ore gives its own bloomery hint line")
+	var next := func(have: Dictionary) -> String:
+		return ProgressHints.next_step(ProgressHints.done_steps(_f(have)))
+	t.check(next.call({"bronze_sickle": 1}) == "iron_ore" and next.call({"bog_iron_ore": 1}) == "iron_bloom" and next.call({"iron_bloom": 1}) == "iron_tools",
+		"the journal's next step goes on to iron ore, the bloom and iron tools")
 	var h := ProgressHints.new(false)
-	var d := h.hint(_f({"bronze_sickle": 1}))
-	t.check(str(d.get("id", "")) == "iron_ore", "the tips box shows iron_ore after bronze_tools (%s)" % str(d))
-	h.dismiss("iron_ore")
-	t.check(h.hint(_f({"bronze_sickle": 1})).is_empty(), "H hides the iron_ore hint")
-	d = h.hint(_f({"bog_iron_ore": 1}))
-	t.check(str(d.get("id", "")) == "iron_bloom", "the tips box shows iron_bloom after carrying bog iron")
-	h.dismiss("iron_bloom")
-	t.check(h.hint(_f({"bog_iron_ore": 1})).is_empty(), "H hides the iron_bloom hint")
-	d = h.hint(_f({"iron_bloom": 1}))
-	t.check(str(d.get("id", "")) == "iron_tools", "the tips box shows iron_tools after carrying a bloom")
-	h.dismiss("iron_tools")
-	t.check(h.hint(_f({"iron_bloom": 1})).is_empty(), "H hides the iron_tools hint")
+	t.check(h.hint(_f({"bronze_sickle": 1})).is_empty(), "the tips box pushes no iron step: the journal asks for it (Block, 2026-12-28)")
 
 
 static func _materials(t) -> void:

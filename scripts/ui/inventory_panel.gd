@@ -36,7 +36,7 @@ var _hint: Label             # the how-to line under the title (InventoryPad swa
 var _body: VBoxContainer      # everything under that line
 var _main_col: VBoxContainer
 var _drop: DropZone
-## Size of the reading text (Surroundings, goals, item details).
+## Size of the reading text (Surroundings, item details).
 const INFO_FONT := 14
 ## Room left round the panel at the screen's edges.
 const MARGIN := 8.0
@@ -91,11 +91,6 @@ var _numbers_btn: Button
 var numbers_open := false     # the working-out of the hovered item's quality
 var _surround_full := ""      # the whole report in words
 var _surround_t := 0.0
-var goals: ProgressGoals    # set by main: the local player's early goals
-var goals_open := true      # the goals list unfolded (kept in user://settings.cfg)
-var persist_goals := true   # tests set false so the settings file is left alone
-var _goals_btn: Button
-var _goals: Label
 
 
 func setup(a: GameAuthority, p: Player) -> void:
@@ -149,22 +144,6 @@ func setup(a: GameAuthority, p: Player) -> void:
 		shelter_open = not shelter_open
 		refresh_surroundings())
 	you_col.add_child(_shelter_btn)
-	# Current goals (ProgressGoals; Block, M6 playtest): folds away on its header.
-	_goals_btn = _fold_button(func() -> void:
-		goals_open = not goals_open
-		_save_goals_open()
-		refresh_goals())
-	you_col.add_child(_goals_btn)
-	_goals = Label.new()
-	_goals.add_theme_font_size_override("font_size", INFO_FONT)
-	_goals.add_theme_constant_override("line_spacing", 2)
-	_goals.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_goals.custom_minimum_size.x = SIDE_WIDTH
-	you_col.add_child(_goals)
-	var cf := ConfigFile.new()
-	if cf.load(Units.SETTINGS_PATH) == OK:
-		goals_open = bool(cf.get_value(ProgressHints.SECTION, "goals_open", true))
-	refresh_goals()
 	var main_col := VBoxContainer.new()
 	main_col.add_theme_constant_override("separation", 6)
 	cols.add_child(main_col)
@@ -457,7 +436,6 @@ func _on_set_back_down() -> void:
 func open() -> void:
 	_basket_tip()
 	refresh()
-	refresh_goals()   # filled before it shows, not a second later with old goals (playtest finding 25)
 	_surround_t = 0.0
 	if not visible:
 		UiSounds.play(self, "ui_bag")
@@ -841,7 +819,7 @@ func _show_details() -> void:
 	if int((st as Dictionary).get("count", 1)) > 1 or (st as Dictionary).has("contents"):
 		lines.append("Weight here: %s" % Units.mass(Inventory.stack_weight(st)))
 	# What the character makes of it, with what they carry (Thoughts).
-	var th := Thoughts.remark_item(authority, pid, str(st["item"]))
+	var th := Thoughts.remark_item(authority, pid, str(st["item"]), st)
 	if not th.is_empty():
 		lines.append("")
 		lines.append(Thoughts.quoted(th))
@@ -915,25 +893,6 @@ func refresh_surroundings() -> void:
 		_surround_full += "\n\nActing on you now:\n" + acting
 
 
-func refresh_goals() -> void:
-	_goals_btn.text = ("▾ " if goals_open else "▸ ") + "Current goals"
-	_goals.visible = goals_open
-	_goals.text = goals.text() if goals != null else ""
-
-
-func goals_text() -> String:
-	return _goals.text if _goals.visible else ""
-
-
-func _save_goals_open() -> void:
-	if not persist_goals:
-		return
-	var cf := ConfigFile.new()
-	cf.load(Units.SETTINGS_PATH)
-	cf.set_value(ProgressHints.SECTION, "goals_open", goals_open)
-	cf.save(Units.SETTINGS_PATH)
-
-
 ## Where you are and what acts on you, all of it in words.
 func surroundings_text() -> String:
 	return _surround_full
@@ -946,4 +905,3 @@ func _process(delta: float) -> void:
 	if _surround_t >= 1.0:
 		_surround_t = 0.0
 		refresh_surroundings()
-		refresh_goals()
