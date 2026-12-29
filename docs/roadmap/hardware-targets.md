@@ -135,7 +135,7 @@ Measured first on `main` f9a6631a0 (4-core cloud machine, no graphics card, held
 - Next step: Kyle's PC, where the graphics card draws too (a flight and a jump on High, and an F10 run), since nothing here measured drawing.
 - Not part of this pass: making a region's own data and entities faster (land waits on its region when flying far; `docs/design/regions-on-demand.md`), and meshing a chunk only once when it comes in at the view's edge (it is meshed again for its ground group when that joins, 95 KB of arrays a chunk being too much to keep).
 
-## First draft on main: the speed audit, first slice (2026-12-29)
+## First draft on main (pull request 1309): the speed audit, first slice (2026-12-29)
 
 Block pasted an outside audit of drawing and processor costs and asked for it next in line (Block, 2026-12-28 and 2026-12-29).
 Its claims were checked against the code first; this slice takes what held up and looks the same.
@@ -145,7 +145,7 @@ Its claims were checked against the code first; this slice takes what held up an
   In the software renderer a frame of open water costs about 5 to 20 % less; a real graphics card is not measured yet.
 - **Screen text:** the hints, goals, start step card and unlock lines are worked out 5 times a second, on the frame after the meters, not every frame; they can show 0.2 s later. Headless in the cloud a frame's text update went from 0.39 ms to 0.12 ms off that beat.
 - **Low preset memory:** a view of 96 m or less keeps land to 256 m, not 384 m. A 150 s sprint into new land on Low, headless in the cloud: 2,399 MB against 2,536 MB static (peak 2,459 against 2,564), and no frame over 100 ms either way.
-- **Medium shadows:** the sun's shadow map is 2048 for a shadow distance up to 60 m (Medium), 4096 above it (High), and a square of items or plants all under 25 cm as drawn casts no sun shadow (`ShadowCasting`). In the cloud's software renderer, before and after pictures of a camp at noon and evening differ no more than two shots with the same settings, and a view has about 10 to 13 % fewer draws. Waits for Block's look.
+- **Medium shadows:** the sun's shadow map is 2048 for a shadow distance up to 60 m (Medium), 4096 above it (High), and a square of items or plants all under 25 cm as drawn casts no sun shadow (`ShadowCasting`). In the cloud's software renderer, before and after pictures of a camp at noon and evening differ no more than two shots with the same settings, and a view has about 10 to 13 % fewer draws. Block saw the pictures and said to use the new shadows (Block, 2026-12-29).
 - **Not built, with why:** restoring LODs and shadow meshes (no drawn model goes through the code that drops them, and the fading shaders can't use shadow meshes); FSR by default (decided, question 82401: the player chooses); remeshing off the main thread (already there; the F10 line measures one thread on purpose); merging flat faces (about 12 % on real land, and it breaks the sea's waves); a shortcut in the block shader (about 70 % of land, and branches there have reset Kyle's card's driver before); Rust or C++ (GDScript only). Trees are pull request 1158's.
 - **Later, each with its own preview:** lighter models for the heavy placed props; an FXAA option.
 
