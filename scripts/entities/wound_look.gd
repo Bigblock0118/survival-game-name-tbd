@@ -44,6 +44,12 @@ static func on_acted(entities: EntityManager, tool_id: String, method: String, r
 	hold(entities, int(res["target"]), length * ActionMotions.impact(motion))
 
 
+## Another player's blow, landing `seconds` from now as their body gets there.
+static func after(entities: EntityManager, res: Dictionary, seconds: float) -> void:
+	if seconds > 0.0 and res.get("hit", false) and res.has("target"):
+		hold(entities, int(res["target"]), seconds)
+
+
 ## Which way an animal reels: away from what hurt it (+1 or -1, about its nose).
 static func side(e: Dictionary) -> float:
 	var from: Vector3 = e.get("threat", e["pos"])

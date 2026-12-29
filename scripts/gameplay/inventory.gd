@@ -399,9 +399,11 @@ static func _auto_order(inv: Dictionary, item_id: String) -> Array[String]:
 		order.append("back:0")
 	if Maps.is_live(item_id) and inv.has("map"):
 		order.append(MAP_SLOT)   # a minimap map picked up goes in the empty map slot first
-	order.append_array(_area_addrs(inv, "hotbar"))
-	order.append_array(_area_addrs(inv, "pack"))
-	order.append_array(_area_addrs(inv, "pouch"))
+	var areas: Array[String] = ["hotbar", "pack", "pouch"]
+	if BagRules.wants_bag(inv, item_id):   # the player's switch or filter
+		areas = ["pack", "pouch", "hotbar"]
+	for area in areas:
+		order.append_array(_area_addrs(inv, area))
 	return order
 
 
@@ -525,7 +527,8 @@ static func take_item(inv: Dictionary, item_id: String, n: int) -> Array:
 ## Move `count` units (-1 = all) from one slot to another: merge into a
 ## compatible stack, move into an empty slot, or swap two whole stacks.
 ## Returns "" on success or the reason it was refused.
-static func move(inv: Dictionary, from: String, to: String, count := -1) -> String:
+## With `dry` it only answers whether the move would work (DragHints).
+static func move(inv: Dictionary, from: String, to: String, count := -1, dry := false) -> String:
 	if count == 0 or count < -1:
 		return "Choose a positive number of items to move."
 	if not valid_address(inv, from) or not valid_address(inv, to):
@@ -551,6 +554,8 @@ static func move(inv: Dictionary, from: String, to: String, count := -1) -> Stri
 		var why := refuse(inv, to, piece)
 		if why != "":
 			return why
+		if dry:
+			return ""
 		remove(inv, from, n)
 		_put(inv, to, piece)
 		return ""
@@ -558,6 +563,8 @@ static func move(inv: Dictionary, from: String, to: String, count := -1) -> Stri
 		var space := stack_limit(src["item"]) - int(dst["count"])
 		if space <= 0:
 			return "That stack is full."
+		if dry:
+			return ""
 		var k := mini(space, n)
 		_merge(dst, src, k)
 		remove(inv, from, k)
@@ -569,6 +576,8 @@ static func move(inv: Dictionary, from: String, to: String, count := -1) -> Stri
 	var why_b := refuse(inv, from, dst)
 	if why_a != "" or why_b != "":
 		return why_a if why_a != "" else why_b
+	if dry:
+		return ""
 	_put(inv, to, src)
 	_put(inv, from, dst)
 	return ""

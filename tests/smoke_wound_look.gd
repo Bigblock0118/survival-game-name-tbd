@@ -43,6 +43,8 @@ static func run(t) -> void:
 	rig.flinch(1.0)
 	rig._process_step(0.1)
 	t.check(rig.rotation.x < -1.2, "one up a trunk stays head up as it reels")
+	WoundLook.after(ents, {"hit": true, "target": 7}, 30.0)
+	t.check(WoundLook.held(ents, 7), "another player's blow holds the flinch till it lands")
 	node.free()
 
 	t.check(AimCue.gap(0.0, 1.0) > AimCue.gap(1.0, 1.0), "the ticks close as the draw comes back")
