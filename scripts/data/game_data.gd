@@ -1680,6 +1680,9 @@ static func _validate_lighting(db: Dictionary, errors: Array[String]) -> void:
 	if float(lt["fog"].get("min_view_m", 0.0)) <= 0.0:
 		errors.append("lighting.json fog: min_view_m must be above 0")
 	DrearyDays.validate(lt, errors)
+	for k: String in ["haze", "fog_cut", "ambient_cut"]:
+		if not (lt.get("rain", {}) as Dictionary).has(k):
+			errors.append("lighting.json rain: missing '%s'" % k)
 	for k in ["white", "contrast", "saturation"]:
 		if float(lt["agx"].get(k, 0.0)) <= 0.0:
 			errors.append("lighting.json agx: %s must be above 0" % k)
@@ -2174,8 +2177,8 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		for it in acc.get("items", []):
 			if not (db["items"] as Dictionary).has(str(it)):
 				_err.call(w, "container accepts unknown item '%s'" % it)
-	if d.get("container", {}).has("rack") and not (str(d["container"]["rack"]) in ["clothes", "tools", "loom", "wheel"]):
-		_err.call(w, "container rack must be 'clothes', 'tools' or 'loom'")
+	if d.get("container", {}).has("rack") and not (str(d["container"]["rack"]) in ["clothes", "tools", "loom", "wheel", "treadle_wheel"]):
+		_err.call(w, "container rack must be 'clothes', 'tools', 'loom', 'wheel' or 'treadle_wheel'")
 	if d.get("category", "") == "food":
 		var fd: Dictionary = d.get("food", {})
 		if fd.is_empty() or float(fd.get("kcal", -1.0)) < 0.0 or float(fd.get("bulk", 0.0)) <= 0.0:
@@ -2433,6 +2436,7 @@ const CLIMATE_KEYS := {
 	"storms": ["min_precip", "min_air_c", "strike_chance", "near_m", "far_m", "ground"],
 	"debug_weather": ["order", "presets"],
 	"season_look": ["lat_days_per_deg", "leaf_out", "dry", "deciduous", "evergreen", "spring"],
+	"winter_signs": ["frost", "geese", "sky", "talk"],
 	"summer_heat": ["sun_winter_c", "sun_summer_c", "dry_from_c", "dry_per_c", "dry_max_add"],
 	"surge": ["max_m", "from_wind", "pressure_share", "build_h", "samples", "land_reach_m", "sea_taper_m", "max_cells", "player_reach_m",
 		"coast_near_m", "update_h", "budget_us", "wash_keep", "wrack_search_m", "flow_mps", "warn_ahead_h", "warn_m", "warn_near_m", "warn_again_h"],

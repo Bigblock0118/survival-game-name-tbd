@@ -617,7 +617,7 @@ func apply_quality(q: int, persist := true) -> void:
 
 ## How far untouched land is kept (VoxelWorld.keep_m) for a view distance.
 static func keep_m_for(view: float) -> float:
-	return maxf(VoxelWorld.KEEP_M, view + 160.0)
+	return maxf(VoxelWorld.SHORT_KEEP_M if view <= VoxelWorld.SHORT_VIEW_M else VoxelWorld.KEEP_M, view + 160.0)
 
 
 ## Apply every graphics option (GameSettings) to the scene.
@@ -668,6 +668,7 @@ func _option_changed(section: String, _key: String) -> void:
 		"gameplay":
 			if _key == "hints" and ProgressHints.on():
 				hints.show_hidden()   # turning hints on again shows the hidden ones
+				authority.request_show_hints(local_pid)
 			if _key == "step_help":
 				GhostPart.show_all(get_tree())
 
@@ -775,8 +776,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				pass
 			elif start_tips.showing():
 				start_tips.skip()   # H skips the start step shown (Block, 2026-12-25)
+				_hints_due = true
 			elif _hint_id != "":
 				hints.dismiss(_hint_id)
+				authority.request_hide_hint(local_pid, _hint_id)   # saved with the world (question 136)
+				_hints_due = true
 
 
 ## T: the text chat line (Chat, ChatBox), in a co-op game only. The player
@@ -1319,6 +1323,8 @@ func _process(delta: float) -> void:
 	weather_view.set_light(lighting.last)
 	weather_view.set_veil(lighting.blizzard, lighting.env.fog_light_color * lighting.env.fog_light_energy)
 	lighting.flash = weather_view.flash
+	lighting.rain_haze = weather_view.haze
+	weather_view.far_rain.open_sky = lighting.cave_sky
 	Ice.refresh(world, clock.hours)
 	world.ice_holes = authority.ice_holes
 	snow_view.ground_wet = weather_view.wet
@@ -1333,7 +1339,10 @@ func _process(delta: float) -> void:
 		hurt_fx.step(Survival.health(hv), bool(hv.get("asleep", false)), delta)
 		hit_marks.step(delta, player.yaw)
 	_check_one_life_end()
-	_update_hud(_hud_slow_t <= 0.0)
+	var slow := _hud_slow_t <= 0.0
+	var hinting := _hints_due
+	_hints_due = slow
+	_update_hud(slow, hinting)
 	t = FrameTimes.lap("HUD text (main._update_hud)", t)
 	if PlaytestLog.active():
 		_playtest_step(delta)
@@ -1386,13 +1395,17 @@ func _update_lighting(delta: float) -> void:
 ## pass, 2026-12-19). The rest of the HUD follows every frame.
 const HUD_SLOW_S := 0.2
 var _hud_slow_t := 0.0
+## The hints and the step card are worked out on the frame after the meters,
+## so the two don't add up on one frame.
+var _hints_due := false
 var _badges: Array = []   # the HUD badges showing, by name
 var _losing_heat := false   # the Losing heat badge, for the warm clothes hint (ProgressHints.cold_hint)
 
 
 ## `slow`: also the meters and the status badges (`_process` passes true
-## every HUD_SLOW_S; a direct call refreshes everything).
-func _update_hud(slow := true) -> void:
+## every HUD_SLOW_S; a direct call refreshes everything). `hinting` works out
+## the hints and the step card, just as often (speed on weaker PCs).
+func _update_hud(slow := true, hinting := true) -> void:
 	var inv := authority.inventory(local_pid)
 	hud.set_clock(clock.label(), clock.hour_of_day())
 	var v := authority.vitals(local_pid)
@@ -1434,6 +1447,25 @@ func _update_hud(slow := true) -> void:
 		info = ["", "", []]   # asleep: the box would cover the sleeping text (Stone Age playtest, 2026-12-24)
 	hud.set_target(info[0], info[1], info[2])
 	hud.set_heat(Smithing.gauge_for(authority, local_pid, awp) if str(info[0]) != "" else {})
+	if hinting:
+		_update_hints(inv, v)
+	var spin := -1.0
+	if player.input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not v.get("asleep", false):
+		spin = Spinning.held_progress(authority, local_pid, player.target)
+	if spin >= 0.0:
+		hud.set_progress(spin)
+	else:
+		hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), maxf(player.take_up_progress(), HandAssembly.progress(authority, local_pid))),
+			authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
+	hud.set_minimap(Maps.minimap_view(authority, local_pid))
+	hud.set_coords(authority.players[local_pid]["pos"], bool(GameSettings.get_value("gameplay", "coordinates")))
+	if hud.perf_visible():
+		hud.set_perf(_perf_text())
+
+
+## The next-step hint, the start step's card, goals and unlock lines. They
+## read the whole inventory and change rarely, so not every frame.
+func _update_hints(inv: Dictionary, v: Dictionary) -> void:
 	var hf := ProgressHints.facts(authority, local_pid, player.target, _structure)
 	hf["cold"] = _losing_heat
 	hf["status"] = _badges   # the HUD badges' names, for the first-time tips
@@ -1450,18 +1482,6 @@ func _update_hud(slow := true) -> void:
 	if uline != "":
 		hud.tip(uline)
 	_playtest.hint(_hint_id, str(hint.get("text", "")))
-	var spin := -1.0
-	if player.input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not v.get("asleep", false):
-		spin = Spinning.held_progress(authority, local_pid, player.target)
-	if spin >= 0.0:
-		hud.set_progress(spin)
-	else:
-		hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), maxf(player.take_up_progress(), HandAssembly.progress(authority, local_pid))),
-			authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
-	hud.set_minimap(Maps.minimap_view(authority, local_pid))
-	hud.set_coords(authority.players[local_pid]["pos"], bool(GameSettings.get_value("gameplay", "coordinates")))
-	if hud.perf_visible():
-		hud.set_perf(_perf_text())
 
 
 func _target_text() -> String:

@@ -26,6 +26,7 @@ static func run(t) -> void:
 	if site.y >= 0:
 		_mill(t, a, site)
 		_built(t, a, site)
+		_flipped(t, a, site)
 	_views(t)
 	a.dams.erase(DAM_ID)
 	t._clear_inv()
@@ -246,6 +247,68 @@ static func _built(t, a: GameAuthority, site: Vector3i) -> void:
 		if not w.is_empty():
 			made.append(int(w["id"]))
 	a.players[1]["skills"] = skills
+	t._clear_inv()
+	_clear(a, made)
+
+
+## The house on the wheel's left, picked with C (Block on question 1311:
+## "It should be switchable"): the dam's spill three blocks the other way,
+## so the left-hand house stands on the same level ground; the outline and
+## the parts are the plain ones mirrored, and the finished wheel says so.
+static func _flipped(t, a: GameAuthority, site: Vector3i) -> void:
+	var rid := OvershotWheels.ITEM
+	var plain := BuildParts.craft(rid)
+	var flip := BuildParts.craft(rid + BuildParts.FLIPPED)
+	var m0 := BuildParts.marks(rid, 0)
+	var f0 := BuildParts.marks(rid + BuildParts.FLIPPED, 0)
+	t.check(m0.size() == f0.size() and f0[1].is_equal_approx(Vector3(-m0[1].x, m0[1].y, m0[1].z))
+		and is_equal_approx(float(flip["site"]["size"][0]), -float(plain["site"]["size"][3])),
+		"the left-hand layout is the plain one mirrored across the wheel")
+	t.check((HandMoves.craft(rid)["site"]["size"] as Array)[0] == plain["site"]["size"][0], "and the plain one is left as written")
+	t._clear_inv()
+	var g := float(site.y + 1)
+	var made := []
+	var skills: Dictionary = a.players[1].get("skills", {}).duplicate(true)
+	a.players[1]["skills"] = {}
+	var sp := Vector2i(site.x - 3, site.z)
+	a.dams[DAM_ID] = {"seed": sp, "base": site.y, "level": site.y + 5, "cols": {}, "spill": [sp], "q": 0.3, "due": INF}
+	t._stand(Vector3(site.x + 0.5, g, site.z + 3.5))
+	a.players[1][BuildSites.PLAN] = rid
+	BM._stock(a, rid)
+	t.tick(1000)
+	t.check(BuildFlip.ways(a, 1, "copper_cake").size() == 2 and BuildFlip.words(a, 1, "copper_cake", true) == "house on the left"
+		and CKeyHints.text("copper_cake", {"flip": BuildFlip.words(a, 1, "copper_cake", false)}) == "house on the right",
+		"C turns the wheel's house to either side, and its line says which")
+	var aim: Dictionary = t._top_target(site)
+	aim["flip"] = true
+	var at := BuildSites.spot(a, 1, rid, aim)
+	t.check(bool(at["ok"]) and str(at["layout"]) == rid + BuildParts.FLIPPED and absf(angle_difference(float(at["yaw"]), atan2(1.0, 0.0))) < 0.01,
+		"with the house on the left the outline is the mirrored one, still facing the dam (%s)" % str(at))
+	var r := a.request_place(1, "", aim)
+	t.check(str(r.get("action", "")) == "site" and str(a.entities.get_entity(int(r.get("id", -1))).get("layout", "")) == rid + BuildParts.FLIPPED,
+		"it is started the other way round (%s)" % str(r))
+	if str(r.get("action", "")) == "site":
+		var done := B._through(t, a, rid, int(r["id"]))
+		var wheel := {}
+		for e: Dictionary in a.entities.entities.values():
+			if OvershotWheels.is_overshot(e):
+				wheel = e
+		t.check(done.get("completed", false) and not wheel.is_empty() and bool(wheel.get("mirror", false))
+			and (wheel["pos"] as Vector3).is_equal_approx(Vector3(site.x + 0.5, g, site.z + 3.5)) and wheel["out"] == [0, 1],
+			"finished, its house stands on the wheel's left as you face the dam (%s)" % str(wheel.get("pos", "")))
+		if not wheel.is_empty():
+			made.append(int(wheel["id"]))
+	var ents := EntityManager.new()
+	var views := EntityViews.new(ents)
+	var a_keys := BuildPieces.pieces(views, rid).keys()
+	var b_keys := BuildPieces.pieces(views, rid + BuildParts.FLIPPED).keys()
+	a_keys.sort()
+	b_keys.sort()
+	t.check(a_keys == b_keys, "the mirrored wheel is cut into the same pieces (%d)" % b_keys.size())
+	views.free()
+	ents.free()
+	a.players[1]["skills"] = skills
+	a.players[1].erase(BuildSites.PLAN)
 	t._clear_inv()
 	_clear(a, made)
 

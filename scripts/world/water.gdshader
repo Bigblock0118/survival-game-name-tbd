@@ -74,6 +74,9 @@ uniform int ice_hole_n = 0;
 uniform float snow_levels[8];
 uniform float ice_levels[8];
 uniform float deep_ice_levels[8];   // ice on deep water (a lake's middle): shallow water freezes first
+// The most fresh-water ice at any height (SnowView): 0 skips the sums. 1
+// until told, so a material nobody updates still reads the levels.
+uniform float ice_any = 1.0;
 uniform float cool_from_m = 50.0;
 uniform float cool_per_m = 0.075;
 uniform float cool_max_c = 14.0;
@@ -368,9 +371,10 @@ void fragment() {
 		// Foam: a broken line where it laps the bank, streaks in fast water
 		// (and wherever the world marks white water in B).
 		vec2 dir = speed > 0.01 ? f / speed : vec2(1.0, 0.0);
-		vec2 q = vec2(dot(world_pos.xz, dir), dot(world_pos.xz, vec2(-dir.y, dir.x)));
-		float streak = gnoise(vec2(q.x * 0.6 - TIME * speed * 0.9, q.y * 3.5)).x * 0.5 + 0.5;
-		float lap = gnoise(world_pos.xz * 3.0 + vec2(TIME * 0.2, 0.0)).x * 0.5 + 0.5;
+		// Far off, fine foam would shimmer: it fades to an even veil (aa).
+		// Each noise below is read only where its result can show, since the
+		// open sea and FarSea fill much of the screen (speed on weaker PCs).
+		float aa = clamp(1.6 - length(fwidth(world_pos.xz)) * 6.0, 0.0, 1.0);
 		// Water a block wide (a dug channel, a brook) has a bank at every
 		// corner, so the bank share is as high in the middle as at the sides
 		// and the foam covered it whole. There the share doesn't fall across
@@ -389,12 +393,22 @@ void fragment() {
 			float across = speed > 0.03 ? (abs(dir.x) > abs(dir.y) ? side.y : side.x) : 0.3;
 			bank = mix(bank * across * across, bank, smoothstep(0.28, 0.45, fall));
 		}
-		float shore = smoothstep(0.1, 0.5, bank) * smoothstep(0.45, 0.7, lap + bank * 0.4);
+		float shore = 0.0;
+		if (bank > 0.1 && aa > 0.0) {
+			float lap = gnoise(world_pos.xz * 3.0 + vec2(TIME * 0.2, 0.0)).x * 0.5 + 0.5;
+			shore = smoothstep(0.1, 0.5, bank) * smoothstep(0.45, 0.7, lap + bank * 0.4);
+		}
 		float white = clamp(fm.b + smoothstep(0.7, 1.6, speed) * 0.6, 0.0, 1.0);
-		float churn = gnoise(world_pos.xz * 1.3 - f * TIME * 0.6 + vec2(0.0, TIME * 0.7)).x * 0.5 + 0.5;
-		float fast = max(white * smoothstep(0.55, 0.8, streak), fm.b * smoothstep(0.62 - fm.b * 0.3, 0.8, churn));
-		// Far off, fine foam would shimmer: fade it to an even veil.
-		float aa = clamp(1.6 - length(fwidth(world_pos.xz)) * 6.0, 0.0, 1.0);
+		float fast = 0.0;
+		if (white > 0.0 && aa > 0.0) {   // white is 0 only where fm.b is 0 too
+			vec2 q = vec2(dot(world_pos.xz, dir), dot(world_pos.xz, vec2(-dir.y, dir.x)));
+			float streak = gnoise(vec2(q.x * 0.6 - TIME * speed * 0.9, q.y * 3.5)).x * 0.5 + 0.5;
+			fast = white * smoothstep(0.55, 0.8, streak);
+			if (fm.b > 0.0) {
+				float churn = gnoise(world_pos.xz * 1.3 - f * TIME * 0.6 + vec2(0.0, TIME * 0.7)).x * 0.5 + 0.5;
+				fast = max(fast, fm.b * smoothstep(0.62 - fm.b * 0.3, 0.8, churn));
+			}
+		}
 		fast = mix(max(fm.b, white * 0.5) * 0.35, fast, aa);
 		// White caps on the high crests of a rough sea: lace and streaks of
 		// foam along the wind, thickest where a crest's downwind face is
@@ -405,11 +419,13 @@ void fragment() {
 		if (wave_caps > 0.0 && f_wave.x > 0.0) {
 			float crest = smoothstep(0.55, 0.95, f_wave.x / wave_total);
 			float face = smoothstep(-0.02, 0.12, -dot(f_wave.yz, wd));   // the side the crest is spilling down
-			float streak = gnoise(wp * vec2(0.35, 2.6) - vec2(TIME * 0.9, 0.0)).x * 0.5 + 0.5;
-			float lace = gnoise(wp * vec2(2.2, 5.5) - vec2(TIME * 1.4, TIME * 0.3)).x * 0.5 + 0.5;
-			float pattern = smoothstep(0.5, 0.78, streak * 0.55 + lace * 0.45 + crest * 0.25 - 0.1);
 			// Far off the lace would shimmer: an even thin veil on the crests instead.
-			pattern = mix(crest * 0.3, pattern, aa);
+			float pattern = crest * 0.3;
+			if (crest > 0.0 && aa > 0.0) {
+				float streak = gnoise(wp * vec2(0.35, 2.6) - vec2(TIME * 0.9, 0.0)).x * 0.5 + 0.5;
+				float lace = gnoise(wp * vec2(2.2, 5.5) - vec2(TIME * 1.4, TIME * 0.3)).x * 0.5 + 0.5;
+				pattern = mix(pattern, smoothstep(0.5, 0.78, streak * 0.55 + lace * 0.45 + crest * 0.25 - 0.1), aa);
+			}
 			caps = wave_caps * 0.8 * crest * mix(0.35, 1.0, face) * pattern;
 		}
 		float foam = clamp(max(max(shore * 0.9 * aa, fast), caps), 0.0, 1.0);
@@ -421,7 +437,10 @@ void fragment() {
 		// (the flow map's alpha: 1 fresh water, a half sea that can freeze,
 		// with its own ice, 0 sea that stays open: Sea.open_at_dist; fresh
 		// water's ice goes from the shallows' to the deep water's by depth)
-		float fresh = mix(ice_at(world_pos.y), deep_ice_at(world_pos.y), clamp((f_water.x - ice_shallow_m) / max(0.01, ice_deep_m - ice_shallow_m), 0.0, 1.0));
+		float fresh = 0.0;
+		if (ice_any > 0.0) {
+			fresh = mix(ice_at(world_pos.y), deep_ice_at(world_pos.y), clamp((f_water.x - ice_shallow_m) / max(0.01, ice_deep_m - ice_shallow_m), 0.0, 1.0));
+		}
 		float hot = step(0.99, fm.a) * step(fm.a, 0.998);   // a hot spring's pool (alpha 254) never freezes
 		float ice = (fm.a > 0.75 ? fresh : (fm.a > 0.25 ? sea_ice_cm : 0.0)) * max(0.0, 1.0 - speed / ice_open_mps) * (1.0 - hot) * in_map;
 		for (int i = 0; i < ice_hole_n && ice > 0.3; i++) {

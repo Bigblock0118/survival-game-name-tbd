@@ -11,6 +11,9 @@ extends RefCounted
 ## A mesh file has up to three surfaces, "trunk", "branch" and "leaf", and no
 ## colours: voxel_tree.gdshaderinc gives each cell its tone from
 ## data/voxel_trees.json. Main thread only.
+##
+## A species with card shapes (CardTrees: "tree.<species>~c<n>") is drawn from
+## those instead, the same way in everything but its colour.
 
 const DIR := "/trees/voxel/"
 const LOOKS := "res://data/voxel_trees.json"
@@ -26,19 +29,36 @@ const FAR_CELL_M := 0.2
 const LOW_M := 2.0
 
 
-## Is this the path of a voxel tree mesh (girth suffix or not)?
+## Is this the path of a voxel or card tree mesh (girth suffix or not)?
 static func is_voxel(path: String) -> bool:
-	return path.contains(DIR)
+	return path.contains(DIR) or CardTrees.is_card(path)
 
 
 ## The model a tree of this species and id is drawn with: "tree.<species>~<n>",
 ## the shape picked by the id, or "" when the species has no voxel trees.
 static func model_key(species: String, id: int) -> String:
-	var base := "tree.%s~" % species
-	var n := 0
-	while not BlockTextures.model(base + str(n)).is_empty():
-		n += 1
-	return "" if n == 0 else base + str(posmod(id * 7 + 3, n))
+	for base: String in ["tree.%s~c" % species, "tree.%s~" % species]:
+		var n := 0
+		while not BlockTextures.model(base + str(n)).is_empty():
+			n += 1
+		if n > 0:
+			return base + str(posmod(id * 7 + 3, n))
+	return ""
+
+
+## Is the shape `key` one the world draws? A voxel shape isn't, once its
+## species has card shapes.
+static func drawn(key: String) -> bool:
+	var species := key.trim_prefix("tree.").get_slice("~", 0)
+	return CardTrees.is_card_key(key) or BlockTextures.model("tree.%s~c0" % species).is_empty()
+
+
+## How bright the far view of the shape "<species>~<n>" is drawn, to match its
+## model.
+static func far_shade(shape: String) -> float:
+	var species := shape.get_slice("~", 0)
+	var from: Dictionary = CardTrees.look(species) if CardTrees.is_card_key(shape) else look(species)
+	return float(from.get("far_shade", 1.0))
 
 
 static func _db() -> Dictionary:
@@ -89,15 +109,19 @@ static func mesh(path: String) -> ArrayMesh:
 static func material(path: String, part: String) -> ShaderMaterial:
 	var of := info(path)
 	var species := String(of.get("species", ""))
-	var c := look(species)
+	var card := CardTrees.is_card(path)
 	var mat := ShaderMaterial.new()
-	var tones := PackedColorArray()
-	for row in ["bark", "upper", "leaf"]:
-		for t in c.get(row, []):
-			tones.append(Color8(int(t[0]), int(t[1]), int(t[2])))
-	mat.set_shader_parameter("tones", tones)
-	mat.set_shader_parameter("pattern", maxi(0, PATTERNS.find(String(c.get("pattern", "")))))
-	mat.shader = load(SHADER)
+	if card:
+		CardTrees.dress(mat, species, part == "leaf")
+	else:
+		var c := look(species)
+		var tones := PackedColorArray()
+		for row in ["bark", "upper", "leaf"]:
+			for t in c.get(row, []):
+				tones.append(Color8(int(t[0]), int(t[1]), int(t[2])))
+		mat.set_shader_parameter("tones", tones)
+		mat.set_shader_parameter("pattern", maxi(0, PATTERNS.find(String(c.get("pattern", "")))))
+		mat.shader = load(SHADER)
 	mat.set_shader_parameter("light_copy", bool(of.get("far", false)))
 	if part != "leaf":
 		var g := TreeGirth.shader_params(path, (of.get("model", {}) as Dictionary).get("girth", []))
@@ -109,7 +133,8 @@ static func material(path: String, part: String) -> ShaderMaterial:
 	var leaves := SeasonLook.leaf_params(species)
 	mat.set_shader_parameter("shoots", leaves.is_empty())
 	if not leaves.is_empty():
-		mat.shader = load(OPEN_SHADER)   # part-fallen leaves are seen through
+		if not card:
+			mat.shader = load(OPEN_SHADER)   # part-fallen leaves are seen through
 		mat.set_shader_parameter("deciduous", true)
 		mat.set_shader_parameter("autumn_col", leaves["autumn_col"])
 		mat.set_shader_parameter("leaf_turn", leaves["turn"])
@@ -125,7 +150,7 @@ static func prewarm() -> void:
 		return
 	var kept: Array[Texture2D] = []
 	for k in BlockTextures.model_keys():
-		if not (String(k).begins_with("tree.") and String(k).contains("~")):
+		if not (String(k).begins_with("tree.") and String(k).contains("~") and drawn(String(k))):
 			continue
 		var imp: Dictionary = BlockTextures.model(String(k)).get("impostor", {})
 		for part in ["albedo", "normal", "bare"]:
@@ -168,7 +193,7 @@ static func fall_piece(path: String, trunk: bool, cut_y: float, stood: Vector3) 
 		mat.set_shader_parameter("cut_y", cut_y)
 		mat.set_shader_parameter("still_at", Vector3(stood.x, stood.z, 1.0))
 		if part == "trunk":
-			mat.shader = load(OPEN_SHADER)   # the cut end is open
+			mat.shader = load(CardTrees.OPEN_SHADER if CardTrees.is_card(path) else OPEN_SHADER)   # the cut end is open
 		mi.set_surface_override_material(s, mat)
 	var g := TreeGirth.parts_of(path)
 	if not g.is_empty():

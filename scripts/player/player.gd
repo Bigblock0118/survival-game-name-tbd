@@ -61,6 +61,7 @@ var _inset := "middle"  # wall panels, doors, shutters: "middle" or "flush" (C t
 var _fitted := false   # rubble: tipped loose, or fitted by hand as dry stone (C toggles; Block, 2026-12-20)
 var _marker := false   # a stone or stick: set as a trail marker (C; TrailMarkers, Block, 2026-12-22)
 var _roof_pitch := "1_1"   # roof coverings laid straight onto a wall rise at this pitch (C cycles; Block, question 2106)
+var _flip := false   # a big thing that goes up either way round: the other way (C toggles; BuildFlip)
 var _mark := "hand"     # paint: which mark a right-click daubs (C cycles, Paint.MARKS)
 var _beam_why := ""
 var _ghost := {}   # where a right-click would place the held building piece (PlaceGhost)
@@ -651,6 +652,11 @@ func _tool_changed() -> void:
 ## (automatic, or fixed at 1:2, 1:1 or 2:1; asked for by Block).
 func _cycle_pitch() -> void:
 	var st = Inventory.held(authority.inventory(player_id))
+	if st != null and BuildFlip.ways(authority, player_id, str(st["item"])).size() > 1:
+		_flip = not _flip
+		_last_hl_key = ""
+		authority.feedback.emit(player_id, "Putting it up with the %s." % BuildFlip.words(authority, player_id, str(st["item"]), _flip))
+		return
 	if st != null and _takes_inset(str(st["item"])):
 		_toggle_inset()
 		return
@@ -741,8 +747,10 @@ func _with_marker(st: Dictionary, t: Dictionary) -> Dictionary:
 ## What C is set to, for the right-click line (CKeyHints;
 ## Block, question 2104).
 func c_settings() -> Dictionary:
+	var held = Inventory.held(authority.inventory(player_id))
 	return {"inset": _inset, "roof_pitch": _roof_pitch,
-		"fitted": _fitted, "marker": _marker, "mark": _mark, "beam_pitch": _beam_pitch}
+		"fitted": _fitted, "marker": _marker, "mark": _mark, "beam_pitch": _beam_pitch,
+		"flip": "" if held == null else BuildFlip.words(authority, player_id, str(held["item"]), _flip)}
 
 
 ## True when C is for the light carried: one in the main hand, or one in the
@@ -1782,6 +1790,8 @@ func emote(id: String) -> void:
 ## plans with the same target.
 func place_target(st: Dictionary) -> Dictionary:
 	var pt := target.duplicate()
+	if _flip and BuildFlip.ways(authority, player_id, str(st["item"])).size() > 1:
+		pt["flip"] = true
 	if _takes_inset(str(st["item"])):
 		pt["inset"] = _inset
 	if Paint.is_paint(str(st["item"])):

@@ -105,6 +105,8 @@ static func spot(a: GameAuthority, pid: int, rid: String, target: Dictionary) ->
 			out["yaw"] = float(p["turn"])
 			if p.has("hub"):
 				out["layout"] = "%s|%.2f,%.2f" % [rid, p["hub"].y, p["hub"].z]
+			elif bool(p["e"].get("mirror", false)):
+				out["layout"] = rid + BuildParts.FLIPPED   # the other way round (BuildFlip)
 		else:
 			out["pos"] = Vector3((mc.x >> 1) + 0.5, pos.y, (mc.z >> 1) + 0.5)
 			out["yaw"] = snappedf(float(out["yaw"]), PI * 0.5)
@@ -362,7 +364,8 @@ static func stand(a: GameAuthority, pid: int, e: Dictionary, st: Dictionary) -> 
 	var mc := Vector3i(floori(pos.x * 2.0), roundi(pos.y * 2.0) - 1, floori(pos.z * 2.0))
 	var was: Vector3 = a.players[pid]["pos"]
 	a.players[pid]["pos"] = e["from"] if e.has("from") else pos + Basis(Vector3.UP, float(e["yaw"])) * Vector3(0, 0, 1.2)   # it is set down from its own front, wherever the builder stands
-	var got := PlaceUses.route(a, pid, addr, st, {"kind": "voxel", "micro": mc, "normal": Vector3i(0, 1, 0), "position": pos})
+	var got := PlaceUses.route(a, pid, addr, st, {"kind": "voxel", "micro": mc, "normal": Vector3i(0, 1, 0), "position": pos,
+		"flip": str(e.get("layout", "")).ends_with(BuildParts.FLIPPED)})
 	a.players[pid]["pos"] = was
 	var stood := bool(got.get("ok", false)) and got.has("id")
 	Inventory._put(inv, addr, held)

@@ -1,7 +1,7 @@
 extends RefCounted
 ## Smoke checks for the land a co-op join makes at once (2026-12-28, the co-op
 ## join freezes): taking the host's world (`NetSession._h_welcome`) made every
-## region within keep_m of the joining player (view + 160 m, at least 384 m)
+## region within keep_m of the joining player (view + 160 m, at least 384 m, 256 m on a short view)
 ## in one frame, where a load makes only the regions the first view draws
 ## (`WorldStart.start_reach`, view + 48 m) and begins the rest in the
 ## background. A join now does as a load does, and drawing another player far

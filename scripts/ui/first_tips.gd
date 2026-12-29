@@ -25,7 +25,7 @@ var _from: Variant = null
 
 
 ## {"id", "text"} of the tip to show now, or {}. f: "now" (seconds, added by
-## main; without it nothing runs, so the journal and tests see the ladder alone), "quiet" (the box isn't showing hints), "have", "aim", "channel" (water in ground the player dug is looked at),
+## main; without it nothing runs, so the journal and tests see the ladder alone), "quiet" (the box isn't showing hints), "have", "aim", "channel" (water in ground the player dug is looked at), "frost" (white ground is looked at),
 ## "aim_entity", "aim_blocks", "status". `gone` holds the ids hidden with H.
 ## True in "saved" when `met` changed.
 func next(f: Dictionary, gone: Dictionary, tips: Dictionary) -> Dictionary:
@@ -64,11 +64,10 @@ func next(f: Dictionary, gone: Dictionary, tips: Dictionary) -> Dictionary:
 	return out
 
 
-## H on the tip showing: it is met.
+## H on the tip showing: it closes at once. The world keeps it hidden
+## (HiddenHints); it counts as met only if it was up MET_S seconds.
 func dismissed(id: String) -> void:
-	var tip := id.trim_prefix(PREFIX)
-	met[tip] = true
-	if current == tip:
+	if current == id.trim_prefix(PREFIX):
 		current = ""
 		wait = GAP_S
 
@@ -88,7 +87,7 @@ func _find(f: Dictionary, gone: Dictionary, tips: Dictionary) -> String:
 	var here := {
 		"aim_entity": [str(f.get("aim_entity", ""))],
 		"aim_block": f.get("aim_blocks", []),
-		"aim": [str(f.get("aim", "")), "channel"] if f.get("channel", false) else [str(f.get("aim", ""))],
+		"aim": [str(f.get("aim", ""))] + (["channel"] if f.get("channel", false) else []) + (["frost"] if f.get("frost", false) else []),
 		"status": f.get("status", []),
 		"have": (f.get("have", {}) as Dictionary).keys(),
 	}

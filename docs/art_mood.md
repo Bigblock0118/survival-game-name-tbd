@@ -29,6 +29,18 @@ Not every day is dark (decided by Block: "some days should get the 3rd line look
 Almost everything is muted, but flames, embers, blood, ripe food and fresh metal keep their colour (decided by Block).
 So the draining of colour on a dreary day can't be one filter over the whole screen, which would grey the fire too.
 
+## Menus and models
+
+Block approved mock-up pictures on 2026-12-29 ("That looks good") and asked that menu text be improved as well.
+
+- **Menus:** the leather, keycaps, slots and parchment are sootier and duller (`tools/ui/soot_ui_art.py`), the gold is a dull brass and the field guide's ink is darker.
+  Icons, meter colours and the title logo keep their colour.
+- **Menu text:** sizes of 15 px and under are set 2 px larger (`TextSize.shown`; question 132401), and labels are in short plain words.
+  Options is drawn smaller if it would run off the screen.
+- **Models:** made things, items and placed pieces alike, look used (`ModelWear`, `voxel_pixel.gdshader`; question 132402).
+  Food, ore, raw stuff, fire, plants, natural things and fresh metal do not.
+  A new voxel shape that isn't a made thing is built with `VoxelShapes.new(cell, true)`.
+
 ## For art threads
 
 - Draw made things and people with soot and wear.
@@ -36,6 +48,7 @@ So the draining of colour on a dreary day can't be one filter over the whole scr
 - Keep the things listed under "What keeps its colour" saturated.
 - Don't add machine shapes to anything from an age without machines.
 - Redrawn textures keep about today's colours, and only dreary weather drains them (decided by Block, question 120005).
+- Made block faces look used, not sooty: dirt in the joints, stains and scratches at about today's brightness (picked by Block, 2026-12-29).
 
 ## Light, fog and colour strength
 

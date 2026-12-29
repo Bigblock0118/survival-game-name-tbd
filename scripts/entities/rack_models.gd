@@ -69,6 +69,8 @@ static func build(e: Dictionary) -> Node3D:
 		loom(root, e.get("web", {}), items.size())
 	elif kind == "wheel":
 		SpinningWheelModel.build(root, e, items)   # the great wheel (question 1490)
+	elif kind == "treadle_wheel":
+		SpinningWheelModel.build_treadle(root, e, items)   # the iron-age treadle wheel (question 1562)
 	else:
 		_tool_frame(root)
 		_lean_tools(root, items)
@@ -82,6 +84,8 @@ static func size_of(kind: String) -> Vector3:
 		return Vector3(LOOM_HALF + 0.05, LOOM_BEAM_Y + 0.12, 0.3)
 	if kind == "wheel":
 		return SpinningWheelModel.size()
+	if kind == "treadle_wheel":
+		return SpinningWheelModel.treadle_size()
 	return Vector3(CLOTHES_HALF + 0.05, CLOTHES_BAR_Y + 0.1, 0.22) if kind == "clothes" else Vector3(TOOL_HALF + 0.05, TOOL_HIGH_Y + 0.15, 0.3)
 
 

@@ -61,6 +61,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Hands` (the off-hand)
 - `HarpoonLines` (the harpoon on a line: holding, hauling, snapping)
 - `HeatTreating`
+- `HiddenHints` (tips hidden with H, in the player's record; `request_hide_hint`, `request_show_hints`; Block, question 136)
 - `HideBoats` (hide boats: soaking afloat, leaking, greasing with fat; Kyle, 2026-12-24)
 - `HiveRaiders` (badgers and bears raiding hives: hourly rolls, live walk-ins, tipped hives)
 - `Hollowing` (a trough or, from a longer log, a dugout canoe)

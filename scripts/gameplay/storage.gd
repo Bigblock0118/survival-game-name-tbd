@@ -228,6 +228,9 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		if rack_of(a.entities.get_entity(id)) == "wheel":
 			a.feedback.emit(pid, "You set the spinning wheel up. Right-click fibre onto it to load its distaff (the fibre holder), then hold right click at it with an empty hand to spin.")
 			return {"ok": true, "action": "set_down_storage", "id": id, "position": pos}
+		if rack_of(a.entities.get_entity(id)) == "treadle_wheel":
+			a.feedback.emit(pid, "You set the treadle spinning wheel up. Right-click fibre onto it to load its distaff, then hold right click at it with an empty hand to spin.")
+			return {"ok": true, "action": "set_down_storage", "id": id, "position": pos}
 		if rack_of(a.entities.get_entity(id)) == "loom":
 			a.feedback.emit(pid, "You set the loom up. Right-click spun thread onto it to hang the warp (the threads that hang down) and weave cloth.")
 			return {"ok": true, "action": "set_down_storage", "id": id, "position": pos}

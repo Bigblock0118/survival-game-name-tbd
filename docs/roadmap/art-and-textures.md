@@ -19,10 +19,12 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Block OK'd the look of the first set (2026-12-28).
   The natural ground faces (grass, litter, heath, moss, peat, sand, clay, mud, loose heaps, tilled soil and trails) are redrawn too (pull request 1278; Block OK'd the in-game pictures, 2026-12-28).
   The rock and ore faces (sandstone, shale, slate, basalt, obsidian, chalk, flint, chert, weathered limestone, coal, the ores, the crusts and the rubble) are redrawn too (pull request 1295; Block OK'd the in-game pictures, 2026-12-29).
-  Next step: the wood and plant faces, then the built faces; before drawing made things, ask Block how worn they should look.
+  The wood, plant and built faces and the framed walls are redrawn too, with the used wear on them and on the plank block and dry stone walls (pull request 1313; Block OK'd the in-game pictures, 2026-12-29).
 - **Art mood: dreary industrial (asked for by Block, 2026-12-28; first draft of the guide on main (pull request 1200)):** soot, wear and muted colours from the first day, two looks (clear days, and darker drained overcast fall and winter days), with fire and things you need to spot keeping their colour ([art_mood.md](../art_mood.md), questions 120001 to 120006).
   Redrawn textures keep about today's colours and made things get soot and wear; only dreary weather drains the colour (decided by Block, question 120005).
-  The light and weather part is a first draft on main ([dreary-days.md](../design/dreary-days.md)); next come textures, models and menus.
+  On block faces made things look used, not sooty: dirt in the joints, stains and scratches at about today's brightness (picked by Block, 2026-12-29).
+  The light and weather part is a first draft on main ([dreary-days.md](../design/dreary-days.md)); the textures are redrawn (above).
+  Menus and models are done too (pull request 1324): sootier menu and field guide art, a dull brass, darker ink, small text 2 px larger, plainer labels, and the used wear on made things (Block OK'd the mock-up pictures and picked the used level, 2026-12-29; questions 132401 to 132402).
 - **One shade per material (asked for by Kyle, 2026-12-21; built):** neighbouring blocks of one textured material are drawn at the same brightness.
   The mesher used to give every block (and every 0.5 m cell) a random brightness tint of 0.93 to 1.05, which showed as a patchwork of light and dark squares on open grass and dirt.
   Textured faces now carry only the face shade; variety comes from the texture's look variants, which only rearrange detail.
@@ -56,6 +58,21 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
     De-limbing would build on those two rather than add a third way.
     The voxel trees already keep trunk, branches and leaves as separate parts of each model, so the branches can be shown and taken away on their own.
     How it would work is question 108503.
+- **Trees move in the wind (asked for by Block, 2026-12-28; first draft on main with the overlapping hand-overs):** trunks bend above 3 m and leaves stir, driven by the same wind as the grass, near and far (`docs/design/voxel-trees.md`).
+- **Tree look trial (asked for by Block, 2026-12-28; partly built, branch `claude/project-thread-owsnbq`, pull request 1158):** one oak and one spruce are tried first and shown beside grass, dirt and a person at dawn, noon and dusk, before any other species changes.
+  Block's audit suggests rounded crown light, sun through the leaves, a darker trunk foot, noise in place of the dot grid, and handing over to the far view at about 45 to 55 m.
+  The audit also asks for one muted woodland palette across all 15 species, shaped apart by warmth and outline (not changed yet).
+  Block also asked to try painted leaf cards (2026-12-28, question 115802): a card oak and spruce were built to compare.
+  Block then chose to build them: "build card trees with current design style make them look natural in our world" (Block, 2026-12-28).
+  Redrawn in the blocks' 64 pixels a metre and muted colours, with the game's own bark pictures, root flare and the dreary light (first draft on branch `claude/project-thread-owsnbq`, pull request 1158; in pictures only).
+  Block then chose them: "go with card trees" (Block, 2026-12-28).
+  Then "build all trees in the card style" (Block, 2026-12-28): all 15 species are built (pull request 1158), merged on Block's go-ahead of 2026-12-29; Kyle has not answered #1294, and what is next is in [card-trees](card-trees.md).
+  Card trees replace Kyle's voxel trees, which the tree files still hold, and depart from Block's blocky voxel art rule of 2026-12-18.
+  Built as shader settings that are off in the game (`docs/design/voxel-trees.md`); next step: an answer on the far view (#1294).
+  The hand-over distance is not changed: a light copy is 20,000 to 72,000 triangles, so it needs a cheaper copy or a frame-time run first.
+  A speed audit Block pasted (2026-12-28) was checked for its tree claims (`docs/report/2026-12-28-tree-speed-claims.md`): its oak and birch model sizes and its lost LODs don't touch the block trees the game draws, but tree shadows are a large share of their triangles.
+  Suggested, not decided: a third, much lighter block-tree copy, used for tree shadows and then for a far hand-over further out.
+  Next step: a look on a graphics card, with its frame time.
 - **Old textures refreshed by Kyle with ChatGPT art (2026-12-24, asked for by Kyle):** the legacy item icons and voxel ground models are PR 705; the tree bark, leaf and needle, leaf cards (20 files; end grain is PR 731's) are on branch `claude/project-thread-uecmuj`.
   Still to refresh, in order from the old-textures list: soil, grass, rock and mineral blocks, animal coats and surfaces, flat plant sprites; baked far views of pine, spruce, elm and yew need `tools/trees/bake_built_impostors.gd` run again.
 - **Brighter spring leaves (asked for by Kyle, 2026-12-17; later):** the leaf art is darker than fresh early-spring foliage, which the reference photos show as a light yellow-green.
@@ -248,7 +265,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       Pine, spruce, elm and yew are drawn from their parts within 60 m and as baked far views beyond (`tools/trees/bake_built_impostors.gd`, `far_trees` in `data/far_art.json`): 330 trees past 55 m went from about 1,070,000 triangles to 660.
       **Decided (Block, 2026-12-21, on the previews card):** all three go in, the trees with a 60 m hand-over.
       Dotted crowns at the hand-over (Block's F10 run, 2026-12-26): the far views' spring brightness, parts fading by their tree and the dither's texture reads were fixed and the band narrowed to 6 m (pull request 885, merged on Block's word before his look on a graphics card, 2026-12-26: "can we merge that now and go back to it if it needs testing").
-      Still to check on a real graphics card: a tree inside the 6 m band keeps a faint, fine dot pattern for those few metres (its near parts are more detailed than its far view); if it still shows, next options are a narrower band or a smoother near look at that distance.
+      With the voxel trees the dots came back larger (the far view was brighter than the model and a different shape): the hand-overs now overlap and the far view's light matches (asked for by Block, 2026-12-28; first draft on main with the wind below, `docs/design/voxel-trees.md`).
+      Still to check on a real graphics card: the dots left in the last 2 m before the far view; if they still bother, the options are an instant swap (no dots, a small jump) or handing over further out (costs frame time).
       Open: questions 1421 to 1423 (spring shoots on far evergreens, ripe grain colour, far sprite brightness).
       **Answered (Block, 2026-12-21):** question 1422 (b), ripe grain a little more golden; built on main after Block approved the previews (`tools/plants/golden_grain.py` recolours the four ripe cereal models, `scenes_voxel.py` carries the same colours, the ripe far sprites are re-baked).
       Still smooth, not items: some placed pieces are built from round parts in code (traps, sap spouts, racks' poles, the placed loom, rope on the haulers, fire stones; question 961).

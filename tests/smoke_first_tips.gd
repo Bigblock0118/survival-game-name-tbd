@@ -53,7 +53,7 @@ static func _triggers(t) -> void:
 			if not STATUS.has(str(name)):
 				bad.append("%s: %s" % [id, name])
 		for kind in when.get("aim", []):
-			if not ["water", "voxel", "entity", "channel"].has(str(kind)):
+			if not ["water", "voxel", "entity", "channel", "frost"].has(str(kind)):
 				bad.append("%s: %s" % [id, kind])
 	t.check(bad.is_empty(), "tip triggers name entity types, badges and targets the game has (%s)" % str(bad))
 
@@ -89,7 +89,7 @@ static func _once(t) -> void:
 	t.check(_run_for(first, f, {}, tips, FirstTips.GAP_S + 1.0).get("id", "") == "tip:held", "then the next unmet tip")
 	first.dismissed("tip:held")
 	f["aim_entity"] = "trap"
-	t.check(_run_for(first, f, {}, tips, FirstTips.GAP_S + 5.0).is_empty(), "H closes it, and a met tip never comes back")
+	t.check(_run_for(first, f, {"tip:held": true}, tips, FirstTips.GAP_S + 5.0).is_empty(), "H closes it, and neither it nor a met tip comes back")
 	first.forget()
 	t.check(first.next(f, {}, tips).get("id", "") == "tip:seen", "turning hints back on shows them again")
 
@@ -102,6 +102,7 @@ static func _beside_the_ladder(t) -> void:
 	t.check(str(got.get("id", "")).begins_with(FirstTips.PREFIX), "after the first fire, a new thing's tip comes before the next step (%s)" % str(got))
 	h.dismiss(str(got.get("id", "")))
 	f["now"] = 5.25
+	f["hidden"] = {str(got.get("id", "")): true}
 	t.check(not str(h.hint(f).get("id", "")).begins_with(FirstTips.PREFIX), "H closes it and the next-step hint is back")
 	var a: GameAuthority = t.authority
 	var facts := ProgressHints.facts(a, 1, {}, {"class": "none"})

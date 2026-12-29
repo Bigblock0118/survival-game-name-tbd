@@ -39,14 +39,14 @@ const OPTIONS := [
 	["graphics", "render_scale", 100, "range", [50, 100, 5], "Render scale"],
 	["graphics", "scaling_mode", "bilinear", "choice", ["bilinear", "fsr"], "Upscaling"],   # how a render scale under 100% is stretched to the screen: plain bilinear, or AMD FSR 1.0, sharper and a little slower; not part of the presets, so no preset changes (docs/questions/q82400-fsr-scaling.md; Godot falls back to bilinear where the renderer has no FSR)
 	["graphics", "ssao", false, "bool", [], "Ambient occlusion"],
-	["graphics", "bloom", true, "bool", [], "Bloom and heat shimmer (glow round fire and sun)"],   # the shimmer over a hot fire follows it (question 3740; FireHeat)
+	["graphics", "bloom", true, "bool", [], "Glow and heat haze"],   # the shimmer over a hot fire follows it (question 3740; FireHeat)
 	["graphics", "light_shadows", false, "bool", [], "Firelight shadows"],
 	["graphics", "night_brightness", 50, "range", [0, 100, 10], "Night brightness"],
 	["graphics", "eye_adaptation", true, "bool", [], "Eye adaptation"],
 	["graphics", "fov", 75, "range", [60, 100, 5], "Field of view"],
 	["graphics", "window", "windowed", "choice", ["windowed", "fullscreen", "borderless"], "Window"],
 	["graphics", "vsync", true, "bool", [], "V-Sync"],
-	["graphics", "frame_target", 60, "choice", [30, 45, 60, 90, 120, 144], "Loading speed (frame rate kept while loading)"],   # the frame rate new land, models and grass fill up to when there is no frame limit (Block, question 903; FrameBudget.target_us)
+	["graphics", "frame_target", 60, "choice", [30, 45, 60, 90, 120, 144], "Frame rate while loading"],   # the frame rate new land, models and grass fill up to when there is no frame limit (Block, question 903; FrameBudget.target_us)
 	["graphics", "max_fps", 0, "choice", [0, 30, 60, 90, 120, 144, 165, 240], "Frame limit"],
 	["sound", "master", 80, "range", [0, 100, 5], "Master volume"],
 	["sound", "effects", 100, "range", [0, 100, 5], "Effects"],

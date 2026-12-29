@@ -100,6 +100,10 @@ const CARVE_BUDGET_US := 2000   # time a frame spends looking for a carving's ro
 const REGION_OFF_WAY := 4.0   # in the background queue's order a metre off a moving player's way counts as this many along it
 const REGION_WAY_STEP_M := 64.0   # queue_regions_near looks along a moving player's way in steps of this
 const KEEP_M := 384.0
+## A short view (Low's 96 m) keeps land less far: about 140 MB less on an
+## 8 GB computer, with nothing seen to change (speed on weaker PCs).
+const SHORT_VIEW_M := 96.0
+const SHORT_KEEP_M := 256.0
 var keep_m := KEEP_M
 var _air := PackedByteArray()            # shared by every chunk not generated yet
 ## Springs where streams rise (water surface position), from the generator.

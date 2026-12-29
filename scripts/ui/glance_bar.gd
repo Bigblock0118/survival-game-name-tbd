@@ -6,7 +6,7 @@ extends GridContainer
 
 const ICON := 32.0
 ## Longer words wrap, so a long forecast can't widen the whole inventory.
-const WORDS_WIDTH := 160.0
+const WORDS_WIDTH := 184.0
 const NAMES: Array[String] = ["time", "season", "weather", "wind", "temperature", "shelter"]
 
 var _icons := {}    # tile name -> TextureRect
