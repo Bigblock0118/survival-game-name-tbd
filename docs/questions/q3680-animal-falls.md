@@ -1,6 +1,6 @@
 # Questions 3680 to 3689: animals falling and herds driven over an edge
 
-Nothing here waits on an answer; issue #1237 is closed.
+Unanswered questions here are open as issue #1237: answer there.
 
 Raised by building animal falls (`AnimalFalls`, `docs/design/falls.md`; Block, question 3293, 2026-12-23: animals take fall damage by the same table, and herds can be driven over an edge).
 Answered questions stay, marked answered, so their numbers are never reused.
