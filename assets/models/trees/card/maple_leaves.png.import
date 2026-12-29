@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://d4jtlfeqmfuu"
+path="res://.godot/imported/maple_leaves.png-3188bc3cb79e39b25074adae45186e88.image"
+
+[deps]
+
+source_file="res://assets/models/trees/card/maple_leaves.png"
+dest_files=["res://.godot/imported/maple_leaves.png-3188bc3cb79e39b25074adae45186e88.image"]
+
+[params]
+

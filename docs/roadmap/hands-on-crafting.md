@@ -36,11 +36,14 @@ It carries on an older plan of Block's: crafting was to move from patterns to ac
 - **Partly built:** the first half of those, 71 soft things, is a first draft on main (pull request 1312): [design](../design/soft-things.md).
   With it badly mixed cob, mortar, plaster and limewash become a poor batch that goes on slower and uses up no more, which closes the gap slice 3 left.
   Shown the video and test builds 18 and 19 with it in, Block answered "Those are good" (2026-12-29).
+- **Built:** the second half, 53 wood and tool crafts and mendings, is a first draft on main (pull request 1319): [design](../design/wood-by-hand.md).
+  It is 53 rather than the plan's 51.
+  Shown the video and test build 19 with it in, Block answered "Those are good" (2026-12-29).
 - The rest under "Proposed" is not decided.
 - The questions behind these answers, 109101 to 109104, are in [`docs/questions/q109100-hands-on-crafting.md`](../questions/q109100-hands-on-crafting.md).
 - Tuning numbers built for slice 1 are questions 109105 to 109107, for slice 2 questions 112701 and 112702 ([`q112700-hide-moves.md`](../questions/q112700-hide-moves.md)), for clay questions 113301 and 113302 ([`q113300-clay-forming.md`](../questions/q113300-clay-forming.md)), and for pitch and paint questions 117301 and 117302 ([`q117300-pitch-and-paint.md`](../questions/q117300-pitch-and-paint.md)), and for stone and bone questions 119601 and 119602 ([`q119600-stone-moves.md`](../questions/q119600-stone-moves.md)), and for racks and boats questions 128201 to 128203 ([`q128200-build-sites.md`](../questions/q128200-build-sites.md)), as built until a playtest.
 - Tuning numbers for the soft things are questions 131201 and 131202 ([`q131200-soft-things.md`](../questions/q131200-soft-things.md)).
-- Next step: wood and tools, in a pull request of their own.
+- Next step: nothing is agreed after these; the 9 foods and work at stations are under "Left for later" below.
   What Block finds when playing slices 2 and 3 from main is fixed alongside it.
 - Still to come with the big water mill, which is not on main yet: an outline over several blocks with a flume whose length depends on the site, the head of water checked at the first right click, and a facing side for the drive.
 

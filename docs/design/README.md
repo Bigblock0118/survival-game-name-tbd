@@ -172,6 +172,7 @@ Systems, one file each:
 - [Trails in the snow, and grass under it](snow-trails.md): paths walkers press into deep snow and how they fill in (`SnowTrails`, `SnowTrailViews`), tall grass hidden and out of reach under deep snow (`TallGrass.buried`).
 - [Trees, tree shapes and felling](trees-and-felling.md): species, tree models and far views, notch-and-back-cut felling, logs and raw timber, felled stumps sending up coppice shoots a few seasons later (`StumpShoots`).
 - [Updraft kiln and lime](kiln-and-lime.md): the kiln built brick by brick round a fire pit, firing pots and burning limestone (`Kiln`, `KilnModels`), its sealed dome keeping rain off the fire (`Weather.covers_fire`), quicklime, putty, mortar, plaster and limewash, limewashed rooms (`LimeWash`), brick walls in lime mortar, dehairing hides with lime (`Liming`).
+- [Card trees](card-trees.md): every standing tree as painted leaf cards round real limbs and bark (`CardTrees`), drawn in the voxel trees' place, with the tools that make them.
 - [Voxel trees](voxel-trees.md): every standing tree in 10 cm voxels in its natural shape (`VoxelTrees`), cell colours in the shader, a lighter copy and baked far views, seasons, cutting and falling, and the tools that cut them.
 - [Walls, doors and openings](walls-and-openings.md): facing, two-block pieces, doors, double doors and paired shutters (`hinge`), panels, seals and covers, piece models.
 - [Water containers, carriers, liquids and boiling](water-and-liquids.md): bark containers, boiling, hot stones, buckets, troughs, pouring, liquid kinds, broth, acorns, mortars.
@@ -182,6 +183,7 @@ Systems, one file each:
 - [Wild foods and bees](wild-foods-and-bees.md): shellfish, grubs, nests, wild bees, kept hives, mead, the wild nest and brood comb (`BeeNests`), nests that move each spring and foretell the winter's snow (`BeeForecast`), honey, stings (`Stings`), hive raiders (`HiveRaiders`).
 - [Winter dangers](winter-dangers.md): blizzards (`Blizzards`), frostbite (`Frostbite`), hungry winter wolves (`Animals.at_season`), thin ice that cracks (`ThinIce`).
 - [Wind, storms and weather effects](wind-and-weather-effects.md): the `Wind` system, storms, lightning, rain and snow visuals, shader globals, wet look.
+- [Wood and tools by hand](wood-by-hand.md): beams, planks, walls, doors, shields and wooden tools hewn, split, carved, pegged and lashed place by place, and five mendings (`data/hand_moves/wood.json`, `PieceMoveModels`), first draft (pull request 1319).
 - [World details](world-details.md): springs, fords, marsh plants, cold water, unsafe pond water, generated entities.
 - [World layout and generation](world.md): map size, regions, rivers, streams, outcrops, mountain ranges and their tree line (`Mountains`), the endless map, latitude.
 - [World lighting](world-lighting.md): sky, sun and moon, eye adaptation, held-light shadows.

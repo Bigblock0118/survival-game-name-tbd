@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://86jktnea1u2"
+path="res://.godot/imported/spruce_leaves.png-2e512caa2dc4900c133e3e92a7318e4a.image"
+
+[deps]
+
+source_file="res://assets/models/trees/card/spruce_leaves.png"
+dest_files=["res://.godot/imported/spruce_leaves.png-2e512caa2dc4900c133e3e92a7318e4a.image"]
+
+[params]
+

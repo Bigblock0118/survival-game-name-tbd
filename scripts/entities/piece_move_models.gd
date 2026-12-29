@@ -18,7 +18,9 @@ const LOOKS := {"knock": "knock", "peck": "peck", "chip_hollow": "hollow", "chip
 	"score": "groove", "break_open": "part", "split_layers": "layers", "drill": "bore", "strike_blades": "strike", "prise": "strike",
 	"lay_on": "lay", "twist_on": "lay",
 	"hammer_out": "reshape", "roll_out": "reshape", "cut_to": "reshape", "bend_to": "reshape", "break_out": "reshape", "set_in": "reshape",
-	"hammer_edge": "thin", "hammer_true": "bright", "shine": "bright", "pitch_on": "coat", "punch": "holes", "wind": "wind"}
+	"hammer_edge": "thin", "hammer_true": "bright", "shine": "bright", "pitch_on": "coat", "punch": "holes", "wind": "wind",
+	"hew_down": "reshape", "shave_to": "reshape", "cut_in": "reshape", "wedge_in": "reshape", "saw_along": "reshape", "slide_on": "reshape", "knock_on": "reshape",
+	"press_on": "reshape", "stretch_on": "reshape", "carve_to": "trim", "lay_down": "lay", "peg_in": "lay", "bind_on": "wind", "dress": "bright", "rub_over": "coat"}
 ## What a stage must name for each.
 const NEEDS := {"hollow": ["form"], "dish": ["form"], "trim": ["form"], "edge": ["at"], "groove": ["at"], "part": ["at"],
 	"bore": ["at"], "strike": ["at", "form"], "lay": ["form"],
@@ -103,7 +105,7 @@ static func _put_part(field: Dictionary, form: String, k: int, plan: Dictionary,
 		var y := h
 		if round:
 			y = h * snappedf(0.45 + 0.55 * sqrt(minf(1.0, float(cells[c]) * 1.6)), 0.12)
-		if not field.has(c) or float(field[c][1]) <= y:
+		if not field.has(c) or float(field[c][1]) <= y or bool(p.get("cut", false)):
 			field[c] = [_shade(base, c, k), y, tag]
 			if course > 0.0:
 				field[c] = [_shade(base, c, k).darkened(0.14 if HideMoveModels._is_edge(cells, c) else 0.0), y, tag, course]

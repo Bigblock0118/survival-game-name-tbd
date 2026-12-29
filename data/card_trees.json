@@ -1,0 +1,20 @@
+{
+	"_about": "The card trees' colours (Block, 2026-12-28; docs/design/card-trees.md; CardTrees). bark is the colour (sRGB 0 to 255) the species' bark picture is pulled to; second a bark that takes over between the from and to shares of the height (a birch's foot lies below them, a pine's upper trunk above). far_shade evens the brightness of the baked far view with the model. Leaf pictures are painted by tools/trees/paint_card_leaves.py.",
+	"species": {
+		"alder": {"bark": [62, 57, 50], "far_shade": 1.35},
+		"ash": {"bark": [104, 101, 91], "far_shade": 1.3},
+		"beech": {"bark": [96, 98, 92], "far_shade": 1.2},
+		"birch": {"bark": [178, 174, 164], "second": {"picture": "birch_base", "bark": [70, 66, 60], "from": 0.1, "to": 0.16, "below": true}, "far_shade": 1.1},
+		"crab_apple": {"bark": [90, 77, 64], "far_shade": 1.2},
+		"elm": {"bark": [92, 84, 70], "far_shade": 1.25},
+		"hornbeam": {"bark": [98, 100, 96], "far_shade": 1.35},
+		"larch": {"bark": [86, 62, 50], "far_shade": 1.6},
+		"linden": {"bark": [84, 73, 59], "far_shade": 1.6},
+		"maple": {"bark": [100, 91, 78], "far_shade": 1.45},
+		"oak": {"bark": [84, 74, 61], "far_shade": 1.4},
+		"pine": {"bark": [100, 74, 58], "second": {"picture": "pine_upper", "bark": [146, 94, 64], "from": 0.34, "to": 0.46}, "far_shade": 1.45},
+		"spruce": {"bark": [84, 67, 56], "edge_fade": [0.02, 0.14], "far_shade": 2.1},
+		"wild_cherry": {"bark": [102, 68, 55], "far_shade": 1.35},
+		"yew": {"bark": [108, 74, 60], "far_shade": 1.75}
+	}
+}

@@ -7,7 +7,8 @@ extends RefCounted
 ## depth], "rect" [x0, z0, x1, z1], "poly" [x, z, x, z ...] or "line" [x, z,
 ## x, z ...] "w" wide ("w2" at its far end). "h" is how high it stands, "round"
 ## falls off to its rim, "of" is the item or colour it is made of when that
-## isn't the stock, "from" the first stage it is there in and "until" the last.
+## isn't the stock, "from" the first stage it is there in and "until" the last,
+## and "cut" one that is sunk into what lies under it.
 
 const META := "survival_piece_forms"
 const SHAPES := ["oval", "rect", "poly", "line"]

@@ -1,0 +1,23 @@
+{
+	"_about": "First-time tips for wood and tools worked by hand (HandMoves; form in data/tips.json). They bring up the guide page in data/guide/wood_by_hand.json.",
+	"tips": {
+		"wood_by_hand": {
+			"page": "wood_by_hand",
+			"when": {
+				"have": [
+					"billet"
+				]
+			},
+			"text": "Raw timber is worked by hand: sweep along it from the gold mark to hew it into beams, posts and logs."
+		},
+		"boards_by_hand": {
+			"page": "wood_by_hand",
+			"when": {
+				"have": [
+					"plank"
+				]
+			},
+			"text": "Lay boards at the marks, then peg or lash them. A skipped place only makes the piece a little worse."
+		}
+	}
+}

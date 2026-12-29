@@ -79,7 +79,7 @@ static func run(t) -> void:
 	var faded := views._faded_tree_mesh(paths_mid[1])
 	var fm := faded.surface_get_material(0) as ShaderMaterial if faded != null else null
 	t.check(fm != null and fm.get_shader_parameter("fade_out") == Vector2(EntityViews.TREE_MODEL_M - EntityViews.TREE_FADE_M, EntityViews.TREE_MODEL_M)
-		and fm.get_shader_parameter("fade_in") == Vector2(EntityViews.TREE_NEAR_M - EntityViews.TREE_NEAR_FADE_M, EntityViews.TREE_NEAR_M),
+		and fm.get_shader_parameter("fade_in") == Vector2(EntityViews.TREE_NEAR_M - 2.0 * EntityViews.TREE_NEAR_FADE_M, EntityViews.TREE_NEAR_M - EntityViews.TREE_NEAR_FADE_M),
 		"the lighter model fades in from the full one and out into the far view")
 	# Thick and thin trunks (Kyle, 2026-12-18): a pack tree is drawn with
 	# its model's copy widened or slimmed toward its own radius (TreeGirth),
