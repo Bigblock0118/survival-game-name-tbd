@@ -387,7 +387,10 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 			var at = res.get("position", (args[1] as Dictionary).get("position") if args.size() > 1 and args[1] is Dictionary else null)
 			if res.get("ok", false) and at is Vector3:
 				player.feedback.play("place", at, -4.0)
+				MaterialCues.after(player.feedback, res, at)
 		"request_interact":
+			if args.size() > 1 and args[1] is Dictionary:
+				MaterialCues.after(player.feedback, res, (args[1] as Dictionary).get("position", player.position))
 			if res.get("action", "") == "workpiece":
 				_open_workpiece(int(res["id"]))
 			elif res.get("action", "") == "open_storage":
@@ -405,12 +408,14 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 ## they hit.
 func _on_net_acted(pid: int, method: String, res: Dictionary, target: Dictionary) -> void:
 	var lands := remote_players.act(pid, method, res)   # seconds till their tool gets there
+	WoundLook.after(authority.entities, res, lands)   # and the animal's flinch with it
 	if method == "request_throw":
 		thrown_views.show_throw(pid, res)
 	if method in ["request_swing", "request_scoop", "request_thrust"] and target.has("position"):
 		player.feedback.later(lands, res, target)
 	elif method == "request_place" and res.get("ok", false) and res.has("position"):
 		player.feedback.play("place", res["position"], -4.0)
+		MaterialCues.after(player.feedback, res, res["position"])
 
 
 ## The host paused or resumed the world for everyone (Block, question 88).
@@ -1324,12 +1329,16 @@ func _update_hud(slow := true) -> void:
 		one_life_hud.set_state(OneLife.is_on(authority), OneLife.is_over(authority), spectator.status_text())
 		var badges := HudStatus.badges(v, felt, warmth, authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false)),
 			PlayerSurvival.cold_causes(authority, local_pid))
+		var friend := CoopSleep.badge(authority, local_pid)
+		if not friend.is_empty():
+			badges.append(friend)
 		_badges = badges.map(func(b): return str(b[0]))
 		if FoodPoisoning.is_ill(v):
 			_badges.append("ill")   # one name for every poisoning badge
+		if not friend.is_empty():
+			_badges.append(CoopSleep.STATUS)
 		hud.set_status(badges)
-	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs %.0f times as fast.  %s  Z to get up." % [
-		clock.label(), clock.time_scale, ("Rested; sleep on or get up." if float(v["awake"]) <= 0.0 else "%.0f h of exhaustion left." % float(v["awake"]))])
+	hud.set_sleeping(bool(v.get("asleep", false)), CoopSleep.sleep_text(authority, local_pid, clock, v))
 	hud.set_inventory(inv)
 	hud.set_load(authority.carry_kg(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), authority.heavy_kg())
 	var info := _target_info()

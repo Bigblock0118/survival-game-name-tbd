@@ -9,7 +9,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   The load is a sack and the weight, with "slowed" or "no sprint" and the limits on hover.
   Exact temperatures, hours awake, kcal and food groups are on the inventory screen, not on the meters (question 113001, Block and Kyle, 2026-12-28).
   In a one-life world a small "One life" chip with an ember icon sits beside the date box (`OneLifeHud`; Block, question 1392 (b)); while a player who is out watches, the meters and hotbar are hidden and a line at the bottom says whom they watch (see `docs/design/survival.md`).
-  Status badges come from `HudStatus.badges` (losing heat, warmth sources, heavy load, low nutrients and more); only urgent ones show under the meters (`HudMeters.urgent`: the red ones, Losing heat and Heating up).
+  Status badges come from `HudStatus.badges` (losing heat, warmth sources, heavy load, low nutrients and more); only urgent ones show under the meters (`HudMeters.urgent`: the red ones, Losing heat, Heating up, and one that asks to be kept, such as the co-op "Kyle is asleep (1/2)", `CoopSleep`).
   The Losing heat badge says "get dry" only when the player is wet or in water (`PlayerSurvival.cold_causes`), like the cold warning (the second Stone Age playtest, 2026-12-24).
   Each chip can be hovered for its tooltip whenever the mouse is free, and the Tab panel spells every badge out under Surroundings ("Acting on you now:", `HudStatus.explained` of `HudStatus.of(authority, pid)`), since the mouse is captured while playing (the night-3 path review, 2026-12-24; question 3882).
   Factors are shown as percentages, not multipliers ("slowed to 85% speed", "Work speed 110% from quality"; `Percent.of`; Block, question 2704, 2026-12-23).

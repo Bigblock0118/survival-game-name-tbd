@@ -77,6 +77,7 @@ func _gui_input(event: InputEvent) -> void:
 	if not interactive:
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		UiSounds.play(self, "ui_click", -14.0)
 		if event.button_index == MOUSE_BUTTON_RIGHT or event.shift_pressed:
 			slot_clicked.emit(addr, event.button_index, event.shift_pressed, event.ctrl_pressed)
 			accept_event()
@@ -105,6 +106,7 @@ func _can_drop_data(_at: Vector2, data: Variant) -> bool:
 
 
 func _drop_data(_at: Vector2, data: Variant) -> void:
+	UiSounds.play(self, "ui_click", -12.0)
 	slot_dropped.emit(data["slot_from"], addr, int(data["count"]), {"store": int(data.get("store", -1)),
 		"target_store": store_id, "from": str(data.get("from_key", "")), "to": shown_key})
 
