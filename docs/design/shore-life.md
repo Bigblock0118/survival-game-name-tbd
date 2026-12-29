@@ -35,6 +35,7 @@ The sand smelt was left out: Scotland is about its northern limit.
 One raw fish from each small fish, as from a minnow, and one raw crab from a hermit crab.
 Nets, the beach seine and tidal weirs take sand eels, nets and basket traps take sticklebacks, and a basket trap set in a tide pool takes hermit crabs.
 
+Buried sand eels can't be dug out of the bared sand at low tide; they are caught with nets (decided by Kyle, 2026-12-28, question 110302).
 Open questions: [110301 to 110304](../questions/q110300-shore-life.md).
 
 Measured headless with all 23 of them alive round a player (2026-12-28): about 0.4 to 0.6 ms a frame to step, and under 3 ms in the worst frame when a shoal bolts.

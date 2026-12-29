@@ -25,7 +25,7 @@ var _from: Variant = null
 
 
 ## {"id", "text"} of the tip to show now, or {}. f: "now" (seconds, added by
-## main; without it nothing runs, so the journal and tests see the ladder alone), "quiet" (the box isn't showing hints), "have", "aim",
+## main; without it nothing runs, so the journal and tests see the ladder alone), "quiet" (the box isn't showing hints), "have", "aim", "channel" (water in ground the player dug is looked at),
 ## "aim_entity", "aim_blocks", "status". `gone` holds the ids hidden with H.
 ## True in "saved" when `met` changed.
 func next(f: Dictionary, gone: Dictionary, tips: Dictionary) -> Dictionary:
@@ -88,7 +88,7 @@ func _find(f: Dictionary, gone: Dictionary, tips: Dictionary) -> String:
 	var here := {
 		"aim_entity": [str(f.get("aim_entity", ""))],
 		"aim_block": f.get("aim_blocks", []),
-		"aim": [str(f.get("aim", ""))],
+		"aim": [str(f.get("aim", "")), "channel"] if f.get("channel", false) else [str(f.get("aim", ""))],
 		"status": f.get("status", []),
 		"have": (f.get("have", {}) as Dictionary).keys(),
 	}

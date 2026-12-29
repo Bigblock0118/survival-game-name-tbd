@@ -234,6 +234,7 @@ static func note_edits(a: GameAuthority, budget_us: int = -2) -> void:
 		var j := list.size() if budget_us < 0 else mini(list.size(), i + EDIT_SLICE)
 		var part := list.slice(i, j)
 		Dams.note(a, part)   # dams across running water (Block chose real pools)
+		WaterRaces.note(a, part)   # dug channels that run (Block, question 116203)
 		for b in part:
 			_consider(a, b, due)
 			_consider(a, b + Vector3i(0, -1, 0), due)
@@ -291,6 +292,7 @@ static func unfilled_near(world: VoxelWorld, b: Vector3i) -> Array:
 ## frame, as it would have, instead of the column being filled on this one.
 static func step(a: GameAuthority) -> void:
 	note_edits(a)
+	WaterRaces.step(a)
 	if a.flow.is_empty():
 		return
 	var now := a.clock.hours

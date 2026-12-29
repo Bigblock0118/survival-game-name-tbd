@@ -108,7 +108,7 @@ static func _nesting(t) -> void:
 	inv["worn"][Inventory.WORN_SLOTS.find("belt")] = _belt([_pouch(null)])
 	var full := _belt([_pouch(_st("hazelnuts"))])
 	t.check(Inventory.refuse(inv, "pack:0", full) != "", "a belt with a pouch on it doesn't go in the basket")
-	t.check(Inventory.refuse(inv, "pack:0", _belt([_st("flint_knife")])) == "", "one with only a knife on it does")
+	t.check(Inventory.refuse(inv, "pack:0", _belt([_st("flint_knife")])) != "" and Inventory.refuse(inv, "pack:0", _belt([])) == "", "nor one with a knife on it (Block, 2026-12-28); a bare one does")
 	t.check(Inventory.refuse(inv, "pouch:0", _st("cord_belt")) == "" or Inventory.unit_weight("cord_belt") > Belt.pouch_max_kg("leather_pouch"), "a bare cord belt goes in a pouch if it is light enough")
 	t.check(Inventory.refuse(inv, "pouch:0", _belt([_st("flint_knife")])) != "", "a belt with something on it goes in no pouch")
 	t.check(Inventory.refuse(inv, "pouch:0", _st("hazelnuts", 1, {"water_l": 1.0})) != "", "a thing is weighed for the pouch with what is in it")

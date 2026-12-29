@@ -311,6 +311,7 @@ func _start_net(launch: Dictionary) -> void:
 	net.left.connect(_back_to_menu)
 	net.result_arrived.connect(_on_net_result)
 	net.result_arrived.connect(func(method, _args, res): chat_box.on_result(method, res))
+	net.result_arrived.connect(func(_method: String, _args: Array, res: Dictionary) -> void: player.feedback.finish_beat(res))   # a joined player's crafts
 	net.acted.connect(_on_net_acted)
 	net.world_pause_changed.connect(_on_world_pause)
 	player.swing_result.connect(func(res, t): net.host_action(local_pid, "request_swing", res, t))
@@ -402,6 +403,9 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 				_open_trade(int(res["id"]))
 			elif res.has("lie_at"):
 				player.lie_at(res["lie_at"])
+		"request_board":
+			if res.get("ok", false) and args[0] == true and inv_panel.visible:
+				_close_panels()   # seated from the boat's panel: back to the game, as at the host
 
 
 ## Another player swung, scooped, struck, placed, threw, ate or drank: play
@@ -686,7 +690,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if hud.death.visible or CharacterCreator.is_open(self):   # only the death screen's or the character creator's buttons while up
 		return
-	if KeyBinds.hit(event, "inventory") and not _menu_open:
+	if KeyBinds.hit(event, "inventory") and not _menu_open and not spectator.active:   # out of a one-life world there is no pack to open
 		if get_viewport().gui_get_focus_owner() is LineEdit:
 			return
 		_toggle_panel(inv_panel)
@@ -932,7 +936,9 @@ func _jump_far(at: Vector3, title: String, on_ground := false) -> void:
 
 ## M: read the map in hand (or in the map slot) full-screen (Maps).
 func _toggle_map() -> void:
-	if _menu_open or map_panel.visible:
+	if _menu_open:
+		return   # closing panels would hand the player their legs back behind the menu
+	if map_panel.visible:
 		_close_panels()
 		return
 	_close_panels()
@@ -1010,8 +1016,8 @@ func _open_workpiece(id: int) -> void:
 ## A recipe taken from the short list: say how to go on in the world.
 func _on_pick_chosen(id: int, rid: String) -> void:
 	var res := authority.request_craft_choose(local_pid, id, rid)
-	if not res.get("ok", false):
-		return
+	if not res.get("ok", false) or res.get("pending", false):
+		return   # a joined player's choice waits for the host, who may refuse it (Block, 2026-12-28)
 	var r := GameData.recipe(rid)
 	if Weaving.is_weave(r):
 		hud.tip("Weave one row at a time. At each crossing, left-click passes the weft (the strand you weave in) over, and right-click passes it under. In the marked row, gold bars mean over and blue marks mean under.", 10.0)
@@ -1142,6 +1148,9 @@ func _load_save(path: String) -> String:
 	hud.reset_gains()   # what the save carries was not picked up just now
 	NetSync.park_absent(authority, [1])   # the save's other players wait aside until they join, playing alone too: standing in the world they got hungry, were hunted and kept land round them (2026-12-28)
 	_unlock_notes = UnlockNotes.new()   # what the save hasn't unlocked yet is news again
+	player.forget()   # a beam half laid, a job half begun: they were the world before's
+	goals.forget()
+	hints.forget()
 	var pv: Dictionary = r["player_view"]
 	_ready_regions(pv["pos"])
 	player.position = pv["pos"]
@@ -1253,6 +1262,7 @@ func _process(delta: float) -> void:
 	lighting.flash = weather_view.flash
 	Ice.refresh(world, clock.hours)
 	world.ice_holes = authority.ice_holes
+	snow_view.ground_wet = weather_view.wet
 	snow_view.update(clock.hours, cam_at)
 	StormSurge.show(world, local_pid, player.position, clock.hours, renderer.water_material, net.is_client())
 	fall_mist.update(cam_at, delta)
@@ -1297,6 +1307,7 @@ func _update_lighting(delta: float) -> void:
 	# through the year (a fixed climate keeps the lighting data's values).
 	if not Climate.is_fixed():
 		lighting.overcast = float(Weather.at(clock.hours, Weather.place(world, player.position))["cloud"])
+		lighting.dreary = DrearyDays.strength(lighting.overcast, Climate.season_hours(clock.hours))
 		lighting.declination = MAX_DECLINATION * Calendar.light_phase(Climate.season_hours(clock.hours))
 		lighting.follow_sea_fog(world, player.position, clock.hours, delta)   # sea fog (question 4954)
 		lighting.follow_blizzard(world, WorldOrigin.world_of(player.camera), clock.hours, delta)

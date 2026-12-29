@@ -56,6 +56,15 @@ def load_items():
     return items
 
 
+def load_recipes():
+    """data/recipes.json plus the files in data/recipes/, as GameData merges them."""
+    recipes = keys(load("data/recipes.json")["recipes"])
+    for path in sorted(glob.glob(os.path.join(ROOT, "data", "recipes", "*.json"))):
+        with open(path, encoding="utf-8") as f:
+            recipes.update(keys(json.load(f).get("recipes", {})))
+    return recipes
+
+
 def request_actions():
     """Every `func request_*` under scripts/, with the files that define it."""
     found = {}
@@ -80,7 +89,7 @@ def test_words():
 
 def analyse():
     words, test_files = test_words()
-    recipes = keys(load("data/recipes.json")["recipes"])
+    recipes = load_recipes()
     items = load_items()
     notes = {
         "requests": {k: "defined in " + ", ".join(v) for k, v in request_actions().items()},

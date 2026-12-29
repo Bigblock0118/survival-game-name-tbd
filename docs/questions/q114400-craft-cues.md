@@ -1,5 +1,7 @@
 # Questions 114401 to 114402: craft cues
 
+Unanswered questions here are open as issue #1217: answer there.
+
 From pull request 1144, [craft cues](../roadmap/craft-cues.md).
 
 114401. **Should holding R take the second part from the pack by itself?**

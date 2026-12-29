@@ -117,7 +117,7 @@ func setup(a: GameAuthority, p: Player) -> void:
 	outer.add_child(UiStyle.title("Inventory"))
 	_hint = Label.new()
 	var hint := _hint
-	hint.text = "Drag to move, or off this screen to drop  ·  Ctrl+drag: just one  ·  Shift+click: send across, or put on  ·  Right-click: split, or put one down while dragging  ·  Tab / Esc closes"
+	hint.text = "Drag: move, join, or drop off screen  ·  Ctrl+drag: just one  ·  Shift+click: send across, or put on  ·  Right-click: split, or put one down while dragging  ·  Tab / Esc closes"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	outer.add_child(hint)
@@ -414,7 +414,7 @@ func _caption(t: String) -> Label:
 func _new_slot(addr: String, hint := "", side := ItemSlot.SIZE) -> ItemSlot:
 	var s := ItemSlot.new().setup(addr, true, hint)
 	s.set_side(side)
-	s.slot_dropped.connect(_on_dropped)
+	s.slot_dropped.connect(_on_let_go)
 	s.slot_clicked.connect(_on_clicked)
 	s.slot_hovered.connect(_on_hover)
 	_slots[addr] = s
@@ -688,6 +688,20 @@ func _on_dropped(from: String, to: String, count: int, selection: Dictionary) ->
 	refresh()
 
 
+## A stack let go on a slot. Two parts that join go to the two hands and the
+## screen closes (JoinPartner); anything else moves as usual, saying why when
+## the two would join but can't yet.
+func _on_let_go(from: String, to: String, count: int, selection: Dictionary) -> void:
+	if not JoinPartner.pair(authority, pid, from, to).is_empty():
+		var why := JoinPartner.why_not(authority, pid, from, to)
+		if why == "":
+			authority.request_join_parts(pid, from, to)
+			play_requested.emit()
+			return
+		authority.feedback.emit(pid, why)
+	_on_dropped(from, to, count, selection)
+
+
 func _on_clicked(addr: String, button: int, shift: bool, _ctrl: bool) -> void:
 	var inv := authority.inventory_view(pid)
 	var slot: ItemSlot = _slots[addr]
@@ -698,7 +712,7 @@ func _on_clicked(addr: String, button: int, shift: bool, _ctrl: bool) -> void:
 	if shift:
 		authority.request_quick_move(pid, addr, chosen)
 	elif button == MOUSE_BUTTON_RIGHT and int(st["count"]) > 1:
-		var free := _free_slot(inv, Inventory.area_of(addr))
+		var free := _free_slot(inv, Inventory.area_of(addr), st)
 		if free == "":
 			authority.feedback.emit(pid, "No free slot to split into.")
 		else:
@@ -708,13 +722,16 @@ func _on_clicked(addr: String, button: int, shift: bool, _ctrl: bool) -> void:
 	refresh()
 
 
-## First empty slot, preferring the same area.
-func _free_slot(inv: Dictionary, area: String) -> String:
+## First empty slot that takes half of `st`, preferring the same area. It stays
+## on its own side: what you carry isn't split into the store that is open.
+static func _free_slot(inv: Dictionary, area: String, st: Dictionary) -> String:
+	var half := st.duplicate()
+	half["count"] = maxi(1, int(st["count"]) / 2)
 	var order := Inventory.addresses(inv)
 	order.sort_custom(func(a: String, b: String) -> bool:
 		return int(Inventory.area_of(a) == area) > int(Inventory.area_of(b) == area))
 	for a in order:
-		if a != "back:0" and Inventory.get_slot(inv, a) == null:
+		if a != "back:0" and (Inventory.area_of(a) == "store") == (area == "store") and Inventory.get_slot(inv, a) == null and Inventory.refuse(inv, a, half) == "":
 			return a
 	return ""
 
@@ -814,6 +831,8 @@ func show_hints(from: String, count := -1) -> void:
 	var inv: Dictionary = authority.inventory_view(pid) if from != "" else {}
 	for addr: String in _slots:
 		var verdict := DragHints.NONE if from == "" else DragHints.verdict(inv, from, addr, count)
+		if from != "" and not JoinPartner.pair(authority, pid, from, addr).is_empty():
+			verdict = DragHints.GOOD   # the two join
 		(_slots[addr] as ItemSlot).set_drag_hint(verdict)
 
 

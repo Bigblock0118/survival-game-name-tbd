@@ -1,0 +1,24 @@
+{
+	"_about": "Channels with a current (Block, question 116203; WaterRaces).",
+	"chapters": [
+		{
+			"id": "land",
+			"entries": [
+				{
+					"id": "channels",
+					"title": "Channels and mill races",
+					"text": [
+						"Water can be led where you want it. A channel dug from a stream, a pond or the pond behind a {entry:dams|dam} runs with a current of its own when its far end is lower than its start, so a {entry:mills|waterwheel} or a {item:plank_sluice} can stand beside it, well away from the stream.",
+						"[b]Digging one.[/b] Start beside the water and dig one block wide and one deep, each block side to side with the last, not corner to corner. Keep the floor level, or stepping down. The water follows you as you dig and stands still for now.",
+						"[b]Giving it a way out.[/b] End it at lower water, such as the same stream further down, or let it open onto lower ground, where the water runs out and soaks away. A few minutes later it runs. Shut at the end, or level from end to end, it only stands full.",
+						"[b]How fast.[/b] The more it falls for its length, the faster it runs, up to about the pace of a river. A short, steep channel turns a wheel better than a long, flat one. A wide or deep stretch runs slower, and where a channel forks the water is shared between the arms. A dead arm stands still.",
+						"[b]Falls.[/b] Where the floor steps down a block or more, or the end drops into lower water, the water goes over white. A wheel beside that fall gets its full weight, as it would below a dam: many times the work of a wheel in the current.",
+						"[b]From a pond.[/b] Cut a channel into the edge of a dam's pond and the pond settles to the channel's floor. The stream then leaves down the channel instead of over the dam. Keep the cut narrow, three blocks at most: a wider one empties the pond.",
+						"[b]Shutting it.[/b] Set a block in the mouth and the channel stops within a few minutes, the water left standing in it. Dig the block out and it runs again.",
+						"Point at the water in a channel to see how it runs. It carries you, a canoe and floating wood along, and runs faster in spring and after rain and slower in summer, as the stream does. The stream it comes from keeps its level and its pace."
+					]
+				}
+			]
+		}
+	]
+}

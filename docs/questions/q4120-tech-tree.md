@@ -1,5 +1,7 @@
 # Open questions: the field guide's tech tree (q4120)
 
+Unanswered questions here are open as issue #1247: answer there.
+
 The tech tree page beside the journal (asked for by Kyle, 2026-12-24; `docs/roadmap/m6-progression-aids.md`, `docs/design/progression-aids.md`).
 Kyle decided it only reveals (crafting and the other guide pages stay open).
 These are Claude's suggestions for later, not decisions.

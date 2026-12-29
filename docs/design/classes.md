@@ -20,7 +20,7 @@ Questions: `docs/questions/q3210-classes.md`.
 
 | Class | Head start | Strengths | Weakness | Tunic | Paint |
 |---|---|---|---|---|---|
-| Wanderer | none | none | none | rough fibre tunic | grey ash smudge |
+| Wanderer | none | none | none | rough fibre tunic | faint ash smudge on the cheeks |
 | Hunter | hide work, carving | throws and shots hit 10% more often; animals notice you 10% later | hunger 10% faster | hide tunic, fur collar | red ochre cheek stripes |
 | Forager | weaving, spinning | picking plants gives 15% more; food poisoning 15% milder | throws and shots hit 10% less often | bast tunic, grass cape | yellow ochre dots |
 | Toolmaker | knapping, carving | tools wear 10% slower | carries 10% less before slowing | fibre tunic, leather apron | charcoal marks on the brow |
@@ -54,7 +54,7 @@ Questions: `docs/questions/q3210-classes.md`.
   A tunic you made is never swapped.
 - Starting items are kept on death (`PlayerSurvival`), so the class tunic stays with the player.
 - The tunics are drawn by `ClassClothes` on `PlayerModel`'s tunic with one piece of the trade on top; icons are the rough fibre tunic's recoloured (`/mnt/project-files/previews/player/classes/class_icons.py`).
-- The paint is thin boxes on the face (`PlayerFace.build_paint`), checked with every beard by the head face test in `tests/smoke_player_look.gd`.
+- The paint is smudged on the skin by the head's shader (`PlayerFace.PAINTS`), fading at its edges.
 
 ## Tests
 

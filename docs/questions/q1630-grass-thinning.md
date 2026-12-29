@@ -1,5 +1,7 @@
 # Questions 1630 to 1639: far grass thinning and the 128 m and longer grass distances
 
+Unanswered questions here are open as issue #1224: answer there.
+
 Raised by thinning the far grass with distance and adding a 128 m Grass distance (asked for by Kyle, 2026-12-21: "what are things we can do to make the grass load farther but not tank performance"; branch `claude/project-thread-m7ehf8`).
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.

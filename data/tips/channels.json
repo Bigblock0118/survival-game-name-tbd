@@ -1,0 +1,6 @@
+{
+	"_about": "First-time tip for channels with a current (FirstTips; form in data/tips.json; Block, question 116203). \"channel\" is water in ground the player dug. It brings up the guide page in data/guide/channels.json.",
+	"tips": {
+		"channels": {"page": "channels", "when": {"have": ["waterwheel_mill", "plank_sluice"], "aim": ["channel"]}, "text": "A channel dug from a stream runs if its far end is lower. Set a wheel or sluice beside it."}
+	}
+}

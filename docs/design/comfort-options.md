@@ -9,7 +9,8 @@ When a branch changes this system, it updates this file in the same pull request
 - Options → Accessibility → "Toggle hold actions" (`accessibility/hold_toggle`, off by default).
 - With it on, one press keeps a held action going until the next press: swinging, mining and sweeping a workpiece (left click), the great wheel, grindstone, harpoon line and drop spindle (right click), drinking, scooping and pumping bellows (E), joining, taking apart and map marking (R), sprint and sneak.
 - The press that stops it does nothing else.
-- Knapping and carving strikes, hits on animals and people, throwing, guarding, taking a thing up (hold E) and making camp stay press by press or a true hold.
+- Knapping and carving strikes, hits on animals and people, throwing, eating (hold right click), guarding, taking a thing up (hold E) and making camp stay press by press or a true hold.
+- At an optional crafting step the latch ends, so the step is never left out by itself: a right click then does it to the end, a left click leaves it out.
 - Latched work ends by itself when nothing is left to do, the work is refused, nothing has happened for 3 s, another hotbar slot is taken in hand, you aim at another thing while using E, a menu opens or you fall asleep.
 - Sprint ends when you stop walking, or after 2 s if you never set off; sneak stays until pressed again and ends off the ground (climbing, swimming, flying).
 - Another key or click made while Shift or Ctrl is still down (Shift+E, Ctrl+Q) leaves sprint and sneak as they were.

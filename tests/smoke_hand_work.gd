@@ -41,7 +41,7 @@ static func _weave(t, a: GameAuthority, site: Vector3i) -> void:
 		return
 	var e: Dictionary = a.entities.get_entity(wid)
 	# The pick list says how it is worked, and previews the mat's edge.
-	var rows := CraftInWorld.rows(e, a, 1, true)
+	var rows := CraftInWorld.rows(e, a, 1)
 	var mat_row := {}
 	for r in rows:
 		if str(r["id"]) == "woven_mat":

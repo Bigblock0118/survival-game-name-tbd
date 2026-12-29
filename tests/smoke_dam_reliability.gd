@@ -353,7 +353,7 @@ static func _bypass(t, a: GameAuthority, spot: Dictionary) -> void:
 		mouth.append(c + along * 2 + across * way * j)
 	var all: Array = wall.duplicate()
 	for p: Vector2i in leg + mouth:
-		for y in range(top, top + 8):
+		for y in range(top - 1, top + 8):
 			all.append(Vector3i(p.x, y, p.y))
 	var kept := _keep(w, all)
 	for b in wall:
@@ -370,10 +370,21 @@ static func _bypass(t, a: GameAuthority, spot: Dictionary) -> void:
 		for y in range(top + 7, top - 1, -1):
 			w.set_block(p.x, y, p.y, VoxelDefs.AIR)
 	Play._wait(a, 2.0)
-	t.check(_above(w, spot) == top - 1, "opened to the stream below, it draws the pond down to its floor (%d)" % _above(w, spot))
-	w.set_block(end.x, top, end.y, VoxelDefs.DIRT)
+	t.check(_above(w, spot) == top, "opened to the stream below, the pond stands at the trench's floor (%d)" % _above(w, spot))
+	t.check(w.flow_at(end.x, end.y).length() > 0.2, "and its water runs down the trench (%.2f m/s)" % w.flow_at(end.x, end.y).length())
+	var over := 0
+	for sp: Vector2i in w.spills:
+		over += 1 if w.race_at(sp.x, sp.y).is_empty() else 0
+	t.check(over == 0, "and no longer over the dam")
+	for p in leg + mouth:
+		w.set_block(p.x, top - 1, p.y, VoxelDefs.AIR)
+	Play._wait(a, 2.0)
+	t.check(_above(w, spot) == top - 1 and w.flow_at(end.x, end.y).length() > 0.2, "dug a block deeper, it draws the pond down a block and runs on (%d)" % _above(w, spot))
+	for y in [top - 1, top]:
+		w.set_block(end.x, y, end.y, VoxelDefs.DIRT)
 	Play._wait(a, 2.0)
 	t.check(_above(w, spot) == top, "and the pond fills again when the trench is shut half way along (%d)" % _above(w, spot))
+	t.check(w.race_water.is_empty() and not w.spills.is_empty(), "the trench stands still and the pond spills over the dam again")
 	_put_back(w, kept)
 	_fresh(a)
 

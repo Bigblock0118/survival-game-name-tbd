@@ -55,7 +55,8 @@ static func switch(a: GameAuthority, pid: int, on: bool) -> void:
 	if is_on(a) == on:
 		return
 	a.set_meta(META, on)
-	a.set_meta(TIMERS, {})
+	if a.has_meta(TIMERS):
+		a.remove_meta(TIMERS)   # off, nothing of it is kept or counted (Block, 2026-12-28)
 	a.feedback.emit(pid, "Calm Seas on." if on else "Calm Seas off.")
 
 
