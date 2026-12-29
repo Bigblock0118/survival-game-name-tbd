@@ -10,6 +10,8 @@ extends RefCounted
 ## icon generator (textures/generator/icons_copper_voxel.py in the project files) reads the BOXES block
 ## between the markers below, so the icons and the models stay the same.
 
+static var _materials := {}   # colour_key -> Material, shared by all built models
+
 const COLORS := {
 	"cu": Color(0.76, 0.46, 0.27), "cu_d": Color(0.6, 0.34, 0.2), "cu_l": Color(0.88, 0.62, 0.4),
 	"sn": Color(0.74, 0.75, 0.76), "sn_d": Color(0.58, 0.59, 0.61), "sn_l": Color(0.86, 0.87, 0.88),
@@ -98,6 +100,24 @@ static func mesh(id: String) -> ArrayMesh:
 	return PotModels.build_boxes(boxes)
 
 
+## Get or create a shared material for a colour key with optional recolouring.
+static func _get_material(colour_key: String, metal := "") -> StandardMaterial3D:
+	var cache_key := "%s|%s" % [colour_key, metal]
+	if _materials.has(cache_key):
+		return _materials[cache_key]
+	
+	var m := StandardMaterial3D.new()
+	m.albedo_color = COLORS.get(colour_key, Color.GRAY)
+	if metal != "" and colour_key.begins_with("cu"):
+		m.albedo_color = StoneLooks.recolour(m.albedo_color, metal)
+	elif metal != "" and colour_key.begins_with("bz"):
+		m.albedo_color = StoneLooks.recolour_bronze(m.albedo_color, metal)
+	m.roughness = 0.6 if colour_key.begins_with("cu") else 1.0
+	m.metallic = 0.5 if colour_key.begins_with("cu") else 0.0
+	_materials[cache_key] = m
+	return m
+
+
 ## The model as parts of its own colours (in the hand), grip at the origin.
 ## metal: drawn cast in that metal instead of copper ("bronze": its copper
 ## parts recoloured, StoneLooks).
@@ -112,15 +132,7 @@ static func build(id: String, metal := "") -> Node3D:
 	for k in by:
 		var mi := MeshInstance3D.new()
 		mi.mesh = PotModels.build_boxes(by[k])
-		var m := StandardMaterial3D.new()
-		m.albedo_color = COLORS.get(k, Color.GRAY)
-		if metal != "" and str(k).begins_with("cu"):
-			m.albedo_color = StoneLooks.recolour(m.albedo_color, metal)
-		elif metal != "" and str(k).begins_with("bz"):
-			m.albedo_color = StoneLooks.recolour_bronze(m.albedo_color, metal)   # iron smith's tongs (the bloomery, 2026-12-27)
-		m.roughness = 0.6 if str(k).begins_with("cu") else 1.0
-		m.metallic = 0.5 if str(k).begins_with("cu") else 0.0
-		mi.material_override = m
+		mi.material_override = _get_material(k, metal)
 		root.add_child(mi)
 	root.position.y = -float(GRIP.get(id, 0.0))
 	return root
