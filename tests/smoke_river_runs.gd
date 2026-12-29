@@ -34,6 +34,10 @@ static func run(t) -> void:
 	was = _river(a, site, 5)
 	_waterfall(t, a, site, said)
 	_put_back(a, was)
+	# A lake with its slow drift toward the outlet.
+	was = _river(a, site, 0, 0.03)
+	_lake(t, a, site)
+	_put_back(a, was)
 	a.feedback.disconnect(hear)
 	a.players[1].erase("boat")
 	a.update_player_position(1, saved_pos)
@@ -48,6 +52,12 @@ static func _push(t) -> void:
 		c = RiverRuns.push(Vector2.ZERO, c, 10.0, DT)
 		gone += c.x * DT
 	t.check(c == Vector2.ZERO and gone > 6.0 and gone < 10.0, "over still water the push carries a boat on and dies away (%.1f m)" % gone)
+	c = Vector2(0.9, 0)
+	gone = 0.0
+	for i in 60 * 30:
+		c = RiverRuns.push(Vector2(0.03, 0), c, 10.0, DT)
+		gone += (c.x - 0.03) * DT
+	t.check(c == Vector2(0.03, 0) and gone > 6.0 and gone < 10.0, "onto a lake's slow drift it glides on the same way, then goes with the drift (%.1f m)" % gone)
 	for it in ["dugout_canoe", "log_raft", "hide_boat"]:
 		var b := Canoes.cfg({}, it)
 		t.check(b.has("rapid_side") and float(b.get("swing_dps", 0.0)) > 0.0 and float(b.get("carry_s", 0.0)) > 0.0, "%s has its river numbers" % it)
@@ -55,7 +65,7 @@ static func _push(t) -> void:
 
 ## A river along +x, 3 m wide and 2 m deep, whose surface steps down `drop`
 ## blocks at its middle, running at 0.9 m/s. Returns what was there.
-static func _river(a: GameAuthority, site: Vector3i, drop: int) -> Dictionary:
+static func _river(a: GameAuthority, site: Vector3i, drop: int, flow := 0.9) -> Dictionary:
 	var w := a.world
 	var blocks := {}
 	var flows := {}
@@ -74,7 +84,7 @@ static func _river(a: GameAuthority, site: Vector3i, drop: int) -> Dictionary:
 			var f: PackedVector2Array = w.column(Vector2i(x >> 4, z >> 4))[2]
 			var i := (x & 15) + (z & 15) * 16
 			flows[Vector2i(x, z)] = f[i]
-			_set_flow(w, x, z, Vector2(0.9, 0.0) if wet else Vector2.ZERO)
+			_set_flow(w, x, z, Vector2(flow, 0.0) if wet else Vector2.ZERO)
 	return {"blocks": blocks, "flows": flows}
 
 
@@ -167,6 +177,15 @@ static func _rapids(t, a: GameAuthority, site: Vector3i, said: Array[String]) ->
 	_drift(a, f, 12.0, true)
 	t.check(a.players[1].has("boat") and Storage.contents(f)[0] != null, "rapids never roll a raft")
 	_clear(a, f)
+
+
+## Kyle's lakes that drift toward their outlet (2026-12-28, pull request 1083).
+static func _lake(t, a: GameAuthority, site: Vector3i) -> void:
+	var e := _boat(a, site, "dugout_canoe", 0.6)
+	var r := _drift(a, e, 5.0)
+	t.check(absf(angle_difference(float(r["yaw"]), 0.6)) < 0.001 and float(r["went"]) > 0.05 and float(r["went"]) < 0.3,
+		"on a lake a resting boat keeps its heading and only creeps along (%.2f m in 5 s)" % r["went"])
+	_clear(a, e)
 
 
 static func _waterfall(t, a: GameAuthority, site: Vector3i, said: Array[String]) -> void:

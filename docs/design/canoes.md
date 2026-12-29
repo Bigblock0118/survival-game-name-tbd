@@ -47,7 +47,8 @@ Before it a boat with someone in it already drifted with the current and down a 
 It reads only the current (`VoxelWorld.flow_at`), the water's surface and the generated waterfalls (`VoxelWorld.fall_feet`), so it works on any river the generator lays.
 
 - With nobody paddling or turning, the bow swings downstream at `swing_dps`, so a boat left to drift goes down bow first.
-- Where the water goes still, the current's last push dies away over `carry_s` seconds (about 7 to 10 m of glide), so a boat crosses a small pool; a lake is still water and has to be paddled.
+- Where the water goes still, the current's last push dies away over `carry_s` seconds (about 7 to 10 m of glide), so a boat crosses a small pool.
+  A lake drifts toward its outlet at only about 0.03 m/s (Kyle, 2026-12-28, pull request 1083): a boat glides down to that the same way, a current under `RiverRuns.SLOW` (0.2 m/s) doesn't swing the bow, and a lake still has to be paddled.
 - A step down in the river is ridden down over several frames (`ease_down`), not jumped.
 - Rapids are a step of `RAPID_M` (0.75 m) or more: a boat lying further across the current than `rapid_side` is rolled and throws everyone and its load into the river (Block, question 3564 (b)), with a warning when such a step is within `RAPID_LOOK_M` (10 m) while it lies that way.
   A raft is never rolled (`rapid_side` 0); rapids splash everyone in a boat that rides them out (`WASH_WET`).

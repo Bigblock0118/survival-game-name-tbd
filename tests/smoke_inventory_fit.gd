@@ -1,40 +1,39 @@
 extends RefCounted
-## The inventory stays on the screen (its bottom ran off when an item with
-## long details was hovered, and in windows under about 1000 pixels high):
-## what can't show is scrolled.
+## The inventory never scrolls (Block, 2026-12-28): all of it is on the screen,
+## at full size when it fits and drawn smaller when it doesn't. Before, its
+## bottom ran off, then it scrolled.
 
 
 static func run(t) -> void:
-	var scroll := FitScroll.new()
+	t.check(PanelFit.factor(Vector2(800, 600), Vector2(1000, 800)) == 1.0, "what fits is drawn full size")
+	t.check(is_equal_approx(PanelFit.factor(Vector2(1600, 900), Vector2(800, 900)), 0.5)
+		and is_equal_approx(PanelFit.factor(Vector2(1600, 900), Vector2(1600, 450)), 0.5),
+		"what is too wide or too tall is drawn smaller until it fits")
+	var box := ShrinkBox.new()
 	var tall := Control.new()
-	tall.custom_minimum_size = Vector2(900, 1200)
-	scroll.body.add_child(tall)
-	t.get_root().add_child(scroll)
-	scroll.fit(Vector2(1000, 800))
-	var bar := scroll.get_v_scroll_bar().get_combined_minimum_size().x
-	t.check(scroll.custom_minimum_size == Vector2(900 + bar, 800),
-		"what is too tall gets the room there is, and a bar beside it (%s)" % str(scroll.custom_minimum_size))
-	scroll.fit(Vector2(1000, 1300))
-	t.check(scroll.custom_minimum_size == Vector2(900, 1200), "what fits takes its own size (%s)" % str(scroll.custom_minimum_size))
-	scroll.fit(Vector2(10, 10))
-	t.check(scroll.custom_minimum_size == FitScroll.LEAST, "a tiny window still leaves something to look at")
-	scroll.free()
+	tall.custom_minimum_size = Vector2(380, 1200)
+	box.body.add_child(tall)
+	t.get_root().add_child(box)
+	box.size = Vector2(380, 600)
+	_lay_out(box)
+	t.check(box.get_combined_minimum_size().y == 0.0 and is_equal_approx(box.body.scale.y, 0.5),
+		"the details take no height of their own, and longer ones are drawn smaller (%.2f)" % box.body.scale.y)
+	box.free()
 
 	# The real screen, in a window the size the game opens at.
 	var window: Vector2i = t.get_root().size
 	t.get_root().size = Vector2i(1600, 900)
 	var p := InventoryPanel.new()
-	p.persist_goals = false
-	p.goals = ProgressGoals.new()
 	t.get_root().add_child(p)
 	p.setup(t.authority, null)
 	var inv: Dictionary = t.authority.inventory(1)
 	var held: Variant = inv["hotbar"][0]
 	inv["hotbar"][0] = Quality.make_stack("hafted_stone_axe")
 	p.open()
-	var screen: Vector2 = p.get_viewport_rect().size
-	var end := p.position + p.get_combined_minimum_size()
-	t.check(p.position.y >= 0.0 and end.y <= screen.y, "the inventory opens inside the screen (%s on %s)" % [str(end), str(screen)])
+	_lay_out(p)
+	p._place()
+	_on_screen(t, p, "at 1600x900")
+	t.check(p.find_children("*", "ScrollContainer", true, false).is_empty(), "nothing in it can scroll")
 	# Your figure top left, the words over your slots in the middle, the hotbar
 	# last, and the details on the right (Block, 2026-12-28).
 	var slots: Node = p._hotbar_row.get_parent()
@@ -63,11 +62,11 @@ static func run(t) -> void:
 	t.check(p._shelter.text.length() > closed.length(), "All shelter needs lists more")
 	p._shelter_btn.pressed.emit()
 	var at := p.position
+	var was := p.size
 	p._on_hover("hotbar:0")
+	_lay_out(p)
 	p._fit()
-	end = p.position + p.get_combined_minimum_size()
-	t.check(end.y <= screen.y and p.position == at,
-		"hovering a tool doesn't push it off the screen or move it (%s)" % str(end))
+	t.check(p.position == at and p.size == was, "hovering a tool doesn't move or resize anything (%s, was %s)" % [str(p.size), str(was)])
 	var short: String = p._details.text
 	t.check(p._numbers_btn.visible and short.contains("Made from:") and not short.contains("Weighted mean"),
 		"a tool's details leave the working-out behind a button")
@@ -75,27 +74,28 @@ static func run(t) -> void:
 	t.check(p._details.text.contains("Weighted mean") and p._details.text.length() > short.length(),
 		"the button shows the exact figures")
 	p._numbers_btn.pressed.emit()
-	# A smaller window draws it smaller, so the hotbar stays in sight (it was
-	# cut off at 1280×720).
-	t.get_root().size = Vector2i(1280, 720)
+	# Every window size shows all of it, hovering a tool and with more asked for.
+	p._shelter_btn.pressed.emit()
+	p._numbers_btn.pressed.emit()
+	for size: Vector2i in [Vector2i(1920, 1080), Vector2i(1366, 768), Vector2i(1280, 720), Vector2i(800, 600)]:
+		t.get_root().size = size
+		_lay_out(p)
+		p._place()
+		_on_screen(t, p, "at %dx%d" % [size.x, size.y])
+	p._numbers_btn.pressed.emit()
+	p._shelter_btn.pressed.emit()
+	# Bigger text is the player's choice: it still all shows.
+	var text := int(GameSettings.get_value("accessibility", "text_size"))
+	GameSettings.set_value("accessibility", "text_size", 150, false)
+	TextSize.apply(p)
+	t.get_root().size = Vector2i(1600, 900)
+	p.refresh()
+	_lay_out(p)
 	p._place()
-	screen = p.get_viewport_rect().size
-	end = p.position + p.get_combined_minimum_size() * p.scale
-	t.check(p.position.x >= 0.0 and p.position.y >= 0.0 and end.x <= screen.x and end.y <= screen.y,
-		"a smaller window keeps it on the screen (%s on %s)" % [str(end), str(screen)])
-	var need: Vector2 = p._scroll.body.get_combined_minimum_size()
-	var shown: Vector2 = p._scroll.custom_minimum_size
-	t.check(p.scale.x < 1.0 and need.x <= shown.x and need.y <= shown.y,
-		"and all of it shows without scrolling (%s of %s at %.2f)" % [str(shown), str(need), p.scale.x])
-	# Too small to read any smaller: the rest is there to scroll to.
-	t.get_root().size = Vector2i(800, 600)
-	p._place()
-	screen = p.get_viewport_rect().size
-	end = p.position + p.get_combined_minimum_size() * p.scale
-	need = p._scroll.body.get_combined_minimum_size()
-	t.check(is_equal_approx(p.scale.x, PanelFit.LEAST) and end.x <= screen.x and end.y <= screen.y
-		and need.x > p._scroll.custom_minimum_size.x and need.y > p._scroll.custom_minimum_size.y,
-		"a tiny window stops shrinking it and scrolls (%.2f)" % p.scale.x)
+	_on_screen(t, p, "with 150% text")
+	GameSettings.set_value("accessibility", "text_size", text, false)
+	TextSize.apply(p)
+	p.refresh()
 	inv["hotbar"][0] = held
 	_big_packs(t, p)
 	_drag_off(t, p)
@@ -105,7 +105,7 @@ static func run(t) -> void:
 
 
 ## The biggest pack with a pouch on every loop (Block, 2026-12-28): it all
-## stays on a 1600x900 screen, the slots drawn a little smaller.
+## shows on a 1600x900 screen.
 static func _big_packs(t, p: InventoryPanel) -> void:
 	t.get_root().size = Vector2i(1600, 900)
 	var inv: Dictionary = t.authority.inventory(1)
@@ -118,38 +118,28 @@ static func _big_packs(t, p: InventoryPanel) -> void:
 	inv["worn"][Inventory.WORN_SLOTS.find("belt")] = belt
 	inv["back"][0] = Quality.make_stack("pack_frame")
 	p.refresh()
+	_lay_out(p)
 	p._place()
-	var end := p.position + p.get_combined_minimum_size()
-	var need: Vector2 = p._scroll.body.get_combined_minimum_size()
 	t.check(p._pack_grid.get_child_count() == 12 and p._pouch_grid.get_child_count() == 12,
 		"the pack frame and three leather pouches show 24 slots")
-	t.check(need.y <= p._scroll.custom_minimum_size.y and end.y <= p.get_viewport_rect().size.y,
-		"and none of them has to be scrolled to (%s in %s)" % [str(need), str(p._scroll.custom_minimum_size)])
+	_on_screen(t, p, "with them all")
 	t.check((p._hotbar_row.get_child(0) as ItemSlot).slot_px == InventoryPanel.SMALL_SLOT, "drawn smaller")
 	# A pack far bigger than any today (Block, 2026-12-28: later ones are
-	# planned): the pack's own list scrolls; the hotbar and the square stay.
+	# planned): every slot still shows.
 	(inv["back"][0]["contents"] as Array).resize(80)
 	p.refresh()
-	p._place()
 	_lay_out(p)
-	end = p.position + p.get_combined_minimum_size()
-	need = p._pack_scroll.body.get_combined_minimum_size()
-	t.check(p._pack_grid.get_child_count() == 80 and need.y > p._pack_scroll.custom_minimum_size.y
-		and end.y <= p.get_viewport_rect().size.y,
-		"an 80 slot pack scrolls in its own list (%s in %s)" % [str(need), str(p._pack_scroll.custom_minimum_size)])
-	t.check(p._scroll.body.get_combined_minimum_size().y <= p._scroll.custom_minimum_size.y,
-		"and the rest of the screen doesn't move")
+	p._place()
+	t.check(p._pack_grid.get_child_count() == 80, "an 80 slot pack shows every slot")
+	_on_screen(t, p, "with an 80 slot pack")
 	var pad: InventoryPad = null
 	for c in p.get_children():
 		if c is InventoryPad:
 			pad = c
 	t.check(pad != null, "the panel has its controller cursor")
-	var bar: Control = p._hotbar_row.get_child(0)
-	t.check(pad.target_at(bar.get_global_rect().get_center()) == bar, "a slot scrolled out of sight doesn't take the hotbar's clicks")
 	var at_slot: Vector2 = (p._slots["pack:0"] as Control).get_global_rect().get_center()
-	for i in 12:
+	for n in 12:
 		at_slot = pad.pad_move(Vector2.DOWN, at_slot)
-		_lay_out(p)
 		if pad.target_at(at_slot) == p._slots["pack:70"]:
 			break
 	t.check(pad.target_at(at_slot) == p._slots["pack:70"], "the D-pad walks down to the pack's last row")
@@ -157,6 +147,15 @@ static func _big_packs(t, p: InventoryPanel) -> void:
 	inv["worn"] = worn
 	p.refresh()
 	t.check((p._hotbar_row.get_child(0) as ItemSlot).slot_px == InventoryPanel.CARRY_SLOT, "and full size again without them")
+
+
+## The whole panel, as drawn, is on the screen.
+static func _on_screen(t, p: InventoryPanel, when: String) -> void:
+	var screen: Vector2 = p.get_viewport_rect().size
+	var need := p.get_combined_minimum_size()
+	var end := p.position + need * p.scale
+	t.check(p.position.x >= 0.0 and p.position.y >= 0.0 and end.x <= screen.x + 0.5 and end.y <= screen.y + 0.5,
+		"all of it is on the screen %s (%s at %.2f on %s)" % [when, str(need), p.scale.x, str(screen)])
 
 
 ## A real drag: let go off the screen and the stack is on the ground; let go on

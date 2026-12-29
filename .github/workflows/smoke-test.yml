@@ -156,6 +156,13 @@ jobs:
           git fetch -q --depth=1 origin ${{ github.event.pull_request.base.sha }}
           python3 .github/scripts/save_version.py FETCH_HEAD save_patch.txt
 
+      # Plan lines that still say "on branch" or draft for a pull request
+      # that has merged (never fails: a report only). --fetch reads main's
+      # merge history, which this two-commit checkout lacks.
+      - name: Stale status lines (every pull request)
+        if: github.event_name == 'pull_request'
+        run: python3 .github/scripts/stale_status.py --fetch
+
   # The fast tier (Block, 2026-12-28): the steps in tests/fast_steps.txt with no
   # world, about a minute of tests, so a draft hears of a broken rule before it
   # is marked ready. A ready pull request runs everything in the shards instead.

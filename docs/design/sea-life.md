@@ -4,6 +4,7 @@ Asked for by Kyle (2026-12-23): fish for the sea, crabs and lobsters, edible sea
 Kyle chose the recommended list ("all recommended", 2026-12-23); mackerel, an optional extra, was left out.
 This is how it works now, a first draft built on the sea (`docs/design/sea.md`).
 When a branch changes this system, it updates this file in the same pull request.
+The fishing banks, boulder reefs and lagoons, and what crowds there, are in `docs/design/sea-places.md`.
 
 ## Fish and shellfish
 

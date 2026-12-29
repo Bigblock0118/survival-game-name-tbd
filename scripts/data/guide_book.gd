@@ -1379,6 +1379,8 @@ static func auto(name: String) -> String:
 				var hab_name: String = HABITAT_NAMES.get(str(s.get("habitat", "")), str(s.get("habitat", "")))
 				if str(s.get("waters", "fresh")) == "sea":
 					hab_name = "the sea" + (", on the bed" if bool(s.get("bottom", false)) else "")
+				elif str(s.get("waters", "fresh")) == "lagoon":
+					hab_name = "lagoons behind a pebble bar"
 				elif str(s.get("waters", "fresh")) == "both":
 					hab_name += " and the sea"
 				if s.has("current"):   # river and lake fish (FishWaters)
@@ -1463,6 +1465,7 @@ const WHERE_NAMES := {"valley": "damp valley ground", "stream_edge": "stream and
 	"sea_beach": "on the beach along the tide line", "sea_edge": "at the sea's edge", "sea_flats": "on sand the low tide bares",
 	"sea_gravel": "on gravel out in the sea", "sea_meadow": "in seagrass meadows on sheltered sand", "sea_oyster": "on reefs and sheltered gravel shallows",
 	"sea_reef": "in kelp forests on rocky reefs", "sea_rocks": "on rocks and gravel at low water", "sea_sand": "on sandy sea shallows",
+	"sea_boulders": "on the rocks of boulder reefs, out past the shallows",
 	"stump": "on the stump of a felled tree, a few seasons after felling",
 	"farmed": "only where you set it out yourself, in the shallow sea"}
 const HABITAT_NAMES := {"open": "open ground", "forest": "forest", "water": "rivers, streams and ponds", "shore": "near the water's edge", "coast": "on the coast, hauled out by the sea",

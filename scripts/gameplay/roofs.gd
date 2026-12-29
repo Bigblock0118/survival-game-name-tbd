@@ -52,6 +52,7 @@ extends RefCounted
 ## from grass keeps less heat in than reed (`insulation_mult`), and
 ## `wear_mult` is kept for roof wear in the weather, when that is built.
 
+const FLAT := "flat"   # C also picks this for a covering with a `flat` block: laid level on the wall, not rising
 const SOD_KEY := "sod"   # per-block data: the sod laid over a bark covering
 const LAYERS_KEY := "layers"   # per-block data: extra layers laid on a covered piece (an Array of stacks)
 const DIRS := {"north": Vector3i(0, 0, -1), "east": Vector3i(1, 0, 0), "south": Vector3i(0, 0, 1), "west": Vector3i(-1, 0, 0)}
@@ -61,7 +62,13 @@ const LEFT := {"north": "west", "east": "north", "south": "east", "west": "south
 
 static func is_roof_state(s: int) -> bool:
 	var tn := BlockRegistry.type_name(s)
-	return tn.ends_with("_roof") or tn.ends_with("_cap")
+	return tn.ends_with("_roof") or tn.ends_with("_cap") or tn.ends_with("_flat")
+
+
+## A level covering laid straight onto the top of walls: no slope, no facing
+## (a covering's `flat` names its block; Block, 2026-12-29, boughs over a sod hut).
+static func is_flat_state(s: int) -> bool:
+	return BlockRegistry.type_name(s).ends_with("_flat")
 
 
 static func cover_of(item: String) -> Dictionary:
@@ -83,6 +90,8 @@ static func wants(a: GameAuthority, _pid: int, item: String, target: Dictionary)
 		return tn == str(rc["over"]) + "_roof" or tn == str(rc["over"]) + "_cap"
 	if tn == "rafter" or tn == "beam" or tn.ends_with("_roof"):
 		return true
+	if is_flat_state(a.world.get_block(b.x, b.y, b.z)):
+		return true   # the next flat piece beside it, or a word on why not
 	return _onto_wall(a.world, b, target)   # laid straight onto a wall (question 2106)
 
 
@@ -102,8 +111,12 @@ static func _onto_wall(world: VoxelWorld, b: Vector3i, target: Dictionary) -> bo
 ## (which takes a ridge cap) or the roof itself.
 static func is_wall_top(s: int) -> bool:
 	var tn := BlockRegistry.type_name(s)
-	if tn in ["beam", "rafter", "hurdle_door", "plank_door", "plank_shutter", "chimney"] or tn.ends_with("_roof") or tn.ends_with("_cap"):
+	if tn in ["beam", "rafter", "hurdle_door", "plank_door", "plank_shutter", "chimney"] or tn.ends_with("_roof") or tn.ends_with("_cap") or tn.ends_with("_flat"):
 		return false
+	# A wall of laid sod or dirt blocks carries a covering too: the quickest
+	# first hut, thatched or boughed (Block, 2026-12-29: bough roofs didn't join the sod hut).
+	if s == VoxelDefs.CUT_SOD or s == VoxelDefs.CUT_DIRT:
+		return true
 	return VoxelDefs.carries(s) or tn.contains("dry_stone") or tn in ["cob", "limewashed_cob"] or tn.contains("brick")
 
 
@@ -123,7 +136,13 @@ static func wall_top_at(world: VoxelWorld, b: Vector3i) -> bool:
 ## unless the target names another (C cycles it; question 2106).
 static func pitch_of(target: Dictionary) -> String:
 	var p := str(target.get("roof_pitch", "1_1"))
-	return p if p in Beams.PITCHES else "1_1"
+	return p if p in Beams.PITCHES or p == FLAT else "1_1"
+
+
+## The pitch for a sloped roof of covering rc: flat is only for a covering that has a flat block.
+static func pitch_of_for(target: Dictionary, rc: Dictionary) -> String:
+	var p := pitch_of(target)
+	return "1_1" if p == FLAT else p
 
 
 ## The next piece up (dir 1) or down (dir -1) the slope from a piece at b
@@ -206,13 +225,35 @@ static func plan_lay(a: GameAuthority, pid: int, item: String, target: Dictionar
 		ns = BlockRegistry.state_of(roof + "_roof", _geometry(s, "rafter"))
 	elif tn == "beam":
 		ns = BlockRegistry.state_of(roof + "_cap", {"axis": BlockRegistry.property(s, "axis"), "level": BlockRegistry.property(s, "level")})
+	elif is_flat_state(s):
+		# The next level piece beside a flat one (the same covering), held by
+		# a wall or by reaching out from a piece that is.
+		var n: Vector3i = target["normal"]
+		if str(rc.get("flat", "")) != tn:
+			out["why"] = "That can't take a %s covering." % roof
+			return out
+		if n.y != 0:
+			out["why"] = "Aim at the side of a flat roof piece to cover the next block."
+			return out
+		at = b + n
+		out["block"] = at
+		ns = s
+		out["state"] = ns
+		var why := _space_for(a, at, ns, b)
+		if why != "":
+			out["why"] = why
+			return out
 	elif _onto_wall(world, b, target):
 		# Straight onto a wall, rising away from you at the pitch C picks
-		# (Block, questions 2100 and 2106).
+		# (Block, questions 2100 and 2106), or lying level when C picked flat
+		# and the covering has a flat block (Block, 2026-12-29).
 		at = b + Vector3i.UP
 		out["block"] = at
-		var look := Vector3(at) + Vector3(0.5, 0.5, 0.5) - (a.players[pid]["pos"] as Vector3)
-		ns = BlockRegistry.state_of(roof + "_roof", {"facing": Shapes.facing_of_look(look), "pitch": pitch_of(target), "part": "low", "frame": "none"})
+		if pitch_of(target) == FLAT and rc.has("flat"):
+			ns = BlockRegistry.state_of(str(rc["flat"]))
+		else:
+			var look := Vector3(at) + Vector3(0.5, 0.5, 0.5) - (a.players[pid]["pos"] as Vector3)
+			ns = BlockRegistry.state_of(roof + "_roof", {"facing": Shapes.facing_of_look(look), "pitch": pitch_of_for(target, rc), "part": "low", "frame": "none"})
 		out["state"] = ns
 		out["direct"] = true
 		var why := _space_for(a, at, ns, b)
@@ -446,6 +487,10 @@ static func coverings_at(world: VoxelWorld, b: Vector3i) -> Array:
 ## question 2106). `extra` counts as a matching piece for a corner (the one
 ## aimed at while placing).
 static func held(world: VoxelWorld, b: Vector3i, s: int, extra: Vector3i) -> bool:
+	if is_flat_state(s):
+		# A level piece stands on a wall or post under it, or hangs out a block
+		# or so from one that does, like any crafted floor (Shapes.hang_reach).
+		return Shapes.supported(world, b, s)
 	if BlockRegistry.property(s, "frame") == "rafter" or BlockRegistry.type_name(s).ends_with("_cap"):
 		return true
 	if is_corner(s):
@@ -555,6 +600,8 @@ static func _space_for(a: GameAuthority, at: Vector3i, ns: int, from: Vector3i) 
 	if not world.in_bounds_block(at.x, at.y, at.z) or world.get_block(at.x, at.y, at.z) != VoxelDefs.AIR:
 		return "That space isn't clear."
 	if not held(world, at, ns, from):
+		if is_flat_state(ns):
+			return "A flat roof reaches only %s past a wall or post. Lay a hewn beam across a wider gap first." % Units.length(float(Shapes.hang_reach(ns)), 0)
 		return "Nothing there to hold it up."
 	for sb in VoxelDefs.shape_boxes(ns):
 		var why := Digging.blocked_by_bodies(a, AABB(Vector3(at) + sb.position, sb.size))

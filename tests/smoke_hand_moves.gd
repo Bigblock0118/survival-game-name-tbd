@@ -48,6 +48,8 @@ static func _looks(t) -> void:
 	for rid in HandMoves.cfg()["recipes"]:
 		if HandMoves.craft(rid).has("clay"):
 			continue   # _clay_looks
+		if BuildSites.is_big(rid):
+			continue   # smoke_build_sites aims at every place of these
 		var r := GameData.recipe(rid)
 		var ss := Crafting.stages(r)
 		var e := Crafting.make_workpiece(_stack(str(r["input"])), Vector3(3, 5, 7), "ground")

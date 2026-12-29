@@ -88,6 +88,7 @@ static func run(t) -> void:
 			tool_shown = true
 	t.check(not tool_shown and vtools.size() < vall.size(), "switching a segment off takes its boxes away")
 	_pages(t, g, vall)
+	_building(t, g)
 	# The trunk tree (Block, 2026-12-28, question 103101).
 	var trunk: Dictionary = g["trunk"]
 	var ins_all := 0
@@ -217,7 +218,7 @@ static func _pages(t, g: Dictionary, vall: Dictionary) -> void:
 		var pos: Dictionary = lay["pos"]
 		var want := 0
 		for nid in vall:
-			if str(nodes[nid]["era"]) == page and not bool(nodes[nid]["leaf"]):
+			if str(nodes[nid]["era"]) == page and not bool(nodes[nid]["leaf"]) and not bool(nodes[nid].get("part", false)):
 				want += 1
 		var pills := {}
 		for group: Dictionary in lay["pills"]:
@@ -253,6 +254,62 @@ static func _pages(t, g: Dictionary, vall: Dictionary) -> void:
 	var marks: Array = TechGraph.cfg()["keystones"]
 	t.check((over["pos"] as Dictionary).size() == marks.size() and marks.size() >= 10 and marks.size() <= 14 and (over["pills"] as Array).is_empty(),
 		"the overview is the %d turning points on their own, whatever is filtered" % marks.size())
+
+
+## Block, 2026-12-29: the building parts go on the age pages, under each tree,
+## each saying what it takes.
+static func _building(t, g: Dictionary) -> void:
+	var nodes: Dictionary = g["nodes"]
+	var of: Dictionary = g["of"]
+	var listed := TechBuilding.entries()
+	var wrong := []
+	var silent := []
+	for id: String in listed:
+		if not of.has(id) or (g["trunk"] as Dictionary).has(of[id]):
+			wrong.append(id)
+		elif TechBuilding.takes(of[id]) == "":
+			silent.append(id)
+	t.check(listed.size() > 30 and wrong.is_empty(), "every listed building part is a box of its own, not one of the tree's (%s)" % str(wrong))
+	t.check(silent.is_empty(), "every building part says what it takes (%s)" % str(silent))
+	var unlisted := []
+	var skip: Array = TechBuilding.cfg().get("skip", [])
+	for id: String in GameData.items():
+		var it := GameData.item(id)
+		if not (it.has("places_shape") or it.has("places_block") or it.has("roof_cover") or it.has("ladder")):
+			continue
+		if not (listed.has(id) or skip.has(id) or (of.has(id) and (g["trunk"] as Dictionary).has(of[id]))):
+			unlisted.append(id)
+	t.check(unlisted.is_empty(), "every placed building item is on the tree, listed under it or left out on purpose (%s)" % str(unlisted))
+	t.check(TechBuilding.takes("plank_block") == "%s ×4" % ItemDefs.item_name("plank"), "a part's line is counted from its recipe (%s)" % TechBuilding.takes("plank_block"))
+	t.check(not (nodes["plank_door"]["main"] as Array).has("razor_shell"), "a plank door is not drawn as needing a razor shell")
+	var kn := {}
+	for id in GameData.items():
+		kn[str(id)] = true
+	var st := TechGraph.states(g, kn, {})
+	var vis := TechGraph.visible(g, st, TechGraph.MODE_FOUND, {}, false)
+	var shown := 0
+	var in_tree := []
+	for age: String in TechGraph.era_order():
+		var lay := TechPages.layout(g, vis, age)
+		for kind: Dictionary in lay["building"]:
+			shown += (kind["ids"] as Array).size()
+			for nid in kind["ids"]:
+				if (lay["pos"] as Dictionary).has(nid):
+					in_tree.append(nid)
+	t.check(shown == listed.size() and in_tree.is_empty(), "with everything found each part is under one age's tree and not in it (%d of %d)" % [shown, listed.size()])
+	var none := TechPages.layout(g, {}, "stone")["building"] as Array
+	t.check(not none.is_empty() and (none[0]["ids"] as Array).is_empty() and int(none[0]["more"]) > 0, "parts not yet in reach are counted, not named")
+	t.check(TechBuilding.columns(g, vis, "stone", {"building": true}).is_empty(), "the building segment switched off takes the section away")
+	var panel := TechTreePanel.new()
+	panel.setup()
+	panel.refresh({"known": kn, "made": {}})
+	panel.show_tab("stone")
+	t.check(panel.parts_button.visible and panel._view.has_parts() and panel._view.has("plank_door"), "the Stone page lists the plank door under its tree")
+	panel.go_to("plank_door")
+	t.check(panel._view.selected == "plank_door" and panel._info.get_parsed_text().contains(TechGraph.label("takes")), "picking a part says what it takes")
+	panel.show_tab(TechPages.OVERVIEW)
+	t.check(not panel.parts_button.visible and not panel._view.has_parts(), "the overview has no building parts")
+	panel.free()
 
 
 ## The page: tabs, one Filter menu and the card beside a picked box.
@@ -331,10 +388,13 @@ static func _landmarks(t, g: Dictionary) -> void:
 	TechPin.reset_cache()
 	TechPin.set_pin(7, "", false)
 	t.check(TechPin.view({}, 7, false).is_empty(), "nothing pinned shows nothing")
-	TechPin.set_pin(7, "hafted_stone_axe", false)
+	# (the stone knife has two things to find; the hafted axe has one since no
+	# razor shell is on its way)
+	TechPin.set_pin(7, "stone_knife", false)
 	var v := TechPin.view({}, 7, false)
-	t.check(str(v.get("title", "")) == str(nodes["hafted_stone_axe"]["name"]) and (v["lines"] as PackedStringArray).size() == TechPin.SHOWN
+	t.check(str(v.get("title", "")) == str(nodes["stone_knife"]["name"]) and (v["lines"] as PackedStringArray).size() == TechPin.SHOWN
 		and str(v["lines"][0]).begins_with("Find "), "a pin shows the next two things to find: %s" % str(v.get("lines")))
+	TechPin.set_pin(7, "hafted_stone_axe", false)
 	var kn := {}
 	for x in TechGraph.way_to(g, "hafted_stone_axe"):
 		if x != "hafted_stone_axe":

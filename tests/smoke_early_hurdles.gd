@@ -21,7 +21,7 @@ static func run(t) -> void:
 	_earth_hut(t, a, w, site)
 	_brush_hut(t, a, w, site)
 	_roofed_fire(t, a, w, site)
-	_beside_the_shelter_step(t)
+	_after_the_start_steps(t)
 	_axe_hint(t, a)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
@@ -122,26 +122,21 @@ static func _roofed_fire(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> 
 	t.check(not Weather.exposed(w, pos), "boughs from two pole uprights reach over the fire and keep the rain off")
 
 
-## The shelter step lasts until a shelter stands, so the other hints show
-## beside it; the earlier steps still hold them back.
-static func _beside_the_shelter_step(t) -> void:
+## The warnings wait while the start steps run, and show once they are over.
+static func _after_the_start_steps(t) -> void:
 	var cf := ConfigFile.new()
 	cf.load(Units.SETTINGS_PATH)
 	var were: Variant = cf.get_value("gameplay", "hints", true)
 	GameSettings.set_value("gameplay", "hints", true)
 	var tips := StartTips.new(false)
 	var hints := ProgressHints.new(false)
-	var fire := {"fire": true, "have": {"billet": 1, "stone_axe_head": 1, "haft": 1, "cordage": 1}, "hour": 12.0}
-	tips.step = StartTips.STEPS.size() - 2   # the fire step, not yet done
+	var low := {"fire": true, "have": {}, "hour": 22.0, "fire_h": 1.0}
+	tips.step = StartTips.STEPS.size() - 1   # the fire step, not yet done
 	tips._begun = true
-	t.check(tips.hint_beside(hints, fire.duplicate(), "5.").is_empty(), "during the fire step the hints wait")
-	tips.step = StartTips.STEPS.size() - 1
-	var beside := tips.hint_beside(hints, fire.duplicate(), "6.")
-	t.check(str(beside.get("id", "")) == "hafted_bind", "beside the shelter step the hafted axe hint shows (%s)" % str(beside))
-	var night := tips.hint_beside(hints, {"fire": true, "have": {}, "hour": 22.0, "fire_h": 1.0}, "6.")
-	t.check(str(night.get("id", "")) == "night_load", "and the night's load-the-fire hint")
-	var hafted := tips.hint_beside(hints, {"fire": true, "have": {"billet": 1, "hafted_stone_axe": 1}, "hour": 12.0}, "6.")
-	t.check(hafted.is_empty(), "only the shelter line stays out, since the step says it (%s)" % str(hafted))
+	t.check(tips.hint_now(hints, low.duplicate(), "5.").is_empty(), "during the fire step the warnings wait")
+	tips.step = StartTips.STEPS.size()
+	var night := tips.hint_now(hints, low.duplicate(), "")
+	t.check(str(night.get("id", "")) == "night_load", "once the fire is lit, the night's load-the-fire warning shows (%s)" % str(night))
 	GameSettings.set_value("gameplay", "hints", were)
 
 

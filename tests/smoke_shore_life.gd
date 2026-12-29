@@ -212,6 +212,8 @@ static func _hiding(t, a: GameAuthority) -> void:
 	a.players[1]["pos"] = pos + Vector3(30, 0, 0)
 	_steps(a, e, 45.0)
 	t.check(not ShoreLife.hidden(e) and Animals._water_at(a, e["pos"]), "and swims up again when it is quiet")
+	print("   it had swum on to a bed of ", FishHabits.bed_kind(a, e["pos"].x, e["pos"].z, FishHabits.water_here(a, e["pos"].x, e["pos"].z).y))
+	e["pos"] = Vector3(pos.x, bed + 0.3, pos.z)   # back over the sand it knows: it may have swum on over rock
 	a.clock.hours = 24.0 * floorf(a.clock.hours / 24.0) + 23.5
 	_steps(a, e, 30.0)
 	t.check(ShoreLife.hidden(e), "at night it sleeps in the sand")

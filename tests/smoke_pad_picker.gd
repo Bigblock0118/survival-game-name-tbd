@@ -121,7 +121,6 @@ static func _inventory(t, a: GameAuthority, player: Player) -> void:
 	var window: Vector2i = t.root.size
 	t.root.size = Vector2i(1920, 1080)
 	var panel := InventoryPanel.new()
-	panel.persist_goals = false
 	t.root.add_child(panel)
 	panel.setup(a, player)
 	panel.open()

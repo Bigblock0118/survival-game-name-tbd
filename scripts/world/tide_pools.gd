@@ -123,7 +123,7 @@ static func at(world: VoxelWorld, x: int, z: int) -> bool:
 	if world == null:
 		return false
 	var sdist := Basins.sea_dist_at(x + 0.5, z + 0.5, world.world_seed)
-	return pool_depth(x, z, world.world_seed, sdist) > 0.0
+	return pool_depth(x, z, world.world_seed, sdist) > 0.0 and Deltas.at(world, x + 0.5, z + 0.5) < Deltas.MUDDY
 
 
 ## For the mesher (ChunkMesher._mark_pools): 1 for each block column of chunk
@@ -142,6 +142,8 @@ static func mesh_input(world: VoxelWorld, cc: Vector3i) -> PackedByteArray:
 			var sdist := Basins.sea_dist(seas, bx + 0.5, bz + 0.5, world.world_seed)
 			if pool_depth(bx, bz, world.world_seed, sdist) <= 0.0 or world.water_surface(bx, bz) != Basins.SEA_LEVEL:
 				continue
+			if Deltas.at(world, bx + 0.5, bz + 0.5) >= Deltas.MUDDY:
+				continue   # a river's delta has no pools
 			if out.is_empty():
 				out.resize(256)
 			out[x + z * 16] = 1

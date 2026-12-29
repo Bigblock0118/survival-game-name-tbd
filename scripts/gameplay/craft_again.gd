@@ -12,7 +12,7 @@ const KEY := "again"   # in the player's dict: {"rid", "item", "pos", "h"}
 
 ## Workpieces._finish: remember what was made and where.
 static func note(a: GameAuthority, pid: int, e: Dictionary) -> void:
-	if not a.players.has(pid) or str(Crafting.recipe_of(e).get("kind", "")) == "repair" or not e.has("src") or e.has("in_fire"):
+	if not a.players.has(pid) or str(Crafting.recipe_of(e).get("kind", "")) == "repair" or not e.has("src") or e.has("in_fire") or BuildSites.is_site(e):   # a big thing is started from its outline
 		return
 	a.players[pid][KEY] = {"rid": str(e["recipe"]), "item": str(e["src"]["item"]), "pos": e["pos"], "h": a.clock.hours}
 

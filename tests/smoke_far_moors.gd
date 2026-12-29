@@ -27,3 +27,7 @@ static func run(t: SceneTree) -> void:
 			break
 	t.check(found == 2 and rich, "distant granite moors on both sides of the map carry tin")
 	t.check(Geology.domes_near(sd, Vector2.ONE * Basins.FIRST * 0.5, 5000.0) == Geology.domes(sd), "nearby dome list and order unchanged")
+	# The list of nearby domes is kept once found: asking wider never adds to it.
+	var kept := Geology.domes(sd).size()
+	Geology.domes_near(sd, Vector2.ONE * Basins.FIRST * 0.5, 40000.0)
+	t.check(Geology.domes(sd).size() == kept and Geology.domes(sd + 1) != Geology.domes(sd), "the kept list of domes stays its own seed's, as found (%d)" % (kept / 3))
