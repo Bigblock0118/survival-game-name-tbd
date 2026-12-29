@@ -4,7 +4,7 @@ Kyle asked for enemies to make the game hard (2026-12-28: "we need some type of 
 On a card the same day he chose to build bandits on top of Block's plan for people who can be hurt and fight back (Block, questions 2265 and 2270 to 2275, in `docs/roadmap/settlements-and-trade.md`), so both share one way of fighting.
 Owner: Kyle.
 
-Status: first draft on main (pull request 1034): all three steps below are built, with smoke checks (`tests/smoke_fighting.gd`) and the field guide pages "Quarrels with a band" and "The ash-marked (bandits)".
+Status: first draft on main (pull request 1034): all three steps below are built, with smoke checks (`tests/smoke_fighting.gd`) and the field guide pages "Quarrels with a band" and "The ash-marked (bandits)", each with a first-time tip (`data/tips/bandits.json`, Block's rule of 2026-12-28) shown the first time a bandit or one of a band's people is looked at.
 Its design is in `docs/design/fighting-and-bandits.md`; its questions are 103401 to 103408 (`docs/questions/q103400-bandits.md`).
 Rare camps of the ash-marked were added on the same branch (below).
 Next: Kyle's preview of the bandits' look (the ash on their faces), then a co-op try and Kyle's playtest.
