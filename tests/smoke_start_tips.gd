@@ -20,7 +20,7 @@ static func _text(t) -> void:
 		text += str(s["text"]) + "\n"
 	var first := str(StartTips.CONTROLS[0])
 	t.check(first.contains("WASD") and first.contains("Tab") and first.contains("F1") and float(StartTips.CONTROLS[1]) == HUD.TIP_S
-		and StartTips.STEPS_AT == HUD.TIP_S, "the controls line shows alone and step 1 follows as it fades")
+		and StartTips.STEPS_AT == HUD.TIP_S, "the controls line shows alone and step 1 follows as it fades (Block)")
 	var at := -1
 	var in_order := true
 	for w in ["granite, quartzite or basalt", "chert stones", "Hammerstone", "Stone hand axe", "Sharp flakes", "tinder", "Fire drill (2 dry sticks)", "Light your fire"]:
