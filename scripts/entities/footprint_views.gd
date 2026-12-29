@@ -21,7 +21,7 @@ const FLOATS := 20      # one instance: a 3 by 4 transform, its colour, its cust
 
 var authority: GameAuthority
 var focus_node: Node3D
-var viewer_pid: int = 0
+var viewer_pid: int = 0   # whose eyes: follows the player node, since a co-op client's id comes after the world is built
 var _mm := MultiMesh.new()
 var _timer := 0.0
 var _origin := Vector3.ZERO   # where the look round now running began
@@ -60,6 +60,9 @@ func _process(delta: float) -> void:
 		_timer -= delta
 		if _timer > 0.0:
 			return
+		var id: Variant = focus_node.get("player_id")
+		if id is int:
+			viewer_pid = id
 		_begin(WorldOrigin.world_of(focus_node))
 	var t0 := Time.get_ticks_usec()
 	_scan_some(FrameBudget.take(SCAN_BUDGET_US))

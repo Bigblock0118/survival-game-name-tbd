@@ -933,17 +933,20 @@ func _test_textures() -> void:
 		for i in uv.size():
 			verts += 1
 			var l := int(uv[i].x)
-			if l < 0 or l >= n or float(l) != uv[i].x:
+			# After the point: the face's look in 32nds and how near water it lies (blocks.gdshader).
+			if l < 0 or l >= n or fposmod(uv[i].x * 128.0, 1.0) != 0.0 or int((uv[i].x - l) * 128.0) % 4 > 2:
 				bad += 1
 			if nrm[i].y > 0.5 and l >= top0 and l < top1:
 				grass_up += 1
 				var gc: Color = (a[Mesh.ARRAY_COLOR] as PackedColorArray)[i]
 				grass_shades[snappedf(gc.r, 0.001)] = true
-	check(verts > 0 and bad == 0, "all %d sampled vertices carry a whole layer index in 0-%d" % [verts, n - 1])
+	check(verts > 0 and bad == 0, "all %d sampled vertices carry a layer index in 0-%d and whole look bits" % [verts, n - 1])
 	check(grass_up > 0, "upward grass faces use the grass-top layers (%d vertices)" % grass_up)
 	# Textured faces carry no per-block brightness tint (Kyle, 2026-12-21: open
-	# ground showed light and dark squares), so open grass tops all share one shade.
-	check(grass_shades.size() == 1, "every open grass top is drawn at one shade %s" % str(grass_shades.keys()))
+	# ground showed light and dark squares), so open grass tops all share one
+	# shade, darkened only at corners something crowds (corner shading; Block, 2026-12-28).
+	var odd: Array = grass_shades.keys().filter(func(g: float) -> bool: return not ChunkMesher.CORNER_SHADE.any(func(c: float) -> bool: return absf(c - g) < 0.002))
+	check(grass_shades.has(1.0) and odd.is_empty(), "every open grass top is drawn at one shade but for its corner shading %s" % str(grass_shades.keys()))
 	# Without a table (old snapshot) the mesher falls back to flat colours.
 	var snap := world.snapshot_for_mesh(Vector3i(6, 1, 8))
 	snap.erase("tex")
@@ -3434,7 +3437,7 @@ func _test_m2_crafting(site: Vector3i) -> void:
 	tick(5000)
 	check(not authority.request_swing(1, {"kind": "entity", "id": id}).get("ok", true), "striking flakes needs a hammerstone")
 	_hold_last("hammerstone")
-	for i in 4:
+	for i in 4 + Workpieces.SKIP_N:   # the last ones leave the optional pressure flaking out
 		tick(5000)
 		r = authority.request_swing(1, {"kind": "entity", "id": id})
 	check(r.get("completed", false) and authority.count_item(1, "chert_flake") == 3, "4 hammerstone strikes give 3 sharp flakes")
@@ -3739,7 +3742,7 @@ func _test_crafting_depth() -> void:
 	check(entities.get_entity(id).get("recipe", "") == "core_flakes", "a core has one recipe: chosen automatically")
 	_hold_last("hammerstone")
 	var flakes0 := authority.count_item(1, "chert_flake")
-	for i in 3:
+	for i in 3 + Workpieces.SKIP_N:   # the last ones leave the optional pressure flaking out
 		tick(5000)
 		r = authority.request_swing(1, {"kind": "entity", "id": id})
 	check(r.get("completed", false) and authority.count_item(1, "chert_flake") == flakes0 + 2, "3 strikes take 2 sharp flakes off the core")
@@ -5242,6 +5245,7 @@ func _work_until_done(wid: int, n := 30) -> Dictionary:
 	var r := {}
 	for i in n:
 		tick(5000)
+		authority.request_craft_orient(1, wid, Workpieces.APPLY)   # yes to an optional step it can do
 		r = authority.request_swing(1, _fire_at(wid))
 		if r.get("completed", false):
 			return r
@@ -6385,9 +6389,9 @@ func _test_m3_survival() -> void:
 	_select("cattail_root")
 	var r := authority.request_eat(1, "")
 	check(r.get("ok", false) and _approx(float(authority.vitals(1)["kcal"]), 600.0) and _have("cattail_root") == 9, "eating a cattail root: +100 kcal, one fewer")
-	r = authority.request_place(1, "", {})
-	check(r.get("ok", false) and _have("cattail_root") == 8, "right-click with food selected eats it")
-	var ate := 2
+	authority.request_place(1, "", {})
+	check(_have("cattail_root") == 9, "a quick right click with food selected doesn't eat it: held, it does (EatHold; Block, 2026-12-28)")
+	var ate := 1
 	while authority.request_eat(1, "").get("ok", false):
 		ate += 1
 	check(ate == 7 and _have("cattail_root") == 3, "the stomach holds about 7 roots, then you're full")
@@ -6662,6 +6666,7 @@ func _work_steps(wid: int, n := 60) -> Dictionary:
 			return r
 		_hold_last(tools.get(str(Crafting.current_stage(e).get("tool", "")), "chert_flake"))
 		tick(5000)
+		authority.request_craft_orient(1, wid, Workpieces.APPLY)   # yes to an optional step it can do
 		r = authority.request_swing(1, _fire_at(wid))
 		if r.get("completed", false):
 			return r
@@ -6678,6 +6683,7 @@ func _work_any(wid: int, n := 80) -> Dictionary:
 			return r
 		_hold_last(tools.get(str(Crafting.current_stage(e).get("tool", "")), "chert_flake"))
 		tick(5000)
+		authority.request_craft_orient(1, wid, Workpieces.APPLY)   # yes to an optional step it can do
 		r = authority.request_swing(1, _fire_at(wid))
 		if r.get("completed", false):
 			return r
@@ -7052,7 +7058,7 @@ func _test_planks_and_frames(site: Vector3i) -> void:
 	r = make.call("billet", "oak", "seasoned", "wooden_mallet")
 	check(r.get("completed", false) and authority.count_item(1, "wooden_mallet") == 1, "raw timber carves into a wooden mallet")
 	check(ToolDefs.tool_data("wooden_mallet").has("drive"), "the mallet drives wedges")
-	# Without a mallet the split can't start.
+	# A stroke with anything else takes the mallet out first (Block, 2026-12-28).
 	_give_raw("billet", "oak", "seasoned", 1)
 	_select("billet")
 	var w := authority.request_place(1, "", top)
@@ -7061,7 +7067,8 @@ func _test_planks_and_frames(site: Vector3i) -> void:
 	_hold_last("chert_flake")
 	tick(5000)
 	var rs := authority.request_swing(1, _fire_at(wid))
-	check(not rs.get("ok", true), "driving the wedge needs a wooden mallet (%s)" % rs.get("reason", ""))
+	check(rs.get("action", "") == "draw" and authority.held_tool(1)[0] == "wooden_mallet" and int(entities.get_entity(wid).get("hits", 0)) == 0,
+		"driving the wedge needs a wooden mallet: the first stroke takes it out (%s)" % str(rs))
 	r = _work_steps(wid)
 	check(r.get("completed", false) and authority.count_item(1, "plank") == 2 and authority.count_item(1, "wooden_wedge") == 3,
 		"with a mallet the timber splits into 2 planks, using up a wedge")
@@ -8803,9 +8810,10 @@ func _work_with(wid: int, tools: Dictionary, n := 60) -> Dictionary:
 		var sg := Crafting.current_stage(e)
 		var t: String = tools.get(str(sg.get("tool", "")), "chert_flake")
 		if bool(sg.get("optional", false)) and authority.count_item(1, t) == 0:
-			t = "chert_flake"   # an optional step's tool must already be carried
+			t = ToolDefs.HAND   # an optional step's tool must already be carried: leave it out empty-handed
 		_hold_last(t)
 		tick(5000)
+		authority.request_craft_orient(1, wid, Workpieces.APPLY)   # yes to an optional step it can do; else held left click leaves it out
 		r = authority.request_swing(1, _fire_at(wid))
 		if r.get("completed", false):
 			return r

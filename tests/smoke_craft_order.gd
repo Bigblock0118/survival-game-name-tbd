@@ -3,7 +3,7 @@ extends RefCounted
 ## crafting choices should be visual and in order of when it can be made"):
 ## every recipe has a place in the making order (CraftOrder), later work
 ## comes after what it needs, a workpiece's list runs earliest first in both
-## its runs (can make now, missing something), and the pick list by the
+## its runs (what the held tool starts, the rest), and the pick list by the
 ## crosshair shows each choice's icon and what the highlighted one takes.
 ## Found by tests/step_finder.gd as the step smoke_craft_order.
 
@@ -58,28 +58,30 @@ static func run(t) -> void:
 	t._hold_last("chert_flake")
 	var all := CraftChoices.entries(a, 1, e)
 	var ok_order := true
-	var run_ready := true
+	var last_rank := 0
 	var last_step := -1
 	for x in all:
-		if run_ready and not bool(x["ready"]):
-			run_ready = false
+		if CraftChoices._rank(x) != last_rank:
+			ok_order = ok_order and CraftChoices._rank(x) > last_rank
+			last_rank = CraftChoices._rank(x)
 			last_step = -1
 		if int(x["step"]) < last_step:
 			ok_order = false
 		last_step = int(x["step"])
-	t.check(ok_order, "what can be made now, then what can't, each run earliest first (%s)" % str(all.map(func(x): return "%s:%d" % [x["rid"], int(x["step"])])))
+	t.check(ok_order, "what the flake starts, then the rest, each run earliest first (%s)" % str(all.map(func(x): return "%s:%d" % [x["rid"], int(x["step"])])))
 	var pos := {}
+	t._hold_last(ToolDefs.HAND)   # with a flake, what it starts would come first
+	all = CraftChoices.entries(a, 1, e)
 	for i in all.size():
 		pos[str(all[i]["rid"])] = i
 	t.check(int(pos["improvised_digging_stick"]) < int(pos["basic_digging_stick"]) and int(pos["basic_digging_stick"]) < int(pos["refined_digging_stick"]),
 		"on one step the rougher stage comes first: rough, basic, then refined digging stick")
-	var heads := (CraftChoices.visible_entries(all, ToolDefs.HAND)["rows"] as Array).filter(func(x): return x.has("heading")).map(func(x): return str(x["heading"]))
-	t.check(heads == [CraftChoices.READY_GROUP, CraftChoices.MISSING_GROUP], "a long list is headed by its two runs (%s)" % str(heads))
+	t.check(all.any(func(x): return bool(x["ready"])) and all.any(func(x): return not bool(x["ready"])), "ready and not ready are marks on the rows, not separate lists")
 
 	# The pick list shows icons.
-	t.check(CraftPicker.icon_for(e, "haft") != null and CraftPicker.icon_for(e, CraftInWorld.TAKE) != null and CraftPicker.icon_for(e, CraftInWorld.MORE) == null,
-		"a recipe row and the pick-it-up row have icons, \"show more\" none")
-	var needs := CraftPicker.needs_for(a, 1, "stone_knife")
+	t.check(CraftPicker.icon_for(e, "haft") != null and CraftPicker.icon_for(e, CraftInWorld.TAKE) != null,
+		"a recipe row and the pick-it-up row have icons")
+	var needs := RecipeRequirements.parts(a, 1, "stone_knife")
 	var cord := needs.filter(func(n): return str(n["item"]) == "cordage")
 	t.check(cord.size() == 1 and int(cord[0]["have"]) == 0 and int(cord[0]["need"]) >= 1, "a stone knife takes cordage, none carried (%s)" % str(needs))
 	var picker := CraftPicker.new()

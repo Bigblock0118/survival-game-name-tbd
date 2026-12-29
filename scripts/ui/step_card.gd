@@ -49,7 +49,7 @@ func show_step(line: String, card: Dictionary, number: int, total: int, more: St
 	var title := _words(head, 14, TITLE, str(card.get("title", "")))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.custom_minimum_size.x = _width - 90.0
-	var skip := _words(head, 11, Color(1, 1, 1, 0.45), KeyBinds.words(("%d/%d  H skips" % [number, total]) if total > 0 else "H skips"))
+	var skip := _words(head, 11, Color(1, 1, 1, 0.45), PadPrompts.words(("%d/%d  H skips" % [number, total]) if total > 0 else "H skips"))
 	skip.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_pictures(card.get("pics", []))
 	for k: Array in card.get("keys", []):

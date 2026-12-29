@@ -35,6 +35,11 @@ static func text(item: String, s: Dictionary) -> String:
 	return ""
 
 
+## True when C changes something about `item` in the main hand.
+static func sets(item: String, s: Dictionary) -> bool:
+	return TrailMarkers.marks_with(item) or text(item, s) != ""
+
+
 ## The right-click action with C's setting added to its text.
 static func add_to(action: Array, item: String, s: Dictionary) -> Array:
 	if action.size() < 2 or s.is_empty():

@@ -1,7 +1,7 @@
 class_name Domestication
 extends RefCounted
-## Wild grains domesticated over generations of saved seed (Block, question
-## 2215 (a), 2026-12-22). Numbers live in data/soil.json "farming"
+## Wild crops domesticated over generations of saved seed (Block, question
+## 2215 (a), 2026-12-22): the grains, and peas, lentils and flax. Numbers live in data/soil.json "farming"
 ## "domestication" (as built until a playtest, Block's rule, 2026-12-24).
 ##
 ## No per-tick work: the seed line changes only when a crop is sown and
@@ -10,8 +10,11 @@ extends RefCounted
 ## onto the crop entity; as it rises, ears shatter less and yield more.
 ## Harvesting a well-grown plot (mean fit >= good_fit) raises the line by 1;
 ## reaching threshold turns the harvest into the domestic crop's ears (wild
-## einkorn -> emmer, wild barley -> domestic barley). Threshing and winnowing
-## carry the line forward from ears to threshed grain to clean grain.
+## einkorn -> emmer, wild barley -> domestic barley; wild peas and lentils,
+## which are their own seed, into field peas and lentils). Threshing and
+## winnowing carry the line forward from ears to threshed grain to clean grain.
+## A species with a "seed" entry (wild flax) keeps the line on its seed back
+## instead of on its gives, and that seed turns into the domestic seed.
 
 const KEY := "line"
 
@@ -95,7 +98,7 @@ static func yield_mult(species: String, line: int) -> float:
 static func next_harvest(species: String, sown_line: int, fit: float) -> Dictionary:
 	var en := entry(species)
 	if en.is_empty():
-		return {"line": 0, "domestic_ears": "", "domestic_species": "", "became_domestic": false, "advanced": false}
+		return {"line": 0, "domestic_ears": "", "domestic_seed": "", "on_seed": false, "domestic_species": "", "became_domestic": false, "advanced": false}
 	var base := maxi(0, sown_line)
 	var rose := fit >= good_fit()
 	var nxt := base + (1 if rose else 0)
@@ -103,6 +106,8 @@ static func next_harvest(species: String, sown_line: int, fit: float) -> Diction
 		return {
 			"line": 0,
 			"domestic_ears": str(en.get("ears", "")),
+			"domestic_seed": str(en.get("seed", "")),
+			"on_seed": en.has("seed"),
 			"domestic_species": str(en.get("domestic", "")),
 			"became_domestic": true,
 			"advanced": true,
@@ -110,6 +115,8 @@ static func next_harvest(species: String, sown_line: int, fit: float) -> Diction
 	return {
 		"line": nxt,
 		"domestic_ears": "",
+		"domestic_seed": "",
+		"on_seed": en.has("seed"),
 		"domestic_species": "",
 		"became_domestic": false,
 		"advanced": rose,
@@ -122,4 +129,5 @@ static func crop_note(e: Dictionary) -> String:
 	var ln := line_of(e)
 	if not tracks(sp) or ln <= 0:
 		return ""
-	return " Saved seed line %d/%d (less shattering, higher yield)." % [ln, threshold()]
+	var gain := "less shattering, higher yield" if Reaping.shatters(sp) else "higher yield"
+	return " Saved seed line %d/%d (%s)." % [ln, threshold(), gain]

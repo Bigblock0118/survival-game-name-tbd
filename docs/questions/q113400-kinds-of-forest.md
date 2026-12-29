@@ -1,5 +1,7 @@
 # Questions 113401 to 113499: kinds of forest
 
+Unanswered questions here are open as issue #1216: answer there.
+
 Raised by the kinds of forest (`docs/roadmap/woodlands.md`, pull request 1092), which Kyle asked for on 2026-12-28.
 They were numbered 109201 and 109202 in pull request 1092 and renumbered from pull request 1134, which carries it to main.
 See "Open questions" in `ROADMAP.md` for the rules.

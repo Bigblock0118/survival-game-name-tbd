@@ -1,5 +1,7 @@
 # Questions 116901
 
+Unanswered questions here are open as issue #1221: answer there.
+
 Raised by the upgrade chain for older saves (pull request 1169).
 
 116901. **When older saves start carrying forward:** Block asked for a `migrate` chain "before opening to the public"; once a version is promised, every later save version bump needs its step.

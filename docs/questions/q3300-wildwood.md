@@ -1,5 +1,7 @@
 # Questions 3300 to 3309: the beech and linden wildwood
 
+Unanswered questions here are open as issue #1228: answer there.
+
 Raised by the wildwood's first draft (`docs/roadmap/wildwood.md`; Kyle started it on 2026-12-23, number 5 on Block's biome list in `docs/roadmap/biomes.md`).
 The draft is built to each question's recommended option so it can be seen and played; none of them is decided.
 Answered questions stay, marked answered, so their numbers are never reused.

@@ -58,7 +58,6 @@ const ACTIONS := [
 	["hotbar_6", "Hotbar", "Slot 6", KEY_6],
 	["hotbar_7", "Hotbar", "Slot 7", KEY_7],
 	["hotbar_8", "Hotbar", "Slot 8", KEY_8],
-	["hotbar_9", "Hotbar", "Slot 9", KEY_9],
 ]
 const HOTBAR := "hotbar_"
 const WALK := ["forward", "left", "back", "right"]   # as "WASD" is written

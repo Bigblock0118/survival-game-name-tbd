@@ -104,7 +104,7 @@ func setup(a: GameAuthority) -> void:
 		refresh())
 	btns.add_child(clear)
 	var hint := Label.new()
-	KeyBinds.label(hint, "Things are worth the work in them, by quality and how much they need that kind now. Giving more than you take earns their goodwill, which counts in later trades.  ·  E / Esc closes")
+	KeyBinds.label(hint, "Things are worth the work in them, by quality, wear, freshness and how much they need that kind now. Giving more than you take earns their goodwill, which counts in later trades.  ·  E / Esc closes")
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# A wrapping label measures its height at the width it has now, which is
 	# none before its first layout: one word a line, thousands of pixels tall,
@@ -283,6 +283,8 @@ func _rebuild(inv: Dictionary, stores: Array, rec: Dictionary) -> void:
 		var note := "they need this" if nd >= 1.2 else ("they have plenty" if nd < 0.6 else "")
 		if StackState.filled(st):
 			note = "empty it first"   # they'd trade for the vessel alone (Settlements.given)
+		elif TradeWorth.note(st) != "":
+			note = TradeWorth.note(st) if note == "" else "%s; %s" % [note, TradeWorth.note(st)]
 		var key := Storage.selection_key(st)
 		_row(_mine, st, left, note, func(n: int) -> void: _choose(_give, addr, key, n))
 	if Smithies.is_smith(authority.entities.get_entity(person_id)):
@@ -293,7 +295,7 @@ func _rebuild(inv: Dictionary, stores: Array, rec: Dictionary) -> void:
 		if left <= 0:
 			continue
 		var key := Storage.selection_key(st)
-		_row(_theirs, st, left, "", func(n: int) -> void:
+		_row(_theirs, st, left, TradeWorth.note(st), func(n: int) -> void:
 			_work = {}
 			_choose(_take, i, key, n))
 	if _mine.get_child_count() == 0:

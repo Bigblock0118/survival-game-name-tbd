@@ -13,6 +13,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 #include "res://scripts/world/season.gdshaderinc"
+#include "res://scripts/world/dreary.gdshaderinc"
 #include "res://scripts/world/world_origin.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -180,7 +181,7 @@ void fragment() {
 			col = mix(col, season_leaf_colour(season_spring_leaf(col, spring_lift), autumn_col, leaf_turn, fract(hue_n * 7.13)), leaf);
 		}
 	}
-	ALBEDO = col * mix(inner_shade, 1.0, depth) * shade;
+	ALBEDO = dreary_look(col * mix(inner_shade, 1.0, depth) * shade);
 	ALPHA = alpha;
 	ALPHA_SCISSOR_THRESHOLD = scissor;
 	vec3 n = normalize((na4.rgb * wa + nb4.rgb * wb) / wsum * 2.0 - 1.0 + vec3(0.0001));

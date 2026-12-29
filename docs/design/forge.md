@@ -45,7 +45,7 @@ Block chose "Real smithing moves" on a card after the first forge playtest: aim 
   `data/smithing.json` has each stock's shape and, under `recipes`, the shape each hot-forged recipe is worked to.
   `from` and `to` are the recipe's stages the shaping stands for; what those use is taken when the shape is right, and later stages (setting a rivet, coiling wire) are worked as before.
   `bend` 1 is a bend at the end of the goal's last part (a hoe's tang, a sickle's tip), whichever way round the piece lies; 2 is both ends (`SmithShape.bent_ends`).
-  The recipes themselves are unchanged in `data/recipes.json`.
+  The recipes themselves are unchanged in `data/recipes/`.
 - **The moves** (`SmithShape.strike`), each `blows` on the same place (the iron anvil and smith's tongs carried each take one off, never below one):
 
   | Held as | Struck | Move |
@@ -66,10 +66,13 @@ Block chose "Real smithing moves" on a card after the first forge playtest: aim 
   A right click on a fire lays metal in its coals (`Smithing.lay_in_fire`, two pieces a fire), where it comes toward the fire's heat over `fire_tau_h`; out of it, it cools over `cool_tau_h`, and each blow takes `blow_c` off (copper `copper_blow_c`).
   Copper and bronze move from `copper_work_c`.
   Iron struck between `iron_refuse_c` and `work_c` takes a cold flaw a blow and below that doesn't move; left in a fire over `burn_c` it burns.
+  In the coals it takes one burn for every `fire_tau_h` hours it was hotter than `burn_c`, counted in game time, so a fast clock (everyone asleep) burns it as much as a slow one (`Smithing.burning_h`, Block, 2026-12-28).
   The finished piece loses `flaw_q` quality a flaw and `burn_q` a burn (`IronHeat.after_finish`).
 - **Tongs.** A right click lifts a piece off the anvil or out of the coals into the hand (`Smithing.lift`, through `request_take_up`); over `tongs_c` it needs tongs carried, wooden ones included.
   It is carried as the item `forge_work`, whose stack keeps the whole workpiece under `"smith"` (`wp`, and `back`: the hotbar place to go back to when it is laid down), so its shape, recipe and heat survive the trip.
   Stock with nothing done to it, gone cold, is plain stock again.
+  Worked metal is never a fresh bar again (Block, 2026-12-28): taken back from the list (E), a piece that was hammered, burnt or cracked is lifted as it is (`Smithing.worked`, `keeps`; the row reads "Lift it as it is"), so bad work costs quality but never the piece (question 109103), and a glowing bar is not pocketed without tongs.
+  It keeps the thing it was being made into; what was put in stays in it.
 - **How it is seen** (`SmithModels`): built of cubes from its shape in its metal's colour, gripped in the jaws of the tongs in the hand (yours and other players'), and let down into the coals.
 - **How hot it looks** (`HotPiece`, `HeatLook`, `hot_metal.gdshader`; asked for by Block on the forging video, 2026-12-28): the metal glows at its heat now, read ten times a second, so it warms and cools smoothly as it lies there: dark, dull red, cherry, orange, yellow, near white (`HeatLook.STOPS`, one table for the metal, its light and the gauge).
   Its ends and thin edges are cooler than its middle, dark scale spreads as it cools, and over 680 °C a small light without a shadow falls on what is round it.
@@ -94,6 +97,7 @@ Block chose "Real smithing moves" on a card after the first forge playtest: aim 
 
 - The wooden fan (`fan_blower`: a snail-shaped plank case on a trestle, leather, stakes and a fireclay spout) and the iron fan (`iron_fan`, asked for by Block, 2026-12-27: a snail-shaped iron case forged at the anvil, a gear case and long crank, a three-legged stand, drawn after old smith's hand blowers) are machines of kind `fan`, set with their spout to a fire like the mill bellows.
 - Belted to a mill shaft (`min_w` to `max_w`), while a fire burns in front of it, a fan keeps it blasting `keep_h` ahead and as hot as pot bellows (`hot_until`).
+  Each of the two times is kept on its own (`Machines._keep_blown`), so a fan heats a fire that mill bellows blow into as well.
 - Hold E cranks it by hand (`Machines.crank`, the `hold_e` hook), each turn keeping it `hand_keep_h` ahead (about 20 seconds of play, so one player can crank, lift and hammer: Block, 2026-12-28); a fan with a fire burning in front of it isn't picked up by hold E (`take_up_if`).
 - Its crank and belt pulley are parts of their own that turn while it is cranked (`cranked` on the machine, until `CRANK_COAST_S` after the last turn) or belted (`DriveViews.machine_rate`; `assets/models/power_models_fans.json`, from the same cells as the item).
 - The iron fan also sets `fan_until`, and `Smelting.target_c` adds `iron_c` while it blows (`Machines.iron_fan_blowing`).

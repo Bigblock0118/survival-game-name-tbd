@@ -115,6 +115,22 @@ static func _records(t, a: GameAuthority, s: Dictionary) -> void:
 	var pr: Array = Settlements.cfg("band")["people"]
 	t.check((r1["people"] as Array).size() >= int(pr[0]) and (r1["people"] as Array).size() <= int(pr[1]) and r1["people"][0]["role"] == "elder",
 		"a band of %d, its elder first" % (r1["people"] as Array).size())
+	# Most men of the bands have facial hair (Block, 2026-12-28), and no woman.
+	var men := {}
+	var women := 0
+	for k in 200:
+		for p: Dictionary in Settlements.make_record(k, sid)["people"]:
+			var beard := str(p["look"]["beard"])
+			if str(p["body"]) == "male":
+				men[beard] = int(men.get(beard, 0)) + 1
+			else:
+				women += 0 if beard == "none" else 1
+	var count := 0
+	for k: String in men:
+		count += int(men[k])
+	var bare := int(men.get("none", 0)) + int(men.get("stubble", 0))
+	t.check(count > 200 and bare * 3 < count and men.size() == PlayerLook.BEARDS.size() and women == 0,
+		"most men of the bands have a beard or a moustache, of every kind (%s of %d)" % [str(men), count])
 	var rec := Settlements.record(a, sid)
 	t.check(not rec.is_empty() and (rec["stores"] as Array).is_empty(), "a band's record is made when first needed, with no goods yet")
 	t.check(Settlements.catch_up(a, rec) and not (rec["stores"] as Array).is_empty(), "catching up gives the season's goods")

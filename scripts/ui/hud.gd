@@ -81,7 +81,8 @@ Craft       right mouse with material (stick, knapping stone, raw timber, stalks
             knap/carve it where it lies: R turns the outline, right
             mouse moves it, left mouse strikes the aimed cell off
             Assembly: hold left mouse on it, one step after another;
-            where it shows gold marks, sweep along them
+            where it shows gold marks, sweep along them. At a step you
+            may leave out it asks: right mouse does it, hold left skips it
 Repair      right mouse with a worn stone tool or digging stick lays it
             down; hold left mouse on it to re-edge (a bit worse each time)
 Resin       hold left mouse on a spruce with a sharp flake to scrape
@@ -120,8 +121,9 @@ Torches     right mouse a torch onto a burning fire to light it; hold it
             it goes out. A lit one lights laid tinder
 Lamps       set a fat lamp down, right mouse tallow, fat or beeswax onto
             it, then light it from a fire or a torch: small, steady light
-Laying      Shift+right mouse lays dual-use building material such as clay
-            or rubble down to craft with instead of placing it as a block or cell.
+Laying      Shift+right mouse lays material that has another use (clay,
+            rubble, beams, slabs, a copper spear) down to craft with
+            instead of placing or throwing it, in tall grass too.
 
 Green wood seasons in 2 days; nettle rets lying on the ground for 1.
 ## Fire, water and food
@@ -130,7 +132,8 @@ Fire        right mouse with a tinder bundle lays a fire on the ground;
             raw timber (fuel) the same way,
             then hold left mouse on it with a fire drill to light it
 Cook        right mouse with raw food at a lit fire; E takes it off
-Eat         right mouse with food selected (at a fire it cooks instead)
+Eat         hold right mouse with food selected (a quick click lays it down,
+            or puts it on the fire or in the basket you aim at)
 Drink       hold E while looking at water
 Container   right mouse with a bark water container: at water it fills,
             anywhere else you drink a sip from it
@@ -151,8 +154,9 @@ Thrust      left mouse with a spear, leister or harpoon: jab where
             sprint hits harder but takes longer to recover from
 Throw       right mouse with a throwing stick or spear: hold to
             keep it drawn back, let go to throw (pick it up again)
-Shoot       right mouse with a bow or spear-thrower; carry arrows or
-            darts. The bow needs the off-hand empty
+Shoot       right mouse with a bow, spear-thrower or sling: hold
+            to draw, let go to loose; carry arrows, darts or
+            stones. The bow needs the off-hand empty
 Butcher     hold left mouse on a carcass with a flake, knife, scraper
             or hand axe: skin, gut, joint
 Traps       right mouse a snare, deadfall or pit cover onto the ground,
@@ -1181,8 +1185,8 @@ func _action_row(key: String, text: String, possible: bool) -> HBoxContainer:
 	kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	kl.add_theme_color_override("font_color", Color(0.08, 0.07, 0.05) if possible else UiStyle.TEXT_DIM)
 	row.add_child(badge)
-	var tl := _label(row, 13)
-	tl.text = KeyBinds.words(text)
+	var tl := _label(row, 13, false)
+	tl.text = PadPrompts.words(text)
 	fit_label(tl, ACTION_W)
 	if not possible:
 		tl.modulate = Color(1, 1, 1, 0.5)

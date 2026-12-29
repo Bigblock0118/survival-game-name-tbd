@@ -107,20 +107,30 @@ static func wants_burnish(a: GameAuthority, item: String, target: Dictionary) ->
 	return str(e.get("type", "")) == "item" and is_greenware(str(e.get("item", "")))
 
 
+## Why greenware `e` can't take the fine burnish now ("" when it can).
+static func burnish_refusal(e: Dictionary) -> String:
+	var c := cfg()
+	var nm := ItemDefs.item_name(str(e["item"])).to_lower()
+	if bool(e.get("burnished_fine", false)):
+		return "The %s is already burnished to a gloss." % nm
+	var d := dryness(e)
+	if d < float(c["leather_min"]):
+		return "The clay is still too soft: the stone drags and smears it. Let the %s dry to leather-hard first." % nm
+	if d > float(c["leather_max"]):
+		return "The %s is too dry to burnish: the stone only scratches it. Burnish while it is leather-hard, before it pales." % nm
+	return ""
+
+
 ## One stroke of the fine burnish. Leather-hard only: wet clay smears, dry
 ## clay only scratches. burnish_strokes strokes make it burnished_fine.
 static func burnish(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
 	var c := cfg()
 	if not a._in_reach(pid, e["pos"]):
 		return a._fail(pid, "Too far away.")
+	var why := burnish_refusal(e)
+	if why != "":
+		return a._fail(pid, why)
 	var nm := ItemDefs.item_name(str(e["item"])).to_lower()
-	if bool(e.get("burnished_fine", false)):
-		return a._fail(pid, "The %s is already burnished to a gloss." % nm)
-	var d := dryness(e)
-	if d < float(c["leather_min"]):
-		return a._fail(pid, "The clay is still too soft: the stone drags and smears it. Let the %s dry to leather-hard first." % nm)
-	if d > float(c["leather_max"]):
-		return a._fail(pid, "The %s is too dry to burnish: the stone only scratches it. Burnish while it is leather-hard, before it pales." % nm)
 	var n := int(e.get("burnish_n", 0)) + 1
 	var need := int(c["burnish_strokes"])
 	if n >= need:

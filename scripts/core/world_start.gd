@@ -119,6 +119,10 @@ static func world(m: Node, launch: Dictionary) -> void:
 	else:
 		m.startup_mesh_stats = renderer.build_all_now()
 	views.focus_node = player
+	player.feedback.stance.find_piece = views.node_of   # a struck piece jolts
+	# A finished craft is lifted in the hands (MotionFlow; Block, 2026-12-28).
+	player.acted.connect(func(_m: String, res: Dictionary, _t: Dictionary) -> void: player.feedback.finish_beat(res))
+	player.swing_result.connect(func(res: Dictionary, _t: Dictionary) -> void: player.feedback.finish_beat(res))
 	LoadProgress.stage("models")
 	EntityViews.prewarm_models()
 	CraftOrder.warm()   # the pick list's order, worked out once from the data (~30 ms)
@@ -144,6 +148,10 @@ static func surroundings(m: Node) -> void:
 	weather_view.world = w
 	weather_view.entities = ents
 	m.add_child(weather_view)
+	var warmup := ShaderWarmup.new()   # first rain and first fire drawn once behind the loading screen
+	warmup.weather = weather_view
+	warmup.views = m.views
+	player.camera.add_child(warmup)
 	m.snow_view = SnowView.new(w, renderer.opaque_material, renderer.water_material)
 	m.add_child(m.snow_view)
 	m.fall_mist = FallMist.new(w)
@@ -190,6 +198,10 @@ static func surroundings(m: Node) -> void:
 	player.acted.connect(func(method: String, res: Dictionary, _t: Dictionary) -> void:
 		if method == "request_throw":
 			thrown.show_throw(player.player_id, res))   # a client's own comes with the host's answer (main)
+	player.acted.connect(func(method: String, res: Dictionary, _t: Dictionary) -> void:
+		WoundLook.on_acted(authority.entities, player.tool_id(), method, res))   # the flinch waits for your blow
+	player.swing_result.connect(func(res: Dictionary, _t: Dictionary) -> void:
+		WoundLook.on_acted(authority.entities, player.tool_id(), "request_swing", res))
 	var harpoon_lines := HarpoonLineViews.new()   # a harpoon's line out to the animal fast on it (HarpoonLines)
 	harpoon_lines.setup(authority, player)
 	pausable(m, harpoon_lines)
@@ -227,6 +239,9 @@ static func panels(m: Node) -> void:
 	var hud: HUD = m.hud
 	var authority: GameAuthority = m.authority
 	var player: Player = m.player
+	var aim_cue := AimCue.new()   # the crosshair drawing in as a throw or bow is drawn
+	aim_cue.player = player
+	hud.add_child(aim_cue)
 	var inv_panel := InventoryPanel.new()
 	m.inv_panel = inv_panel
 	hud.add_child(inv_panel)
@@ -234,6 +249,9 @@ static func panels(m: Node) -> void:
 	inv_panel.setup(authority, player)
 	inv_panel.guide_requested.connect(m._guide_from_inventory)
 	inv_panel.play_requested.connect(m._close_panels)
+	var hold_note := HoldNote.new()   # what "Toggle hold actions" has latched
+	hold_note.player = player
+	hud.add_child(hold_note)
 	var join_cue := JoinCue.new()   # R joins what is held with a carried part
 	hud.add_child(join_cue)
 	join_cue.setup(hud, authority, player)

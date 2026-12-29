@@ -1,5 +1,7 @@
 # Questions 108501 to 108503
 
+Unanswered questions here are open as issue #1210: answer there.
+
 Raised by the voxel trees Kyle asked for on 2026-12-28 ([voxel trees](../design/voxel-trees.md)).
 
 108501. **How near a tree is drawn from its voxels:** Built: every cell to 12 m, 20 cm leaves to 25 m, a flat far picture beyond; 7.5 m and 12.5 m on Low.

@@ -1,5 +1,7 @@
 # Questions 93721 to 93725: cold water shock
 
+Unanswered questions here are open as issue #1269: answer there.
+
 Asked for by Kyle (2026-12-24, pick 3 of the ocean ideas list).
 Storm surges, picked with it, have their own block (4810, pull request 790).
 Each was put to Kyle with a recommendation on 2026-12-24; the first draft is built to the recommendations until he answers, and any of them can change after a playtest.

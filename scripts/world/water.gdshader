@@ -28,6 +28,7 @@ global uniform vec2 wind_dir;
 global uniform float wind_strength;
 global uniform float rain_rate;
 #include "res://scripts/world/world_origin.gdshaderinc"
+#include "res://scripts/world/dreary.gdshaderinc"
 // Ice (Ice, SnowView; question 200): the ice on still water at the camera's
 // latitude (cm), by height (ice_at); running water freezes thinner in
 // proportion to its current and stays open from ice_open_mps. From
@@ -370,7 +371,25 @@ void fragment() {
 		vec2 q = vec2(dot(world_pos.xz, dir), dot(world_pos.xz, vec2(-dir.y, dir.x)));
 		float streak = gnoise(vec2(q.x * 0.6 - TIME * speed * 0.9, q.y * 3.5)).x * 0.5 + 0.5;
 		float lap = gnoise(world_pos.xz * 3.0 + vec2(TIME * 0.2, 0.0)).x * 0.5 + 0.5;
-		float shore = smoothstep(0.1, 0.5, f_water.y) * smoothstep(0.45, 0.7, lap + f_water.y * 0.4);
+		// Water a block wide (a dug channel, a brook) has a bank at every
+		// corner, so the bank share is as high in the middle as at the sides
+		// and the foam covered it whole. There the share doesn't fall across
+		// the water, which its slope tells: the foam keeps to the sides the
+		// current runs along, and still water a block wide has hardly any
+		// (the map's zero reads as 0.011 m/s).
+		float bank = f_water.y;
+		vec2 px = dFdx(world_pos.xz);
+		vec2 py = dFdy(world_pos.xz);
+		float area = px.x * py.y - px.y * py.x;
+		if (bank > 0.35 && abs(area) > 1e-9) {
+			float bx = dFdx(water.y);
+			float by = dFdy(water.y);
+			float fall = length(vec2(bx * py.y - by * px.y, by * px.x - bx * py.x) / area);
+			vec2 side = abs(fract(world_pos.xz) - 0.5) * 2.0;
+			float across = speed > 0.03 ? (abs(dir.x) > abs(dir.y) ? side.y : side.x) : 0.3;
+			bank = mix(bank * across * across, bank, smoothstep(0.28, 0.45, fall));
+		}
+		float shore = smoothstep(0.1, 0.5, bank) * smoothstep(0.45, 0.7, lap + bank * 0.4);
 		float white = clamp(fm.b + smoothstep(0.7, 1.6, speed) * 0.6, 0.0, 1.0);
 		float churn = gnoise(world_pos.xz * 1.3 - f * TIME * 0.6 + vec2(0.0, TIME * 0.7)).x * 0.5 + 0.5;
 		float fast = max(white * smoothstep(0.55, 0.8, streak), fm.b * smoothstep(0.62 - fm.b * 0.3, 0.8, churn));
@@ -494,7 +513,7 @@ void fragment() {
 	SPECULAR *= smoothstep(0.0, graze_min_cos, ndv);
 	// Never hand the lighting a colour or cover it can't take: a non-number
 	// or an infinity comes out of fog and bloom as a black dot.
-	ALBEDO = clamp(ALBEDO, vec3(0.0), vec3(1.0));
+	ALBEDO = dreary_look(clamp(ALBEDO, vec3(0.0), vec3(1.0)));
 	ALPHA = clamp(ALPHA, 0.0, 1.0);
 	if (from_below > 0.5) {
 		ALBEDO = vec3(0.0);

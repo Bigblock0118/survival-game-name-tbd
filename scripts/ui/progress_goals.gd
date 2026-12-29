@@ -58,6 +58,12 @@ static func is_night(h: float) -> bool:
 	return h >= NIGHT_FROM or h < NIGHT_TO
 
 
+## A save was loaded: what was reached in the world before it isn't here yet.
+func forget() -> void:
+	done.clear()
+	night_fires.clear()
+
+
 ## Take in this frame's facts (ProgressHints.facts).
 func observe(f: Dictionary) -> void:
 	var have: Dictionary = f.get("have", {})

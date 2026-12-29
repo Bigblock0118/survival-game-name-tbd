@@ -21,7 +21,7 @@ extends RefCounted
 ## {"pos": metres, "rot": quaternion} for the tool's pivot.
 
 const JOINTS := ["held", "hips", "torso", "neck", "shoulder_l", "shoulder_r", "elbow_l", "elbow_r", "hip_l", "hip_r", "knee_l", "knee_r"]
-const KINDS := ["swing", "scoop", "place", "throw", "shoot", "eat", "drink", "map", "spin", "gather", "join"]
+const KINDS := ["swing", "scoop", "place", "throw", "shoot", "eat", "drink", "map", "spin", "gather", "join", "grind", "turn", "haul"]
 
 
 static func _data() -> Dictionary:
@@ -71,11 +71,25 @@ static func throw_windup() -> Dictionary:
 	return _data().get("throw_windup", {"hold": 0.45, "release": 0.56})
 
 
+## Where a drawn motion waits and lets go: "throw" by hand, "shoot" for a bow.
+static func windup(motion: String) -> Dictionary:
+	if motion == "shoot":
+		return _data().get("shoot_windup", {"hold": 0.65, "release": 0.7})
+	return throw_windup()
+
+
 ## How long a motion plays when the action takes `wanted_s` seconds
 ## (the swing's cooldown): clamped to the motion's min_s..max_s.
 static func duration(motion: String, wanted_s: float) -> float:
 	var m: Dictionary = (_data().get("motions", {}) as Dictionary).get(motion, {})
 	return clampf(wanted_s, float(m.get("min_s", 0.3)), float(m.get("max_s", 1.0)))
+
+
+## The stretch of a motion it goes round while held (motions.json "loops"),
+## as (from, to) in 0-1; zero for a motion that plays once.
+static func loop_of(motion: String) -> Vector2:
+	var l: Array = (_data().get("loops", {}) as Dictionary).get(motion, [])
+	return Vector2.ZERO if l.size() != 2 else Vector2(float(l[0]), float(l[1]))
 
 
 ## When the blow lands, as a share of the motion (0-1).
@@ -169,7 +183,7 @@ static func fp_sample(motion: String, t: float) -> Array:
 			rot = unturn(rot, turn)
 		var e := rot.get_euler() * (180.0 / PI)
 		return [pos, e]
-	var b := _bracket(m.get("fp", []) if over.is_empty() else over, t, true, _snap(motion))
+	var b := _bracket(m.get("fp", []) if over.is_empty() else over, t, not m.get("linear", false), _snap(motion))
 	var pa := Vector3.ZERO if b[0] == null else _v(b[0][1])
 	var ra := Vector3.ZERO if b[0] == null else _v(b[0][2])
 	var pb := Vector3.ZERO if b[1] == null else _v(b[1][1])
@@ -381,6 +395,12 @@ static func validate(mo: Dictionary, errors: Array[String]) -> void:
 							errors.append("motions.json: %s tp names unknown joint '%s'" % [name, j])
 		if float(m.get("min_s", 0.3)) > float(m.get("max_s", 1.0)):
 			errors.append("motions.json: %s min_s is above max_s" % name)
+	for k: String in (mo.get("loops", {}) as Dictionary):
+		var l: Array = mo["loops"][k]
+		if not motions.has(k):
+			errors.append("motions.json: loops names unknown motion '%s'" % k)
+		if l.size() != 2 or float(l[0]) <= 0.0 or float(l[1]) <= float(l[0]) or float(l[1]) >= 1.0:
+			errors.append("motions.json: loops %s needs [from, to] rising between 0 and 1" % k)
 	var feels: Dictionary = mo.get("impact_feel", {})
 	if not feels.has("default"):
 		errors.append("motions.json: impact_feel needs a default")

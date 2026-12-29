@@ -1,5 +1,7 @@
 # Questions 108000 to 108099: snow stores
 
+Unanswered questions here are open as issue #1208: answer there.
+
 Raised while building question 4303 (snow packed into a pit or cellar; `docs/design/snow-stores.md`).
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.

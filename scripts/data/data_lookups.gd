@@ -77,7 +77,7 @@ static func _add(table: Dictionary, key: String, value: String) -> void:
 ## The recipe tables, built in one pass over the recipes: "making" (its
 ## output, repairs left out), "input" (its stock), "using" (an extra part of
 ## any stage that isn't optional, `Crafting.all_uses`), "touching" (any of
-## the three, repairs included), "tool" (the tool action it needs) and
+## the three, repairs included), "tool" (the tool actions it and its steps need) and
 ## "order" (its place in the file).
 static func _recipes() -> Dictionary:
 	var t := _tables()
@@ -111,12 +111,25 @@ static func _recipes() -> Dictionary:
 			touched[str(k)] = true
 		for iid: String in touched:
 			_add(touching, iid, rid)
-		var need: Variant = r.get("tool", "")
-		if need is String and need != "":
+		for need: String in _tools_of(r):
 			_add(tool, need, rid)
 	var built := {"making": making, "input": input, "using": using, "touching": touching, "tool": tool, "order": order}
 	t["recipes"] = built
 	return built
+
+
+## The tool actions a recipe asks for, each once: its own "tool" and its steps'.
+static func _tools_of(r: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var from: Array = [r]
+	var stages: Variant = r.get("stages", [])
+	if stages is Array:
+		from.append_array(stages)
+	for d: Variant in from:
+		var need: Variant = (d as Dictionary).get("tool", "") if d is Dictionary else ""
+		if need is String and need != "" and not out.has(need):
+			out.append(need)
+	return out
 
 
 ## Recipe ids that make this item, in file order (repairs don't count).
@@ -141,8 +154,9 @@ static func touching(iid: String) -> Array[String]:
 	return _list(_recipes()["touching"], iid)
 
 
-## Recipe ids whose own "tool" is one of these tool actions (the keys of an
-## item's tool data), in file order.
+## Recipe ids that ask, themselves or in one of their steps, for one of these
+## tool actions (the keys of an item's tool data), each once, in file order.
+## A step can also name a tool's form or edge: `Crafting.tool_ok` tells.
 static func needing_tool(actions: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	if actions.is_empty():
@@ -151,7 +165,9 @@ static func needing_tool(actions: Dictionary) -> Array[String]:
 	var tool: Dictionary = rc["tool"]
 	for a: Variant in actions:
 		if tool.has(a):
-			out.append_array(tool[a])
+			for rid: String in tool[a]:
+				if not out.has(rid):
+					out.append(rid)
 	if out.size() > 1:
 		var order: Dictionary = rc["order"]
 		out.sort_custom(func(x: String, y: String) -> bool: return int(order[x]) < int(order[y]))
