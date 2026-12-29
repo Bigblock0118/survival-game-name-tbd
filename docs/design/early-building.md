@@ -106,6 +106,7 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
 - An item's `place_hint` (sod, dirt and the whole wall blocks) is added to its right-click line: "Place the sod block (a ring two high with a roof on top makes a hut)".
   `PlaceGhost` adds it for shapes and `ItemHints.rmb_place` for the rest.
 - A whole wall block aimed at air with nothing below says "needs a wall, a post or solid ground under it. To roof a gap, lay a hewn beam across it first." (`Shapes.plan`).
+  If the block could reach, it says how far it reaches instead: "Cut-stone block reaches only 1 m past a wall or post. To roof a wider gap, lay a hewn beam across it first."
 - Checks: `tests/smoke_earth_house.gd`.
 
 ## Rough parts from gathered materials (Block, question 105601, 2026-12-28)
@@ -128,3 +129,18 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
 - Code and data that name one of these blocks look it up by type (`BlockRegistry.type_name`, `state_of`), never `BlockRegistry.id("plank_block")`, which is -1 now that the state is `plank_block[wood=plain]` (the ox cart's road list and `smoke_carts` were changed for this).
 - A new wooden block type gets the property and a group; its other states need no change.
 - Checks: `tests/smoke_wood_blocks.gd`.
+
+## How far a crafted block reaches (Block, question 114701, 2026-12-28)
+
+- A crafted block that has nothing directly under it still stands when a block that does stand is next to it along the same level, up to a reach in blocks that depends on the material (`data/survival.json` `building.hang_reach`, read by `Shapes.hang_reach`).
+  Wood and planks reach two (log, rough log, plank block, plank floor); cut stone, brick, mud brick, wattle and daub and the framed walls reach one.
+  The reach is counted through blocks that are there, so a gap that is wider than the reach needs a hewn beam, a post or a wall, and a hanging block does not carry another hanging block past its own reach.
+  Earth blocks (sod, dirt) still float beside any block.
+- The same test (`Shapes.supported`) runs when a block is placed and when the blocks under it are taken away (`Shapes.settle`), so a block that lost its holder falls as before.
+- Block chose "reach two blocks" and asked that realism stay a main goal beside creative building and freedom, so the numbers differ by material; the per-material numbers are tuning numbers, as built until a playtest (Block's rule, 2026-12-24).
+- Checks: `tests/smoke_house_varied.gd`.
+
+## The room is what walls enclose (Block, question 114702, 2026-12-28)
+
+- `Shelters.room_at` does not take in a cell at floor level (or one above) that is not between walls: a line along x or z from it must run under roof to something that seals on both sides (`_between_walls`).
+  A porch or an eave outside the walls is therefore not part of the room, and a doorway cell with a wall on each side is, so a house with an overhang is judged by its walls and its doorway.

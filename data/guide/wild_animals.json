@@ -1,0 +1,64 @@
+{
+	"_about": "Field guide page and sources for the wild animals Kyle picked on 2026-12-28 (docs/design/more-wild-animals.md). Keep it in step with data/animals.json.",
+	"chapters": [
+		{
+			"id": "hunting_chapter",
+			"entries": [
+				{
+					"id": "wild_animals",
+					"title": "Ravens, eagles and other wild animals",
+					"text": [
+						"[b]Ravens.[/b] Dark birds circling in one place are over a dead animal. Follow them: now and then it is a deer that something else killed, with good meat still on it if you are quick. They find your kills too, and peck meat away while nobody is near, so butcher a carcass before you leave it.",
+						"[b]White-tailed eagle.[/b] Circles over the coast, lakes and the river, and comes down on fish near the surface. Walk up while it eats on the shore and it leaves the fish to you. Its {item:eagle_feathers} are the best for fletching arrows.",
+						"[b]Adder.[/b] Basks on open moor, plains and hills from spring to autumn, by day. It hisses when you come close. Stop, look for it and go round, or sneak and it slides away. Tread on it and it bites your foot: you limp and feel sick for about a day. Shoes stop most or all of it: see {entry:clothing|clothing}.",
+						"[b]Wolverine.[/b] Lives in the far northern woods. It digs into food stores, takes food left lying about and steals the catch from your traps, so empty them often. It runs from you, but corner it and it bites hard. A fire or a dog keeps it off: see {entry:raiders|raiders}. Frost falls off its fur, which makes the best winter hood.",
+						"[b]Pine marten.[/b] A small hunter of the big woods, out from evening to morning. It runs up a tree when scared. Trap it for its soft, warm fur: see {entry:traps|trapping}.",
+						"[b]Red squirrel.[/b] Lives in woods. It runs up the nearest trunk and keeps to the far side, so wait still, or walk round. In late autumn and winter look where it has been: it leaves {item:acorns} it had buried.",
+						"[b]Mountain hare.[/b] Lives on moors and in the north. It is brown in summer and white in winter, when it is hard to see on snow. Look for its {entry:footprints|tracks}, or set snares.",
+						"[b]Pond turtle.[/b] Suns itself beside still ponds in the warm south, spring to autumn, and slips under water when you come near. It climbs out again at the same place, so wait out of sight. Its {item:turtle_shell} is a ready-made bowl for stew."
+					]
+				}
+			]
+		}
+	],
+	"sources": {
+		"eagle_feathers": "Pluck a white-tailed eagle: see {entry:wild_animals|wild animals}. Fletches arrows better than other feathers.",
+		"turtle_shell": "Butcher a pond turtle, found by still ponds in the warm south: see {entry:wild_animals|wild animals}. Use it as a bowl.",
+		"wolverine_pelt": "Skin a wolverine: see {entry:wild_animals|wild animals}. Scrape it with a {item:scraper} before it rots.",
+		"wolverine_pelt_scraped": "Scrape a {item:wolverine_pelt} with a {item:scraper}: {recipe:scrape_wolverine}.",
+		"wolverine_pelt_brained": "Work brains into a {item:wolverine_pelt_scraped}: {recipe:brain_tan_wolverine}.",
+		"wolverine_fur": "Dry a {item:wolverine_pelt_brained} on a rack or in the open.",
+		"wolverine_rawhide": "What a {item:wolverine_pelt_scraped} dries into when no brains are worked in first.",
+		"marten_pelt": "Skin a pine marten: see {entry:wild_animals|wild animals}. Scrape it with a {item:scraper} before it rots.",
+		"marten_pelt_scraped": "Scrape a {item:marten_pelt} with a {item:scraper}: {recipe:scrape_marten}.",
+		"marten_pelt_brained": "Work brains into a {item:marten_pelt_scraped}: {recipe:brain_tan_marten}.",
+		"marten_fur": "Dry a {item:marten_pelt_brained} on a rack or in the open.",
+		"marten_rawhide": "What a {item:marten_pelt_scraped} dries into when no brains are worked in first.",
+		"squirrel_pelt": "Skin a red squirrel: see {entry:wild_animals|wild animals}. Scrape it with a {item:scraper} before it rots.",
+		"squirrel_pelt_scraped": "Scrape a {item:squirrel_pelt} with a {item:scraper}: {recipe:scrape_squirrel}.",
+		"squirrel_pelt_brained": "Work brains into a {item:squirrel_pelt_scraped}: {recipe:brain_tan_squirrel}.",
+		"squirrel_fur": "Dry a {item:squirrel_pelt_brained} on a rack or in the open.",
+		"squirrel_rawhide": "What a {item:squirrel_pelt_scraped} dries into when no brains are worked in first."
+	},
+	"search_words": {
+		"snake": [
+			"adder"
+		],
+		"viper": [
+			"adder"
+		],
+		"glutton": [
+			"wolverine"
+		],
+		"bird": [
+			"raven",
+			"eagle"
+		],
+		"tortoise": [
+			"turtle"
+		],
+		"terrapin": [
+			"turtle"
+		]
+	}
+}

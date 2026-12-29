@@ -33,6 +33,7 @@ var camera: Camera3D
 var velocity := Vector3.ZERO
 var on_floor := false
 var flying := false
+var soft_land := false   # flying was switched off in the air: come down unhurt (Cheats.land)
 var yaw := 0.0
 var pitch := 0.0
 ## Getting hurt (HurtEffects): the view jolts down and tilts, then settles.
@@ -48,8 +49,11 @@ var _cooldown := 0.0
 var _guard_held := false   # right click held to raise the shield in the off-hand (Guard)
 var _guard_told := true    # what the authority was last told (true at first, so a loaded game starts with it down)
 var _sprinting := false   # moving at a sprint this frame (a sprint thrust's recovery; question 911)
+var move_feel := MoveFeel.new()   # step easing, forgiving jumps, sprint and load view angle
 var _highlight: MeshInstance3D
 var _hl_mesh: ImmediateMesh
+var _fill_mesh: ImmediateMesh   # the see-through copy of the piece a right click would place (PlaceGhost.fill)
+var _fill_node: MeshInstance3D
 var _last_hl_key := ""
 var _beam_start := {}   # first click of a beam or rafter run: {block, level, item}
 var _beam_pitch := ""   # "" = automatic, or a fixed 1_2, 1_1, 2_1 (C cycles)
@@ -107,6 +111,7 @@ var _wind_open := false    # open to the wind here (rechecked every _wind_t s)
 var _wind_t := 0.0
 var _wind_where: Dictionary = {}   # Weather.place here (rechecked with _wind_open)
 var feedback: ActionFeedback
+var _kick := Vector2.ZERO   # your blow's dip and roll of the view (HitFeel), radians
 var hand_join: HandJoinView   # a piece held up and worked in the hands (HandMoves; Block, question 109101)
 
 
@@ -131,12 +136,21 @@ func setup(a: GameAuthority, w: VoxelWorld, e: EntityManager) -> void:
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED   # the see-through copy shows from any side
 	_highlight.material_override = mat
+	_fill_mesh = ImmediateMesh.new()
+	_fill_node = MeshInstance3D.new()
+	_fill_node.mesh = _fill_mesh
+	_fill_node.top_level = true
+	_fill_node.material_override = mat   # unshaded, vertex colours, alpha
+	_fill_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_highlight.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_highlight)
+	add_child(_fill_node)
 	feedback = ActionFeedback.new()
 	add_child(feedback)
 	feedback.setup(camera)
+	feedback.kicked.connect(_set_kick)
 	hand_join = HandJoinView.new()
 	camera.add_child(hand_join)
 
@@ -155,7 +169,15 @@ func eye_position() -> Vector3:
 
 
 func look_dir() -> Vector3:
-	return -camera.global_transform.basis.z
+	var dir := -camera.global_transform.basis.z
+	if _kick.x != 0.0:   # a blow's dip is only seen: the aim stays where it was
+		dir = dir.rotated(global_transform.basis.x.normalized(), -_kick.x)
+	return dir
+
+
+func _set_kick(angles: Vector2) -> void:
+	_kick = angles
+	_aim_camera()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -240,8 +262,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif act == "work":
 			_say_why_not_joined(event.shift_pressed)
 		elif act == "fly":
-			flying = not flying
-			velocity = Vector3.ZERO
+			Cheats.toggle_fly(self)
 
 
 ## The aimed knapping or carving piece whose outline can still be placed
@@ -318,10 +339,10 @@ func _hand_work_target() -> Dictionary:
 	if target.get("kind", "") != "entity" or not target.has("cell"):
 		return {}
 	var e := entities.get_entity(int(target["id"]))
-	return e if e.get("type", "") == "workpiece" and HandWorkModels.handles(e) else {}
+	return e if e.get("type", "") == "workpiece" and (HandWorkModels.handles(e) or ClayForm.applies(e)) else {}
 
 
-## A click on a weave or coil pot: left passes the weft over the aimed
+## A click on a weave, a coil pot or clay being formed: left passes the weft over the aimed
 ## crossing or lays the next coil out to the aimed cell (`first`), right
 ## passes it under or smooths the last coil in. One per click, as each needs
 ## its own choice. False when the crosshair isn't on one.
@@ -345,12 +366,13 @@ func _do_work_cell(id: int, cell: int, first: bool) -> void:
 		return
 	var r := Crafting.recipe_of(e)
 	var ht := authority.held_tool(player_id)
+	var clay_s := ClayForm.seconds(authority, player_id, e) if ClayForm.applies(e) else 0.0   # before the click: it can end the stage
 	var res := authority.request_craft_weave(player_id, id, cell, first)
 	if res.get("reason", "") == "rate":
 		_cooldown = 0.05
 		_queued_work = {"id": id, "cell": cell, "first": first}
 		return
-	var secs := Crafting.strike_seconds(r, ht[0], ht[1], ht[2])
+	var secs := clay_s if clay_s > 0.0 else Crafting.strike_seconds(r, ht[0], ht[1], ht[2])
 	var went: bool = res.get("ok", false) or res.get("pending", false)
 	_cooldown = secs if went else 0.3
 	if went:
@@ -494,7 +516,7 @@ func set_sway(s: Vector2) -> void:
 
 func _aim_camera() -> void:
 	var k := _flinch_t * _flinch_t
-	camera.rotation = Vector3(pitch - _flinch.x * k + sway.x, 0, _flinch.y * k + sway.y)
+	camera.rotation = Vector3(pitch - _flinch.x * k + sway.x + _kick.x, 0, _flinch.y * k + sway.y + _kick.y)
 
 
 ## Thrown a little by a hit (Knockback): the push joins the body's velocity, and
@@ -505,6 +527,7 @@ func knockback(push: Vector3) -> void:
 	velocity += push
 	if push.y > 0.0:
 		on_floor = false
+		move_feel.forget_jump()   # thrown off your feet: no late jump
 
 
 ## Flinch the view by `deg` over `seconds` (a hit; HurtEffects), with a thud.
@@ -711,6 +734,7 @@ func _physics_process_step(delta: float) -> void:
 	_sprinting = false
 	var on_land := false
 	var in_water := false
+	var stepped := 0.0   # m the body was lifted up a step this frame
 	var boat := {} if flying else _boat_seat(delta)
 	boating = not boat.is_empty()
 	var tread := {} if flying or boating else _tread_hold(delta)
@@ -785,34 +809,42 @@ func _physics_process_step(delta: float) -> void:
 		velocity.x = lerpf(velocity.x, target_v.x, clampf(accel * delta, 0.0, 1.0))
 		velocity.z = lerpf(velocity.z, target_v.z, clampf(accel * delta, 0.0, 1.0))
 		velocity.y -= GRAVITY * delta
-		if on_floor and not asleep and KeyBinds.held("jump") and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+		var may_jump := not asleep and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED
+		if move_feel.jump(KeyBinds.held("jump"), may_jump, on_floor, velocity.y, delta):
 			# Wading at a high bank, Space pulls you out; elsewhere it's a jump.
 			velocity.y = maxf(JUMP, Swimming.climb_velocity(mover, world, position, wish, ColdWater.can_climb(authority.vitals(player_id))))
 		var r := mover.move(position, velocity * delta + Swimming.wading_drift(world, position, delta), on_floor)
 		position = r["pos"]
+		stepped = r["stepped"]
 		on_floor = r["on_floor"]
 		if on_floor and velocity.y < 0.0:
 			velocity.y = 0.0
 		if r["hit_ceiling"] and velocity.y > 0.0:
 			velocity.y = 0.0
+	# The hands bob with the steps and lag behind a turn (HandCarry).
+	feedback.carry.moving(yaw, pitch, Vector2(velocity.x, velocity.z).length() if on_land and on_floor else 0.0, _sprinting and on_land)
 	# Falls (FallDamage): the drop from the top of the time in the air to the
 	# ground or the water, but no more than the most the player was above the
 	# ground under them (running down a slope), goes to the authority, which
 	# works out the harm.
 	var airborne := not (flying or climbing or in_water or on_floor)
 	var gap := FallDamage.ground_gap(world, position, mover.half_width, FallDamage.gap_look_m()) if airborne else INF
-	var drop := FallDamage.track(_fall, position, airborne, flying or climbing, velocity.length(), delta, gap)
+	var drop := FallDamage.track(_fall, position, airborne, flying or climbing or soft_land, velocity.length(), delta, gap)
+	soft_land = soft_land and not (on_floor or in_water or flying)
 	if drop >= FallDamage.report_min_m():
 		camera.position.y -= FallDamage.dip_m(drop)   # the view dips on a hard landing and rises back
 		authority.request_land(player_id, drop, position)
 	if not on_land:
 		_set_sneak(false)   # no sneaking while flying, climbing or swimming
+		move_feel.forget_jump()
 	if int(climbing) != _climb_sent:
 		_climb_sent = int(climbing)   # the first frame also clears a "climbing" left in a save
 		authority.request_climb(player_id, climbing)   # meters and others' view (questions 1744, 1745)
 	# The eye drops while sneaking or sitting in a canoe and rises again after.
 	var eye := (Canoes.eye_m(Canoes.riding(authority, player_id)) if boating else AnimalSenses.sneak_eye_m() if sneaking else EYE) * BodyBuild.reach_mult(authority, player_id)
-	camera.position.y = move_toward(camera.position.y, eye, delta * 3.0)
+	camera.position.y = move_feel.eye_y(camera.position.y, eye, stepped, delta)
+	camera.fov = move_feel.fov(camera.fov, _sprinting, authority.load_speed_factor(player_id),
+		float(GameData.carry_cfg()["slowest_speed"]), delta)
 	authority.update_player_position(player_id, position)
 
 
@@ -1190,6 +1222,8 @@ func _aim_spot(t: Dictionary, origin: Vector3, dir: Vector3) -> Dictionary:
 		_no_spot_t = 0.0
 	var id := int(t["id"]) if t.get("kind", "") == "entity" else -1
 	var e := entities.get_entity(id) if id >= 0 else {}
+	if ClayForm.applies(e):
+		return t   # one click a piece, not a sweep
 	if e.get("type", "") != "workpiece" or not HandMoves.applies(e):
 		if _sweep_id < 0:
 			return t
@@ -1275,7 +1309,10 @@ func _update_target() -> void:
 		var we := entities.get_entity(et["id"])
 		if we.get("type", "") == "item":
 			t["ground_item"] = true   # Q sets a thing down on this pile (set_down_at)
-		if we.get("type", "") == "workpiece" and HandWorkModels.handles(we):
+		if we.get("type", "") == "workpiece" and ClayForm.applies(we):
+			t["clay"] = true
+			t["cell"] = ClayMoveModels.cell_at(we, origin, dir)   # clay formed as a coil pot is (ClayForm)
+		elif we.get("type", "") == "workpiece" and HandWorkModels.handles(we):
 			# Weaving and coil pots where they lie (Block, questions 781 and
 			# 782): the aimed crossing, or the cell beside the pot.
 			var hc := HandWorkModels.cell_at(we, origin, dir)
@@ -1299,6 +1336,8 @@ func _update_target() -> void:
 			"material": vt["material"], "position": vt["position"]}
 	t = _aim_spot(t, origin, dir)
 	var key := str(t.get("kind", "")) + str(t.get("micro", "")) + str(t.get("id", "")) + str(t.get("normal", "")) + str(t.get("cell", "")) + (":s%d:%d" % [int(t["spot"]), _spot_state(int(t["id"]))] if t.has("spot") else "")
+	if t.has("cell") and ClayForm.applies(entities.get_entity(int(t["id"]))):
+		key += ":f%d" % _spot_state(int(t["id"]))
 	if _coil_in_view(t):
 		key += ":%d" % roundi(atan2(dir.x, dir.z) * 12.0)   # the pot's outline turns to face you
 	if t.get("kind", "") == "voxel" and Tamping.wants(authority, player_id, t["micro"]):
@@ -1327,7 +1366,7 @@ func _update_target() -> void:
 ## a stroke lands (a co-op client's a moment later, a friend's too).
 func _spot_state(id: int) -> int:
 	var e := entities.get_entity(id)
-	return int(e.get("stage", 0)) * 1000 + int(e.get("hits", 0))
+	return int(e.get("stage", 0)) * 1000 + int(e.get("hits", 0)) * 10 + int(e.get("lay", 0))
 
 
 ## True when the aim goes through the water's surface to a thing in the water
@@ -1360,6 +1399,8 @@ func _coil_in_view(t: Dictionary) -> bool:
 
 func _draw_highlight() -> void:
 	_hl_mesh.clear_surfaces()
+	_fill_mesh.clear_surfaces()
+	_fill_node.position = -WorldOrigin.at()
 	# Drawn in world coordinates on a top-level node: moved back by the
 	# floating origin (WorldOrigin), since it doesn't follow main.
 	_highlight.position = -WorldOrigin.at()
@@ -1410,6 +1451,12 @@ func _draw_highlight() -> void:
 			_hl_mesh.surface_end()
 			HandMoveModels.draw_marks(_hl_mesh, e, HandMoveModels.place(e), int(target["spot"]))
 			return
+		if target.has("cell") and ClayForm.applies(e):
+			_hl_mesh.surface_add_vertex(e["pos"])
+			_hl_mesh.surface_add_vertex(e["pos"])
+			_hl_mesh.surface_end()
+			HandMoveModels.draw_clay(_hl_mesh, e, int(target["cell"]), eye_position())
+			return
 		if e.get("type", "") == "workpiece" and HandWorkModels.is_weave(e):
 			_weave_marks(e)
 		elif e.get("type", "") == "workpiece" and HandWorkModels.is_coil(e):
@@ -1431,6 +1478,7 @@ func _draw_highlight() -> void:
 			else:
 				_lines(ln, col)
 	_hl_mesh.surface_end()
+	RockMark.draw(_hl_mesh, authority, player_id, target)
 
 
 ## The aimed cell of a workpiece: white when it can be struck now (on the
@@ -1568,8 +1616,17 @@ func _draw_ghost() -> void:
 		return
 	var good: bool = _ghost["ok"]
 	var col: Color = OutlineColours.ok() if good else OutlineColours.no()
+	var solids: Array = _ghost.get("solids", [])
+	var line := col
+	if not solids.is_empty():
+		line = Color(col.r, col.g, col.b, col.a * 0.22)   # the copy is the main look: only a faint frame round it (Block, 2026-12-28)
 	for bx in _ghost["boxes"]:
-		_ghost_box((bx as AABB).grow(0.01), col, good)
+		_ghost_box((bx as AABB).grow(0.01), line, good)
+	if not solids.is_empty():
+		var tint := Color(col.r, col.g, col.b, 0.045 if good else 0.04)
+		_fill_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		PlaceGhost.fill(_fill_mesh, solids, tint)
+		_fill_mesh.surface_end()
 
 
 ## One place outline: a "can't" box is drawn twice in the colour-blind sets

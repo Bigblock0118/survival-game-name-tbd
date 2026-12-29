@@ -64,6 +64,7 @@ const TRAIL_CELLS_PER_FRAME := 1  # new active-area cells game trails are laid o
 const ENSURE_AHEAD_M := 128.0    # a region still being made within keep_m + this (+ URGENT_AHEAD_M) of a player makes the frame budget urgent; a world's start makes at once only the view's regions (WorldStart.start_reach)
 const ENSURE_NOW_M := 96.0       # while playing, only a region within this of a player is made at once (VoxelWorld.ensure_regions_near); further out a late one is waited for
 const REGION_AHEAD_M := 512.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near; Block, question 3450)
+var region_ahead_m := REGION_AHEAD_M   # narrowed while F10 measures (Benchmark.hold_far_land)
 const SURVIVE_BUDGET_US := 2000   # frame time the tick spends catching the meters up after a time skip (PlayerSurvival.step_all)
 const REGION_BUDGET_MS := 6.0    # frame time each frame may spend making them (VoxelWorld.step_regions), from the shared FrameBudget
 const REGION_CHECK_S := 1.0      # seconds between looks at which regions to make in the background
@@ -112,10 +113,14 @@ func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	world.log_edits = true
 	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid) * Classes.mult(self, pid, "fire_warmth")
 	warmth_sources["shelter"] = func(pid: int) -> float: return Shelters.warmth_for(self, pid)
-	world.on_filled = func(cc: Vector2i) -> void: Trails.restamp(self, cc)
+	world.on_filled = _on_column_filled   # not a lambda: one reads as valid after its authority is freed
 	warmth_sources["wind"] = func(pid: int) -> float: return Weather.wind_chill_for(self, pid)
 	warmth_sources["cave"] = func(pid: int) -> float: return Caves.warmth_for(self, pid)
 	inventory_changed.connect(func(pid: int) -> void: Maps.fill_found(self, pid))   # old maps found at camps
+
+
+func _on_column_filled(cc: Vector2i) -> void:
+	Trails.restamp(self, cc)
 
 
 func add_player(id: int, pos: Vector3) -> void:
@@ -744,6 +749,7 @@ func tick(delta: float) -> void:
 		FrameTimes.add(Animals.FT_SPAWN, ta)   # the F10 animals line in parts (Block, question 1920)
 		Animals.step_all(self, delta)
 		Strandings.step(self)   # now and then a dead whale on a beach (sea animals)
+		WildFliers.finds(self)   # and a half-eaten deer with ravens over it
 		HarpoonLines.tick(self)   # lines whose animal died or was let go
 	t = FrameTimes.lap("tick: animals", t)
 	if people:
@@ -792,7 +798,7 @@ func tick(delta: float) -> void:
 			rpts.append(at)
 			rahead.append(at)
 		_region_accum = 0.0
-		world.queue_regions_near(rpts, world.keep_m + REGION_AHEAD_M, rahead)
+		world.queue_regions_near(rpts, world.keep_m + region_ahead_m, rahead)
 	t = FrameTimes.lap("tick: unloading, region checks", t)
 	var pts_now := step_background_land()
 	Arrivals.step(self)   # a held joined player taken where they went once the land there is made
@@ -1098,10 +1104,10 @@ func request_map_name(pid: int, addr: String, text: String) -> Dictionary:
 
 ## Mark a named sign on the map in slot `addr` at world (x, z); idx >= 0
 ## changes that sign (Maps.add_sign; asked for by Block, 2026-12-20).
-func request_map_sign(pid: int, addr: String, idx: int, x: float, z: float, icon: String, label: String) -> Dictionary:
+func request_map_sign(pid: int, addr: String, idx: int, x: float, z: float, icon: String, label: String, show := false) -> Dictionary:
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
-	return Maps.add_sign(self, pid, addr, idx, x, z, icon, label)
+	return Maps.add_sign(self, pid, addr, idx, x, z, icon, label, show)
 
 
 ## Scrape sign idx off the map in slot `addr` (Maps.remove_sign).
@@ -1124,6 +1130,26 @@ func request_quick_move(pid: int, addr: String, selection := {}) -> Dictionary:
 	Storage.touched(self, pid, addr, "store:0" if v.has("store") else addr, took)
 	inventory_changed.emit(pid)
 	return {"ok": true, "action": "move"}
+
+
+## The switch that fills a worn basket before the hotbar (BagRules).
+func request_bag_first(pid: int, on: bool) -> Dictionary:
+	if not players.has(pid):
+		return _fail(pid, "")
+	BagRules.set_first(inventory(pid), on)
+	inventory_changed.emit(pid)
+	return {"ok": true, "action": "bag"}
+
+
+## Keep a kind of item for the basket once its stacks are full, or stop.
+func request_bag_item(pid: int, item_id: String, on: bool) -> Dictionary:
+	if not players.has(pid):
+		return _fail(pid, "")
+	var why := BagRules.set_item(inventory(pid), item_id, on)
+	if why != "":
+		return _fail(pid, why)
+	inventory_changed.emit(pid)
+	return {"ok": true, "action": "bag"}
 
 
 ## The inventory as the inventory panel sees it: with the open storage's
@@ -1371,18 +1397,17 @@ func debug_set_block_prank(pid: int, on: bool) -> void:
 
 func to_save() -> Dictionary:
 	settle_all()
-	var saved_players: Dictionary = players.duplicate(true)
-	for sp in saved_players.values():
-		(sp["vitals"] as Dictionary).erase(GodMode.KEY)   # god mode is never saved
+	var saved_players := GodMode.without(players.duplicate(true))   # god mode is never saved
 	return {"players": saved_players, "work": work.duplicate(), "cured_until": cured_until,
 		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow), "dams": Dams.to_save(dams), "dam_next": dam_next,
 		"flow_pending": WaterFlow.pending_to_save(self), "dam_checks": Dams.checks_to_save(self), "lightning": Lightning.to_save(self),
-		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true),
+		"floated_until": floated_until, "away": GodMode.without(away.duplicate(true)), "beams": beams.duplicate(true),
 		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self),
 		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self), "jimbo": Jimbo.to_save(self), "pvp": Pvp.to_save(self), "ice_holes": ice_holes.duplicate()}
 
 
 func from_save(d: Dictionary) -> void:
+	LoadReset.forget(self)
 	players = (d["players"] as Dictionary).duplicate(true)
 	work = (d["work"] as Dictionary).duplicate()
 	cured_until = float(d.get("cured_until", -1.0))

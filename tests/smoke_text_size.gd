@@ -110,28 +110,26 @@ static func _menu(t) -> void:
 	var kids := acc.get_children()
 	t.check(slider != null and kids.find(slider) > kids.find(op._hud_size),
 		"the Accessibility tab has a Text size slider just below HUD size")
-	var title: Label = null
-	for c in (op.get_child(0) as Node).get_children():
-		if c is Label and (c as Label).text == "Options":
-			title = c
+	# The heading is UiStyle.title's row: its words are the Label "Words" (22 px).
+	var title := (op.get_child(0) as Node).find_child("Words", true, false) as Label
 	var was_w := op.size.x
 	slider.drag_started.emit()
 	slider.value = 150
-	t.check(int(GameSettings.get_value("accessibility", "text_size")) == 150 and title.get_theme_font_size("font_size") == 20,
+	t.check(int(GameSettings.get_value("accessibility", "text_size")) == 150 and title.get_theme_font_size("font_size") == 22,
 		"while the slider is dragged the value changes but the text waits")
 	slider.drag_ended.emit(true)
-	t.check(title.get_theme_font_size("font_size") == 30 and op.get_theme_default_font_size() == TextSize.px(15),
-		"letting go resizes the menu's text (title 20 → 30 px) and the Theme's")
+	t.check(title.get_theme_font_size("font_size") == 33 and op.get_theme_default_font_size() == TextSize.px(15),
+		"letting go resizes the menu's text (title 22 → 33 px) and the Theme's")
 	t.check(String((op._rows["accessibility/text_size"] as Array)[1].text) == "150%", "the slider shows 150%")
 	op._center()
 	var vs := op.get_viewport_rect().size
 	var mid := op.position + op.size * 0.5
 	t.check(op.size.x >= was_w and absf(mid.x - vs.x * 0.5) <= 1.0, "the bigger menu stays centred")
 	slider.value = 100   # a click or arrow key (no drag) applies at once
-	t.check(title.get_theme_font_size("font_size") == 20, "a click on the slider applies at once")
+	t.check(title.get_theme_font_size("font_size") == 22, "a click on the slider applies at once")
 	slider.value = 130
 	op.reset_all()
-	t.check(int(GameSettings.get_value("accessibility", "text_size")) == 100 and title.get_theme_font_size("font_size") == 20,
+	t.check(int(GameSettings.get_value("accessibility", "text_size")) == 100 and title.get_theme_font_size("font_size") == 22,
 		"Reset to defaults puts the text size back to 100%")
 	op.close()
 	hud.free()
