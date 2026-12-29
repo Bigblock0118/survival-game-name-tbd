@@ -773,6 +773,7 @@ func tick(delta: float) -> void:
 	if people:
 		Settlements.step(self, delta)   # the bands' people near players (settlements, first test version)
 		Fighters.step(self, delta)   # people in a fight, and the ash-marked bandits (Kyle, 2026-12-28)
+		t = FrameTimes.lap("tick: people", t)   # their own F10 line, not the curing one's
 	_cure_accum += delta
 	if _cure_accum >= Gathering.CURE_INTERVAL:
 		_cure_accum = 0.0

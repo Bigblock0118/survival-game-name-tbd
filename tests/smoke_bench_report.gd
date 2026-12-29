@@ -51,6 +51,7 @@ static func run(t) -> void:
 	for p in parts:
 		keys.append(String(p[0]))
 	t.check(keys.has(Animals.FT_TRACK), "stepping the animals marks its parts for F10 (%s)" % str(keys))
+	_people_lines(t)
 	# The shadow cost line: as set minus shadows off.
 	var on := {"frame_ms": 30.0, "render_gpu_ms": 20.0, "draw_calls": 2000, "primitives": 6000000,
 		"parts": {"parts": [[Benchmark.SPAN_DRAW, 9.0, 12.0]]}}
@@ -88,6 +89,29 @@ static func run(t) -> void:
 		"F10 build line still notes when neither clone nor stamped commit exists")
 	print("build line here: ", BuildInfo.line())
 	t.check(BuildInfo.line().begins_with("Build: "), "F10 always prints a build line")
+
+
+## Camp people and fighters have their own F10 line: the settlements' one was
+## never printed (no line to sit under) and both counted in the curing one.
+static func _people_lines(t) -> void:
+	t.check(Benchmark._tick_parent(Settlements.FT_STEP) == "tick: people"
+		and Benchmark._tick_parent(Fighters.FT_STEP) == "tick: people", "camp people and fighters sit under one F10 line")
+	var was: bool = t.authority.people
+	t.authority.people = true
+	FrameTimes.start()
+	t.authority.tick(0.016)
+	FrameTimes.next_frame()
+	var keys: Array = []
+	for p in FrameTimes.stop()["parts"]:
+		keys.append(String(p[0]))
+	t.authority.people = was
+	t.check(keys.has("tick: people"), "a tick marks the people's line for F10 (%s)" % str(keys))
+	var unseen: Array = []
+	for k: String in keys:
+		var parent := Benchmark._tick_parent(k)
+		if parent != "" and not keys.has(parent):
+			unseen.append(k)
+	t.check(unseen.is_empty(), "every F10 tick part has its line to sit under, or it is never printed (%s)" % str(unseen))
 
 
 static func _write(path: String, text: String) -> void:

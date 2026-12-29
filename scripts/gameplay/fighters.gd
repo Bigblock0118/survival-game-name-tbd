@@ -24,7 +24,7 @@ const FILE := "res://data/fighting.json"
 const META := "fighting_data"
 const TYPES := ["person", "bandit"]
 const SALT := 7731
-const FT_STEP := "tick: fighters"
+const FT_STEP := "tick: people: fighters"
 
 
 static func data() -> Dictionary:
