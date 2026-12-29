@@ -49,6 +49,7 @@ Systems, one file each:
 - [Dyes: stained and dyed cloth](dyes.md): straining mash stains a cloth, dipping cloth in berry juice dyes it, the dyed look on icons, ground models and worn garments (`Dyes`).
 - [Early building materials](early-building.md): boughs and brush walls (`Boughs`), pole uprights, tamping (`Tamping`), dry stone (`DryStone`), daub and packed log wall seams (`WallFinishes`), cob, gravel paths, whole wall blocks (log, wattle-and-daub, mud brick) and sun-dried mud bricks.
 - [F10 benchmark report](benchmark.md): what F10 measures, waiting for loading, the build's commit, game hour and sun, the shadow pass's cost, the animals line in parts, the five slowest frames, co-op's line and parts (`Benchmark`, `FrameTimes`, `BuildInfo`, `CoopBench`).
+- [Allow debug / cheats](cheats.md): the world's switch for the testing tools, what it turns off and the host putting back a flying joined player (`Cheats`, `FlightGuard`).
 - [F6 debug menu fitting the screen](debug-menu.md): button rows wrap, pages scroll, and the menu never opens bigger than the screen (`DebugMenu`).
 - [F6 fog switch](fog-switch.md): the Player page's switch, on by default and not saved, that hides the haze, sea fog and morning mist in this player's view (`WorldLighting.fog_wanted`).
 - [Falls and sprains](falls.md): harm by fall height, load and water, sprained ankles that limp you longer the higher the fall, landings reported to the authority (`FallDamage`, `request_land`), animals falling by the same table and herds driven over an edge (`AnimalFalls`).

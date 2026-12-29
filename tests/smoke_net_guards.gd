@@ -94,6 +94,7 @@ static func _coop(t) -> void:
 	cnet.result_arrived.connect(func(m, _a, r): (got["results"] as Array).append([m, r]))
 	cauth.feedback.connect(func(_p, txt): (got["said"] as Array).append(str(txt)))
 	var hname := str(a.players[1].get("name", ""))
+	Cheats.set_on(a, true)   # the world's cheats on: this is the host's per-game gate
 	ClientDebug.set_allowed(a, true)   # hosting must switch it off again
 	t.check(hnet.host(PORT, "Block") == OK and cnet.join("127.0.0.1", PORT, "Guard") == OK, "net guards: host and client start")
 	t.check(not ClientDebug.allowed(a), "net guards: hosting starts with joined players' debug tools off")
@@ -135,6 +136,7 @@ static func _coop(t) -> void:
 	hroot.queue_free()
 	croot.queue_free()
 	ClientDebug.set_allowed(a, false)
+	Cheats.set_on(a, false)
 	if hname == "":
 		a.players[1].erase("name")
 	else:

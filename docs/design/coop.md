@@ -126,6 +126,7 @@ Everything below runs on the host and reaches clients only through `NetSync`:
   A character from before keys has none and is kept for the next computer that joins with its name; no save version change, since older saves simply have no `key_hash`.
   A player who moves to a new computer copies `coop_player.key` from the game's user folder on the old one to the same place on the new one (decided by Block, question 88202, 2026-12-26); the field guide's co-op page says where the folder is.
 - PvP (Kyle, 2026-12-28; `docs/design/pvp.md`) is the host's switch: `GameAuthority.set_pvp` is not a `request_*`, `ReplicaAuthority.set_pvp` refuses it on a client, and clients get it through the shared state key `rules` and the welcome snapshot's `pvp`.
+- The world's "Allow debug / cheats" switch comes before that tick (Block, 2026-12-28; `docs/design/cheats.md`): off, the host refuses every debug call and puts back a joined player who flies.
 - The F6 Jimbo debuff (Block, 2026-12-23; `docs/design/jimbo-debuff.md`) is the host's switch alone: `ReplicaAuthority.debug_set_jimbo` refuses it on a client and it isn't in `FORWARDED`; the host's switch reaches clients through the shared state key `debug` and the welcome snapshot's `jimbo`.
 
 ## Checklist for a new system (co-op)
