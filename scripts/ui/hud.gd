@@ -227,10 +227,13 @@ var _tips_list: VBoxContainer
 var _tips: Array = []           # [label, seconds left, text]; only the first shows
 var _progress: ProgressBar
 var _bottom: HBoxContainer
+var _bottom_fit := HudBottom.new()
+var _row := Rect2()   # where the hotbar row is drawn (`HudBottom`)
 var _hotbar: HBoxContainer
 var _slots: Array[ItemSlot] = []
 var _held: Label
 var _held_use: Label
+var _held_box: PanelContainer   # the message about what you hold, above the item boxes
 var _held_time := 0.0
 var _held_key := ""
 var _basket_slot: ItemSlot
@@ -442,46 +445,27 @@ func _build_hotbar() -> void:
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
 	_root.add_child(bottom)
-	# Basket (left of the hotbar).
-	var bk := VBoxContainer.new()
-	bk.add_theme_constant_override("separation", 2)
-	bk.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bottom.add_child(bk)
-	_basket_slot = ItemSlot.new().setup("back:0", false)
-	bk.add_child(_basket_slot)
-	_basket_label = _label(bk, 11)
-	_basket_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	# Hotbar.
-	var mid := VBoxContainer.new()
-	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mid.add_theme_constant_override("separation", 4)
-	bottom.add_child(mid)
-	_held = _label(mid, 15)
-	_held.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_held_use = _label(mid, 12)
-	_held_use.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_held_use.modulate = Color(1, 1, 1, 0.75)
-	_hotbar = HBoxContainer.new()
-	_hotbar.add_theme_constant_override("separation", 4)
-	_hotbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mid.add_child(_hotbar)
-	# Off-hand (right of the hotbar; F swaps it with the held item).
-	var oh := VBoxContainer.new()
-	oh.add_theme_constant_override("separation", 2)
-	oh.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	oh.alignment = BoxContainer.ALIGNMENT_END
-	bottom.add_child(oh)
+	# Off-hand (left of the hotbar; F swaps it with the held item).
+	var oh := _boxes_column(bottom)
 	_offhand_slot = ItemSlot.new().setup("offhand:0", false, "F")
 	oh.add_child(_offhand_slot)
 	var oh_label := _label(oh, 11)
 	oh_label.text = "Off-hand"
 	oh_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Hotbar.
+	_hotbar = HBoxContainer.new()
+	_hotbar.add_theme_constant_override("separation", 4)
+	_hotbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hotbar.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	bottom.add_child(_hotbar)
+	# Basket (right of the hotbar).
+	var bk := _boxes_column(bottom)
+	_basket_slot = ItemSlot.new().setup("back:0", false)
+	bk.add_child(_basket_slot)
+	_basket_label = _label(bk, 11)
+	_basket_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# Belt hang points (X draws the next one), shown only with a belt on.
-	_belt_box = VBoxContainer.new()
-	_belt_box.add_theme_constant_override("separation", 2)
-	_belt_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_belt_box.alignment = BoxContainer.ALIGNMENT_END
-	bottom.add_child(_belt_box)
+	_belt_box = _boxes_column(bottom)
 	var brow := HBoxContainer.new()
 	brow.add_theme_constant_override("separation", 2)
 	brow.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -497,7 +481,7 @@ func _build_hotbar() -> void:
 	# Load (right of the hotbar): a sack and the weight carried.
 	var ld := VBoxContainer.new()
 	ld.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ld.alignment = BoxContainer.ALIGNMENT_END
+	ld.alignment = BoxContainer.ALIGNMENT_CENTER
 	ld.custom_minimum_size = Vector2(90, 0)
 	bottom.add_child(ld)
 	_load_row = HBoxContainer.new()
@@ -506,6 +490,30 @@ func _build_hotbar() -> void:
 	ld.add_child(_load_row)
 	HudMeters._picture(_load_row, GlanceIcons.icon("load"), 30)
 	_load_label = _label(_load_row, 17)
+	# What you hold and what it does, in a see-through box of its own (Block,
+	# 2026-12-29): it fades out without the item boxes changing size.
+	_held_box = PanelContainer.new()
+	_held_box.add_theme_stylebox_override("panel", UiStyle.pill(0.5))
+	_held_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_held_box)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 2)
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_held_box.add_child(words)
+	_held = _label(words, 15)
+	_held.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_held_use = _label(words, 12)
+	_held_use.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_held_use.modulate = Color(1, 1, 1, 0.75)
+
+
+## A box (or the belt's three) with its name under it, level with the hotbar.
+func _boxes_column(row: Control) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(v)
+	return v
 
 
 func _build_messages() -> void:
@@ -620,8 +628,8 @@ func _place_pin(vs: Vector2, right: float) -> void:
 		return
 	pin_box.size = pin_box.get_combined_minimum_size()
 	var at := Vector2(right - pin_box.size.x - 14.0, vs.y - pin_box.size.y - 12.0)
-	if at.x < _bottom.position.x + _bottom.size.x + 16.0:
-		at.y = _bottom.position.y - pin_box.size.y - 16.0
+	if at.x < _row.end.x + 16.0:
+		at.y = _bottom_fit.top_at(at.x) - pin_box.size.y - 8.0
 	pin_box.position = at
 	_captions.position.y = minf(_captions.position.y, at.y - _captions.size.y - 8.0)
 
@@ -653,15 +661,14 @@ func _process_step(delta: float) -> void:
 	var inset := GameSettings.hud_inset(vs)
 	var left := 14.0 + inset
 	var right := vs.x - inset
-	_clock_panel.position.x = left
 	_minimap.size = _minimap.get_combined_minimum_size()
 	_minimap.position.x = right - _minimap.size.x - 12.0
 	_perf.position.x = right - 420.0
-	_bottom.size = _bottom.get_combined_minimum_size()
-	_bottom.position = Vector2(roundf((vs.x - _bottom.size.x) * 0.5), vs.y - _bottom.size.y - 12.0)
+	_held_box.visible = _bottom.visible and _held.text != ""
+	_row = _bottom_fit.place(vs, left, _bottom, _hotbar, _held_box, _clock_panel)   # the item boxes, the held message and the date box
 	_target_box.size = _target_box.get_combined_minimum_size()
 	var drop := vs.y * 0.5 if target_bottom else (34.0 if not target_low else vs.y * 0.17)   # kept above the hotbar below
-	_target_box.position = Vector2(roundf((vs.x - _target_box.size.x) * 0.5), roundf(minf(vs.y * 0.5 + drop, vs.y - _target_box.size.y - _bottom.size.y - 16.0)))
+	_target_box.position = Vector2(roundf((vs.x - _target_box.size.x) * 0.5), roundf(minf(vs.y * 0.5 + drop, _bottom_fit.top_at((vs.x - _target_box.size.x) * 0.5) - _target_box.size.y)))
 	# A new target waits a moment, then fades and slides in, so panning over
 	# grass and pebbles doesn't flicker (Block, 2026-12-28).
 	_target_age += delta
@@ -669,21 +676,14 @@ func _process_step(delta: float) -> void:
 	_target_box.modulate.a = shown
 	_target_box.position.y += roundf((1.0 - shown) * SLIDE)
 	_hotbar_plate.visible = _bottom.visible
-	_hotbar_plate.position = _bottom.position - Vector2(14, 8)
-	_hotbar_plate.size = _bottom.size + Vector2(28, 14)
+	_hotbar_plate.position = _row.position - HudBottom.PLATE
+	_hotbar_plate.size = _row.size + Vector2(28, 14)
 	_vitals_panel.position = Vector2(left, 12.0)
 	_vitals_panel.size = _vitals_panel.get_combined_minimum_size()
-	# The date box sits in the bottom left corner, or above the hotbar when the
-	# window is too narrow for both side by side.
-	_clock_panel.size = _clock_panel.get_combined_minimum_size()
-	var floor_y := vs.y - 12.0
-	if left + _clock_panel.size.x > _hotbar_plate.position.x - 4.0:
-		floor_y = _hotbar_plate.position.y - 6.0
-	_clock_panel.position.y = floor_y - _clock_panel.size.y
 	var above_clock := maxf(_clock_panel.position.y - 8.0, minf(vs.y - 12.0, 120.0))   # chat and messages stack over it, never off a tiny window
 	_msg_box.size = _msg_box.get_combined_minimum_size()
-	chat_rect = Rect2(left, above_clock, _bottom.position.x - left - 16.0, 0.0)
-	var msg_floor := minf(above_clock, _bottom.position.y - 16.0)
+	chat_rect = Rect2(left, above_clock, _row.position.x - left - 16.0, 0.0)
+	var msg_floor := minf(above_clock, _row.position.y - 16.0)
 	if chat_height > 0.0:
 		msg_floor = minf(msg_floor, above_clock - chat_height - 10.0)
 	_msg_box.position = Vector2(left, msg_floor - _msg_box.size.y)
@@ -695,7 +695,7 @@ func _process_step(delta: float) -> void:
 		_target_box.position.x = maxf(_target_box.position.x, left + _msg_box.size.x + 8.0)   # a small window: beside the messages, off the piece
 	_step_tips(delta)
 	_captions.size = _captions.get_combined_minimum_size()
-	_captions.position = Vector2(right - _captions.size.x - 14.0, _bottom.position.y - _captions.size.y - 16.0)
+	_captions.position = Vector2(right - _captions.size.x - 14.0, _bottom_fit.top_at(right - _captions.size.x - 14.0) - _captions.size.y - 8.0)
 	_place_pin(vs, right)
 	_place_card(vs, right, delta)
 	_place_thought(vs)
@@ -703,8 +703,7 @@ func _process_step(delta: float) -> void:
 	_held_time = maxf(0.0, _held_time - delta)
 	# The held item's name and use show when it changes, then fade out (the
 	# selected slot stays highlighted).
-	_held.modulate.a = clampf(_held_time / 0.8, 0.0, 1.0)
-	_held_use.modulate.a = 0.75 * _held.modulate.a
+	_held_box.modulate.a = clampf(_held_time / 0.8, 0.0, 1.0)
 
 
 ## The card sits in the bottom right corner, above the pinned project when it
@@ -716,8 +715,8 @@ func _place_card(vs: Vector2, right: float, delta: float) -> void:
 	_tips_box.size = _tips_box.get_combined_minimum_size()
 	var x := right - _tips_box.size.x - 14.0
 	var floor_y := vs.y - 12.0
-	if x < _bottom.position.x + _bottom.size.x + 16.0:
-		floor_y = _bottom.position.y - 16.0
+	if x < _row.end.x + 16.0:
+		floor_y = _bottom_fit.top_at(x) - 8.0
 	if pin_box.visible:
 		floor_y = minf(floor_y, pin_box.position.y - 8.0)   # the pinned project keeps the corner
 	var y := floor_y - _tips_box.size.y
@@ -737,7 +736,7 @@ func _place_card(vs: Vector2, right: float, delta: float) -> void:
 func _place_thought(vs: Vector2) -> void:
 	if not _thought.visible:
 		return
-	var at := Vector2(roundf((vs.x - _thought.size.x) * 0.5), _bottom.position.y - _thought.size.y - 14.0)
+	var at := Vector2(roundf((vs.x - _thought.size.x) * 0.5), _bottom_fit.top_at((vs.x - _thought.size.x) * 0.5) - _thought.size.y - 6.0)
 	if _target_box.visible and Rect2(at, _thought.size).intersects(Rect2(_target_box.position, _target_box.size)):
 		at.y = _target_box.position.y - _thought.size.y - 6.0
 	_thought.position = at
@@ -981,6 +980,7 @@ func clock_rect() -> Rect2:
 func set_play_parts_visible(on: bool) -> void:
 	_vitals_panel.visible = on
 	_bottom.visible = on
+	_held_box.visible = on
 	if not on:
 		_target_box.visible = false
 
@@ -1215,7 +1215,7 @@ func set_inventory(inv: Dictionary) -> void:
 		_held_key = key
 		_held_time = 3.5
 	_held.text = "Bare hands" if held == null else Inventory.label(held)
-	_held_use.text = GuideBook.purpose("" if held == null else str(held["item"]), {} if held == null else held)
+	HudBottom.write(_held_use, GuideBook.purpose("" if held == null else str(held["item"]), {} if held == null else held))
 	_held_use.visible = _held_use.text != ""
 	var back = inv["back"][0]
 	_basket_slot.show_stack(back)
