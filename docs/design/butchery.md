@@ -1,6 +1,6 @@
 # Butchery by hand
 
-First draft on main (pull request PRNUM), the first of the systems in [hand work beyond crafting](../roadmap/hand-work.md).
+First draft on main (pull request 1326), the first of the systems in [hand work beyond crafting](../roadmap/hand-work.md).
 Block asked for it on a card (2026-12-29: "You follow lines on the carcass and the hide peels back. Clean cuts give a better hide, ragged ones a worse one.") and picked "Build it as planned" for the short spec the same day.
 
 ## What the player does

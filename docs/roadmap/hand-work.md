@@ -16,7 +16,7 @@ The order is Claude's suggestion, the small ones that reuse the crafting hand mo
 Lines marked (Block) are what the card said; the ideas under them are Claude's, to be settled in each spec.
 
 1. **Butchery follows cut lines (Block):** you follow lines on the carcass and the hide peels back; clean cuts give a better hide, ragged ones a worse one.
-   - **Built:** a first draft on main (pull request PRNUM), to the short spec Block OK'd on a card (2026-12-29): [design](../design/butchery.md), numbers in questions QQ01 to QQ03.
+   - **Built:** a first draft on main (pull request 1326), to the short spec Block OK'd on a card (2026-12-29): [design](../design/butchery.md), numbers in questions 132601 to 132603.
 2. **Work at stations by hand (Block):** you aim where to pound, grind or beat, and keep a steady rhythm at the spindle.
    - Its short spec is OK'd (Block, 2026-12-29, "Build it as planned"); it is built next.
    - The card named the mortar, quern, threshing floor and spindle; the crushing stone works the same way today, a held button (`Pounding`, `Spinning`), and goes with them (Claude's reading).

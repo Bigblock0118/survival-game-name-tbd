@@ -12,6 +12,7 @@ extends RefCounted
 const META := "survival_carcass_shapes"
 const ROWS := 30            # cells along the body
 const COLS := 44            # at most this many across
+const FIN_ROWS := 9         # what is shorter than this along the body may be a fin
 const NONE := -1000.0       # no body over this cell
 
 
@@ -144,8 +145,40 @@ static func _grid(tris: PackedVector3Array, b: AABB) -> Dictionary:
 				if u >= -0.001 and v >= -0.001 and u + v <= 1.002:
 					h[j * nx + k] = maxf(h[j * nx + k], p.y + u * (q.y - p.y) + v * (r.y - p.y))
 	var out := {"c": c, "o": o, "nx": nx, "nz": nz, "h": h, "w": 0.0, "l": 0.0}
+	_no_fins(out)
 	_rows(out)
 	return out
+
+
+## Takes big upright and sideways fins off the grid: what stands well above
+## (or outside) the body and is shorter along it than FIN_ROWS.
+static func _no_fins(m: Dictionary) -> void:
+	var nx: int = m["nx"]
+	var nz: int = m["nz"]
+	if nz <= FIN_ROWS * 2:
+		return
+	var h: PackedFloat32Array = m["h"]
+	m["all"] = h
+	var tops := Array(h).filter(func(y: float) -> bool: return y > 0.0)
+	if tops.is_empty():
+		return
+	tops.sort()
+	var step: float = tops[tops.size() / 2] * 0.3
+	var own := h.duplicate()
+	for i in nx:
+		var least := PackedFloat32Array()   # the lowest of the FIN_ROWS from each row on
+		for j in nz - FIN_ROWS + 1:
+			var y := INF
+			for k in FIN_ROWS:
+				y = minf(y, h[(j + k) * nx + i])
+			least.append(y)
+		for j in nz:
+			var body := NONE
+			for k in range(maxi(0, j - FIN_ROWS + 1), mini(least.size(), j + 1)):
+				body = maxf(body, least[k])
+			if h[j * nx + i] > maxf(body, 0.0) + step:
+				own[j * nx + i] = body if body > 0.0 else NONE   # the body goes on under it
+	m["h"] = own
 
 
 ## How wide the body is in each row, leaving fins and thin edges out, and where
@@ -191,7 +224,8 @@ static func _rows(m: Dictionary) -> void:
 	m["rows"] = rows
 	# Fins and flippers standing up or spread out are not worked: the body goes
 	# on under them. "all" still knows how high they are.
-	m["all"] = h
+	if not m.has("all"):
+		m["all"] = h
 	var usual := tops.filter(func(y: float) -> bool: return y > 0.0)
 	usual.sort()
 	var tall: float = usual[usual.size() / 2] if not usual.is_empty() else 0.0
