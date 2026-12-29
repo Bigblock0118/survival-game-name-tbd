@@ -494,7 +494,56 @@
    "seed_int": 71452
   },
   {
-   "name": "colorize_28",
+   "name": "fbm2_28",
+   "type": "fbm2",
+   "parameters": {
+    "noise": 1,
+    "scale_x": 7,
+    "scale_y": 7,
+    "folds": 0,
+    "iterations": 4,
+    "persistence": 0.6,
+    "offset": 0
+   },
+   "node_position": {
+    "x": 0,
+    "y": 1040
+   },
+   "seed_int": 71470
+  },
+  {
+   "name": "colorize_29",
+   "type": "colorize",
+   "parameters": {
+    "gradient": {
+     "type": "Gradient",
+     "interpolation": 1,
+     "points": [
+      {
+       "a": 1,
+       "r": 0.0,
+       "g": 0.0,
+       "b": 0.0,
+       "pos": 0.4
+      },
+      {
+       "a": 1,
+       "r": 1.0,
+       "g": 1.0,
+       "b": 1.0,
+       "pos": 0.62
+      }
+     ]
+    }
+   },
+   "node_position": {
+    "x": 320,
+    "y": 1040
+   },
+   "seed_int": 71478
+  },
+  {
+   "name": "colorize_30",
    "type": "colorize",
    "parameters": {
     "gradient": {
@@ -513,14 +562,14 @@
        "r": 0.0,
        "g": 0.0,
        "b": 0.0,
-       "pos": 0.659
+       "pos": 0.619
       },
       {
        "a": 1,
        "r": 1.0,
        "g": 1.0,
        "b": 1.0,
-       "pos": 0.661
+       "pos": 0.621
       },
       {
        "a": 1,
@@ -550,10 +599,10 @@
     "x": 640,
     "y": 1040
    },
-   "seed_int": 71465
+   "seed_int": 71491
   },
   {
-   "name": "math_29",
+   "name": "math_31",
    "type": "math",
    "parameters": {
     "op": 2,
@@ -565,10 +614,25 @@
     "x": 960,
     "y": 780
    },
-   "seed_int": 71478
+   "seed_int": 71504
   },
   {
-   "name": "colorize_30",
+   "name": "math_32",
+   "type": "math",
+   "parameters": {
+    "op": 2,
+    "default_in1": 0.0,
+    "default_in2": 0.0,
+    "clamp": true
+   },
+   "node_position": {
+    "x": 1280,
+    "y": 1040
+   },
+   "seed_int": 71517
+  },
+  {
+   "name": "colorize_33",
    "type": "colorize",
    "parameters": {
     "gradient": {
@@ -577,37 +641,37 @@
      "points": [
       {
        "a": 1,
-       "r": 0.19427361140293034,
-       "g": 0.10599078897478435,
-       "b": 0.11967039309873471,
+       "r": 0.22352062906114264,
+       "g": 0.12080997568746382,
+       "b": 0.12227490319585198,
        "pos": 0.0
       },
       {
        "a": 1,
-       "r": 0.34145053119166124,
-       "g": 0.17848559056582355,
-       "b": 0.16767833380426933,
+       "r": 0.37176031453057135,
+       "g": 0.19373832117706524,
+       "b": 0.16505902022537697,
        "pos": 0.25
       },
       {
        "a": 1,
-       "r": 0.4886274509803921,
-       "g": 0.25098039215686274,
-       "b": 0.21568627450980393,
+       "r": 0.52,
+       "g": 0.26666666666666666,
+       "b": 0.20784313725490197,
        "pos": 0.5
       },
       {
        "a": 1,
-       "r": 0.6358043707691231,
-       "g": 0.3264163702184902,
-       "b": 0.26663539168592676,
+       "r": 0.6682396854694286,
+       "g": 0.3425361886268563,
+       "b": 0.2535684307550152,
        "pos": 0.75
       },
       {
        "a": 1,
-       "r": 0.7829812905578538,
-       "g": 0.40185234828011757,
-       "b": 0.3175845088620496,
+       "r": 0.8164793709388573,
+       "g": 0.418405710587046,
+       "b": 0.2992937242551284,
        "pos": 1.0
       }
      ]
@@ -617,23 +681,23 @@
     "x": 3200,
     "y": 260
    },
-   "seed_int": 71491
+   "seed_int": 71530
   },
   {
-   "name": "blend_31",
+   "name": "blend_34",
    "type": "blend",
    "parameters": {
     "blend_type": 0,
-    "amount": 0.9
+    "amount": 0.75
    },
    "node_position": {
     "x": 3520,
     "y": 0
    },
-   "seed_int": 71504
+   "seed_int": 71543
   },
   {
-   "name": "colorize_32",
+   "name": "colorize_35",
    "type": "colorize",
    "parameters": {
     "gradient": {
@@ -675,10 +739,10 @@
     "x": 640,
     "y": 1300
    },
-   "seed_int": 71517
+   "seed_int": 71556
   },
   {
-   "name": "math_33",
+   "name": "math_36",
    "type": "math",
    "parameters": {
     "op": 2,
@@ -690,10 +754,10 @@
     "x": 960,
     "y": 1040
    },
-   "seed_int": 71530
+   "seed_int": 71569
   },
   {
-   "name": "colorize_34",
+   "name": "colorize_37",
    "type": "colorize",
    "parameters": {
     "gradient": {
@@ -702,37 +766,37 @@
      "points": [
       {
        "a": 1,
-       "r": 0.344325024127298,
-       "g": 0.30526328178330153,
-       "b": 0.2016853800343667,
+       "r": 0.32405040866449253,
+       "g": 0.2957160687683698,
+       "b": 0.19410556830535092,
        "pos": 0.0
       },
       {
        "a": 1,
-       "r": 0.4596134924558058,
-       "g": 0.3957688957936115,
-       "b": 0.24005837629169313,
+       "r": 0.43771147884205014,
+       "g": 0.3870737206586947,
+       "b": 0.2323469017997343,
        "pos": 0.25
       },
       {
        "a": 1,
-       "r": 0.5749019607843137,
-       "g": 0.48627450980392156,
-       "b": 0.2784313725490196,
+       "r": 0.5513725490196079,
+       "g": 0.47843137254901963,
+       "b": 0.27058823529411763,
        "pos": 0.5
       },
       {
        "a": 1,
-       "r": 0.6901904291128216,
-       "g": 0.5797213002848199,
-       "b": 0.31974554527693433,
+       "r": 0.6650336191971655,
+       "g": 0.5727302009099328,
+       "b": 0.31177074525908927,
        "pos": 0.75
       },
       {
        "a": 1,
-       "r": 0.8054788974413295,
-       "g": 0.6731680907657182,
-       "b": 0.36105971800484904,
+       "r": 0.7786946893747232,
+       "g": 0.6670290292708458,
+       "b": 0.35295325522406085,
        "pos": 1.0
       }
      ]
@@ -742,23 +806,23 @@
     "x": 3200,
     "y": 520
    },
-   "seed_int": 71543
+   "seed_int": 71582
   },
   {
-   "name": "blend_35",
+   "name": "blend_38",
    "type": "blend",
    "parameters": {
     "blend_type": 0,
-    "amount": 0.7
+    "amount": 0.45
    },
    "node_position": {
     "x": 3840,
     "y": 0
    },
-   "seed_int": 71556
+   "seed_int": 71595
   },
   {
-   "name": "math_36",
+   "name": "math_39",
    "type": "math",
    "parameters": {
     "op": 2,
@@ -770,10 +834,10 @@
     "x": 960,
     "y": 1300
    },
-   "seed_int": 71569
+   "seed_int": 71608
   },
   {
-   "name": "math_37",
+   "name": "math_40",
    "type": "math",
    "parameters": {
     "op": 0,
@@ -783,12 +847,12 @@
    },
    "node_position": {
     "x": 1280,
-    "y": 1040
+    "y": 1300
    },
-   "seed_int": 71582
+   "seed_int": 71621
   },
   {
-   "name": "math_38",
+   "name": "math_41",
    "type": "math",
    "parameters": {
     "op": 1,
@@ -798,12 +862,12 @@
    },
    "node_position": {
     "x": 320,
-    "y": 1040
+    "y": 1300
    },
-   "seed_int": 71595
+   "seed_int": 71634
   },
   {
-   "name": "math_39",
+   "name": "math_42",
    "type": "math",
    "parameters": {
     "op": 2,
@@ -815,10 +879,10 @@
     "x": 640,
     "y": 1560
    },
-   "seed_int": 71608
+   "seed_int": 71647
   },
   {
-   "name": "math_40",
+   "name": "math_43",
    "type": "math",
    "parameters": {
     "op": 0,
@@ -830,7 +894,7 @@
     "x": 1600,
     "y": 780
    },
-   "seed_int": 71621
+   "seed_int": 71660
   },
   {
    "name": "Material",
@@ -1074,25 +1138,13 @@
    "to_port": 0
   },
   {
+   "from": "fbm2_28",
+   "from_port": 0,
+   "to": "colorize_29",
+   "to_port": 0
+  },
+  {
    "from": "warp_4",
-   "from_port": 0,
-   "to": "colorize_28",
-   "to_port": 0
-  },
-  {
-   "from": "colorize_28",
-   "from_port": 0,
-   "to": "math_29",
-   "to_port": 0
-  },
-  {
-   "from": "colorize_5",
-   "from_port": 0,
-   "to": "math_29",
-   "to_port": 1
-  },
-  {
-   "from": "math_26",
    "from_port": 0,
    "to": "colorize_30",
    "to_port": 0
@@ -1100,91 +1152,97 @@
   {
    "from": "colorize_30",
    "from_port": 0,
-   "to": "blend_31",
-   "to_port": 0
-  },
-  {
-   "from": "colorize_27",
-   "from_port": 0,
-   "to": "blend_31",
-   "to_port": 1
-  },
-  {
-   "from": "math_29",
-   "from_port": 0,
-   "to": "blend_31",
-   "to_port": 2
-  },
-  {
-   "from": "warp_4",
-   "from_port": 0,
-   "to": "colorize_32",
-   "to_port": 0
-  },
-  {
-   "from": "colorize_32",
-   "from_port": 0,
-   "to": "math_33",
+   "to": "math_31",
    "to_port": 0
   },
   {
    "from": "colorize_5",
    "from_port": 0,
-   "to": "math_33",
+   "to": "math_31",
+   "to_port": 1
+  },
+  {
+   "from": "math_31",
+   "from_port": 0,
+   "to": "math_32",
+   "to_port": 0
+  },
+  {
+   "from": "colorize_29",
+   "from_port": 0,
+   "to": "math_32",
    "to_port": 1
   },
   {
    "from": "math_26",
    "from_port": 0,
-   "to": "colorize_34",
+   "to": "colorize_33",
    "to_port": 0
   },
   {
-   "from": "colorize_34",
+   "from": "colorize_33",
    "from_port": 0,
-   "to": "blend_35",
+   "to": "blend_34",
    "to_port": 0
   },
   {
-   "from": "blend_31",
+   "from": "colorize_27",
    "from_port": 0,
-   "to": "blend_35",
+   "to": "blend_34",
    "to_port": 1
   },
   {
-   "from": "math_33",
+   "from": "math_32",
    "from_port": 0,
-   "to": "blend_35",
+   "to": "blend_34",
    "to_port": 2
   },
   {
-   "from": "colorize_5",
+   "from": "warp_4",
+   "from_port": 0,
+   "to": "colorize_35",
+   "to_port": 0
+  },
+  {
+   "from": "colorize_35",
    "from_port": 0,
    "to": "math_36",
    "to_port": 0
   },
   {
-   "from": "math_36",
+   "from": "colorize_5",
    "from_port": 0,
-   "to": "math_37",
+   "to": "math_36",
    "to_port": 1
   },
   {
-   "from": "fbm2_9",
+   "from": "math_26",
    "from_port": 0,
-   "to": "math_38",
+   "to": "colorize_37",
    "to_port": 0
   },
   {
-   "from": "math_38",
+   "from": "colorize_37",
+   "from_port": 0,
+   "to": "blend_38",
+   "to_port": 0
+  },
+  {
+   "from": "blend_34",
+   "from_port": 0,
+   "to": "blend_38",
+   "to_port": 1
+  },
+  {
+   "from": "math_36",
+   "from_port": 0,
+   "to": "blend_38",
+   "to_port": 2
+  },
+  {
+   "from": "colorize_5",
    "from_port": 0,
    "to": "math_39",
-   "to_port": 0
-  },
-  {
-   "from": "math_37",
-   "from_port": 0,
-   "to": "math_40",
    "to_port": 0
   },
   {
@@ -1194,13 +1252,37 @@
    "to_port": 1
   },
   {
-   "from": "blend_35",
+   "from": "fbm2_9",
+   "from_port": 0,
+   "to": "math_41",
+   "to_port": 0
+  },
+  {
+   "from": "math_41",
+   "from_port": 0,
+   "to": "math_42",
+   "to_port": 0
+  },
+  {
+   "from": "math_40",
+   "from_port": 0,
+   "to": "math_43",
+   "to_port": 0
+  },
+  {
+   "from": "math_42",
+   "from_port": 0,
+   "to": "math_43",
+   "to_port": 1
+  },
+  {
+   "from": "blend_38",
    "from_port": 0,
    "to": "Material",
    "to_port": 0
   },
   {
-   "from": "math_40",
+   "from": "math_43",
    "from_port": 0,
    "to": "Material",
    "to_port": 6
