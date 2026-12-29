@@ -15,7 +15,7 @@ extends RefCounted
 ## and are built here from boxes under the joint they hang from.
 ##
 ## worn: slot -> item id (Block's wear slots: hat, face, shirt, jacket, belt,
-## pants, gloves, shoes, back). PeopleClothes says which layers an item puts
+## pants, gloves, shoes, neck, back). PeopleClothes says which layers an item puts
 ## on; items without a worn model are skipped.
 ## worn["mats"] (optional, Clothing.worn_materials): slot -> the material of
 ## the piece's main part, so a cloak of beaver fur looks like beaver.
@@ -88,6 +88,7 @@ const GRASS_COIL := ["detail.fibre", Color(0.66, 0.6, 0.38), Color(0.84, 0.76, 0
 
 ## Worn items that have a model, by slot.
 const MODELS := {
+	"neck": ["copper_bead_necklace"],
 	"back": ["bark_basket", "grass_basket", "storage_basket", "pack_frame", "withy_pack_basket", "cloth_sack"],
 	"belt": ["belt", "cord_belt", "leather_belt"],
 	"shirt": ["rough_fibre_tunic", "leather_tunic", "cloth_tunic", "hunter_vest", "forager_tunic", "toolmaker_tunic", "firekeeper_tunic", "herder_vest", "potter_tunic",
@@ -129,12 +130,15 @@ static func build(worn: Dictionary, _mat: Callable = Callable(), body := "male",
 	var sk := PeopleRig.skeleton(root)
 	_person(sk, sex, pl, str(worn.get("hat", "")) != "", str(worn.get("shirt", "")) != "")
 	var mats: Dictionary = worn.get("mats", {})
-	for slot: String in ["pants", "shirt", "shoes", "gloves", "belt", "jacket", "back", "hat", "face"]:
+	for slot: String in ["pants", "shirt", "shoes", "gloves", "belt", "jacket", "back", "hat", "face", "neck"]:
 		var id := str(worn.get(slot, ""))
 		if id == "":
 			continue
 		var tint := str(worn.get("tints", {}).get(slot, ""))
 		match slot:
+			"neck":
+				if id == "copper_bead_necklace":
+					_necklace(torso, plain, female)
 			"back":
 				_back_item(torso, id, painted_material(plain, tint))
 			"belt":
@@ -189,7 +193,7 @@ static func _person(sk: Skeleton3D, sex: String, look: Dictionary, hatted: bool,
 	var beard := str(look.get("beard", "none"))
 	var jaw := str(look.get("jaw", "average"))
 	var paint := str(Classes.spec(Classes.sanitize(look.get("class", Classes.DEFAULT))).get("paint", ""))
-	var face := PlayerFace.head_material(skin, PlayerLook.eye_look(look), PlayerLook.stubble_look(look), beard, paint)
+	var face := PlayerFace.head_material(skin, PlayerLook.eye_look(look), PlayerLook.stubble_look(look), beard, paint, sex)
 	PeopleRig.wear(sk, sex, "head_" + jaw, {"face": face}, PlayerFace.HEAD_NODE)
 	PeopleRig.wear(sk, sex, "nose_" + str(look.get("nose", "straight")), {"skin": skin}, "nose")
 	PeopleRig.wear(sk, sex, "brow_" + str(look.get("brow", "straight")), {"hair": hair}, "brow")
@@ -199,6 +203,21 @@ static func _person(sk: Skeleton3D, sex: String, look: Dictionary, hatted: bool,
 	if beard != "none" and beard != "stubble":   # stubble is painted on the head
 		var on_jaw := "_" + jaw if beard in ["short", "full", "shaggy"] and jaw in ["square", "long"] else ""
 		PeopleRig.wear(sk, sex, "beard_" + beard + on_jaw, {"hair": hair}, "beard")
+
+
+## Draw the cord and copper beads on the torso.
+static func _necklace(torso: Node3D, mat: Callable, female: bool) -> void:
+	var cord: Material = mat.call(CORD_DARK)
+	var copper: Material = mat.call(["", Color(0.69, 0.32, 0.15), Color.WHITE])
+	var front := 0.16 if female else 0.145
+	for side: int in [-1, 1]:
+		_box(torso, Vector3(side * 0.08, 0.49, 0.02), Vector3(0.012, 0.012, front * 2.0 - 0.04), cord)
+		_box(torso, Vector3(side * 0.052, 0.431, front), Vector3(0.012, 0.14, 0.012), cord, Vector3(0, 0, -side * 0.46))
+	_box(torso, Vector3(0, 0.49, 0.04 - front), Vector3(0.17, 0.012, 0.012), cord)
+	for i: int in [-1, 0, 1]:
+		var centre := Vector3(i * 0.03, 0.367 + absi(i) * 0.012, front)
+		_box(torso, centre, Vector3(0.028, 0.031, 0.026), copper).name = "CopperBead"
+		_box(torso, centre + Vector3(0, 0.002, 0.014), Vector3(0.021, 0.022, 0.004), mat.call(["", Color(0.85, 0.49, 0.27), Color.WHITE]))
 
 
 ## The fur look for a hide material (fallback when unknown or not given).
@@ -272,14 +291,30 @@ static func _surface(look: Array, layer: int, pages: Array, rigged := false) -> 
 	m.set_shader_parameter("tint", look[2])
 	m.set_shader_parameter("tiles", 1.0 if String(look[0]).begins_with("surface.player_") else 2.5)
 	m.set_shader_parameter("rough", roughness_of(look))
+	m.set_shader_parameter("grim", float(GRIM.get(String(look[0]), 0.45)))
+	m.set_shader_parameter("rim_light", float(RIM.get(String(look[0]), 0.3)))
+	m.set_shader_parameter("tile_share", float(TILE_SHARE.get(String(look[0]), 1.0)))
 	m.set_shader_parameter("rigged", rigged)
 	m.set_shader_parameter("sheet", load(PlayerMesh.SHEET))
 	return m
 
 
+## How much of a tile shows over its plain colour, where not all of it: a face
+## and hair are plain squares of the painted sheet (Block, 2026-12-28).
+const TILE_SHARE := {"surface.player_skin": 0.5, "surface.player_hair": 0.3}
+
 ## How rough a look's surface is, so skin, leather and bone catch a little
 ## light and fibre and fur don't (the numbers are Block's, 2026-12-28).
-const ROUGH := {"surface.player_skin": 0.65, "surface.player_hide": 0.72, "surface.player_hair": 0.8}
+const ROUGH := {"surface.player_skin": 0.88, "surface.player_hide": 0.72, "surface.player_hair": 0.8}
+
+
+## How much light the edges catch: skin hardly any, or a head's corners look
+## like frosted plastic (Block, 2026-12-28).
+const RIM := {"surface.player_skin": 0.1}
+
+## How far a look is drained of colour (0 as painted): clothes the most, skin
+## less, so faces stay warm (Block's reference sheet, 2026-12-28).
+const GRIM := {"surface.player_skin": 0.18}
 
 
 static func roughness_of(look: Array) -> float:

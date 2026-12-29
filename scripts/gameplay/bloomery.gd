@@ -82,7 +82,7 @@ static func is_ore(item_id: String) -> bool:
 static func is_iron(st: Variant) -> bool:
 	if not st is Dictionary:
 		return false
-	for p in (st as Dictionary).get("state", {}).get("parts", []):
+	for p in ColdWork.metal_parts(st):
 		if str(p.get("material", "")) == "wrought_iron":
 			return true
 	return false

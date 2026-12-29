@@ -27,6 +27,7 @@ Each stage is its own pull request, so a pad can be tried after each one.
    Holding LB or RB opens a hotbar wheel pointed with the right stick (a tap still steps), and in the inventory the D-pad jumps from slot to slot, with A picking a stack up and putting it down.
    The F1 list has controller pages, opened from the pad with View and Menu together.
    Not tried on a real pad yet; questions 106001 and 106002.
+   Fixes from the outside code review (asked for by Block, 2026-12-28): prompts show the chord that works, more text follows the pad, L3 holds Shift standing still, B while sneaking sets down one thing and View + D-pad down the whole stack.
 4. **Options: rebinding and pad settings.**
    Look speed, invert Y for the pad, dead zones, and rebinding the pad layout from Options.
    Keyboard rebinding: first draft on main (pull request 1059; asked for by Block, 2026-12-28: "Keys can't be changed"): the key reads are named actions (`KeyBinds`), Esc → Options... → Keys changes them, texts and badges show the chosen key, and the pad follows a moved key (`docs/design/key-binds.md`; open questions 105901 and 105902).

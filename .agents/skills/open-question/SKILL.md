@@ -1,6 +1,6 @@
 ---
 name: open-question
-description: Record an open design question in docs/questions with the right number and form. Use when a choice comes up that ROADMAP.md does not cover, when a tuning number needs recording as built, or when Block or Kyle answer a question.
+description: Record an open design question as a GitHub issue, or a tuning number as built in docs/questions. Use when a choice comes up that ROADMAP.md does not cover, when a number needs recording as built, or when Block or Kyle answer a question.
 ---
 
 # open-question

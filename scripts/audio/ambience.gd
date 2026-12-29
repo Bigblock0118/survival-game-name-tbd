@@ -575,6 +575,7 @@ static func water_near(world: VoxelWorld, pos: Vector3, radius: float, flow_min:
 			var k := 0 if world.flow_at(x, z).length() > flow_min else 1
 			if d < float(best[k]):
 				best[k] = d
+	best[0] = minf(float(best[0]), WaterRaces.near(world, pos, radius))   # dug channels that run
 	return best
 
 

@@ -19,7 +19,7 @@ static func run(t) -> void:
 	var aimed := {"kind": "entity", "id": id, "ground_item": true, "position": at}
 	var ground := {"kind": "voxel", "micro": mc, "normal": Vector3i.UP, "position": at}
 	t.check(RightClick.picks_up(t.authority, aimed, false), "a right click on a thing lying on the ground picks it up")
-	t.check(not RightClick.picks_up(t.authority, aimed, true), "Shift+right click on it is the old right click (place, lay, eat)")
+	t.check(not RightClick.picks_up(t.authority, aimed, true), "Shift+right click on it is the old right click (place, lay)")
 	t.check(not RightClick.picks_up(t.authority, ground, false), "a right click on the ground still places the held item")
 	t.check(not RightClick.picks_up(t.authority, {}, false), "a right click on nothing picks nothing up")
 	var c := HintCtx.new()

@@ -1,5 +1,7 @@
 # Questions 4900 to 4909: rafts, hide boats and finding the way
 
+Unanswered questions here are open as issue #1258: answer there.
+
 Raised by the first drafts of the log raft, the hide boat and finding the way at sea (asked for by Kyle, 2026-12-24; `docs/design/rafts-and-hide-boats.md`, `docs/design/finding-the-way.md`).
 These are suggestions, not decisions: each stays open until Block or Kyle answers it.
 Answered questions stay, marked answered, so their numbers are never reused.

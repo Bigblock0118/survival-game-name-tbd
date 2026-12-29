@@ -214,11 +214,11 @@ static func lives_here(a: GameAuthority, species: String, pos: Vector3) -> bool:
 	var hab: String = Animals.spec(species)["habitat"]
 	if hab == "water":
 		return Animals.in_waters(a, species, pos.x, pos.z)   # sea kinds in a trap set at sea only
-	if hab == "any":
-		return true
 	var biome: Variant = Animals.spec(species).get("biome", "")
 	if str(biome) != "" and not Animals.in_biome(biome, Wind.biome_at(a.world, pos.x, pos.z)):
-		return false   # the aurochs falls into pits in its wildwood only
+		return false   # the aurochs falls into pits in its wildwood only, the mountain hare into snares in the north
+	if hab == "any":
+		return true
 	var trees := a.entities.near(pos, 6.0, "tree").size()
 	if hab == "open":
 		return trees == 0
@@ -235,7 +235,7 @@ static func lives_here(a: GameAuthority, species: String, pos: Vector3) -> bool:
 static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 	if str(e["catch"]) != "" or is_sprung(e):
 		e["rolled_h"] = a.clock.hours
-		return false
+		return Raiders.rob_trap(a, id, e)
 	var changed := false
 	var catch: Dictionary = kind_cfg(e["kind"]).get("catch", {})
 	if bool(kind_cfg(e["kind"]).get("pit", false)) and a.clock.hours - float(e["rolled_h"]) >= 1.0:
@@ -414,6 +414,8 @@ static func weir_catch(kind: String, catch: Dictionary, arms: int) -> Dictionary
 static func caught(e: Dictionary, species: String, h: float) -> void:
 	e["catch"] = species
 	e["caught_h"] = h
+	e.erase("thief_h")
+	e.erase("stolen")
 	if springs(str(e["kind"])):
 		_fall(e, h, false)
 	e.erase("bait")
@@ -731,7 +733,9 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		var n := catch_count(id, e)
 		var cids := []
 		for i in n:
-			var c := Butchery.make(Animals.make(sp, cpos + Vector3(0.3 * i, 0, 0)))
+			var beast := Animals.make(sp, cpos + Vector3(0.3 * i, 0, 0))
+			Animals.winter_coat(a, beast)
+			var c := Butchery.make(beast)
 			Butchery.spoil(a, c, a.clock.hours - float(e["caught_h"]))
 			cids.append(a.entities.add(c, true))
 		e["catch"] = ""
@@ -780,6 +784,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 			return {"ok": true, "action": "trap_spent", "id": id}
 		e["sprung"] = false
 		e.erase("fell_empty")
+		e.erase("stolen")
 		e["rolled_h"] = a.clock.hours
 		a.entities.changed(id)
 		a.feedback.emit(pid, "%sYou lift the %s and prop it on the trigger again.%s  E again takes it up." % [empty_note, "log" if e.has("log") else "stone",
@@ -821,6 +826,8 @@ static func describe(e: Dictionary) -> String:
 		t += ", baited with %s" % ItemDefs.item_name(str(e["bait"])).to_lower()
 	if float(e.get("iced_h", 0.0)) > 0.0:
 		t += ", worn by ice"
+	if str(e["catch"]) == "":
+		t += Raiders.robbed(e)
 	if str(e["catch"]) != "":
 		var herd_pit := bool(kind_cfg(e["kind"]).get("pit", false)) and Herding.pit_live(str(e["catch"]))
 		var held := Herding.pit_count(int(e.get("id", 0)), e) if herd_pit else 1

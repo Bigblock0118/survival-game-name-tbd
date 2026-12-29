@@ -15,9 +15,9 @@ These are its steps in order.
    ```
    A copy with uncommitted changes, or on another agent's branch, is left as it is and reported to the person.
    Never stash, reset, rebase or force-push to get there.
-2. Read `docs/agents/handoff.md` and `STATUS.md` as they are on `origin/main`.
+2. Read your open asks (issues labelled `agent:claude`) and `STATUS.md` as it is on `origin/main`.
    ```
-   git show origin/main:docs/agents/handoff.md
+   gh api 'repos/Bigblock0118/survival-game-name-tbd/issues?labels=agent:claude&state=open' --jq '.[] | "#\(.number) \(.title)"'
    git show origin/main:STATUS.md
    ```
 3. Check what is already open on the files you expect to change.

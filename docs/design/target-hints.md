@@ -41,6 +41,11 @@ Block asked for the split on 2026-12-21 (bug-check ranking): same strings, same 
 | `liquid_hints.gd` | | weirs, water paint, scraping, tinting, melting fat |
 | `voxel_hints.gd` | the ground, beds, tilled soil | dry stone, quenching hot rock |
 
+## Eating, and a click that picks up
+
+With food or a working remedy in hand the box ends with a "Hold RMB" line, whatever a tap would do there (`ItemHints.eat_row`, added in `TargetHints.info`; Block, 2026-12-28), and `RmbHints` gives the tap's own line: laying it down to craft with, putting it in or on.
+At a thing lying on the ground the "RMB" line is the one that picks it up, so what else a right click could do there reads "Shift+RMB"; when the held item works on that thing, its line is "RMB" and picking up is "E" (`RightClick.works_on`).
+
 ## Adding a hint
 
 - A new kind of entity: write `fill(c, e, b)` in the system's own helper (a new file for a new system) and add one `match` line in `TargetHints._entity`.
@@ -64,6 +69,7 @@ A building piece or roof covering in hand answers the right-click line from the 
 `Main._target_info` passes `Player.place_ghost()` to `HintCtx.look`; with no preview (the golden looks, or anything that isn't a building piece) the line is worked out as before.
 Whatever answers, the right-click line ends with what C is set to for the held item, such as "(C: flush)", "(C: rafter 1:1)", "(C: level beam)", "(C: 1:1 pitch)", "(C: fitted)" or the paint mark (Block, question 2104, 2026-12-22).
 `Main._target_info` passes `Player.c_settings()` to `HintCtx.look`, and `RmbHints.action` adds it through `CKeyHints.add_to`; `CKeyHints.text` follows the order of `Player._cycle_pitch`, so a new meaning of C goes in both.
+With a light in the off hand C is for the main hand's item when C sets something for it (`CKeyHints.sets`), and otherwise puts the light out.
 See `docs/design/walls-and-openings.md`.
 - Key badges: helpers name the mouse buttons "LMB" and "RMB" ("Hold LMB", "Shift+RMB"), and the HUD spells them out when it draws the badge (`UiStyle.key_words`: "Hold left click", "Right-click"; Block, question 2704, 2026-12-23), so the golden file and the checks that compare badges keep the short names.
 - Build readouts (the building review's round 2, Block's question 95101, 2026-12-27; first draft): a placed beam or rafter's target box says its wood, its span and how much of it the span uses, "Held well", "Near its limit" (from 80% of the span) or "Over its limit" (`BuildHints.run_line`, called from `VoxelHints.fill`; read only, `Beams.why_not` still decides).

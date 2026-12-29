@@ -18,6 +18,8 @@ extends RefCounted
 ## comes up is given. Returns its id or "".
 static func quarry(a: GameAuthority, pid: int, mc: Vector3i, m: int) -> String:
 	var tn := BlockRegistry.type_name(m)
+	if tn == "weathered_limestone":
+		tn = "limestone"
 	for iid in GameData.items():
 		for qd: Dictionary in quarry_entries(GameData.item(iid)):
 			if str(qd.get("from", "")) != tn:

@@ -43,17 +43,17 @@ static func run(t) -> void:
 	sorted.sort()
 	t.check(order == sorted, "the goal tiles follow the data's group order")
 	var every: Dictionary = tiles[-2]
-	t.check(int(every["ready"]) + int(every["later"]) == CraftChoices.visible_entries(all, a.held_tool(1)[0])["rows"].filter(func(x): return not x.has("heading")).size(),
+	t.check(int(every["ready"]) + int(every["later"]) == all.size(),
 		"the Everything tile counts what the whole list shows")
 	var per_goal := 0
 	for tile in tiles.slice(0, tiles.size() - 2):
 		per_goal += int(tile["ready"]) + int(tile["later"])
 	t.check(per_goal >= int(every["ready"]) + int(every["later"]) and per_goal <= all.size(),
 		"each recipe sits in one goal (tiles hold %d of %d)" % [per_goal, all.size()])
-	var tools_rows := CraftInWorld.rows(e, a, 1, false, "Tools")
-	t.check(tools_rows.size() >= 2 and tools_rows.all(func(r): return r.get("heading", false) or str(r["id"]) in [CraftInWorld.TAKE, CraftInWorld.MORE] or CraftChoices.group_of(str(r["id"])) == "Tools"),
+	var tools_rows := CraftInWorld.rows(e, a, 1, "Tools")
+	t.check(tools_rows.size() >= 2 and tools_rows.all(func(r): return str(r["id"]) == CraftInWorld.TAKE or CraftChoices.group_of(str(r["id"])) == "Tools"),
 		"a goal's list holds only that goal's recipes")
-	t.check(str(CraftInWorld.rows(e, a, 1, true)[-1]["id"]) == CraftInWorld.TAKE, "without a goal the whole list is still there")
+	t.check(str(CraftInWorld.rows(e, a, 1)[-1]["id"]) == CraftInWorld.TAKE, "without a goal the whole list is still there")
 
 	# Pictures: no tile or row of any stock goes without one.
 	var blank := []
@@ -150,8 +150,10 @@ static func run(t) -> void:
 	# A short list and started work skip the tiles.
 	var chosen := e.duplicate(true)
 	Crafting.choose(chosen, "club")
-	t.check(CraftChoices.goal_tiles(CraftChoices.entries(a, 1, chosen), ToolDefs.HAND).is_empty(), "a piece with a recipe chosen opens the whole list, no tiles")
-	t.check(CraftChoices.goal_tiles(all.slice(0, 5), ToolDefs.HAND).is_empty(), "a list of a few recipes needs no tiles")
+	t.check(not CraftChoices.goal_tiles(CraftChoices.entries(a, 1, chosen)).is_empty(), "a piece only set to a recipe still opens on the tiles")
+	chosen["stage"] = 1
+	t.check(Crafting.started(chosen) and CraftChoices.goal_tiles(CraftChoices.entries(a, 1, chosen)).is_empty(), "once work has started there are no tiles")
+	t.check(CraftChoices.goal_tiles(all.slice(0, 5)).is_empty(), "a list of a few recipes needs no tiles")
 	picker.queue_free()
 	a.request_craft_take_back(1, id)
 	_restore(a, saved_pos, saved_last, was_frozen)

@@ -127,6 +127,21 @@ static func _untouched(e: Dictionary) -> bool:
 	return not e.has("shape") and not Crafting.started(e) and int(e.get("burnt", 0)) == 0 and int(e.get("cold_flaws", 0)) == 0
 
 
+## Whether it was hammered hot, or burnt or cracked: taken back, it is the piece
+## as it is now and never the fresh bar it began as (Block, 2026-12-28; bad work
+## isn't undone, nor is the piece lost, question 109103).
+static func worked(e: Dictionary) -> bool:
+	if int(e.get("burnt", 0)) > 0 or int(e.get("cold_flaws", 0)) > 0:
+		return true
+	return e.has("shape") or (Crafting.started(e) and not recipe_cfg(str(e.get("recipe", ""))).is_empty())
+
+
+## Whether taking it back lifts it as it is, with tongs if need be: worked, or
+## too hot to put away.
+static func keeps(a: GameAuthority, e: Dictionary) -> bool:
+	return worked(e) or lifts(e) and now_c(a, e) > float(heat_cfg()["tongs_c"])
+
+
 ## What the shaping takes besides the stock: the uses of the stages it stands for.
 static func uses_of(rid: String) -> Dictionary:
 	var rc := recipe_cfg(rid)
@@ -220,13 +235,18 @@ static func _step_one(a: GameAuthority, e: Dictionary) -> void:
 			return
 		var dt := maxf(0.0, a.clock.hours - float(e.get("heat_at", a.clock.hours)))
 		var goal := fire_c(a, e, fe)
-		var t := goal + (now_c(a, e) - goal) * exp(-dt / maxf(float(heat_cfg()["fire_tau_h"]), 0.001))
+		var from := now_c(a, e)
+		var tau := maxf(float(heat_cfg()["fire_tau_h"]), 0.001)
+		var t := goal + (from - goal) * exp(-dt / tau)
 		set_heat(a, e, t)
 		if is_iron(e) and t > float(IronHeat.cfg()["burn_c"]):
-			e["coal_h"] = float(e.get("coal_h", 0.0)) + dt
-			if float(e["coal_h"]) >= float(heat_cfg()["fire_tau_h"]):
-				e["coal_h"] = 0.0
-				e["burnt"] = int(e.get("burnt", 0)) + 1
+			# One burn for every tau it lay hotter than it bears, however long
+			# this step was (time runs many times faster while everyone sleeps).
+			e["coal_h"] = float(e.get("coal_h", 0.0)) + burning_h(from, goal, dt, tau)
+			var burns := floori(float(e["coal_h"]) / tau)
+			if burns > 0:
+				e["coal_h"] = float(e["coal_h"]) - burns * tau
+				e["burnt"] = int(e.get("burnt", 0)) + burns
 				a.feedback.emit(int(e.get("by", 1)), "White sparks fly from the iron: it is burning away in the fire. Lift it out.")
 				a.entities.changed(id)
 	var s := glow_step(now_c(a, e))
@@ -235,6 +255,15 @@ static func _step_one(a: GameAuthority, e: Dictionary) -> void:
 			set_heat(a, e, now_c(a, e))   # clients draw the heat it was last sent with
 		e["glow_s"] = s
 		a.entities.changed(id)
+
+
+## Of `dt` hours in a fire at `goal`, how many iron that began at `from` was
+## hotter than it bears.
+static func burning_h(from: float, goal: float, dt: float, tau: float) -> float:
+	var burn := float(IronHeat.cfg()["burn_c"])
+	if goal <= burn:
+		return dt if from > burn else 0.0
+	return dt if from >= burn else maxf(0.0, dt - tau * log((goal - from) / (goal - burn)))
 
 
 ## The step it glows at, 0 (dark) to IronGlow.STEPS.
@@ -358,7 +387,7 @@ static func lay(a: GameAuthority, pid: int, addr: String, target: Dictionary) ->
 ## The tongs the player carries to hold hot metal with, "" without any.
 static func tongs(a: GameAuthority, pid: int) -> String:
 	var found := ""
-	for pair in Inventory.stacks(a.inventory(pid)):
+	for pair in Inventory.with_belt(a.inventory(pid)):
 		var item := str(pair[1]["item"])
 		if ToolDefs.tool_data(item).has("tongs"):
 			if item == SmithTongs.item_id():
@@ -509,7 +538,10 @@ static func strike(a: GameAuthority, pid: int, id: int, e: Dictionary, cell: int
 	var ht := a.held_tool(pid)
 	var kind := tool_kind(str(ht[0]))
 	var why := strike_refusal(a, e)
-	if why == "":
+	if why == "" and tool_refusal(e, Inventory.held(a.inventory(pid))) != "":
+		var drawn := ToolSwap.draw(a, pid, hammer_stage(str(e["recipe"])))   # the best hammer carried (Block, 2026-12-28)
+		if not drawn.is_empty():
+			return drawn
 		why = tool_refusal(e, Inventory.held(a.inventory(pid)))
 	if why == "":
 		why = Hands.craft_reason(a, pid, ht[0], "forge")

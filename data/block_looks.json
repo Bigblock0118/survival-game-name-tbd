@@ -1,0 +1,33 @@
+{
+	"_note": "How the block shader draws each block picture (Block, 2026-12-28; blocks.gdshader, BlockTextures._looks). Pictures are named as in textures.json. A face takes a look when every picture it picks from is listed.",
+	"_tone": "Natural ground: gets the slow change of brightness and warmth over 24 m and 6 m of land (ground_tone.gdshaderinc).",
+	"tone": [
+		"dirt_1", "dirt_2", "grass_top_1", "grass_top_2", "grass_side", "granite_1", "granite_2", "limestone_top", "limestone_top_2", "limestone_side",
+		"sand_1", "sand_2", "gravel", "clay", "subsoil_1", "subsoil_2", "sandstone_top", "sandstone_side", "shale_top", "shale_side",
+		"slate_top", "slate_side", "basalt_top", "basalt_side", "obsidian_top", "obsidian_side", "chalk_top", "chalk_side", "chert_rock",
+		"flint_band_side", "flint_band_side_b", "flint_band_side_c", "flint_band_side_d", "flint_band_top", "flint_band_top_b",
+		"coal_top", "coal_side", "copper_ore_top", "copper_ore_side", "grey_copper_ore_top", "grey_copper_ore_side",
+		"hematite_ore_top", "hematite_ore_side", "limonite_ore_top", "limonite_ore_side", "bog_iron",
+		"forest_floor_top_1", "forest_floor_top_2", "forest_floor_side", "heath_top_1", "heath_top_2", "heath_side",
+		"peat_top_1", "peat_top_2", "peat_side", "bog_moss_top_1", "bog_moss_top_2", "bog_moss_side",
+		"mud_top_1", "mud_top_2", "mud_side", "salt_crust_1", "salt_crust_2",
+		"sinter_crust_1", "sinter_crust_2", "sinter_side_1", "sinter_side_2", "sulphur_crust_1", "sulphur_crust_2", "sulphur_side_1", "sulphur_side_2",
+		"trodden_grass_1", "trodden_grass_2", "trail_earth_1", "trail_earth_2", "trail_earth_side_1", "trail_earth_side_2",
+		"packed_earth_1", "packed_earth_2", "packed_earth_side_1", "packed_earth_side_2", "leaf_litter_1", "leaf_litter_2"
+	],
+	"_stone": "Stone and pebbles: the raised parts are smoother than the cracks and mortar between them, so they catch a little shine.",
+	"stone": [
+		"granite_1", "granite_2", "granite_rubble", "limestone_top", "limestone_top_2", "limestone_side", "limestone_rubble", "gravel", "loose_gravel", "packed_gravel",
+		"sandstone", "sandstone_top", "sandstone_side", "sandstone_rubble", "shale_top", "shale_side", "shale_rubble",
+		"slate_top", "slate_side", "slate_rubble", "slate_roof", "basalt_top", "basalt_side", "basalt_rubble", "obsidian_top", "obsidian_side", "obsidian_rubble",
+		"chert_rock", "chert_rubble", "flint_band_side", "flint_band_side_b", "flint_band_side_c", "flint_band_side_d", "flint_band_top", "flint_band_top_b",
+		"coal_top", "coal_side", "coal_rubble", "copper_ore_top", "copper_ore_side", "copper_ore_rubble",
+		"grey_copper_ore_top", "grey_copper_ore_side", "grey_copper_ore_rubble", "hematite_ore_top", "hematite_ore_side", "hematite_ore_rubble",
+		"limonite_ore_top", "limonite_ore_side", "limonite_ore_rubble", "bedrock", "chimney_stone", "stone_block", "speleothem",
+		"dry_stone_granite", "dry_stone_limestone", "dry_stone_sandstone", "dry_stone_shale", "dry_stone_slate", "dry_stone_basalt", "dry_stone_obsidian",
+		"dry_stone_clay_granite", "dry_stone_clay_limestone", "dry_stone_clay_sandstone", "dry_stone_clay_shale", "dry_stone_clay_slate", "dry_stone_clay_basalt", "dry_stone_clay_obsidian",
+		"dry_stone_moss_granite", "dry_stone_moss_limestone", "dry_stone_moss_sandstone", "dry_stone_moss_shale", "dry_stone_moss_slate", "dry_stone_moss_basalt", "dry_stone_moss_obsidian"
+	],
+	"_turn": "Pictures with no direction to them: each block turns its own by a quarter, a half or three quarters and mirrors it at random, so two drawings show as sixteen. Any side has to be able to meet any other: keep the outer two pixels plain. Never a picture with beds, courses, planks, prints or a grass edge.",
+	"turn": ["dirt_1", "dirt_2", "grass_top_1", "grass_top_2", "sand_1", "sand_2", "gravel", "granite_1", "granite_2", "limestone_top", "limestone_top_2", "subsoil_1", "subsoil_2"]
+}

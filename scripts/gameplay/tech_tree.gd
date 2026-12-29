@@ -68,8 +68,11 @@ static func known(a: GameAuthority, pid: int) -> Dictionary:
 			out[key.get_slice(":", 1)] = true
 		elif not key.contains(":"):
 			out["journal:" + key] = true
-	if p.has("inventory"):
-		for st in Inventory.stacks(a.inventory(pid)):
+	if p.has("inv"):
+		for pair in Inventory.stacks(a.inventory(pid)):
+			var st: Dictionary = pair[1]
+			if GameData.item(str(st["item"])).has("starting"):
+				continue   # the clothes everyone starts in are no find
 			out[str(st["item"])] = true
 			var mk := metal_key(st)
 			if mk != "":

@@ -309,8 +309,10 @@ static func _place_water(a: GameAuthority, pid: int, e: Dictionary, bx: int, bz:
 			return "The current runs straight at the bank here. Set the wheel beside the current, so it flows past the paddles."
 		wheel = "undershot"
 	else:
+		if a.world.water_surface(cx, cz) < 0:   # a channel the player dug (WaterRaces)
+			return "The water in this channel stands still. Lead its far end somewhere lower and it runs."
 		return "The water here is still. A wheel needs a current, or the fall below a dam."
-	var surface := float(int(s2["surface_y"]) + 1)
+	var surface := float(s2["surface_m"])
 	if top < surface - 0.01:
 		return "Set the mill house on the bank, above the water."
 	if top > surface + float(c.get("max_bank_m", 2.5)):
