@@ -1,0 +1,125 @@
+{
+	"_about": "The treadle spinning wheel (Block, question 1562 (a)) and its forged iron flyer and crank. Carried from pull request 1178.",
+	"recipes": {
+		"forge_iron_flyer": {
+			"name": "Iron flyer and crank, forged hot (1 iron bar)",
+			"input": "copper_bar",
+			"output": "iron_flyer",
+			"count": 1,
+			"kind": "steps",
+			"tool": "",
+			"skill": "hammer",
+			"metals": [
+				"wrought_iron"
+			],
+			"refuse": "Copper and bronze are too soft for a treadle wheel's crank and flyer: forge them from an iron bar.",
+			"_about": "Block, question 1562 (a): iron working parts for the treadle spinning wheel. Forged hot from wrought iron on an anvil.",
+			"stages": [
+				{
+					"verb": "Heat the bar glowing in the forge beside the anvil",
+					"tool": "",
+					"hits": 3,
+					"seconds": 1.0,
+					"fire": true
+				},
+				{
+					"verb": "Draw the bar into a slender shaft and two curved arms",
+					"tool": "forge",
+					"hits": 9,
+					"seconds": 0.8,
+					"fire": true
+				},
+				{
+					"verb": "Turn a crank elbow at one end over the anvil's edge",
+					"tool": "forge",
+					"hits": 5,
+					"seconds": 0.8,
+					"fire": true
+				},
+				{
+					"verb": "Punch the eye for the drive spindle while it glows",
+					"tool": "hammer",
+					"hits": 3,
+					"seconds": 0.8,
+					"fire": true
+				}
+			],
+			"surfaces": {
+				"stone_anvil": 1.0,
+				"iron_anvil": 1.1
+			},
+			"parts": [
+				{
+					"from": "input",
+					"condition": "annealed"
+				}
+			]
+		},
+		"treadle_wheel": {
+			"name": "Treadle spinning wheel (5 planks, 2 poles, 3 sticks, 1 iron flyer, 1 cordage, metal adze or axe)",
+			"input": "plank",
+			"output": "treadle_wheel",
+			"count": 1,
+			"kind": "steps",
+			"tool": "",
+			"_about": "Block, question 1562 (a): a foot-driven treadle spinning wheel in the iron age. Requires an iron flyer forged from wrought iron.",
+			"stages": [
+				{
+					"verb": "Hew the bench, uprights and wheel hub from the planks",
+					"tool": "hew",
+					"edge": "metal",
+					"hits": 6,
+					"seconds": 1.0,
+					"uses": {
+						"plank": 2
+					}
+				},
+				{
+					"verb": "Cut the rim in curved felloes and peg them round the hub on spokes",
+					"tool": "carve",
+					"hits": 8,
+					"seconds": 0.7,
+					"uses": {
+						"plank": 2,
+						"stick": 3
+					}
+				},
+				{
+					"verb": "Frame the legs, uprights and foot treadle with poles",
+					"tool": "",
+					"hits": 4,
+					"seconds": 1.0,
+					"uses": {
+						"pole": 2
+					}
+				},
+				{
+					"verb": "Fit the iron flyer, crank and pitman rod, and tie the drive band",
+					"tool": "",
+					"hits": 4,
+					"seconds": 1.0,
+					"uses": {
+						"iron_flyer": 1,
+						"cordage": 1
+					}
+				}
+			],
+			"surfaces": {
+				"wood": 1.0,
+				"stone": 1.0,
+				"ground": 1.0
+			},
+			"parts": [
+				{
+					"from": "input"
+				},
+				{
+					"from": "iron_flyer"
+				},
+				{
+					"from": "cordage"
+				}
+			]
+		}
+	}
+}

@@ -1,0 +1,20 @@
+{
+	"_about": "Field guide page for the iron-age treadle spinning wheel (Block, question 1562 (a), 2026-12-21). Keep in step with SpinningWheels, data/items/treadle_wheel.json and the forge_iron_flyer and treadle_wheel recipes.",
+	"chapters": [
+		{
+			"id": "mechanics",
+			"entries": [
+				{
+					"id": "treadle_wheel",
+					"title": "Treadle spinning wheel",
+					"text": [
+						"Once you have a {entry:forge|blown forge} and an anvil, you can build a foot-driven {recipe:treadle_wheel} beside the hand-turned {item:spinning_wheel}.",
+						"[b]Forging the iron parts.[/b] Heat a wrought iron bar glowing in the forge and shape it on an anvil into an {recipe:forge_iron_flyer|iron flyer and crank}. Copper and bronze are too soft to hold the crank pin and flyer arms true, so only wrought iron opens this recipe.",
+						"[b]Building the wheel.[/b] Hew the bench, uprights and wheel hub from planks with a metal adze or axe, cut the rim and spokes from planks and sticks, frame the legs and foot treadle with poles, then fit the {item:iron_flyer} and tie the cordage drive band.",
+						"[b]Spinning.[/b] Set the wheel down and right-click fibre onto it to load its distaff (retted nettle, flax or milkweed stalks, willow rods or raw wool). Stand at it with an empty hand and hold right click: the treadle rocks and the flywheel turns faster than the great wheel, spinning a thread in fewer, quicker turns and with a smoother, higher-quality twist. With no fibre left and two threads on it or carried, it plies them into {item:twine}."
+					]
+				}
+			]
+		}
+	]
+}

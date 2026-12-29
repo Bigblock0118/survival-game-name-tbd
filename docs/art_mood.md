@@ -36,6 +36,7 @@ So the draining of colour on a dreary day can't be one filter over the whole scr
 - Keep the things listed under "What keeps its colour" saturated.
 - Don't add machine shapes to anything from an age without machines.
 - Redrawn textures keep about today's colours, and only dreary weather drains them (decided by Block, question 120005).
+- Made block faces look used, not sooty: dirt in the joints, stains and scratches at about today's brightness (picked by Block, 2026-12-29).
 
 ## Light, fog and colour strength
 

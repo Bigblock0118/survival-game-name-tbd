@@ -31,6 +31,15 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		var dl := Storage.damp_line(c.authority, e)   # damp or rained on (question 4301)
 		if dl != "":
 			b.info += "\n" + dl
+	if SpinningWheels.is_wheel(e):
+		var wc := SpinningWheels.cfg(e)
+		if SpinningWheels.is_treadle(e):
+			b.info += "\nFoot-driven with an iron flyer: spins %d turns at %.2f s each" % [SpinningWheels.strokes_needed(e, false), float(wc.get("stroke_s", 0.3))]
+		else:
+			b.info += "\nHand-turned: spins %d turns at %.2f s each" % [SpinningWheels.strokes_needed(e, false), float(wc.get("stroke_s", 0.45))]
+		b.acts.append(["Hold RMB", "Spin fibre or ply two threads (empty hand)", c.held() == null])
+		b.acts.append(["E", "Open the distaff", true])
+		return
 	b.acts.append(["E", "Open it (Hitch up to drag it)" if Haulers.is_hauler(e) and not Carts.is_cart(e) else "Open it", true])
 	if Haulers.is_hauler(e):
 		b.acts.append(_drag_act(c, e))
@@ -111,6 +120,13 @@ static func rmb_put(c: HintCtx, t: Dictionary, st: Dictionary, item: String, nam
 	if c.entity_type(t) == "storage":
 		if Carts.wants(c.authority, item, t):
 			return ["RMB", "Put the wheel on it", true]
+		var se: Dictionary = c.entities.get_entity(int(t["id"]))
+		if SpinningWheels.is_wheel(se):
+			var acc: Dictionary = Storage.cdef(str(se.get("item", {}).get("item", ""))).get("accepts", {})
+			var ref := Storage.refuse_item(acc, item)
+			if ref != "":
+				return ["RMB", ref, false]
+			return ["RMB", "Put the %s on the distaff" % name, true]
 		return ["RMB", "Put the %s in" % name, true]
 	return null
 

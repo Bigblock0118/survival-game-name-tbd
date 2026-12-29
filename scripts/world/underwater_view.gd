@@ -197,6 +197,7 @@ func _step(eye: Vector3, under: bool) -> void:
 	weather.rain.visible = not under
 	weather.snow.visible = not under
 	weather.splash.visible = not under
+	weather.far_rain.visible = not under
 	if not _shown:
 		return
 	if under:

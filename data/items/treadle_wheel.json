@@ -1,0 +1,44 @@
+{
+	"_about": "The iron-age treadle spinning wheel and its forged iron flyer (Block, question 1562 (a), 2026-12-21: yes, a treadle wheel in the iron age; docs/design/spinning-and-weaving.md). Reuses SpinningWheels beside the great wheel.",
+	"items": {
+		"iron_flyer": {
+			"name": "Iron flyer and crank",
+			"category": "part",
+			"stage": "refined",
+			"weight": 0.5,
+			"stack": 4,
+			"_about": "A forged iron flyer spindle, drive shaft and crank elbow for a treadle spinning wheel (question 1562). Forged hot from a wrought iron bar.",
+			"parts": [{"role": "metal_stock", "weight": 1.0, "default": "wrought_iron", "default_condition": "annealed"}],
+			"look": {"shape": "iron_flyer", "color": [0.42, 0.42, 0.46]}
+		},
+		"treadle_wheel": {
+			"name": "Treadle spinning wheel",
+			"category": "container",
+			"stage": "refined",
+			"weight": 22.0,
+			"stack": 1,
+			"_about": "A foot-driven treadle spinning wheel (Block, question 1562: iron age, faster than the great wheel): an iron flyer and crank drive the wheel from a foot treadle. Set it down, put fibre on its distaff (right-click fibre onto it), then hold right click at it with an empty hand to spin twice as fast as the great wheel, with a finer, more even thread. With thread on it and no fibre, it plies two threads into twine.",
+			"parts": [
+				{"role": "haft", "label": "Wheel and frame", "weight": 0.65, "default": "oak", "default_condition": "seasoned"},
+				{"role": "metal_stock", "label": "Flyer and crank", "weight": 0.25, "default": "wrought_iron", "default_condition": "annealed"},
+				{"role": "binding", "label": "Drive band", "weight": 0.1, "default": "nettle", "default_condition": "retted"}
+			],
+			"wheel": {"stroke_s": 0.3, "strokes": 3, "ply_strokes": 2, "q_mult": 1.15, "reach_m": 2.2, "treadle": true},
+			"container": {
+				"_about": "Placed storage drawn as the treadle wheel (SpinningWheelModel, rack 'treadle_wheel'): its distaff keeps fibre to spin, and spun thread to ply.",
+				"slots": 4,
+				"grid": [4, 1],
+				"placeable": true,
+				"carry_full": false,
+				"rack": "treadle_wheel",
+				"accepts": {
+					"items": ["nettle_stalks", "flax_stalks", "milkweed_stalks", "withies", "raw_wool", "thread"],
+					"say": "Only fibre to spin and spun thread go on the wheel's distaff."
+				},
+				"spoil_mult": 1.0,
+				"raid_mult": 0.0
+			},
+			"look": {"shape": "box", "color": [0.56, 0.42, 0.28]}
+		}
+	}
+}
