@@ -15,5 +15,5 @@ What else changed:
 - Work sites are looked for one kind a frame while playing, and the bloomery's search runs on over frames, so new land doesn't hold one long frame.
 - A bloomery built over several courses can now start from a ruined stump (`Bloomery.ruin`), drawn broken off.
 
-Save version: what the seed generates changes, so the branch takes a save version at its last merge of main.
+Save version 121: what the seed generates changes, so saves from an older version are refused.
 Questions 114201 (numbers, as built) and 114202 (building on the stump).
