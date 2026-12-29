@@ -24,5 +24,5 @@ The guide is [art_mood.md](../art_mood.md).
      Recommended: (a).
      **Answered by Block (2026-12-28): (a).**
 
-120006. **The mood's light values and how much of the dreary look each season gets:** the values in the guide's tables, with spring and summer overcast days at about half.
+120006. **The mood's light values and how much of the dreary look each season gets:** the values in the guide's tables (set by eye in the game when the light was built), with spring and summer overcast days at about half.
      **As built until a playtest (Block's rule, 2026-12-24).**

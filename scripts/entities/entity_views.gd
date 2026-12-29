@@ -872,6 +872,8 @@ func _plant_instance(e: Dictionary, p: Vector3, yaw: float) -> Array:
 	var nv := BlockTextures.entity_variants(key)
 	if nv > 0:
 		var layer0 := BlockTextures.entity_layer(key) + PlantGrowth.variant(e, nv)
+		# A sprite, and one in fruit keeps the fruit's colour on a dreary day.
+		var mode := 1.25 if DrearyDays.keep_of(key) > 0.0 else 1.0
 		# A far sprite baked from the plant's voxel model (tools/plants/
 		# far_sprites.py, data/far_art.json) is drawn the model's own size,
 		# the size its near model is drawn (_scatter_model_xf), so the two
@@ -882,13 +884,13 @@ func _plant_instance(e: Dictionary, p: Vector3, yaw: float) -> Array:
 			var k := frame * ms / 0.6   # sprite quads are 0.6 m
 			var hs := _one_look_height(e, hours)
 			return [_tide_leaned(e, Basis(Vector3.UP, yaw).scaled(Vector3(k, k * hs, k)), p, frame * ms * hs * 0.5, yaw, frame * ms * hs),
-				Color(col.r, col.g, col.b), Color(float(layer0), 1.0, 1.0, 0.0)]
+				Color(col.r, col.g, col.b), Color(float(layer0), mode, 1.0, 0.0)]
 		var hm := PlantGrowth.height(e, hours)   # sprite quads are 0.6 m
 		var w := sqrt(hm / 0.6) * (0.9 + 0.2 * PlantGrowth.stand_hash(e, 9))
 		var pb := Basis(Vector3.UP, yaw).scaled(Vector3(w, hm / 0.6, w))
 		var tint := 0.92 + 0.16 * PlantGrowth.stand_hash(e, 11)
 		return [_tide_leaned(e, pb, p, hm * 0.5, yaw, hm), Color(col.r * tint, col.g * tint, col.b * tint),
-			Color(float(layer0), 1.0, 1.0, 0.0)]
+			Color(float(layer0), mode, 1.0, 0.0)]
 	var hm0 := PlantGrowth.full_height(e)
 	var pb0 := Basis(Vector3.UP, yaw).scaled(Vector3(sqrt(hm0 / 0.6), hm0 / 0.6, sqrt(hm0 / 0.6)))
 	var picked := Gathering.plant_picked(e)

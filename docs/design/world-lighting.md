@@ -18,6 +18,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   The sky's uniforms are only set when the light has moved enough to see, since each change redraws its reflection map.
 - Light in the shade (asked for by Block, 2026-12-28): the ambient light comes partly from the sky (`sky_share` 0.7 in `data/lighting.json`), so tops in shadow are cooler and undersides warmer (`bounce`, the sunlit ground's light, in the sky shader's lower half for the ambient light only).
   `WorldLighting._split_ambient` takes the sky's mean light off the even part, so the shade stays as bright as the keys say; the share goes down in caves, under water and at night, where the sky is brighter than the shade should be.
-  The tone mapper is AgX (`agx`: white, contrast, saturation), with `exposure` 1.1 so mid tones match the Filmic picture before it.
+  The tone mapper is AgX (`agx`: white, contrast, saturation), with `exposure` 1.08.
+  The greyer clear sky, the haze and the look of overcast days are in [dreary-days.md](dreary-days.md).
   Ambient occlusion is short and gentle (`ssao`: 0.6 m) and on for Medium and High, off for Low; it darkens only the light in the shade.
   Blocks' own corner shading is in [block-looks.md](block-looks.md).

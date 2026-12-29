@@ -8,6 +8,7 @@
 shader_type spatial;
 render_mode blend_mix, cull_back, shadows_disabled;
 
+#include "res://scripts/world/dreary.gdshaderinc"
 uniform vec4 colour : source_color = vec4(1.0);
 uniform float surface_y = -1000.0;   // the sea's drawn surface (AnimalModels.set_sea_surface)
 uniform float fade_per_m = 0.9;      // near the sea's own sea_depth_falloff in water.gdshader
@@ -28,7 +29,7 @@ void fragment() {
 		float under = surface_y - world_y;
 		left = mix(1.0, through, smoothstep(0.0, 0.15, under)) * exp(-under / down * fade_per_m);
 	}
-	ALBEDO = mix(water_colour, colour.rgb, left);
+	ALBEDO = dreary_look(mix(water_colour, colour.rgb, left));
 	ALPHA = colour.a * left;
 	ROUGHNESS = 0.6;
 	SPECULAR = 0.2 * left;

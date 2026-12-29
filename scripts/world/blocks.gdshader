@@ -26,6 +26,7 @@ uniform sampler2DArray blocks : source_color, filter_linear_mipmap_anisotropic, 
 // upward faces darken and turn glossier, sides a little.
 global uniform float rain_wet;
 #include "res://scripts/world/season.gdshaderinc"
+#include "res://scripts/world/dreary.gdshaderinc"
 #include "res://scripts/world/world_origin.gdshaderinc"
 #include "res://scripts/world/ground_tone.gdshaderinc"
 // How deep (m) a height of 0 lies under the block's face, and the steepest
@@ -362,6 +363,7 @@ void fragment() {
 	// The damp band beside water, about 0.35 m wide with a ragged edge.
 	float damp = shore > 0.3 ? smoothstep(0.0, 0.22, shore - 0.7 + (snow_noise((world_pos.xz + world_origin.xz + world_pos.y) * 2.3) - 0.5) * 0.3) : 0.0;
 	ALBEDO = tex * clamp(tone, vec3(0.5), vec3(1.5)) * srgb_to_linear(shade.rgb) * (1.0 - max(0.3 * wet, 0.62 * damp)) * (1.0 - 0.35 * pool);
+	ALBEDO = dreary_look(ALBEDO);   // before the snow, which stays white
 	wet = max(wet, damp);
 	ROUGHNESS = mix(mix(0.96, 0.72, stone * smoothstep(0.45, 0.9, texel.a)) - 0.16 * wet - 0.12 * damp, 0.1, pool);
 	SPECULAR = mix(mix(0.3, 0.4, wet), 0.5, pool);
