@@ -1,6 +1,6 @@
 # Questions 3680 to 3689: animals falling and herds driven over an edge
 
-Unanswered questions here are open as issue #1237: answer there.
+Nothing here waits on an answer; issue #1237 is closed.
 
 Raised by building animal falls (`AnimalFalls`, `docs/design/falls.md`; Block, question 3293, 2026-12-23: animals take fall damage by the same table, and herds can be driven over an edge).
 Answered questions stay, marked answered, so their numbers are never reused.
@@ -20,4 +20,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       As built, a carcass at the foot of a cliff butchers like any other.
       Options: (a) as built; (b) bruised meat: the higher the fall, the less the carcass yields (down to about two thirds from 20 m); (c) a high fall also spoils the hide.
       Recommended: (a) for the first draft.
-      **Block has picked twice, on cards: (b), bruised meat from high falls (2026-12-24), and (a), full meat (2026-12-29). Which stands is being checked with Block.**
+      **Answered by Block (2026-12-29, on a card): (a), a fall spoils no meat or hide.** As built. An earlier card pick (2026-12-24) was (b), bruised meat from high falls; the newer one stands unless Block says otherwise.

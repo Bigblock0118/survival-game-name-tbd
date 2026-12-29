@@ -1,6 +1,6 @@
 # Questions 3840 to 3842: the predator stock
 
-Unanswered questions here are open as issue #1242: answer there.
+Nothing here waits on an answer; issue #1242 is closed.
 
 Raised while building Block's answer to question 2233 (b): wolves and bears get a stock that thins when they are killed (`docs/design/wild-stocks.md`).
 These are suggestions, not decisions: each is built as its recommended option until Block or Kyle answers it.
@@ -10,7 +10,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3840. **One stock for wolves and bears together, or one each?**
       Built: one "predators" group, as question 2233 put it, so killing a bear also makes wolves fewer there and the other way round.
       Options: (a) **one shared predator stock** (recommended: what the answer to 2233 said, and the land holds only so many big hunters); (b) a wolf stock and a bear stock of their own, so each only thins its own kind.
-      **Block has picked twice, on cards: (b), a wolf stock and a bear stock (2026-12-24), and (a), one shared stock (2026-12-29). Which stands is being checked with Block.**
+      **Answered by Block (2026-12-29, on a card): (a), one shared predator stock.** As built. An earlier card pick (2026-12-24) was (b), a wolf stock and a bear stock; the newer one stands unless Block says otherwise.
 
 3841. **Are the numbers right?**
       Built: a wolf or bear killed takes 0.25 of the stock (a young one half that), and the gap to full closes by about two thirds in 30 game days, slower than any other group.
