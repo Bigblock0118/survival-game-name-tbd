@@ -28,6 +28,7 @@ func setup(a: GameAuthority, p: Player, others: RemotePlayers, animals: AnimalSo
 	player = p
 	remote = others
 	sounds = animals
+	process_priority = 100   # after the hands have moved, so the cord meets the pole
 
 
 static func _mat(c: Color) -> StandardMaterial3D:
@@ -150,6 +151,7 @@ func _one(pid: int, f: Dictionary, dt: float) -> void:
 		var pull := clampf(0.15 + strain, 0.0, 1.0) if ph == LineFishing.FIGHT else (0.3 if ph == LineFishing.UNDER else 0.05)
 		o["bend"] = move_toward(float(o["bend"]), pull, dt * 2.0)
 		FishingPole.bend(tip, float(o["bend"]))
+		from = _start(pid, hand, tip)
 	var slack := 0.0 if ph == LineFishing.FIGHT and (strain > 0.25 or f.get("run", false)) else 0.35
 	_cord(o["root"], HarpoonLineViews.points(from, at + Vector3(0, 0.05, 0), from.distance_to(at) + slack))
 	_rings(o, dt)
