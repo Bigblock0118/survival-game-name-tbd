@@ -219,7 +219,7 @@ static func _sea_caves(gen: WorldGenerator, rng: RandomNumberGenerator, out: Pac
 		d = Basins.sea_dist(seas, p.x, p.y, gen.seed)
 		if g.length() < 0.3 or d < 0.0 or d >= TidePools.CLIFF_FOOT_M or p.x < lo.x or p.y < lo.y or p.x > hi.x or p.y > hi.y:
 			continue
-		if TidePools.cliff_h(p.x, p.y, gen.seed) < TidePools.CLIFF_MIN:
+		if TidePools.cliff_h(p.x, p.y, gen.seed) < TidePools.CLIFF_MIN or Deltas.at_gen(gen, p.x, p.y) >= Deltas.MUDDY:
 			continue
 		var dir := g.normalized()   # inland
 		var far := false

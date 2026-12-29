@@ -483,6 +483,8 @@ func _test_guide_and_prompts(main: Node, player: Node) -> void:
 	print("water prompts: ", main._target_text())
 	_expect(main._target_text().contains("[Hold E] Drink"), "looking at water, the HUD says hold E to drink")
 	player.target = keep_target
+	var rows: Array = main.guide_panel._tree.get_root().get_children().map(func(it: TreeItem) -> String: return it.get_text(0))
+	_expect(rows.has("Your journal") and rows.has("Your tech tree"), "the guide lists the journal and tech tree without changing tabs first")
 	root.push_input(_key(KEY_G))
 	await _frames(2)
 	print("G at the workpiece: ", main.guide_panel.current_page())

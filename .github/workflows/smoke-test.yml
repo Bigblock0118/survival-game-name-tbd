@@ -11,8 +11,9 @@ name: Smoke test
 # seconds, so the required checks pass, and the "changes" job runs the question
 # number check in their place (decided by Block, 2026-12-22, to stop docs PRs
 # queuing behind eight Godot jobs each).
-# A draft pull request runs only the quick checks (the "changes" job here and
-# the lint): its shard, walk and boot test jobs are skipped whole, so their required checks
+# A draft pull request runs only the quick checks (the "changes" job here, the
+# lint and the "fast" job, the smoke test's fast tier): its shard, walk and boot
+# test jobs are skipped whole, so their required checks
 # stay "expected" and a draft never looks tested. Marking the PR ready for
 # review starts the full run (Block, 2026-12-24; docs/roadmap/ci-speed.md).
 # A newer push to the same pull request cancels its older run still going.
@@ -97,7 +98,7 @@ jobs:
           echo "draft=$draft" >> "$GITHUB_OUTPUT"
           echo "Draft now: $draft"
           if [ "$draft" = "true" ]; then
-            echo "Draft pull request: only the quick checks ran (JSON keys, question numbers, lint). The smoke test and the walk run once it is marked ready for review; run the smoke test locally before that." >> "$GITHUB_STEP_SUMMARY"
+            echo "Draft pull request: only the quick checks ran (JSON keys, question numbers, lint, the fast tier). The whole smoke test and the walk run once it is marked ready for review; run the smoke test locally before that." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: No JSON key used twice (every change; question 2200)
@@ -154,6 +155,80 @@ jobs:
         run: |
           git fetch -q --depth=1 origin ${{ github.event.pull_request.base.sha }}
           python3 .github/scripts/save_version.py FETCH_HEAD save_patch.txt
+
+      # Plan lines that still say "on branch" or draft for a pull request
+      # that has merged (never fails: a report only). --fetch reads main's
+      # merge history, which this two-commit checkout lacks.
+      - name: Stale status lines (every pull request)
+        if: github.event_name == 'pull_request'
+        run: python3 .github/scripts/stale_status.py --fetch
+
+  # The fast tier (Block, 2026-12-28): the steps in tests/fast_steps.txt with no
+  # world, about a minute of tests, so a draft hears of a broken rule before it
+  # is marked ready. A ready pull request runs everything in the shards instead.
+  # It has no required check of its own: the "smoke" job fails when it does.
+  fast:
+    name: fast tier
+    needs: changes
+    if: needs.changes.outputs.draft == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GODOT_VERSION: "4.8-stable"
+    steps:
+      - name: Docs-only change, nothing for Godot to test
+        if: needs.changes.outputs.code != 'true'
+        run: echo "Only docs changed; the changes job checked the question numbers."
+
+      - uses: actions/checkout@v4
+        if: needs.changes.outputs.code == 'true'
+
+      - name: Cache Godot
+        id: cache-godot
+        if: needs.changes.outputs.code == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Download Godot ${{ env.GODOT_VERSION }}
+        if: needs.changes.outputs.code == 'true' && steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          chmod +x ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64
+
+      - name: Restore the import cache
+        if: needs.changes.outputs.code == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('**/*.import') }}
+          restore-keys: godot-import-${{ env.GODOT_VERSION }}-
+
+      - name: Import project (builds the class_name cache)
+        if: needs.changes.outputs.code == 'true'
+        run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . --import
+
+      - name: Run the fast tier
+        if: needs.changes.outputs.code == 'true'
+        run: |
+          set -o pipefail
+          timeout 420 ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . \
+            -s res://tests/smoke_test.gd -- --fast 2>&1 | tee fast.log
+          grep -qE "^== [0-9]+ passed, 0 failed ==" fast.log
+          if grep -q "SCRIPT ERROR" fast.log; then
+            echo "Script errors found in the fast tier output"; exit 1
+          fi
+
+      - name: Upload log
+        if: always() && needs.changes.outputs.code == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fast-log
+          path: fast.log
 
   shard:
     name: smoke shard ${{ matrix.shard }}
@@ -431,7 +506,7 @@ jobs:
 
   # Runs when a shard, the walk or the boot test failed too (that is what it reports), but not
   # when a newer push cancelled the run, so a cancelled run frees its runner.
-  # On a draft it reports only the quick checks: the shards and the walk were
+  # On a draft it reports only the quick checks and the fast tier: the shards and the walk were
   # skipped, and their own required checks ("smoke shard N", "walk frame
   # times (...)") stay "expected", which is what keeps a draft, or a pull
   # request in the minute after it is marked ready, from looking tested. Keep
@@ -439,7 +514,7 @@ jobs:
   smoke:
     name: smoke
     if: ${{ !cancelled() }}
-    needs: [changes, shard, walk, boot]
+    needs: [changes, fast, shard, walk, boot]
     # A few seconds of work, so always on GitHub's runners.
     runs-on: ubuntu-latest
     steps:
@@ -449,7 +524,10 @@ jobs:
             echo "The changes job failed (see its failed step: data keys, question numbers, known traps or item gaps): ${{ needs.changes.result }}"; exit 1
           fi
           if [ "${{ needs.changes.outputs.draft }}" = "true" ]; then
-            echo "Draft pull request: only the quick checks ran. The smoke test and the walk run once it is ready for review."; exit 0
+            if [ "${{ needs.fast.result }}" != "success" ]; then
+              echo "The fast tier failed or was cut off: ${{ needs.fast.result }}"; exit 1
+            fi
+            echo "Draft pull request: only the quick checks and the fast tier ran. The smoke test and the walk run once it is ready for review."; exit 0
           fi
           if [ "${{ needs.shard.result }}" != "success" ]; then
             echo "A smoke test shard failed or was cut off: ${{ needs.shard.result }}"; exit 1

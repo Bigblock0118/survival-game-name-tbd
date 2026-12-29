@@ -778,6 +778,9 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 	# take): its pond shallows, marsh ring or sea band, then its clumps.
 	# Stands are kept only inside r, after every earlier claim on the block.
 	var sea_basins = null
+	var sea_all := PackedVector4Array()   # the same with its banks, reefs and lagoons
+	var out_ms := PackedFloat32Array()   # _place_sea's distances out to sea, shared by its species
+	var boulders_done := false
 	for si in table.size():
 		var row: Array = table[si]
 		var sp: String = row[0]
@@ -785,6 +788,8 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 		var where: String = row[2]
 		var dens: float = row[3]
 		var salt: int = row[4]
+		if pd.has("delta"):
+			out.append_array(_place_delta(gen, sp, pd, float(pd["delta"]), salt + 41, taken, r, row[6]))
 		if where == "stream_edge":
 			out.append_array(_place_pond_shallows(gen, sp, dens, salt, taken, r, near_ponds))
 		if where == "marsh":
@@ -792,12 +797,24 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 			continue
 		if where.begins_with("sea_"):
 			if sea_basins == null:
-				sea_basins = Basins.seas_for(Rect2(r), gen.seed)   # once for every sea species
-			out.append_array(_place_sea(gen, sp, pd, dens, salt, taken, r, sea_basins, row[6]))
+				sea_all = Basins.seas_for(Rect2(r), gen.seed)
+				sea_basins = Basins.without_banks(sea_all)   # once for every sea species
+				if not (sea_basins as PackedVector4Array).is_empty():
+					@warning_ignore("integer_division")
+					out_ms.resize((r.size.x / 2 + 1) * (r.size.y / 2 + 1))
+					out_ms.fill(INF)
+			if where == "sea_boulders":
+				if not boulders_done:
+					boulders_done = true
+					out.append_array(_place_boulder_growth(gen, table, taken, r, sea_basins))   # all of them at once
+				continue
+			out.append_array(_place_sea(gen, sp, pd, dens, salt, taken, r, sea_basins, out_ms, row[6]))
 			if sp == "gull_nest":
 				out.append_array(_place_ledge_nests(gen, taken, r, sea_basins))   # the bird cliffs
 			if pd.has("pools"):
 				out.append_array(_place_pools(gen, sp, float(pd["pools"]), salt + 31, taken, r))   # tide pools too (question 4957)
+			if pd.has("lagoon"):
+				out.append_array(_place_lagoon(gen, sp, float(pd["lagoon"]), salt + 37, taken, r, sea_all))   # and lagoons (Kyle, 2026-12-28)
 			continue
 		for stands in by_sp.get(si, []):
 			for e in stands:
@@ -1000,7 +1017,10 @@ static func _plant_site(gen: WorldGenerator, where: String, x: int, z: int, tree
 	if not gen._inside(x, z, 1):
 		return Vector3.INF
 	if where == "stream_edge":
-		return _shallow_bed(gen, x, z)
+		var bed := _shallow_bed(gen, x, z)
+		if bed != Vector3.INF and SeaPlaces.in_lagoon_water(gen.seed, bed):
+			return Vector3.INF   # salt: no cattails or crayfish (Kyle's lagoons, 2026-12-28)
+		return bed
 	# The trees a woodland plant needs near it are looked for first: that
 	# reads only the cached trees, a fifth of what reading the ground costs,
 	# and most sites of an under-a-tree species have no such tree (a stand
@@ -1185,6 +1205,34 @@ static func _place_pond_shallows(gen: WorldGenerator, sp: String, dens: float, s
 	return out
 
 
+## The reeds, cattails and rushes of a river's delta (Deltas; Kyle,
+## 2026-12-28): on its mud and in water no deeper than SHALLOW_DEPTH, in
+## stands with open flats between, `dens` thick at the mouth.
+static func _place_delta(gen: WorldGenerator, sp: String, pd: Dictionary, dens: float, salt: int, taken: Dictionary, r: Rect2i, most := INF) -> Array:
+	var out: Array = []
+	var reg := Vector2i(floori(float(r.position.x) / WorldGenerator.REGION), floori(float(r.position.y) / WorldGenerator.REGION))
+	var deltas := Deltas.near(gen._net_chan.get(reg, []), Rect2(r))
+	if deltas.is_empty():
+		return out
+	var w := dens * PlantPlacement.mean_clump(pd)
+	for z in range(r.position.y + posmod(-r.position.y, 2), r.end.y, 2):
+		for x in range(r.position.x + posmod(-r.position.x, 2), r.end.x, 2):
+			var roll := WorldGenerator.hash3(x, 72 + salt, z, gen.seed)
+			if roll > w * most or taken.has(Vector2i(x, z)) or not gen._inside(x, z, 1):
+				continue
+			var in_it := Deltas.share(deltas, x + 0.5, z + 0.5)
+			if in_it < 0.15 or roll > w * minf(1.0, in_it * 1.5) * PlantPlacement.parent_weight(pd, x, z, salt, gen.seed):
+				continue
+			if gen.gen_ground(x, gen._surface(x, z), z) != gen._mud:
+				continue
+			var bed := _sea_bed(gen, x, z, 2)
+			if bed.w > WorldGenerator.SHALLOW_DEPTH + 0.1:
+				continue
+			taken[Vector2i(x, z)] = true
+			out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, Vector3(bed.x, bed.y, bed.z)), x, z, salt, gen.seed))
+	return out
+
+
 ## Sea life (asked for by Kyle, 2026-12-23; docs/design/sea-life.md): where
 ## each sea `where` grows, as [nearest, furthest] metres out from the shore
 ## (Basins.sea_dist below 0 at sea), [least, most] metres of water over the
@@ -1202,7 +1250,7 @@ const SEA_WHERE := {
 	# the rocky reefs, seagrass meadows on sheltered sand, mussel beds on the
 	# rock and gravel of the low-water line. "bed" ROCK_BED is any bare rock.
 	"sea_meadow": {"out": [3.0, 140.0], "deep": [0.4, 4.1], "bed": VoxelDefs.SAND, "zone": "meadow"},
-	"sea_reef": {"out": [12.0, 600.0], "deep": [2.0, 24.0], "bed": ROCK_BED},
+	"sea_reef": {"out": [12.0, 900.0], "deep": [2.0, 24.0], "bed": ROCK_BED, "zone": "reef"},
 	"sea_rocks": {"out": [0.0, 40.0], "deep": [0.4, 2.1], "bed": ROCK_OR_GRAVEL},
 	"sea_oyster": {"out": [4.0, 150.0], "deep": [0.4, 6.1], "bed": ROCK_OR_GRAVEL},
 }
@@ -1218,10 +1266,12 @@ const ROCK_OR_GRAVEL := -3
 ## a point whose roll fails even at that is passed over before its patch
 ## field is worked out, which is most points (the loading pass, 2026-12-24:
 ## a region at the coast took three times as long to place as one inland).
-static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: float, salt: int, taken: Dictionary, r: Rect2i, seas: PackedVector4Array, most := INF) -> Array:
+static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: float, salt: int, taken: Dictionary, r: Rect2i, seas: PackedVector4Array, out_ms: PackedFloat32Array, most := INF) -> Array:
 	var out: Array = []
 	if seas.is_empty():
 		return out
+	@warning_ignore("integer_division")
+	var side := r.size.x / 2 + 1
 	var wh: Dictionary = SEA_WHERE[pd["where"]]
 	var band: Array = wh["out"]
 	var deep: Array = wh["deep"]
@@ -1233,7 +1283,11 @@ static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: fl
 			var roll := WorldGenerator.hash3(x, 69 + salt, z, gen.seed)
 			if roll > w * most or roll > w * PlantPlacement.parent_weight(pd, x, z, salt + 7, gen.seed):
 				continue
-			var out_m := -Basins.sea_dist(seas, x + 0.5, z + 0.5, gen.seed)
+			var at := ((x - r.position.x) >> 1) + ((z - r.position.y) >> 1) * side
+			var out_m := out_ms[at]
+			if out_m == INF:   # (not asked for by an earlier species)
+				out_m = -Basins.sea_dist(seas, x + 0.5, z + 0.5, gen.seed)
+				out_ms[at] = out_m
 			if out_m < float(band[0]) or out_m > float(band[1]):
 				continue
 			if pd["where"] == "sea_island" and not _seabird_isle(seas, gen.seed, x + 0.5, z + 0.5):
@@ -1245,7 +1299,10 @@ static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: fl
 				continue
 			if wh.get("zone", "") == "meadow" and not SeaBiomes.in_meadow(x + 0.5, z + 0.5, out_m, gen.seed):
 				continue
-			var bed := _sea_bed(gen, x, z, ceili(float(deep[1])))
+			# Kelp leaves the boulder reefs to the anemones and sea fans.
+			if wh.get("zone", "") == "reef" and SeaBiomes.in_boulders(x + 0.5, z + 0.5, out_m, gen.seed):
+				continue
+			var bed := _sea_bed(gen, x, z, floori(float(deep[1])) + 1)   # one more than allowed, so deeper water shows
 			if bed.w < float(deep[0]) or bed.w > float(deep[1]):
 				continue
 			if not _sea_bed_is(gen, x, z, int(wh["bed"])):
@@ -1333,13 +1390,118 @@ static func _place_pools(gen: WorldGenerator, sp: String, dens: float, salt: int
 			if WorldGenerator.hash3(x, 71 + salt, z, gen.seed) > dens:
 				continue
 			var sdist := Basins.sea_dist(seas, x + 0.5, z + 0.5, gen.seed)
-			if TidePools.pool_depth(x, z, gen.seed, sdist) <= 0.0:
+			if TidePools.pool_depth(x, z, gen.seed, sdist) <= 0.0 or Deltas.at_gen(gen, x + 0.5, z + 0.5) >= Deltas.MUDDY:
 				continue
 			var bed := _sea_bed(gen, x, z)
 			if bed.w < 0.4:
 				continue
 			taken[Vector2i(x, z)] = true
 			out.append(Gathering.make_plant(sp, Vector3(bed.x, bed.y, bed.z)))
+	return out
+
+
+const GROWTH_CELL := 8        # boulder reefs are looked for in squares this wide
+const GROWTH_SIDES := 0.36     # a metre of a boulder's side has this share of a top's chance
+const GROWTH_FLAT := 0.15     # and so has the flat rock between the boulders
+const GROWTH_DEEP := 2.0      # the least water over it
+
+
+## What grows on the boulder reefs (Kyle, 2026-12-28: "big rocks covered in
+## anemones, sponges and sea fans"): every "sea_boulders" species at once, on
+## the boulders' tops and, a stand with "wall" (PlantPlacement.WALL_OUT), on
+## their sides. A species' `density` is its chance on a metre of top, in
+## thicker and thinner patches.
+static func _place_boulder_growth(gen: WorldGenerator, table: Array, taken: Dictionary, r: Rect2i, seas: PackedVector4Array) -> Array:
+	var out: Array = []
+	if seas.is_empty():
+		return out
+	var rows: Array = table.filter(func(row: Array) -> bool: return str(row[2]) == "sea_boulders")
+	var s := gen.seed
+	var band: Array = SeaBiomes.BOULDER_OUT
+	for gz in range(r.position.y, r.end.y, GROWTH_CELL):
+		for gx in range(r.position.x, r.end.x, GROWTH_CELL):
+			var mx := gx + GROWTH_CELL * 0.5
+			var mz := gz + GROWTH_CELL * 0.5
+			if not SeaBiomes.boulders_near(mx, mz, s):
+				continue
+			var mid_out := -Basins.sea_dist(seas, mx, mz, s)
+			if mid_out < float(band[0]) - GROWTH_CELL or mid_out > float(band[1]) + GROWTH_CELL:
+				continue
+			for z in range(gz, mini(gz + GROWTH_CELL, r.end.y)):
+				for x in range(gx, mini(gx + GROWTH_CELL, r.end.x)):
+					if gen._inside(x, z, 1):
+						_boulder_stands(gen, rows, taken, r, seas, x, z, out)
+	return out
+
+
+## The stands of column (x, z) on a boulder reef, added to `out`.
+static func _boulder_stands(gen: WorldGenerator, rows: Array, taken: Dictionary, r: Rect2i, seas: PackedVector4Array, x: int, z: int, out: Array) -> void:
+	var s := gen.seed
+	var h := gen._surface(x, z)
+	if h + GROWTH_DEEP > Basins.SEA_LEVEL or not SeaBiomes.in_boulders(x + 0.5, z + 0.5, -Basins.sea_dist(seas, x + 0.5, z + 0.5, s), s):
+		return
+	var thick := 0.4 + 1.2 * SeaBiomes.zone(x + 0.5, z + 0.5, 6.0, 9341, s)
+	var raised := false
+	for d in 4:
+		var to: Vector3 = PlantPlacement.WALL_OUT[d]
+		var nx := x - int(to.x)
+		var nz := z - int(to.z)
+		if not r.has_point(Vector2i(nx, nz)):
+			continue
+		var up := gen._surface(nx, nz) - h
+		raised = raised or up < 0
+		for k in up:   # the side of the boulder next to it, a metre at a time
+			var sp := _growth_at(rows, x * 4 + d, z * 32 + k, thick * GROWTH_SIDES, s)
+			if sp == "" or not _is_stone(gen, nx, h + 1 + k, nz):
+				continue
+			var along := Vector3(to.z, 0.0, to.x) * (WorldGenerator.hash3(x * 4 + d, 9343, z * 32 + k, s) - 0.5) * 0.5
+			var e := Gathering.make_plant(sp, Vector3(x + 0.5, h + 1.5 + k, z + 0.5) - to * 0.5 + along)
+			e["wall"] = d
+			out.append(e)
+	if taken.has(Vector2i(x, z)) or not _sea_bed_is(gen, x, z, ROCK_BED):
+		return
+	var on := _growth_at(rows, x * 4, z * 32 + 31, thick * (1.0 if raised else GROWTH_FLAT), s)
+	if on == "":
+		return
+	var bed := _sea_bed(gen, x, z)
+	if bed.w >= GROWTH_DEEP:
+		taken[Vector2i(x, z)] = true
+		out.append(Gathering.make_plant(on, Vector3(bed.x, bed.y, bed.z)))
+
+
+## Which of `rows` grows on spot (kx, kz), each at `share` of its density, or "".
+static func _growth_at(rows: Array, kx: int, kz: int, share: float, s: int) -> String:
+	var roll := WorldGenerator.hash3(kx, 9342, kz, s)
+	for row in rows:
+		roll -= float(row[3]) * share
+		if roll < 0.0:
+			return str(row[0])
+	return ""
+
+
+static func _is_stone(gen: WorldGenerator, x: int, y: int, z: int) -> bool:
+	var g := gen.gen_ground(x, y, z)
+	return VoxelDefs.harvest_class(g) == VoxelDefs.CLASS_STONE and g != VoxelDefs.GRAVEL
+
+
+## Eelgrass, cockles and shore crabs on a lagoon's bed (SeaPlaces; Kyle,
+## 2026-12-28): a chance `dens` per other block of it, in half a metre of
+## water or more.
+static func _place_lagoon(gen: WorldGenerator, sp: String, dens: float, salt: int, taken: Dictionary, r: Rect2i, seas: PackedVector4Array) -> Array:
+	var out: Array = []
+	if not SeaPlaces.any_lagoon(seas, Rect2(r)):
+		return out
+	for z in range(r.position.y + posmod(-r.position.y, 2), r.end.y, 2):
+		for x in range(r.position.x + posmod(-r.position.x, 2), r.end.x, 2):
+			if taken.has(Vector2i(x, z)) or not gen._inside(x, z, 1) or WorldGenerator.hash3(x, 71 + salt, z, gen.seed) > dens:
+				continue
+			if SeaPlaces.lagoon_in(seas, x + 0.5, z + 0.5, Basins.sea_dist(seas, x + 0.5, z + 0.5, gen.seed), gen.seed) < 0.0:
+				continue
+			var bed := _sea_bed(gen, x, z)
+			if bed.w < 0.4:
+				continue
+			taken[Vector2i(x, z)] = true
+			out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, Vector3(bed.x, bed.y, bed.z)), x, z, salt, gen.seed))
 	return out
 
 

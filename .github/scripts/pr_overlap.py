@@ -42,7 +42,6 @@ import urllib.request
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "Bigblock0118/survival-game-name-tbd")
 MARK = "<!-- pr-overlap-report -->"
-BEHIND_WARN = 15  # pull requests merged to main that the branch hasn't taken in
 
 # Files nearly every branch adds a line to. Overlap here is expected and
 # usually merges line by line; it is counted, not listed per pull request.
@@ -163,10 +162,7 @@ def report(me, open_prs, my_files, my_commits=None, behind=None):
 
     lines = [MARK, "### Overlap and freshness check", ""]
     if behind is not None:
-        if behind > BEHIND_WARN:
-            lines.append(f"- **{behind} pull requests have merged to main since this branch last took it in.** Merge `origin/main` into this branch and test that head before asking for a look or marking it ready.")
-        else:
-            lines.append(f"- {behind} pull requests have merged to main since this branch last took it in.")
+        lines.append(f"- {behind} pull requests have merged to main since this branch last took it in. That alone is no reason to merge `origin/main` in: do it only for a conflict, a change this branch needs, or as the last step before it merges.")
     if stacked:
         lines.append("- **Stacked on other open pull requests:** " + ", ".join(f"#{p['number']}" for p in stacked)
                      + ". If this change doesn't truly need them, start it again from `origin/main`; if it does, say so in the first line of the description.")

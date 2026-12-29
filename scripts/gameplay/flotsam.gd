@@ -119,7 +119,10 @@ static func wash(a: GameAuthority, p: Vector3, sq: Vector2i, gale_h: float) -> A
 		return out
 	var spread := float(c["spread_m"])
 	var spots: Array = []
-	for i in int(c["tries"]):
+	var tries := int(c["tries"])
+	for i in tries * 4:
+		if i >= tries and not spots.is_empty():
+			break   # (longer only where the tide line is thin: a steep beach)
 		var ang := rng.randf() * TAU
 		var r := sqrt(rng.randf()) * spread
 		var x := shore.x + cos(ang) * r

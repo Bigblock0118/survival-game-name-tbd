@@ -132,8 +132,6 @@ static func _text(t) -> void:
 		"the start step card shows the player's keys: %s" % card.all_text().replace("\n", " | "))
 	card.free()
 	var ip := InventoryPanel.new()
-	ip.persist_goals = false
-	ip.goals = ProgressGoals.new()
 	t.root.add_child(ip)
 	ip.setup(t.authority, null)
 	var said := []

@@ -91,7 +91,7 @@ static func runs(a: GameAuthority, st: Dictionary, target: Dictionary, shift: bo
 ## True when the authority has something to do with `item` right-clicked at
 ## `target` (it may still refuse, with feedback saying why).
 static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) -> bool:
-	if target_takes(a, target):
+	if target_takes(a, target) or BuildSites.starts(a, pid, item, target) or BuildSites.wants(a, item, target):
 		return true
 	if Storage.is_placeable(item) or Storage.wants_pit(a, pid, item, target):
 		return true

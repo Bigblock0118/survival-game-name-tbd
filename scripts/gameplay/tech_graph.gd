@@ -235,6 +235,7 @@ static func build() -> Dictionary:
 					_link(nodes, of, t, str(of[id]), "tool")
 	_skip_links(nodes, of)
 	_steps(nodes, of)
+	TechBuilding.mark(nodes, of)
 	var trunk := _prune(nodes, of)
 	var segs := []
 	for rule in cfg().get("segments", []):
@@ -374,6 +375,10 @@ static func _prune(nodes: Dictionary, of: Dictionary) -> Dictionary:
 		if of.has(str(id)):
 			common_nid[str(of[str(id)])] = true
 	var only: Dictionary = c.get("lines_only_to", {})
+	var rare := {}
+	for id in c.get("rare_tools", []):
+		if of.has(str(id)):
+			rare[str(of[str(id)])] = true
 	var trunk := {}
 	var stack: Array = []
 	for nid in nodes:
@@ -410,6 +415,9 @@ static func _prune(nodes: Dictionary, of: Dictionary) -> Dictionary:
 			tools.sort_custom(func(a: String, b: String) -> bool:
 				var na: Dictionary = nodes[a]
 				var nb: Dictionary = nodes[b]
+				# (never a rare find such as a razor shell where another will do)
+				if rare.has(a) != rare.has(b):
+					return rare.has(b)
 				if int(na["step"]) != int(nb["step"]):
 					return int(na["step"]) < int(nb["step"])
 				var oa: int = (na["outs"] as Dictionary).size()
@@ -669,10 +677,12 @@ static func visible(g: Dictionary, st: Dictionary, mode: String, off: Dictionary
 			reach = maxi(reach, int(nodes[nid]["step"]))
 	for nid in nodes:
 		var n: Dictionary = nodes[nid]
-		if bool(n["leaf"]) or off.has(n["seg"]):
+		var part := bool(n.get("part", false))
+		if (bool(n["leaf"]) and not part) or off.has(n["seg"]):
 			continue
 		var s := _state(st, nid)
-		if not goods and not trunk.has(nid):
+		# building parts have their own place under each age's tree
+		if not goods and not trunk.has(nid) and not part:
 			continue
 		match mode:
 			MODE_ALL:

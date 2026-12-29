@@ -5,6 +5,7 @@ extends RefCounted
 ## parallel branches don't collide in smoke_test.gd.
 
 const SEED := 12345   # as the sea cliff checks: its nearest cliffs are easy to find
+const LEDGE_RUN := 80   # ledge columns within 24 m that make a stretch worth testing
 
 
 static func run(t) -> void:
@@ -36,10 +37,14 @@ static func _shape(t) -> void:
 
 
 ## A spot on a shore where a high cliff has a ledge line: a cliff's face
-## first (as the sea cliff checks find one), then the ledge band round it.
+## first (as the sea cliff checks find one), then the ledge band round it. The
+## first with a good run of ledge (LEDGE_RUN columns), else the longest found:
+## the coasts are long, and a scrap of ledge has few nests under a top edge.
 static func _find_ledge() -> Vector2:
 	var lk := Basins.lake(Basins._near_sea(SEED), SEED)
 	var tried: Array[Vector2] = []
+	var best := Vector2.INF
+	var most := 0
 	for i in 40000:
 		var ang := i * 0.0007 * TAU
 		var rr := 100.0 + (i % 200) * 12.0
@@ -49,15 +54,22 @@ static func _find_ledge() -> Vector2:
 		if tried.any(func(q: Vector2) -> bool: return q.distance_to(p) < 48.0):
 			continue
 		tried.append(p)
+		var first := Vector2.INF
+		var n := 0
 		for dz in range(-24, 25):
 			for dx in range(-24, 25):
 				var c := Vector2(floorf(p.x) + dx + 0.5, floorf(p.y) + dz + 0.5)
 				var ch := TidePools.cliff_h(c.x, c.y, SEED)
 				if ch >= TidePools.LEDGE_MIN_H + 1.0 and TidePools.ledge(c.x, c.y, SEED, Basins.sea_dist_at(c.x, c.y, SEED), ch):
-					return c
-		if tried.size() >= 12:
+					n += 1
+					if first == Vector2.INF:
+						first = c
+		if n > most:
+			most = n
+			best = first
+		if n >= LEDGE_RUN or tried.size() >= 24:
 			break
-	return Vector2.INF
+	return best
 
 
 static func _nests(t, a: GameAuthority, w: VoxelWorld, at: Vector2) -> void:

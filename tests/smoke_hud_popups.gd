@@ -117,6 +117,8 @@ static func _meters(t) -> void:
 	for k in ["Health", "Food", "Water"]:
 		t.check(row.call(k).visible and (m.rows[k][2] as Label).text != "", "the %s bar shows with its number when all is well" % k.to_lower())
 	t.check(not (m.rows["Body"][1] as Label).visible, "a calm sign is its picture alone")
+	var small := m.get_combined_minimum_size()
+	t.check(small.x <= 200.0 and small.y <= 110.0, "the meters take little of the screen (%s)" % [small])
 	hud.queue_free()
 
 

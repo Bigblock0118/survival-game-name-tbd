@@ -63,6 +63,7 @@ static func use(a: GameAuthority, pid: int, addr: String, _target: Dictionary) -
 static func odds_at(a: GameAuthority, kind: String, p: Vector3, depth: float, bed: float, hook_m: float) -> Dictionary:
 	var catch: Dictionary = Traps.kind_cfg(kind).get("catch", {})
 	var hour := fmod(a.clock.hours, 24.0)
+	var place := SeaPlaces.name_at(a.world, p.x, p.z)   # a fishing bank bites best (Kyle, 2026-12-28)
 	var out := {}
 	for sp in catch:
 		var s := str(sp)
@@ -78,7 +79,7 @@ static func odds_at(a: GameAuthority, kind: String, p: Vector3, depth: float, be
 			var r := FishHabits.depth_range(s)
 			if hook_m < minf(r.x, depth) - 0.01:
 				continue   # the hook hangs above the water it keeps to
-		out[s] = float(catch[sp])
+		out[s] = float(catch[sp]) * SeaPlaceLife.crowd(s, place)
 	return WildStocks.scaled_odds(a, out, p)   # fished out (question 2210)
 
 
