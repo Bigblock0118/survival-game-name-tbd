@@ -207,7 +207,7 @@ func shared_part(k: String) -> Dictionary:
 		"dams":
 			return Dams.for_clients(authority)
 		"races":
-			return WaterRaces.to_save(authority)   # dug channels that run
+			return RaceCopies.to_save(authority)   # dug channels that run
 		"one_life":
 			return authority.one_life
 		"stocks":
@@ -513,7 +513,7 @@ static func apply(d: Dictionary, world: VoxelWorld, entities: EntityManager, aut
 	if st.has("dams"):
 		Dams.mirror(authority, st["dams"])   # pools behind dams and their spills
 	if st.has("races"):
-		WaterRaces.from_save(authority, st["races"])   # after the pools, whose spills come first
+		RaceCopies.from_save(authority, st["races"])   # after the pools, whose spills come first
 	if st.has("one_life"):
 		OneLife.mirror(authority, st["one_life"])   # the world ending for everyone (Block, question 1062)
 	if st.has("stocks"):

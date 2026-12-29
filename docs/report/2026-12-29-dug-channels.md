@@ -14,3 +14,4 @@ Measured: sharing the water of a channel of 1,444 columns takes about 6 ms in al
 
 - No save version bump: the new keys are optional and what the seed generates is unchanged.
 - No new art or items.
+- Water one block wide (channels, trenches, narrow brooks) is no longer drawn as solid white foam: `water.gdshader` keeps the foam to the sides the current runs along, and still water that narrow has hardly any.

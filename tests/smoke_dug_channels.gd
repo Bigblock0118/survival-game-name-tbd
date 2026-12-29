@@ -267,17 +267,17 @@ static func _falls(t, a: GameAuthority) -> void:
 ## A running channel saved and read back, and as a friend's game gets it.
 static func _copies(t, a: GameAuthority, mid: Vector2i, v: Vector2) -> void:
 	var w := a.world
-	var saved: Dictionary = bytes_to_var(var_to_bytes(WaterRaces.to_save(a)))
+	var saved: Dictionary = bytes_to_var(var_to_bytes(RaceCopies.to_save(a)))
 	var falls := w.spills.duplicate()
-	WaterRaces.from_save(a, {"no": 1, 3: {"at": [1, 2]}, 4: {"at": PackedInt32Array([1]), "v": PackedVector2Array([Vector2.ONE]), "falls": PackedInt32Array(), "h": PackedFloat32Array()}}, "bad")
+	RaceCopies.from_save(a, {"no": 1, 3: {"at": [1, 2]}, 4: {"at": PackedInt32Array([1]), "v": PackedVector2Array([Vector2.ONE]), "falls": PackedInt32Array(), "h": PackedFloat32Array()}}, "bad")
 	t.check(w.race_water.is_empty() and w.spills.is_empty(), "a save without channels, or with broken ones, reads as none")
-	WaterRaces.from_save(a, saved, PackedInt32Array())
+	RaceCopies.from_save(a, saved, PackedInt32Array())
 	t.check(w.flow_at(mid.x, mid.y).is_equal_approx(v) and w.spills == falls, "a loaded channel runs as it did, falls and all")
 	Play._wait(a, 0.2)
 	t.check(w.flow_at(mid.x, mid.y).is_equal_approx(v), "and goes on running")
 	# One shut just before the save is still looked at after it.
 	WaterRaces._ask(a, mid, w.water_top(mid.x, mid.y))
-	t.check(WaterRaces.checks_to_save(a) == PackedInt32Array([mid.x, w.water_top(mid.x, mid.y), mid.y]), "what is still to be looked at is saved too")
+	t.check(RaceCopies.checks_to_save(a) == PackedInt32Array([mid.x, w.water_top(mid.x, mid.y), mid.y]), "what is still to be looked at is saved too")
 	var ns := NetSync.new(w, a.entities, a, a.clock)
 	var shared: Variant = bytes_to_var(var_to_bytes(ns.shared_state()["races"]))
 	NetSync.apply({"state": {"races": {}}}, w, a.entities, a, 1)

@@ -9,7 +9,7 @@ Plan: `docs/roadmap/mills.md` ("Channels with a current"); numbers: `docs/questi
 - **When it is looked at:** `WaterFlow.note_edits` hands each edited block to `WaterRaces.note`; dug water in or beside it is looked at `check_minutes` later.
   A pool that drains a layer has the channels touching it looked at too (`note_rect`), since what it drains isn't logged as edits.
   Channels dug before this was built start the first time a block in or beside them changes.
-- **How it is worked out** (`WaterRaces.step`, up to 1 ms a frame of the shared `FrameBudget`): the joined water is followed column by column (`_trace`), then shared between the ways through (`RaceFlow`, the same sum as current through equal wires).
+- **How it is worked out** (`WaterRaces.step`, up to 1 ms a frame of the shared `FrameBudget`): the joined water is followed column by column (`RaceTrace.follow`), then shared between the ways through (`RaceFlow`, the same sum as current through equal wires).
   So a dead arm comes out still, a fork shares the water, and a wide or deep stretch runs slower than a narrow one.
   The highest water it joins feeds it; it leaves at any lower water, and only with none at its lowest open side.
   A look that reaches land not filled yet waits for the worker threads.
@@ -24,6 +24,6 @@ Plan: `docs/roadmap/mills.md` ("Channels with a current"); numbers: `docs/questi
   A dug pit in the bank that leads nowhere doesn't count; a wider or deeper cut drains the pool a block, and it is looked at again there.
   The channel is part of what the pool watches (`held`), so shutting it anywhere lets the pool rise again.
 - **Saved** as "races" and "race_checks" (packed arrays, read strictly); no save version bump: an older save just has none.
-- **Co-op:** the host works it out; clients mirror `NetSync` key "races" (`WaterRaces.from_save`) and never step it.
+- **Co-op:** the host works it out; clients mirror `NetSync` key "races" (`RaceCopies.from_save`) and never step it.
 - **What the player is told:** the box under the crosshair (`ChannelHints`), the tip `channels` (`data/tips/channels.json`, target "channel"), the guide page "Channels and mill races" (`data/guide/channels.json`).
 - **Not built:** sluice gates, overshot wheels on a channel, water over ground nobody dug.
