@@ -184,7 +184,13 @@ func _go(t) -> void:
 				outside = true
 		t.check(not outside, "the room under a %s overhang stops at the walls" % item)
 		if item == "sod_block":
-			t.check(tally4.is_empty(), "a sod overhang places every block")
+			# Earth reaches like timber now (question 105602): the outer lid blocks that
+			# no standing block holds along their row (the four diagonal corners and one more)
+			# are refused, the same five as with log blocks.
+			var refused := 0
+			for k in tally4:
+				refused += int(tally4[k])
+			t.check(refused == 5, "a sod overhang places all but the five lid blocks no wall holds (%s)" % str(tally4))
 			t.check(_sheltered(_class(w, o4, Vector2i(1, 1))), "a sod house with an overhang and a doorway is a shelter, not partial")
 	# A block over an open doorway: wood and stone reach it from the wall beside.
 	for item in ["stone_block", "log_block", "plank_block"]:

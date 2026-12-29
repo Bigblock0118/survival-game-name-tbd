@@ -17,8 +17,8 @@ extends RefCounted
 
 const FILE := "res://assets/models/power_models.json"
 ## Automation's parts, merged in: step 2's drive parts (tools/items/drive_parts_art.py)
-## the grindstones (tools/items/grindstone_art.py) and the fans (tools/items/forge_art.py).
-const FILES_PARTS := ["res://assets/models/power_models_drive_parts.json", "res://assets/models/power_models_grindstone.json", "res://assets/models/power_models_fans.json"]
+## the grindstones (tools/items/grindstone_art.py), the fans (tools/items/forge_art.py) and the powered winch (tools/items/water_mill_art.py).
+const FILES_PARTS := ["res://assets/models/power_models_drive_parts.json", "res://assets/models/power_models_grindstone.json", "res://assets/models/power_models_fans.json", "res://assets/models/power_models_winch.json"]
 const META := "survival_power_models"
 const RATE_S := 0.5
 ## How high a stamp is lifted before it drops, metres.
@@ -350,6 +350,11 @@ func build(e: Dictionary, root: Node3D) -> void:
 				frame.add_child(_node("trip.frame", true))
 				frame.add_child(_mover(rec, "trip.cams", pivot("trip.cams"), Vector3.RIGHT))
 				frame.add_child(_mover(rec, "trip.helve", pivot("trip.helve"), Vector3.RIGHT, 0.0, 0.0, TRIP_ROCK))
+			"winch":
+				# The powered winch (automation step 3, slice 2): its drum
+				# turns while it winds the hoist's hook up.
+				frame.add_child(_node("winch.frame", true))
+				frame.add_child(_mover(rec, "winch.drum", pivot("winch.drum"), Vector3.RIGHT))
 			"thresher":
 				frame.add_child(_node("thresher.case", true))
 				frame.add_child(_mover(rec, "thresher.drum", pivot("thresher.drum"), Vector3.RIGHT))

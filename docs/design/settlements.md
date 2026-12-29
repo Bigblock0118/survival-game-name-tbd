@@ -161,6 +161,11 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
 
 `Settlements` is registered in `Systems._list()` with the type `"person"`: `aabb`, `interact`, `hint`, `mesh` (`PeopleViews.mesh_for`), `spot: false` (people take no spot from things set down), and the view `PeopleViews`.
 
+## Fighting and raids
+
+- Since the bandits pack (first draft on main, pull request 1034; Block's answers to questions 2265 and 2270 to 2275), a band's people can be struck, fight back and flee, a person killed stays dead (`dead` in the record), and a band raids a player's stores after a warning: `docs/design/fighting-and-bandits.md`.
+- A person in a fight (`fight` set) is moved by `Fighters`, not `_walk_on`, and won't trade; raiders (`raid` set) are left out of the camp's own people in `Settlements.step` and `_come_out`.
+
 ## Growth, shrinking and abandonment (`SettlementGrowth`, `scripts/gameplay/settlement_growth.gd`)
 
 - Event-driven between visits (Block, question 2269 (a)): nothing ticks for distant camps. Numbers in `data/trade.json` "growth" (as built until a playtest, Block's rule, 2026-12-24).
@@ -170,7 +175,8 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
   - Below `supply_goal_h`: resets `good_winters`, increments `short_winters`; at `shrink_winters` removes a non-elder person, and at `abandon_winters` (or below `min_people`) marks the band `abandoned` and empties its people and stores.
 - Camp changes stamped on approach (`SettlementGrowth.apply_camp_changes`, host only): queues extra lean-tos around the fire (`extra_shelters`, stored as JSON-safe dicts so saves and co-op agree; covered by `Settlements.mend` and `took_piece`), or decays an abandoned camp's roofs, walls and beds leaving cold ashes and bare posts (`BandSmoke` stops puffing for abandoned bands).
 - Resettling (Block, question 102602 (b)): an abandoned camp counts `empty_winters` across winter turns; once it reaches `resettle_winters` and no player has structures, lit fires, paint, storage or tilled ground within `resettle_clear_m`, a fresh small band (`resettle_people`, bumped `band_gen`, cleared goodwill/met/brought/raids) moves in, restores the base lean-tos and beds, relights the fire (`Settlements.keep_fire`), and brings smoke back (`BandSmoke`).
-- Raids hook: `SettlementGrowth.mark_raided(a, sid, severity)` (host only) halves stores, removes people, and abandons the camp if below `min_people`; raids themselves are not built yet (questions 2270 to 2275).
+- Raids hook: `SettlementGrowth.mark_raided(a, sid, severity)` (host only) halves stores, removes people, and abandons the camp if below `min_people`; nothing calls it yet: the raids built so far are a band's raids on a player's stores (`BandRaids`, under "Fighting and raids"), not raids on a band.
+- A person a player killed stays in `people` marked `dead`, so they still count in the band's size for growth and shrinking (question 103409, open).
 - Where an extra lean-to goes (`SettlementGrowth.shelter_spots`, clear of the smithy): one on each side of the fire, facing it like the two that were there, then behind those, facing the open ground, then further out all round, facing in; only on bare, dry, level grass or dirt with no tree or player's thing on it.
   Before pull request 1075 the first two stood with their backs a block from the fire, over the people's work spots.
   Camps already grown keep the shelters they have.

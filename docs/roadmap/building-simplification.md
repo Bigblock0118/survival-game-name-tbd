@@ -223,7 +223,7 @@ What a probe of main found (2026-12-28, not committed):
 - A ring of sod or dirt blocks two high with a roof of the same, cut with a wooden spade, is already a Solid shelter, with no recipe and no door (a doorway counts as an opening; `openings_max` is 3).
   Nothing in the tips or the guide said so.
   The first-night tip sent players to brush walls: for a 2 m room about 60 boughs, 16 stakes, 32 sticks and eight wall crafts, and boughs could not rest on them.
-- Cut-stone, log and plank blocks cannot roof even a 1 m gap on their own ("needs solid ground or a post under it"), while earth blocks float anywhere.
+- Cut-stone, log and plank blocks cannot roof even a 1 m gap on their own ("needs solid ground or a post under it"), while earth blocks floated anywhere until question 105602 (see the earth span item below).
 - Cut-stone blocks refuse to place on tall grass.
 
 ### Round 3 progress
@@ -262,7 +262,7 @@ What a probe of main found (2026-12-28, not committed):
 - **See-through piece preview, first draft on main (pull request 1181; asked for by Block, 2026-12-28; he named it among the quickest wins, then asked for it "more translucent").**
   The place preview was one wireframe box; it now also draws a tinted copy of the piece's own boxes inside it (a door's panel, a stair's steps, a roof's slope), green when it can go and red when it can't, at about 4.5% alpha with a frame at about a fifth of its old strength (`PlaceGhost.fill`, `docs/design/aim-outlines.md`).
   The other two items of Block's list already existed: the shelter panel counts open gaps and outlines them in red (`LeakMarkers`), and a swing at a placed piece takes it down and gives it back whole (`Shapes.take_down`); a tip says so.
-- **Bough roofs on an earth hut, and a flat bough roof (asked for by Block, 2026-12-29: "should be able to make flat bough roof over sod hut", then "the bough roofs and walls didnt connect to eachother or to the sod hut i built"): first draft on branch `claude/project-thread-1owzwu`.**
+- **Bough roofs on an earth hut, and a flat bough roof (asked for by Block, 2026-12-29: "should be able to make flat bough roof over sod hut", then "the bough roofs and walls didnt connect to eachother or to the sod hut i built"): built, merged as pull request 1291.**
   Cause: a covering (boughs, thatch, bark) could only be laid on a wall top that carries (`Roofs.is_wall_top`), and laid sod and dirt blocks were not counted, so aiming boughs at a sod wall did nothing and the boughs went down as a brush pile instead.
   Built: laid sod and dirt blocks are wall tops, so every covering lies on them like on any wall.
   Built: boughs also lie flat (`roof_cover` `flat`: block `bough_flat`, 5/16 of a block thick, three boughs a piece): C cycles the pitch to "flat" for boughs, and a right-click on a wall top lays a level piece in the block above it.
@@ -271,4 +271,10 @@ What a probe of main found (2026-12-28, not committed):
   Other coverings ignore "flat" and lay their sloped roof.
   Open (questions 129101 and 129102): thatch and bark flat too, a sod layer over flat boughs, and what else "building mechanics need to mesh better" means (Block was asked; a short spec comes first for anything bigger).
   Checks: `tests/smoke_flat_bough_roof.gd`.
-- Open: whether earth blocks should keep floating anywhere (question 105602).
+- **Earth roofs need a beam past about 4 m clear (Block, question 105602, 2026-12-29: "Beam past about 3 m"; reach two blocks chosen on the follow-up card): first draft on branch `claude/project-thread-1owzwu` (pull request 1308).**
+  Sod and dirt blocks used to float over any gap while stone, log and plank blocks needed a wall, post or beam.
+  Now a sod or dirt block set over open air needs a block that stands within two blocks along its row (`hang_reach` `cut_sod` and `cut_dirt` in `data/survival.json`, checked in `Digging.place_block`): a gap up to four blocks clear roofs with earth alone from both walls, a wider one needs a hewn beam or post.
+  Only the placing is checked, so an earth roof already in a saved world and ground dug out from under earth never fall, and nothing is checked on natural ground, a wall top or over water (dam walls).
+  Like log blocks, the outer lid blocks of a one block overhang that no standing block holds along their row are refused now.
+  Draft pull request 1314 (the coordinator's pick, not Block's or Kyle's; question 130802): holding earth and aiming at an empty cell over open air shows the cell in the see-through preview, green, or red with the reach line in the right-click line (`PlaceGhost._earth`); earth aimed at ground, a wall, a block or water still shows nothing, as before.
+  Checks: `tests/smoke_earth_span.gd`, `tests/smoke_house_varied.gd`.

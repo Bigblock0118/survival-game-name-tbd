@@ -98,6 +98,8 @@ static func spots(e: Dictionary) -> PackedVector3Array:
 		return VesselMoveModels.spots(e, _hits(e))
 	if PieceMoveModels.handles(e):
 		return PieceMoveModels.spots(e, _hits(e))
+	if SoftMoveModels.handles(e):
+		return SoftMoveModels.spots(e, _hits(e))
 	var out := PackedVector3Array()
 	var lk := HandMoves.stage_look(e)
 	var rods: Array = _spec(e).get("rods", [])
@@ -150,7 +152,7 @@ static func snap(pts: PackedVector3Array, most := 0.12) -> float:
 
 ## The furthest a spot reaches: a patch of a big hide more than a notch.
 static func _most(e: Dictionary) -> float:
-	return HIDE_SNAP if HideMoveModels.handles(e) else CLAY_SNAP if ClayMoveModels.handles(e) or VesselMoveModels.handles(e) else 0.12
+	return HIDE_SNAP if HideMoveModels.handles(e) else CLAY_SNAP if ClayMoveModels.handles(e) or VesselMoveModels.handles(e) or SoftMoveModels.handles(e) else 0.12
 
 
 ## The open spot a look line works: {"spot", "pos"}, or {} for none near
@@ -197,21 +199,29 @@ static func near(e: Dictionary, origin: Vector3, dir: Vector3) -> bool:
 static func aabb(e: Dictionary) -> AABB:
 	if BuildSites.is_site(e):
 		return BuildParts.aabb(e)
+	var size := half(e)
+	var h := Vector2(size.x, size.z)
+	var a := GroundLook.turn(int(e.get("id", 0)))
+	var c := absf(cos(a))
+	var s := absf(sin(a))
+	var out := Vector2(c * h.x + s * h.y, s * h.x + c * h.y)
+	return AABB((e["pos"] as Vector3) - Vector3(out.x, 0, out.y), Vector3(out.x * 2.0, size.y, out.y * 2.0))
+
+
+## Half the piece's width and depth, and how tall it stands, before it is turned.
+static func half(e: Dictionary) -> Vector3:
 	var h := HideMoveModels.half(e) if HideMoveModels.handles(e) else Vector2(0.2, 0.1)
 	var tall := 0.14
-	if ClayMoveModels.handles(e) or VesselMoveModels.handles(e) or PieceMoveModels.handles(e):
-		var size := ClayMoveModels.size(e) if ClayMoveModels.handles(e) else VesselMoveModels.size(e) if VesselMoveModels.handles(e) else PieceMoveModels.size(e)
+	if ClayMoveModels.handles(e) or VesselMoveModels.handles(e) or PieceMoveModels.handles(e) or SoftMoveModels.handles(e):
+		var size := ClayMoveModels.size(e) if ClayMoveModels.handles(e) else VesselMoveModels.size(e) if VesselMoveModels.handles(e) \
+			else SoftMoveModels.size(e) if SoftMoveModels.handles(e) else PieceMoveModels.size(e)
 		h = Vector2(size.x, size.z)
 		tall = maxf(tall, size.y)
 	var rods: Array = _spec(e).get("rods", [])
 	for i in rods.size():
 		h.x = maxf(h.x, float(rods[i]["len"]) * 0.5 + 0.05)
 		h.y = maxf(h.y, absf(_rod_z(rods, i)) + float(rods[i]["r"]) + 0.05)
-	var a := GroundLook.turn(int(e.get("id", 0)))
-	var c := absf(cos(a))
-	var s := absf(sin(a))
-	var half := Vector2(c * h.x + s * h.y, s * h.x + c * h.y)
-	return AABB((e["pos"] as Vector3) - Vector3(half.x, 0, half.y), Vector3(half.x * 2.0, tall, half.y * 2.0))
+	return Vector3(h.x, tall, h.y)
 
 
 # --- the marks ------------------------------------------------------------
@@ -448,7 +458,7 @@ static func mesh(e: Dictionary) -> ArrayMesh:
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
 	var seed := int(e.get("id", 0))
-	var sheet := HideMoveModels.handles(e) or ClayMoveModels.handles(e) or VesselMoveModels.handles(e) or PieceMoveModels.handles(e)
+	var sheet := HideMoveModels.handles(e) or ClayMoveModels.handles(e) or VesselMoveModels.handles(e) or PieceMoveModels.handles(e) or SoftMoveModels.handles(e)
 	if HideMoveModels.handles(e):
 		HideMoveModels.build(verts, norms, cols, e, _did(e), _hits(e))
 	elif ClayMoveModels.handles(e):
@@ -457,6 +467,8 @@ static func mesh(e: Dictionary) -> ArrayMesh:
 		VesselMoveModels.build(verts, norms, cols, e, _did(e), _hits(e))
 	elif PieceMoveModels.handles(e):
 		PieceMoveModels.build(verts, norms, cols, e, _did(e), _hits(e))
+	elif SoftMoveModels.handles(e):
+		SoftMoveModels.build(verts, norms, cols, e, _did(e), _hits(e))
 	else:
 		var rods := _build(e)
 		for i in rods.size():

@@ -477,7 +477,8 @@ static func cause_text(cause: String) -> String:
 		var animal := Animals.name_of({"species": cause}).to_lower()
 		return ("an " if animal.left(1) in "aeiou" else "a ") + animal
 	return {"hypothermia": "the cold (hypothermia)", "thirst": "thirst", "starvation": "starvation",
-		"illness": "illness", "drowning": "drowning", "burns": "burns (you stood in a fire)", "fall": "a fall", "heatstroke": "heatstroke"}.get(cause, cause)
+		"illness": "illness", "drowning": "drowning", "burns": "burns (you stood in a fire)", "fall": "a fall", "heatstroke": "heatstroke",
+		"bandit": "the ash-marked (bandits)", "person": "a band's people (you fought them)"}.get(cause, cause)
 
 
 static func hotbar_addrs(inv: Dictionary) -> Array:

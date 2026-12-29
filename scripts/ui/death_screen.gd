@@ -31,6 +31,8 @@ const TIPS := {
 	"burns": "Standing in fire burns you. If you step into the flames, get out at once.",
 	"fall": "Climb down from high places instead of jumping. A heavy load makes a fall hurt more, and deep water softens it.",
 	"heatstroke": "Summer sun, heavy clothes and hard work make you hot. Rest in the shade, drink, or cool off in water before you overheat.",
+	"bandit": "The ash-marked want your goods, not your life: once you're beaten down they rob you and go. Strike them again after that and they fight to kill. When they follow you, make for a band's camp.",
+	"person": "A band's people fight to drive you off. Once you're beaten down they let you be, unless you strike again.",
 	# Animals that bite, gore or sting, by species (Block, 2026-12-28: every death teaches something).
 	"wolf": "Wolves rush in from where you aren't looking, but they keep clear of a burning fire. Get to one and stand by it.",
 	"bear": "Give a brown bear plenty of room. A burning fire close by stops it charging you.",

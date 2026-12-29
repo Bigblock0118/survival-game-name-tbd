@@ -4,6 +4,7 @@
 An open clutch splits the run.
 Each machine can require a minimum tier by kind in the power settings or through its min_tier field.
 The target box explains a shortfall and the machine draws no power.
+A powered winch draws from bronze or better, and an overshot wheel only feeds a drive of that tier.
 A short side belt still loses its own share of power.
 
 ## As built until a playtest (Block's rule, 2026-12-24)

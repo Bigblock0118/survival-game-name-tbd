@@ -142,6 +142,8 @@ static func ports(e: Dictionary) -> Array:
 		Treadwheels.TYPE:
 			return Treadwheels.ports(e)
 		Mills.TYPE:
+			if str(e.get("kind", "")) == OvershotWheels.KIND:
+				return OvershotWheels.ports(e)
 			if str(e.get("kind", "")) == "water" and e.has("col"):
 				var col: Array = e["col"]
 				var c := cell_of(e)
@@ -316,6 +318,9 @@ static func _net_of_members(ents: EntityManager, cell: Dictionary, members: Arra
 					flys.append(id)
 				if belt_other(ents, e) > 0 and e.has("belt_stack"):
 					belts += 1   # counted once, at the pulley holding the rope
+	if pieces == 0:
+		weakest = 0
+	sources = sources.filter(func(sid: int) -> bool: return minimum(ents.get_entity(sid)) <= weakest)
 	sources.sort()
 	consumers.sort()
 	# What reaches each piece from the nearest mill: relax the joins until
@@ -348,8 +353,6 @@ static func _net_of_members(ents: EntityManager, cell: Dictionary, members: Arra
 				if through > float(eta.get(nb, 0.0)) + 1e-6:
 					eta[nb] = through
 					changed = true
-	if pieces == 0:
-		weakest = 0
 	var ceta := {}
 	for cid in consumers:
 		var machine := ents.get_entity(cid)

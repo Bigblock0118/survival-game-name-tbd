@@ -159,7 +159,14 @@ static func place_block(a: GameAuthority, pid: int, addr: String, item: String, 
 	var why := blocked_by_bodies(a, box)
 	if why != "":
 		return a._fail(pid, why)
-	if not world.set_block(b.x, b.y, b.z, ItemDefs.places_block(item)):
+	# Earth laid over open air (not water: dams) reaches only so far from a block that stands (Block,
+	# question 105602). Only a placing is checked: an earth roof already there,
+	# or ground dug out from under one, never falls (earth does not settle).
+	var placed := ItemDefs.places_block(item)
+	if not sank and not set_in and Shapes.hang_reach(placed) > 0 and world.get_block(b.x, b.y - 1, b.z) == VoxelDefs.AIR \
+			and not Shapes.supported(world, b, placed):
+		return a._fail(pid, Shapes.unsupported_why(world, b, placed, item))
+	if not world.set_block(b.x, b.y, b.z, placed):
 		return a._fail(pid, Shapes.WRITE_REFUSAL)
 	Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
@@ -192,6 +199,9 @@ static func place_cell(a: GameAuthority, pid: int, addr: String, item: String, t
 	var why := blocked_by_bodies(a, AABB(Vector3(c) * 0.5, Vector3.ONE * 0.5))
 	if why != "":
 		return a._fail(pid, why)
+	var slow := PoorBatch.hold_up(a, pid, Inventory.get_slot(a.inventory(pid), addr))
+	if not slow.is_empty():
+		return slow
 	if not world.set_micro(c.x, c.y, c.z, ItemDefs.places_cell(item)):
 		return a._fail(pid, Shapes.WRITE_REFUSAL)
 	Inventory.remove(a.inventory(pid), addr, 1)

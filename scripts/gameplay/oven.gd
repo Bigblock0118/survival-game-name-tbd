@@ -248,6 +248,9 @@ static func _lay_cob(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: S
 		return a._fail(pid, why)
 	var c := cfg()
 	var before := stage(e)
+	var slow := PoorBatch.hold_up(a, pid, Inventory.get_slot(a.inventory(pid), addr))
+	if not slow.is_empty():
+		return slow
 	Inventory.remove(a.inventory(pid), addr, 1)
 	if not built(e):
 		e["oven"] = {"cob": 0, "dry": 0.0, "heat": 0.0, "loaves": [], "fired_n": 0}

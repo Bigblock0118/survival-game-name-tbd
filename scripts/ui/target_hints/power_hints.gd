@@ -19,7 +19,12 @@ static func fill_drive(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 
 
 static func fill_machine(c: HintCtx, e: Dictionary, b: HintBox) -> void:
-	var ml := Machines.describe(e)
+	var winch := Winches.is_winch(e)
+	var ml: Array
+	if winch:
+		ml = Winches.describe(e, c.entities.get_entity(int(e.get("hoist", 0))))
+	else:
+		ml = Machines.describe(e)
 	if e.has("greased_until"):
 		ml.append("Greased ? half friction")
 	if float(e.get("w", 0.0)) <= 0.0 and c.authority != null and e.has("id"):
@@ -32,6 +37,9 @@ static func fill_machine(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 				ml.append("not joined: " + why)
 	b.title = ml[0]
 	b.info = "  ·  ".join(ml.slice(1))
+	if winch:
+		b.acts.append(["E", "Throw the lever: send the hook the other way", true])
+		return
 	var made := not (e.get("done", []) as Array).is_empty()
 	var held := not (e.get("load", {}) as Dictionary).is_empty() or not (e.get("mid", {}) as Dictionary).is_empty()
 	b.acts.append(["E", "Take what it made" if made else ("Take it back out" if held else "Pick it up"), true])

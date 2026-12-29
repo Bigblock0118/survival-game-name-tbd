@@ -1,0 +1,43 @@
+{
+	"_about": "Field guide page for baskets, nets, cords, bundles and the last bark, cloth and leather crafts worked by hand (asked for by Block, 2026-12-28; plan approved 2026-12-29). Keep it in step with docs/design/soft-things.md, SoftMoveModels and data/hand_moves/soft.json.",
+	"chapters": [
+		{
+			"id": "mechanics",
+			"entries": [
+				{
+					"id": "soft_things",
+					"title": "Baskets, nets and cords by hand",
+					"text": [
+						"Baskets, nets, cords, thatch, bedding and the like are made by hand on the ground, or held up in your hands with R. Hold the left mouse button and go from mark to mark, as with {entry:hand_moves|other work by hand}, and the thing grows as you go.",
+						"[b]Baskets.[/b] For a {recipe:grass_basket|grass basket}, a {recipe:grass_pouch|pouch} or a {recipe:winnowing_basket|winnowing basket}, twist the grass into spokes, then twine round and round from the gold mark. A {recipe:storage_basket|storage basket} is a long coil of grass: lay it round from the middle, pierce it, and sew each round to the last.",
+						"[b]Nets.[/b] A {recipe:fishing_net|fishing net} is knotted row after row, then gets its bark floats along the top and stones along the bottom. The {recipe:beach_seine|beach seine} is longer and takes a pole at each end.",
+						"[b]Lines and cords.[/b] Lead a fishing line round the hook, then pull the knot tight. A {recipe:bowstring_sinew|sinew bowstring} is rubbed into fibres and twisted up from one end. {recipe:root_lashing|Root lashing} is peeled, then split down its length. The {recipe:rope_halter|halter}, the {recipe:sling|sling} and the {recipe:rope_ladder|rope ladder} are knotted the same way.",
+						"[b]Bark.[/b] Fold the sides up for a {recipe:bark_bowl|bowl}, a {recipe:bark_basket|basket} or a {recipe:bark_pouch|pouch}, then pin or stitch them. A {recipe:bark_hive|bark hive} is curled into a tube, sewn along its seam and capped.",
+						"[b]Bundles.[/b] Draw the loose stalks in from both sides and tie them for {recipe:thatch_bundle|thatch}. Bedding is shaken up and tinder rubbed fine in two or three strokes, in any order.",
+						"[b]Warm and strong clothes.[/b] A {recipe:padded_tunic|padded tunic} is stuffed and quilted row by row. {recipe:hide_armour|Hide armour} is a leather coat with rawhide plates laced on, each row over the last. A {recipe:bark_rain_cape|rain cape} is sewn on tier by tier, so the rain runs off.",
+						"[b]Skipped places.[/b] Twining, knotting, sewing and twisting go in turn. If you skip a place it stays loose, which lowers the quality a little. You never lose the piece.",
+						"[b]Cob, mortar, plaster and limewash.[/b] Mix them badly and you get a [b]poor batch[/b]. It is lumpy, so each bit takes a moment to work in and the wall goes up slower. It uses no more of the mix, and the wall is as good as any other."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"weave a basket": [
+			"grass basket",
+			"coil"
+		],
+		"make a net": [
+			"fishing net",
+			"knotted"
+		],
+		"bowstring": [
+			"sinew",
+			"twisted"
+		],
+		"lumpy": [
+			"poor batch",
+			"mortar"
+		]
+	}
+}

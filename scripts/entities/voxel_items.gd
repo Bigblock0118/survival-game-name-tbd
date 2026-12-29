@@ -42,6 +42,8 @@ const VOXEL_WEAPONS := "res://assets/models/voxel_weapons.json"
 const VOXEL_DRIVE_PARTS := "res://assets/models/voxel_items_drive_parts.json"
 ## The grindstones on the ground, same format. Made by tools/items/grindstone_art.py.
 const VOXEL_GRINDSTONE := "res://assets/models/voxel_items_grindstone.json"
+## The big water mill's overshot wheel and the powered winch on the ground, same format. Made by tools/items/water_mill_art.py.
+const VOXEL_WATER_MILL := "res://assets/models/voxel_items_water_mill.json"
 ## Box models (same format as FILE_MORE) for the threshing and grain follow-ups. Made by tools/items/grain_art.py.
 const VOXEL_GRAIN := "res://assets/models/voxel_items_grain.json"
 ## Box models (same format) for what the granite moor gives. Made by tools/items/moor_art.py.
@@ -146,7 +148,7 @@ static func _cache() -> Dictionary:
 		var f2 := FileAccess.get_file_as_string(VOXELIZED) if FileAccess.file_exists(VOXELIZED) else ""
 		var vx = JSON.parse_string(f2) if f2 != "" else null
 		d["cells"] = vx if vx is Dictionary else {}
-		for extra in [VOXELIZED_EXTRA, VOXEL_PLANTS, VOXEL_MILLS, VOXEL_POWER, VOXEL_WEAPONS, VOXEL_DRIVE_PARTS, VOXEL_GRINDSTONE, VOXEL_IRON_SPADE, VOXEL_CART, PLANTS_PULSES]:
+		for extra in [VOXELIZED_EXTRA, VOXEL_PLANTS, VOXEL_MILLS, VOXEL_POWER, VOXEL_WEAPONS, VOXEL_DRIVE_PARTS, VOXEL_GRINDSTONE, VOXEL_IRON_SPADE, VOXEL_CART, PLANTS_PULSES, VOXEL_WATER_MILL]:
 			var f4 := FileAccess.get_file_as_string(extra) if FileAccess.file_exists(extra) else ""
 			var ex = JSON.parse_string(f4) if f4 != "" else null
 			if ex is Dictionary:
