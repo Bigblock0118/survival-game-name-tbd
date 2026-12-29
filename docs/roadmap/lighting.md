@@ -101,6 +101,16 @@ A future implementation can build on systems already on `main` rather than inven
 - **Later ties:** ox carts (`docs/design/draft-animals.md`) could carry a hanging lantern for night hauling, and deep mines (`later-ages.md`) could require wind-safe/bracketed lights once mine air and water are built.
 - **Glassmaking:** glass-paned lanterns wait on a future glassblowing/window-glass system.
 
+## Decisions (Block, 2026-12-29)
+
+Not built yet.
+Where these differ from the text above, these stand.
+
+- **Which lights (117401):** the full historical set.
+- **Carrying a lantern (117402):** in either hand or on the belt, a bit dimmer and swinging on the belt; torches and candles stay off-hand.
+- **Mounting and hanging (117403):** wall sconces and beam hanging first, then lantern hooks on ox carts.
+- **Candles (117404):** dipped by a fire in the Copper age, then clay or metal moulds in Bronze and Iron.
+
 ## Open questions
 
-Open questions 117401 to 117414 (mechanics and separate starting numbers) are in [docs/questions/q117400-lighting.md](../questions/q117400-lighting.md).
+Questions 117401 to 117414 (mechanics and separate starting numbers) are in [docs/questions/q117400-lighting.md](../questions/q117400-lighting.md), with what is still open there.
