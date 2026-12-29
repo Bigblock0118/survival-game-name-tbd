@@ -140,5 +140,6 @@ No check fails a branch for it: from the history alone a needless merge looks th
 
 Block picked "Add a fifth shard" on a card, over a fifth and a sixth or only rebalancing the four.
 Measured over 8 full runs, scaled for runner speed: the slowest of the four shards had about 16 minutes of steps, four rebalanced would have about 14, five about 12 and six about 10.
+The sea places pack merged the same night: over 4 `main` runs with it, the slowest of four had about 19 minutes of steps, and of these five about 15.
 The walk takes about 2 minutes, so the shards set how long a full check runs, and each extra shard adds about 1 to 2 minutes of runner time for its own setup.
 The ruleset is unchanged: the required `smoke` check fails when any shard does.

@@ -22,10 +22,10 @@ const SEED := 20261215
 ## beside 420, 434 and 397, and its CI job hit the 25 minute cap once on a
 ## slower runner. Cut at smoke_sea_waves, smoke_storm_surge and smoke_moor they
 ## are about 560, 560, 490 and 500 s (found steps included).
-## A fifth shard 2026-12-29 (Block): four had grown to about 830, 730, 970 and
-## 810 s. Cut at smoke_sea, smoke_seabirds, smoke_region_jobs and
-## smoke_summer_heat they are about 610, 700, 670, 670 and 690 s; shard 1 is the
-## lightest since only it makes the world twice.
+## A fifth shard 2026-12-29 (Block), cut at smoke_sea, smoke_seabirds,
+## smoke_region_jobs and smoke_summer_heat. With the sea places pack in, four
+## shards were about 780, 1070, 790 and 1160 s; these five are about 630, 830,
+## 830, 600 and 910 s. Only shard 1 makes the world twice.
 const SHARD_STARTS: Array[String] = ["smoke_sea", "smoke_seabirds", "smoke_region_jobs", "smoke_summer_heat"]
 
 var fails: Array[String] = []
