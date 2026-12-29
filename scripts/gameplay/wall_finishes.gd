@@ -66,6 +66,9 @@ static func apply(a: GameAuthority, pid: int, addr: String, item: String, target
 	var ns := BlockRegistry.state_of(str(f["makes"]), vals)
 	if ns < 0:
 		return a._fail(pid, "")
+	var slow := PoorBatch.hold_up(a, pid, st)
+	if not slow.is_empty():
+		return slow
 	if not Roofs._swap(a, at, ns):   # keeps the placed piece's item
 		return a._fail(pid, Shapes.WRITE_REFUSAL)
 	Inventory.remove(a.inventory(pid), addr, per)
@@ -88,6 +91,9 @@ static func _pack_cell(a: GameAuthority, pid: int, addr: String, item: String, f
 	var ns := BlockRegistry.state_of(str(f["makes"]))
 	if ns < 0:
 		return a._fail(pid, "")
+	var slow := PoorBatch.hold_up(a, pid, st)
+	if not slow.is_empty():
+		return slow
 	if not world.set_micro(mc.x, mc.y, mc.z, ns):
 		return a._fail(pid, "That cell could not be finished; the material is still in your hand.")
 	Inventory.remove(a.inventory(pid), addr, per)

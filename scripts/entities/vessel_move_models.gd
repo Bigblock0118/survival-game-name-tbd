@@ -12,7 +12,7 @@ extends RefCounted
 ## for which face of the bark is outside. It stands on the ground with its
 ## middle at the origin.
 
-const LOOKS := ["fold", "pierce", "stitch", "lid", "handle", "seal", "hew", "hollow_log", "bore_rim", "seal_end"]
+const LOOKS := ["fold", "pierce", "stitch", "lid", "handle", "seal", "hew", "hollow_log", "bore_rim", "seal_end", "pin_folds"]
 const V := 0.02
 const LID_H := 2           # columns: how deep a lid's sides are
 const LID_GAP := 5
@@ -157,7 +157,7 @@ static func spots(e: Dictionary, n: int) -> PackedVector3Array:
 				out.append(_at(rim[floori(k * rim.size() / float(n))], top))
 			"handle":
 				out.append(_arc(s, (k + 0.5) / n))
-			"seal":
+			"seal", "pin_folds":
 				for i in 4:
 					if _corner_spot(i, n) == k:
 						out.append(_at(_corners(s)[i], top))
@@ -329,6 +329,13 @@ static func _seams(to: Array, e: Dictionary, s: Dictionary, up: Dictionary) -> v
 				for y in range(1, int(s["h"]) - 2, 2):
 					var g := 0.0118 if look == "pierce" else 0.014
 					_cube(to, Vector3(p.x - g, y * V, p.z - g), Vector3(p.x + g, y * V + (0.008 if look == "pierce" else 0.012), p.z + g), col)
+	if up.has("pin_folds"):   # a split twig over each corner's fold
+		for i in 4:
+			if (up["pin_folds"][0] as Array).has(_corner_spot(i, int(up["pin_folds"][1]))):
+				var p := _at(corners[i], 0.0)
+				_cube(to, Vector3(p.x - 0.03, top - 0.03, p.z - 0.017), Vector3(p.x + 0.03, top + 0.03, p.z - 0.006), WorkpieceModels.FRESH_WOOD[i % 3])
+				_cube(to, Vector3(p.x - 0.03, top - 0.03, p.z + 0.006), Vector3(p.x + 0.03, top + 0.03, p.z + 0.017), WorkpieceModels.FRESH_WOOD[(i + 1) % 3])
+				_cube(to, Vector3(p.x - 0.008, top + 0.018, p.z - 0.019), Vector3(p.x + 0.008, top + 0.04, p.z + 0.019), WorkpieceModels.FRESH_WOOD[i % 3].darkened(0.2))
 	if not up.has("seal"):
 		return
 	var sealed: Array = up["seal"][0]

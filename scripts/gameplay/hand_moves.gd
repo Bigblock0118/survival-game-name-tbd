@@ -198,7 +198,8 @@ static func validate(hm: Dictionary, recipes: Dictionary, errors: Array[String])
 		if str(looks[k].get("hint", "")) == "":
 			errors.append("hand_moves.json: look '%s' needs a hint" % k)
 		if not HandMoveModels.LOOKS.has(k) and not HideMoveModels.LOOKS.has(k) and not ClayMoveModels.LOOKS.has(k) \
-				and not VesselMoveModels.LOOKS.has(k) and not HaftMoveModels.LOOKS.has(k) and not PieceMoveModels.LOOKS.has(k) and not BuildParts.LOOKS.has(k):
+				and not VesselMoveModels.LOOKS.has(k) and not HaftMoveModels.LOOKS.has(k) and not PieceMoveModels.LOOKS.has(k) \
+				and not BuildParts.LOOKS.has(k) and not SoftMoveModels.LOOKS.has(k):
 			errors.append("hand_moves.json: nothing draws look '%s'" % k)
 	for k in ["pace", "rough_loss", "rough_floor"]:
 		if not hm.has(k):
@@ -228,6 +229,13 @@ static func validate(hm: Dictionary, recipes: Dictionary, errors: Array[String])
 			for l in ls:
 				if not VesselMoveModels.LOOKS.has(str(l)):
 					errors.append("hand_moves.json: %s has look '%s', which a vessel can't show" % [rid, l])
+			continue
+		if c.has("soft"):
+			if SoftMoveModels.form(str((c["soft"] as Dictionary).get("form", ""))) == null:
+				errors.append("hand_moves.json: %s has unknown form '%s'" % [rid, c["soft"].get("form", "")])
+			for i in ls.size():
+				if not SoftMoveModels.LOOKS.has(str((ls[i] as Dictionary).get("look", "") if ls[i] is Dictionary else ls[i])):
+					errors.append("hand_moves.json: %s has look '%s', which isn't one of a basket's, net's, cord's or bundle's" % [rid, ls[i]])
 			continue
 		var sheet := str(c.get("sheet", ""))
 		if sheet == "" and rods.is_empty():
