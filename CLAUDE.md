@@ -134,6 +134,8 @@ Skill `start-work` has the commands.
 - Don't merge `main` into a waiting pull request unless it conflicts, depends on a change there, or is about to merge.
 - Only conflict-free pull requests with green required checks merge; fix conflicts on the branch and read the overlap report after each push.
 - **Drafts are sorted by risk:** a tested gameplay or data draft is marked ready once green; only one that changes how the game is drawn waits for Block's or Kyle's look, in a shared test build.
+- **Look at the visual sheet before a UI or drawing change merges (Block, 2026-12-28: "never merge a UI or visual PR without inspecting its rendered PNG first"):** CI's `visual sheet (not required)` job takes seven pictures of the real game on a pull request that changes how it is drawn.
+  Open the run's `visual-sheet` artifact and say in the pull request what you saw; a change none of them shows gets its own picture (skill `art-preview`).
 - Ask before merging or force-pushing.
 - **New features pause once outside testers have a date**, until Block and Kyle pass their own run: only bugs, crash reporting and half-built work (Kyle chooses for Kyle's own).
 
@@ -149,7 +151,7 @@ Skill `start-work` has the commands.
 - Draft pull requests run only the quick checks, so run the smoke test before marking ready, and don't push and mark ready in the same moment.
 - **Hold no save version numbers:** a save format or generation change bumps the version only in the last merge of `main` (skill `bump-save-version`).
 - The weekly playtest is played from a tagged build (`docs/playtest/README.md`).
-- Ask before rendering screenshots; prefer headless checks.
+- Ask before rendering screenshots; prefer headless checks (the visual sheet needs no ask).
   Pictures that show colour use `--rendering-driver vulkan`; real graphics card numbers come from Block's PC (skill `f10-benchmark`).
 - Keep Low usable on the Minimum hardware tier (`docs/roadmap/hardware-targets.md`).
 
