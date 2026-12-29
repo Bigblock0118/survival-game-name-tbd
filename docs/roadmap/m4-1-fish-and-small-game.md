@@ -117,7 +117,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
     A bleeding land animal drops blood (entity type `blood`, a few dark red splashes drawn in code, never aimed at, gone after a game day) every 2.5 m, so it can be tracked.
     If it bleeds out it drops dead where it is, a carcass to find, and counts as the hunter's kill in the journal.
     A light wound clots and the animal lives.
-  - **How a hit and a wound show (asked for by Block, 2026-12-28; first draft on branch `claude/project-thread-ctbj6z`, pull request 1155; `docs/report/2026-12-28-hunting-feedback.md`).** An animal flinches as the blow or spear arrives; under 40% health it limps, cries out now and then and leaves a closer trail; tracks with its blood by them say so; and a drawn spear or bow closes a cue round the crosshair.
+  - **How a hit and a wound show (asked for by Block, 2026-12-28; first draft on main (pull request 1155); `docs/report/2026-12-28-hunting-feedback.md`).** An animal flinches as the blow or spear arrives; under 40% health it limps, cries out now and then and leaves a closer trail; tracks with its blood by them say so; and a drawn spear or bow closes a cue round the crosshair.
     Bows and spear-throwers are now drawn by holding right click (question 115502).
     The blood's look is flat colour so far (question 219).
 - **The rest of the animal AI pass (Block's answers to questions 216-220, 2026-12-18; first draft, branch `claude/project-thread-d12qny`).** Block chose all of D, F and G together in one pass, the sneak key with the crouch, sight and motion only (no scent), lone wolves before packs and a blood decal.
