@@ -228,8 +228,8 @@ def head(name="head", worn=1.0):
     p.shade(None, 0, 33, p.w, 3, 0.08)            # and along the jaw
     for s in (-1, 1):
         at = lambda x, w=1: int(c + x) if s > 0 else int(c - x - w)
-        p.shade(F, at(2, 11), 14, 11, 7, 0.09)    # the eye lies a little deeper
-        p.shade(F, at(3, 8), 20, 8, 1, 0.16 if fine else 0.12)   # its lower rim
+        p.shade(F, at(4, 7), 15, 7, 5, 0.1)    # the eye lies a little deeper
+        p.shade(F, at(5, 5), 19, 5, 1, 0.07)   # its lower rim
     p.shade(F, c - 3, 26, 6, 1, 0.14)             # under the nose
     # Mouth: a bar, darker where the lips meet; a woman's is a little redder.
     p.tint(F, c - 5, 28, 10, 1, [0.58, 0.49, 0.47] if not fine else [0.6, 0.46, 0.45])
@@ -245,18 +245,13 @@ def head(name="head", worn=1.0):
     # pupil with the iris round it and a dull catch of light, looking ahead.
     m = np.zeros((36, p.w, 4), np.float32)
     for s in (-1, 1):
-        out = lambda i: c + 3 + i if s > 0 else c - 4 - i   # texels out from the nose
-        for i in range(0, 9):
-            m[15, out(i), 2] = 0.85
-        if fine:
-            m[16, out(8), 2] = 0.85               # a lash
-        for y in range(16, 20):
-            for i in range(0, 8):
-                m[y, out(i), 0 if i in (0, 7) else 1] = 0.95
-        for y in range(16, 19):
-            for i in range(2, 6):
-                m[y, out(i), :3] = (0.0, 0.0, 1.0)
-        m[16, c + 6 if s > 0 else c - 8, :3] = (0.95, 0.0, 0.0)
+        out = lambda i: c + 5 + i if s > 0 else c - 6 - i   # texels out from the nose
+        for i in range(0, 5):
+            m[16, out(i), 2] = 0.55               # the lid: skin gone dark, not a line
+        for y in (17, 18):
+            for i in range(0, 5):
+                m[y, out(i), 0 if i in (0, 4) else 1] = 0.95
+            m[y, out(2), :3] = (0.0, 0.0, 1.0)
     rng = np.random.default_rng(5)
     for f in (FRONT, OUT, IN):
         for y in range(23, 36):
@@ -653,6 +648,26 @@ def pack():
     return where
 
 
+# How far up a part soot and mud climb: hands, feet and hems are the worst.
+SOOT = 1.0
+GRIME = {"head": 0.5, "head_f": 0.4, "neck": 0.5, "chest": 0.35, "hand": 1.0, "forearm": 0.8, "foot": 1.0, "shin": 0.8}
+
+
+def soot(p, k):
+    """Soot and dirt rubbed in, in clumps of three-texel squares: thickest at
+    a part's foot (a hem, a wrist), never single dark texels."""
+    rng = np.random.default_rng(zlib.crc32(("soot" + p.name).encode()))
+    k *= GRIME.get(p.name, 0.7)
+    gh, gw = -(-p.h // 3), -(-p.w // 3)
+    n = rng.random((gh + 2, gw + 2))
+    n = sum(n[i:gh + i, j:gw + j] for i in range(3) for j in range(3)) / 9    # clumps
+    low = np.linspace(0.0, 1.0, gh)[:, None] ** 2
+    d = np.clip((n - 0.57 + low * 0.2) * 5, 0, 1)
+    d = np.round(d * 4) / 4
+    d = np.repeat(np.repeat(d, 3, 0), 3, 1)[:p.h, :p.w, None] * k
+    p.a *= 1.0 - d * np.array([0.5, 0.5, 0.48], np.float32)
+
+
 def lay(sheet, a, x, y):
     """Put a strip down with its edges carried out into the padding, so a
     far-off (mipmapped) part never picks up its neighbour."""
@@ -674,6 +689,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     sheet = np.full((SIZE, SIZE, 3), 0.5, np.float32)
     for p in PARTS:
+        soot(p, SOOT)
         # The shader multiplies in linear light.
         lay(sheet, np.clip(np.clip(p.a, 0, 1.36) ** 2.2 * 0.5, 0, 1), *where[p.name])
     Image.fromarray(np.round(sheet * 255).astype(np.uint8)).save(out / "player_sheet.png")

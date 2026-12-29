@@ -8,12 +8,15 @@ Vintage Story was looked at in public screenshots, for the look only: its people
 None of its files, textures or models are used.
 
 - **Head**: a plain box; the chosen jaw changes only its foot.
-- **Eyes**: large and square, mostly pupil, under a dark lid wider than the eye; they still blink through `PlayerFace.set_blink`.
-- **Brows, nose and mouth**: two thick blocks a brow, a small low block and a flat bar. The four noses still differ, by less than before.
+  It is fitted to the body, narrower and a little lower than it was, with hair, beards and hats to match (Block, on a version with a wider head: "the heads look out of proportion").
+- **Eyes**: small and soft, with no dark outline (Block, on a version with larger ones: "eyes are too big/defined"); they still blink through `PlayerFace.set_blink`.
+- **Brows, nose and mouth**: two blocks a brow, a small low block and a flat bar. The four noses still differ, by less than before.
 - **Skin and hair**: big plain squares; `PlayerModel.TILE_SHARE` lets only part of the skin's and hair's tile show, so light hair has no brown blotches.
 - **Hair and beards**: straight tufts with a fringe cut in steps, and the mouth shows in every beard but the shaggy one.
-- **Face paint** on the cheeks sits a little lower, clear of the larger eyes.
+- **Face paint** on the cheeks sits a little lower, clear of the eyes.
 - **The Wanderer's ash mark** is a faint smudge on the cheeks instead of a grey bar under each eye.
+
+- **Mood**: colours drained and darkened, and soot in clumps on skin and clothes, most at hands, feet and hems (Block: "an overall dreary industrial feel").
 
 Nothing changes in the save, in what co-op sends or in the character creator's choices.
 

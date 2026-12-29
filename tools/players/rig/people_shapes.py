@@ -27,7 +27,11 @@ SIZE = float(SHEET["size"])
 PX = 128.0
 HERE = Path(__file__).resolve().parent
 
-HEAD = (0.27, 0.28, 0.27)
+HEAD = (0.27, 0.28, 0.27)       # the head as it is drawn: 36 texels of the sheet a side
+# Drawn on that box, then fitted to the body: a head as wide as it is tall
+# looked too big for the shoulders (Block, 2026-12-28). It shrinks about the
+# foot of the neck, with everything worn on it.
+HEAD_FIT = (0.8, 0.91, 0.86)
 HY = 0.21                       # the head centre's height on the neck
 HF = HEAD[2] * 0.5 + 0.01       # the face's z on the neck
 TOP = HY + HEAD[1] * 0.5
@@ -257,6 +261,12 @@ class Piece:
         """Lay the faces from start on over another part of the sheet."""
         self.faces[start:] = [(slot, [(c, w, where(c)) for c, w, _ in out]) for slot, out in self.faces[start:]]
 
+    def fit_head(self, start=0):
+        """The faces from start on, made to HEAD_FIT."""
+        o = self.rig.world["neck"][1]
+        self.faces[start:] = [(slot, [(tuple(o[i] + (c[i] - o[i]) * HEAD_FIT[i] for i in range(3)), w, uv) for c, w, uv in out]) for slot, out in self.faces[start:]]
+        return self
+
     def strap(self, slot, frame, a, b, w, t, weights=None):
         """A flat strap from a to b, w wide and t thick."""
         d = [b[i] - a[i] for i in range(3)]
@@ -356,9 +366,11 @@ def body(rig):
             [(0.485, 0.28, 0.14), (0.44, 0.385, 0.19), (0.33, 0.4, 0.22), (0.16, 0.34, 0.2), (0.05, 0.322, 0.19)]
     cw = [None] * (len(chest) - 1) + WAIST
     p.chain("skin", [("chest", "torso", chest, cw), ("pelvis", "hips", [(0.0, pw, 0.2), (-0.06, pw, 0.2), (-0.11, pw - 0.01, 0.195)], None)])
-    p.stack("skin", "neck", "neck", [(0.09, 0.115, 0.115), (0.02, 0.122, 0.12), (-0.02, 0.15, 0.13)], weights=[None, None, {"neck": 0.4, "torso": 0.6}])
+    p.stack("skin", "neck", "neck", [(0.09, 0.124, 0.12), (0.02, 0.132, 0.126), (-0.02, 0.158, 0.134)], weights=[None, None, {"neck": 0.4, "torso": 0.6}])
+    ears = len(p.faces)
     for sx in (-1.0, 1.0):
-        p.box("skin", "neck", (sx * (HEAD[0] * 0.5 + 0.009), HY - 0.005, 0.0), (0.024, 0.065, 0.045))   # ears
+        p.box("skin", "neck", (sx * (HEAD[0] * 0.5 + 0.009), HY - 0.005, 0.0), (0.024, 0.065, 0.045))
+    p.fit_head(ears)
     for s, sx in SIDES:
         r = s == "r"
         sh, el, hp, kn = "shoulder_" + s, "elbow_" + s, "hip_" + s, "knee_" + s
@@ -759,8 +771,8 @@ def on_side(rig, c):
 NOSES = {"straight": (0.028, 0.034, 0.014, -0.058), "small": (0.022, 0.026, 0.01, -0.054),
          "broad": (0.032, 0.05, 0.014, -0.058), "hooked": (0.026, 0.03, 0.0268, -0.064)}
 # Height above the eye, thickness, length and slope outward.
-BROWS = {"straight": (0.0, 0.016, 0.066, 0.05), "heavy": (-0.002, 0.021, 0.07, 0.1),
-         "arched": (0.004, 0.013, 0.066, 0.2), "thin": (0.003, 0.009, 0.062, 0.05)}
+BROWS = {"straight": (0.0, 0.011, 0.05, 0.04), "heavy": (-0.001, 0.015, 0.054, 0.08),
+         "arched": (0.003, 0.009, 0.05, 0.16), "thin": (0.002, 0.007, 0.046, 0.04)}
 
 
 def nose(rig, which):
@@ -784,8 +796,8 @@ def brow(rig, which):
     up, h, w, a = BROWS[which]
     for sx in (-1.0, 1.0):
         # Two blocks: thick and low by the nose, thinner and level outside.
-        p.box("hair", "neck", (sx * (0.018 + w * 0.29), HY + 0.0415 + up, HF + 0.0045), (w * 0.58, h, 0.011), turn=rot("z", sx * a))
-        p.box("hair", "neck", (sx * (0.018 + w * 0.77), HY + 0.042 + up + w * 0.3 * a, HF + 0.0035), (w * 0.5, h * 0.72, 0.0108), turn=rot("z", sx * (a - 0.1)))
+        p.box("hair", "neck", (sx * (0.031 + w * 0.29), HY + 0.029 + up, HF + 0.0045), (w * 0.58, h, 0.011), turn=rot("z", sx * a))
+        p.box("hair", "neck", (sx * (0.031 + w * 0.77), HY + 0.0295 + up + w * 0.3 * a, HF + 0.0035), (w * 0.5, h * 0.72, 0.0108), turn=rot("z", sx * (a - 0.1)))
     return p
 
 
@@ -797,7 +809,7 @@ def hair(rig, style, hatted=False):
     if style in ("short", "long", "tied", "braids"):
         b((0, TOP + 0.012, 0.01), (x + 0.018, 0.04, z + 0.022))
         b((-0.004, TOP + 0.034, -0.012), (x * 0.9, 0.014, z * 0.88))
-        b((0, HY + 0.013, -z * 0.5 + 0.002), (x + 0.018, y * 0.82, 0.04))
+        b((0, HY + 0.0175, -z * 0.5 + 0.002), (x + 0.018, y * 0.85, 0.04))
         # A fringe cut in squares, longer toward the sides.
         for i, l in enumerate((0.109, 0.07, 0.046, 0.058, 0.036, 0.05, 0.042, 0.066, 0.1)):
             if style in ("tied", "braids"):
@@ -916,21 +928,21 @@ def trunk(rig):
     out += [trade(rig, k) for k in ("collar", "grass", "mantle", "fleece", "strap", "apron")]
     out += [fur_cloak(rig), rain_cape(rig, False), rain_cape(rig, True), cloth_cloak(rig)]
     out += [padded_tunic(rig), hide_armour(rig)]
-    out += [head(rig, k) for k in JAWS] + [nose(rig, k) for k in NOSES]
+    out += [head(rig, k).fit_head() for k in JAWS] + [nose(rig, k).fit_head() for k in NOSES]
     return out
 
 
 def shared(rig):
     """What fits both bodies: it hangs on the head, forearms or shins alone."""
-    out = [shoes(rig, k) for k in ("wraps_fibre", "wraps_fur", "moccasins")] + [mitts(rig), hat(rig)]
-    out += [brow(rig, k) for k in BROWS]
-    out += [hair(rig, k) for k in ("short", "long", "tied", "cropped", "shaggy", "braids", "topknot", "shaved")]
-    out += [hair(rig, "tied", True), hair(rig, "topknot", True)]
+    out = [shoes(rig, k) for k in ("wraps_fibre", "wraps_fur", "moccasins")] + [mitts(rig)]
+    on_head = [hat(rig)] + [brow(rig, k) for k in BROWS]
+    on_head += [hair(rig, k) for k in ("short", "long", "tied", "cropped", "shaggy", "braids", "topknot", "shaved")]
+    on_head += [hair(rig, "tied", True), hair(rig, "topknot", True)]
     for k in ("moustache", "goatee"):
-        out.append(beard(rig, k, "average"))
+        on_head.append(beard(rig, k, "average"))
     for k in ("short", "full", "shaggy"):
-        out += [beard(rig, k, j) for j in ("average", "square", "long")]
-    return out
+        on_head += [beard(rig, k, j) for j in ("average", "square", "long")]
+    return out + [p.fit_head() for p in on_head]
 
 
 def main():

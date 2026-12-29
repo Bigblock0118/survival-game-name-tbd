@@ -36,7 +36,10 @@ Design in [character-look](../design/character-look.md) ("Drawing it").
 Asked for by Block (2026-12-28: "we need to improve the faces more they look too much like dolls").
 Two tries came first: one with wrinkles, cheekbones and a shaped nose (Block: "the faces are to realistic"), and a plainer one ("closer but still looks wrong, use vintage story as reference").
 
-- Built, with Vintage Story as the reference for the look only (Block, 2026-12-28; none of its files): a plain box of a head, large square eyes under a heavy lid, thick brows, a small block of a nose, a bar for a mouth, plain skin, and hair in square tufts with a stepped fringe.
+- Built, with Vintage Story as the reference for the look only (Block, 2026-12-28; none of its files): a plain box of a head, eyes, brows, a small block of a nose, a bar for a mouth, plain skin, and hair in square tufts with a stepped fringe.
+- Then, asked for by Block (2026-12-28: "eyes are too big/defined, the heads look out of proportion"): eyes about half the size with no outline, lighter brows, and a head fitted to the body, narrower and a little lower.
+- Asked for by Block (2026-12-28): "an overall dreary industrial feel to the basic design style", since much of the art was brighter and more cheerful than the game should be; here that is drained colours and soot on people and their clothes.
+  How small the head is and how grim the people are wait for Block's pick on two pictures; the middle choices are built.
 - The Wanderer's ash mark moved from under the eyes, where it read as eye bags, to a faint smudge on the cheeks.
 - Every choice in the character creator (brows, noses, jaws, hair, beards, colours) is still there, and saved looks don't change.
 
