@@ -60,6 +60,19 @@ static func on_death(a: GameAuthority, pid: int, cause: String, at := Vector3.ZE
 	return true
 
 
+## Host, the world over: make its last save (`save`, which says whether it
+## worked) and then close its folder (question 1391). Closed only once the
+## save worked, so the folder never says ended over a save from before the
+## end. True when there is nothing left to do.
+static func close_world(a: GameAuthority, world_id: String, save: Callable) -> bool:
+	if world_id == "" or bool(SaveSlots.info(world_id)["ended"]):
+		return true
+	if not bool(save.call()):
+		return false
+	SaveSlots.mark_ended(world_id, ended(a))
+	return true
+
+
 ## Is player `pid` out of this one-life world (dead)? Cheap: only a one-life
 ## world's dead players carry "out". Systems that look for players near a
 ## spot, step their meters or let animals see them skip an out player.
@@ -98,15 +111,20 @@ static func died_at(rec: Dictionary) -> Vector3:
 
 
 ## Host: why a co-op player of this name can't join, or "" when they can.
-## An out player can't come back into a one-life world (question 1700).
-static func join_refusal(a: GameAuthority, player_name: String) -> String:
+## An out player can't come back into a one-life world (question 1700), under
+## another name either: `key` is the joiner's player key (JoinGuard), and the
+## host kept the out player's with their character (Block, 2026-12-28).
+static func join_refusal(a: GameAuthority, player_name: String, key := "") -> String:
 	if not is_on(a):
 		return ""
 	if is_over(a):
 		return "This one-life world has ended."
+	var h := JoinGuard.hash_key(key) if key != "" else ""
 	for d in [a.players, a.away]:
 		for pid in d:
-			if str(d[pid].get("name", "")) == player_name and (d[pid] as Dictionary).has("out"):
+			if not (d[pid] as Dictionary).has("out"):
+				continue
+			if str(d[pid].get("name", "")) == player_name or (h != "" and str(d[pid].get(JoinGuard.KEY_HASH, "")) == h):
 				return "You died in this one-life world, so you can't come back into it."
 	return ""
 

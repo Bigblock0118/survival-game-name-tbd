@@ -168,16 +168,18 @@ static func has_stones(inv: Dictionary) -> bool:
 	var knaps: Array = GameData.recipe("hand_axe").get("stones", [])
 	var n_hard := 0
 	var n_knap := 0
+	var n_all := 0   # a stone good for both (granite, basalt, quartzite) counts for either, but only once
 	for st in ProgressHints.carried_stacks(inv):
 		if str(st["item"]) != "chert_nodule":
 			continue
 		var m := ItemDefs.stone_of(st)
 		var n := int(st.get("count", 1))
-		if hard.has(m):
-			n_hard += n
-		elif m == "" or knaps.has(m):
-			n_knap += n
-	return n_hard >= 1 and n_knap >= 2
+		var is_hard := hard.has(m)
+		var is_knap := m == "" or knaps.has(m)
+		n_hard += n if is_hard else 0
+		n_knap += n if is_knap else 0
+		n_all += n if is_hard or is_knap else 0
+	return n_hard >= 1 and n_knap >= 2 and n_all >= 3
 
 
 ## The step kept for world `id` (STEPS.size(), none, when there is no entry).

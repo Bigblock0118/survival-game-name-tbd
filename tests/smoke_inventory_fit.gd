@@ -73,16 +73,27 @@ static func run(t) -> void:
 	t.check(p._details.text.contains("Weighted mean") and p._details.text.length() > short.length(),
 		"the button shows the exact figures")
 	p._numbers_btn.pressed.emit()
-	# A smaller window: it stays inside, and the rest is there to scroll to.
+	# A smaller window draws it smaller, so the hotbar stays in sight (it was
+	# cut off at 1280×720).
 	t.get_root().size = Vector2i(1280, 720)
 	p._place()
 	screen = p.get_viewport_rect().size
-	end = p.position + p.get_combined_minimum_size()
+	end = p.position + p.get_combined_minimum_size() * p.scale
 	t.check(p.position.x >= 0.0 and p.position.y >= 0.0 and end.x <= screen.x and end.y <= screen.y,
 		"a smaller window keeps it on the screen (%s on %s)" % [str(end), str(screen)])
 	var need: Vector2 = p._scroll.body.get_combined_minimum_size()
-	# Without the goals list the height fits at 720 now; the width still scrolls.
-	t.check(need.x > p._scroll.custom_minimum_size.x, "and what doesn't show is there to scroll to")
+	var shown: Vector2 = p._scroll.custom_minimum_size
+	t.check(p.scale.x < 1.0 and need.x <= shown.x and need.y <= shown.y,
+		"and all of it shows without scrolling (%s of %s at %.2f)" % [str(shown), str(need), p.scale.x])
+	# Too small to read any smaller: the rest is there to scroll to.
+	t.get_root().size = Vector2i(800, 600)
+	p._place()
+	screen = p.get_viewport_rect().size
+	end = p.position + p.get_combined_minimum_size() * p.scale
+	need = p._scroll.body.get_combined_minimum_size()
+	t.check(is_equal_approx(p.scale.x, PanelFit.LEAST) and end.x <= screen.x and end.y <= screen.y
+		and need.x > p._scroll.custom_minimum_size.x,   # without the goals list the height fits
+		"a tiny window stops shrinking it and scrolls (%.2f)" % p.scale.x)
 	inv["hotbar"][0] = held
 	_big_packs(t, p)
 	_drag_off(t, p)

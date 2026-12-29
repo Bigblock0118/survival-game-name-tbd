@@ -182,7 +182,7 @@ static func _tab(t) -> void:
 	var k := o.keys
 	var said: Array = []
 	o.changed.connect(func(section: String, _key: String) -> void: said.append(section))
-	t.check(k != null and not k.persist and k.button("use").text == "E" and k.button("hotbar_9").text == "9", "Options has a Keys tab with every action's key")
+	t.check(k != null and not k.persist and k.button("use").text == "E" and k.button("hotbar_8").text == "8", "Options has a Keys tab with every action's key")
 	k.button("use").pressed.emit()
 	t.check(k.waiting == "use" and k.button("use").text == KeysTab.WAITING, "a click on a key waits for the new one")
 	t.check(k.take(_key(KEY_ESCAPE)) and k.waiting == "" and KeyBinds.code("use") == KEY_E, "Esc leaves it as it was")

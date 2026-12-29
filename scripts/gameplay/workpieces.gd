@@ -6,6 +6,9 @@ extends RefCounted
 ## one-gateway rule holds. Rules live in Crafting (static, data-driven).
 
 const MIN_GAP := 0.45   # metres between two workpieces
+const APPLY := "apply"  # request_craft_orient's op for doing the optional step a piece waits at (`asks`)
+const SKIP_S := 0.5     # seconds a stroke of leaving an optional step out takes
+const SKIP_N := 2       # strokes held to leave it out, so a stray click doesn't
 
 
 ## Right-click with craftable stock selected: lay one unit on the aimed
@@ -24,6 +27,8 @@ static func drop_unknown(a: GameAuthority) -> int:
 			continue
 		a.entities.remove(int(e["id"]))
 		a._spawn_item((e["src"] as Dictionary).duplicate(true), e["pos"])
+		for st in _taken_stacks(e):
+			a._spawn_item(st, e["pos"])   # and the parts already put in (Block, 2026-12-28)
 		n += 1
 	return n
 
@@ -34,6 +39,16 @@ static func wants(item: String, target: Dictionary) -> bool:
 	if GameData.recipes_for_input(item).is_empty():
 		return false
 	return not ItemDefs.placeable(item) or bool(target.get("lay", false))
+
+
+## Shift+right click (target "lay") with stock in hand lays it down to craft
+## with, whatever else the item could do there: a beam, slab or chute isn't
+## built, a spear isn't thrown, and grass and soft ground don't stop it.
+## A vessel with something in it is poured out instead.
+static func lays(st: Variant, target: Dictionary) -> bool:
+	if st == null or not bool(target.get("lay", false)) or not wants(str(st["item"]), target):
+		return false
+	return not WaterContainers.holds_water(str(st["item"])) or (target.get("kind", "") != "water" and WaterContainers.water_l(st) <= 0.0)
 
 
 static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
@@ -47,13 +62,24 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	var why := lay_refusal(a, pid, st, spot)
 	if why != "":
 		return a._fail(pid, why)
-	var pos: Vector3 = spot["pos"]
-	# From a bundle of sticks, the one best for carving is laid (Bundles).
+	var piece := take_one(inv, addr)
+	a.inventory_changed.emit(pid)
+	return offer(a, pid, lay(a, pid, piece, spot), piece, spot)
+
+
+## One unit of the stack at `addr` to lay down. From a bundle of sticks, the
+## one best for carving is laid (Bundles).
+static func take_one(inv: Dictionary, addr: String) -> Dictionary:
+	var st = Inventory.get_slot(inv, addr)
 	var best := Bundles.best_for_crafting(st)
 	if best != "":
 		Bundles.pick(st, best)
-	var piece := Inventory.remove(inv, addr, 1)
-	a.inventory_changed.emit(pid)
+	return Inventory.remove(inv, addr, 1)
+
+
+## Put a piece of stock down at `spot` (surface_at) as a workpiece: its id.
+static func lay(a: GameAuthority, pid: int, piece: Dictionary, spot: Dictionary) -> int:
+	var pos: Vector3 = spot["pos"]
 	var wp := Crafting.make_workpiece(piece, pos, spot["surface"])
 	wp["by"] = pid   # who laid it: an abandoned or unpicked piece goes back to them
 	if spot.has("loom"):
@@ -61,8 +87,7 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 		wp["loom_yaw"] = float(spot.get("loom_yaw", 0.0))   # woven on its upright web, facing the way it does
 	if Smithing.is_stock(str(piece["item"])):
 		wp["yaw"] = Smithing.yaw_for(a, pid, pos)
-	var id := a.entities.add(wp, true)
-	return offer(a, pid, id, piece, spot)
+	return a.entities.add(wp, true)
 
 
 ## A piece just laid down with nothing chosen: take the only recipe or last
@@ -98,6 +123,8 @@ static func lay_refusal(a: GameAuthority, pid: int, st: Dictionary, spot: Dictio
 	var why := Crafting.refuse_lay(st)
 	if why != "":
 		return why
+	if StackState.filled(st):
+		return full_refusal(st)
 	if spot.has("error"):
 		return str(spot["error"])
 	if Looms.loom_only(str(st["item"])) and str(spot["surface"]) != Looms.SURFACE:
@@ -114,6 +141,11 @@ static func lay_refusal(a: GameAuthority, pid: int, st: Dictionary, spot: Dictio
 		if (e["pos"] as Vector3).distance_to(pos) < MIN_GAP:
 			return "There's already a workpiece there."
 	return ""
+
+
+## Why a vessel with something in it is no part and no stock.
+static func full_refusal(st: Dictionary) -> String:
+	return "Empty the %s first: what is in it would be lost." % ItemDefs.stack_name(st).to_lower()
 
 
 ## The message after laying stock down: what it is on ("on the stump") and
@@ -208,22 +240,27 @@ static func choose(a: GameAuthority, pid: int, id: int, rid: String) -> Dictiona
 	var why := Crafting.choose(e, rid) if not e.has("in_fire") else "Lift it out of the coals and lay it on an anvil to choose what to make."
 	if why != "":
 		return a._fail(pid, why)
+	ClayForm.face_fire(a, e)
+	e.erase("opt")
 	a.entities.changed(id)
 	CraftChoices.remember(a, pid, str(e["src"]["item"]), rid)
 	var r := Crafting.recipe_of(e)
 	var miss := missing(a, pid, Crafting.all_uses(r, glue_carried(a, pid, r)), bool(r.get("dry_wood", false)))
 	if miss != "":
-		a.feedback.emit(pid, "%s also needs %s from your inventory as you work." % [r["name"], miss])
+		a.feedback.emit(pid, "%s also needs %s as you work, carried or in a pile beside you." % [r["name"], miss])
 	return {"ok": true, "action": "choose", "recipe": rid}
 
 
-## Before the first strike: move, turn or flip the outline on the stock.
+## Before the first strike: move, turn or flip the outline on the stock; or do
+## the optional step it waits at (APPLY).
 static func orient(a: GameAuthority, pid: int, id: int, op: String) -> Dictionary:
 	var e := _reach_wp(a, pid, id)
 	if e.is_empty():
 		return a._fail(pid, "")
 	if Smithing.handles(e):
 		return Smithing.turn(a, pid, id, e, op == "flip_fit")   # stood on end, hung over the edge (Block, 2026-12-28)
+	if op == APPLY:
+		return _apply_optional(a, pid, id, e)
 	var why := Crafting.orient(e, op)
 	if why != "":
 		return a._fail(pid, why)
@@ -242,6 +279,9 @@ static func strike(a: GameAuthority, pid: int, id: int, cell: int) -> Dictionary
 	if why != "":
 		return a._fail(pid, why)
 	var r := Crafting.recipe_of(e)
+	var drawn := ToolSwap.draw(a, pid, r)   # the wrong thing in hand: take the best tool out (Block, 2026-12-28)
+	if not drawn.is_empty():
+		return drawn
 	var ht := a.held_tool(pid)
 	var busy := Hands.craft_reason(a, pid, ht[0], str(r.get("tool", "")))
 	if busy != "":
@@ -255,6 +295,9 @@ static func strike(a: GameAuthority, pid: int, id: int, cell: int) -> Dictionary
 	var res := Crafting.strike(e, cell, ht[1], lv, ht[0])
 	var out := {"ok": true, "action": "strike", "mistake": res["mistake"], "extra": res["extra"],
 		"progress": Crafting.progress(e)}
+	var parts: Array = ((e["src"] as Dictionary).get("state", {}) as Dictionary).get("parts", [])
+	if not parts.is_empty():   # flint rings, limestone thuds (MaterialCues)
+		out["stone"] = str((parts[0] as Dictionary).get("material", ""))
 	var along := int(res["extra"]) >= 0 and (e.get("flaws", []) as Array).has(int(res["extra"]))
 	if int(res["mistake"]) > 0:
 		a.feedback.emit(pid, "%s took off part of the outline (mistakes %d of %d allowed)." % [
@@ -284,6 +327,8 @@ static func weave(a: GameAuthority, pid: int, id: int, cell: int, over: bool) ->
 		return a._fail(pid, "")
 	if Coiling.is_coil(Crafting.recipe_of(e)):
 		return coil(a, pid, id, e, cell, over)
+	if ClayForm.applies(e):
+		return ClayForm.work(a, pid, id, e, cell, over)   # clay laid and smoothed as a coil is
 	var why := Weaving.refuse(e, cell)
 	if why != "":
 		return a._fail(pid, why)
@@ -351,8 +396,10 @@ static func coil(a: GameAuthority, pid: int, id: int, e: Dictionary, cell: int, 
 		var nm := ItemDefs.stack_name(e["src"]).to_lower()
 		a.entities.remove(id)
 		_give_or_drop(a, pid, (e["src"] as Dictionary).duplicate(true), e["pos"])
+		var filler := _taken_stacks(e)   # kneaded in with the first coil and lost with the wall (Coiling)
 		a.inventory_changed.emit(pid)
-		a.feedback.emit(pid, "Too many mistakes: the wall slumps and the pot collapses. You knead the %s back into a lump." % nm)
+		a.feedback.emit(pid, "Too many mistakes: the wall slumps and the pot collapses. You knead the %s back into a lump%s." % [nm,
+			"" if filler.is_empty() else ", but the %s kneaded into it is lost" % ItemDefs.stack_name(filler[0]).to_lower()])
 		Ownership.tell_owner(a, e, pid, "let your pot collapse after too many mistakes; the %s went to them." % nm)
 		out["ruined"] = true
 		return out
@@ -410,9 +457,9 @@ static func _ruin(a: GameAuthority, pid: int, id: int, e: Dictionary, kind: Stri
 static func _worn(a: GameAuthority, pid: int, id: int, e: Dictionary, look: Dictionary, did: Array, spot: int) -> Dictionary:
 	var got := HandMoves.wear(e, look, did, spot)
 	if got == "warn":
-		a.feedback.emit(pid, "That patch is done: go on to the next, or it wears thin.")
+		a.feedback.emit(pid, str(look.get("warn", "That patch is done: go on to the next, or it wears thin.")))
 	elif got == "thin":
-		a.feedback.emit(pid, "You wore that patch thin: a little less quality.")
+		a.feedback.emit(pid, str(look.get("worn", "You wore that patch thin: a little less quality.")))
 		a.entities.changed(id)
 	return {"ok": false, "reason": "spot"} if got == "" else {"ok": true, "action": "craft", "progress": Crafting.progress(e), "stage": int(e.get("stage", 0)), "move": str(look["move"])}
 
@@ -420,7 +467,9 @@ static func _worn(a: GameAuthority, pid: int, id: int, e: Dictionary, look: Dict
 ## Steps and repair work: one swing (hold LMB on the workpiece) on the
 ## current stage. `spot`: the place on the piece it was aimed at (HandMoves),
 ## -1 for the next one; `over`: staying on a patch that is done (HandMoves.wear).
-static func swing(a: GameAuthority, pid: int, id: int, spot := -1, over := false) -> Dictionary:
+## `parts`: how many places it finishes when that is known already, and `share`
+## of a swing's time it takes (ClayForm's smoothing: half).
+static func swing(a: GameAuthority, pid: int, id: int, spot := -1, over := false, parts := 0, share := 1.0) -> Dictionary:
 	var e := _reach_wp(a, pid, id)
 	if e.is_empty():
 		return a._fail(pid, "")
@@ -434,52 +483,52 @@ static func swing(a: GameAuthority, pid: int, id: int, spot := -1, over := false
 		return a._fail(pid, "Aim at a cell on its edge to strike it, or press E for the outline." if r["kind"] == "pattern" else "Press E to work it.")
 	if HandAssembly.staged(r) and HandAssembly.hands_from(r) > 0 and int(e.get("stage", 0)) == HandAssembly.hands_from(r) and int(e["hits"]) == 0:
 		return HandAssembly.prepare(a, pid, id, e, {"ok": true, "action": "craft"})   # a trip hammer did the ground stages (Machines)
-	_skip_optional(a, pid, id, e)
-	var sg := stage_variant(a, pid, Crafting.current_stage(e))
 	var ht := a.held_tool(pid)
+	if asks(a, pid, e):
+		return _leave_out(a, pid, id, e, ht)
+	var sg := stage_variant(a, pid, Crafting.current_stage(e))
+	var iron := IronHeat.applies(e, sg)
+	var drawn := {} if iron and ht[0] == ToolDefs.HAND else ToolSwap.draw(a, pid, sg)   # an empty hand reheats iron
+	if not drawn.is_empty():
+		return drawn
 	var busy := Hands.craft_reason(a, pid, ht[0], str(sg.get("tool", "")))
 	if busy != "":
 		return a._fail(pid, busy)
-	if Crafting.optional_now(e, sg) and int(e["hits"]) == 0 and optional_unmet(a, pid, sg) != "":
-		# An optional last stage (sealing with pitch) with nothing to do it: finish without it.
-		a.feedback.emit(pid, "No %s: skipping \"%s\"." % [optional_unmet(a, pid, sg), str(sg["verb"]).to_lower()])
-		_note_unbound(e, sg)
-		return _finish(a, pid, id, e, ht, {"ok": true, "action": "craft", "progress": 1.0})
-	var iron := IronHeat.applies(e, sg)
 	if iron:
 		var cold := IronHeat.refusal(a, e)   # iron only beside a blown forge hearth (question 99802)
 		if cold != "":
 			return a._fail(pid, cold)
 		if str(sg.get("tool", "")) != "" and ht[0] == ToolDefs.HAND:
 			return IronHeat.reheat(a, pid, id, e)   # an empty hand puts it back in the fire (question 99804)
-	elif bool(sg.get("fire", false)) and not Resin.fire_near(a, e["pos"]):
-		return a._fail(pid, "To %s you need a burning fire or embers right beside the workpiece." % str(sg["verb"]).to_lower())
-	if not Crafting.tool_ok(sg, ht[0]) or not IronGate.tool_ok(sg, Inventory.held(a.inventory(pid))):   # a bloom takes a bronze hammer
-		return a._fail(pid, "Hold %s on the hotbar to %s." % [Crafting.tool_word(sg), str(sg["verb"]).to_lower()])
+	var unmet := RecipeRequirements.stage_say(a, pid, r, sg, RecipeRequirements.GROUND, e["pos"], ["fire"] if iron else [])
+	if unmet != "":
+		return a._fail(pid, unmet)
 	var uses: Dictionary = sg.get("uses", {})
 	var dry := bool(r.get("dry_wood", false))
-	var miss := missing(a, pid, uses, dry)
-	if miss != "":
-		return a._fail(pid, "You need %s to %s." % [miss, str(sg["verb"]).to_lower()])
 	var look := HandMoves.stage_look(e)
 	var did := HandMoves.done(e, int(e["hits"]), int(sg["hits"]))
 	if over and spot >= 0 and did.has(spot) and a._rate_ok(pid, Crafting.strike_seconds(sg, ht[0], ht[1], ht[2])):
 		return _worn(a, pid, id, e, look, did, spot)
 	if not look.is_empty() and HandMoves.refused(did, int(sg["hits"]), spot):
 		return {"ok": false, "reason": "spot"}   # that place is done already
-	if not a._rate_ok(pid, Crafting.strike_seconds(sg, ht[0], ht[1], ht[2])):
+	if not a._rate_ok(pid, Crafting.strike_seconds(sg, ht[0], ht[1], ht[2]) * share):
 		return {"ok": false, "reason": "rate"}
 	var per := maxi(MetalHammer.per_blow(sg, ht[0]), SmithTongs.per_blow(a, pid, sg))   # smith's tongs hold the hot piece (question 4410)
 	per += Anvils.extra_blows(e, sg)   # the iron anvil takes fewer blows (question 99803)
 	var step := mini(per, int(sg["hits"]) - int(e["hits"]))   # a metal hammer takes fewer blows (question 3464)
 	var worked := 1   # places worked with this swing: each wears the tool and is practice
+	var untidy := false   # a place left loose by being worked out of turn
 	if not look.is_empty():
-		if spot >= 0:
+		if parts > 0:
+			step = mini(parts, int(sg["hits"]) - int(e["hits"]))
+		elif spot >= 0:
 			step = mini(maxi(step, HandMoves.pace(a.skill_level(pid, Skills.kind_of(sg)))), int(sg["hits"]) - int(e["hits"]))
 		worked = maxi(1, step)
 		var loose := HandMoves.stroke(did, int(sg["hits"]), spot, worked, bool(look.get("order", false)))
+		untidy = loose > 0
 		e["spots"] = did
 		e.erase("over")
+		e.erase("lay")
 		if loose > 0:
 			e["rough"] = int(e.get("rough", 0)) + loose
 	e["hits"] = int(e["hits"]) + maxi(1, step)
@@ -489,6 +538,7 @@ static func swing(a: GameAuthority, pid: int, id: int, spot := -1, over := false
 	var out := {"ok": true, "action": "craft", "progress": Crafting.progress(e), "stage": int(e.get("stage", 0))}
 	if not look.is_empty():
 		out["move"] = str(look["move"])   # its sound and chips
+		out["untidy" if untidy else "tidy"] = true
 	if sg.get("tool", "") != "":
 		a._wear_held(pid, ht[0], -1, out, float(worked))
 	_practice(a, pid, Skills.kind_of(sg), float(Skills.cfg()["xp_per_action"]) * worked)
@@ -507,7 +557,10 @@ static func swing(a: GameAuthority, pid: int, id: int, spot := -1, over := false
 	if not uses.is_empty():
 		a.inventory_changed.emit(pid)
 	if sg.has("glue"):
-		e["glued"] = float(sg["glue"])
+		var glued_by: Array = []
+		for k in uses:
+			glued_by.append_array(taken.get(k, []))
+		e["glued"] = PoorBatch.glue(float(sg["glue"]), glued_by)
 		e["glued_with"] = (sg["uses"] as Dictionary).keys()[0] if not (sg.get("uses", {}) as Dictionary).is_empty() else ""
 	if bool(sg.get("seal", false)):
 		e["sealed"] = true
@@ -529,24 +582,123 @@ static func swing(a: GameAuthority, pid: int, id: int, spot := -1, over := false
 		var tq: Array = e.get("stage_tq", [])
 		tq.append(float(ht[1]))
 		e["stage_tq"] = tq
-	e["stage"] = int(e.get("stage", 0)) + 1
-	e["hits"] = 0
-	e.erase("spots")
-	e.erase("thin")
-	e.erase("over")
+	_next_stage(e)
 	if HandAssembly.staged(r) and int(e["stage"]) == HandAssembly.hands_from(r):
 		return HandAssembly.prepare(a, pid, id, e, out)   # the rest is hafted in the hands (Block, 2026-12-26)
-	var nxt: Dictionary = ss[int(e["stage"])]
-	if int(e["stage"]) == ss.size() - 1 and Crafting.optional_now(e, nxt) and optional_unmet(a, pid, stage_variant(a, pid, nxt)) != "":
-		# Nothing for an optional last stage (sealing with pitch): finish without it.
-		_note_unbound(e, nxt)
-		return _finish(a, pid, id, e, ht, out)
-	var need := "" if nxt.get("uses", {}).is_empty() else " (uses %s)" % Crafting._uses_text(nxt["uses"])
-	if Crafting.optional_now(e, nxt):
-		need = " (optional: uses %s; skipped if you have none)" % Crafting._uses_text(nxt["uses"]) if not (nxt.get("uses", {}) as Dictionary).is_empty() \
-			else " (optional: skipped if you carry no %s)" % Crafting.tool_word(nxt)
+	_say_next(a, pid, e, "Done: %s." % str(sg["verb"]).to_lower(), out)
+	out["stage_done"] = true
+	a.entities.changed(id)
+	return out
+
+
+static func _next_stage(e: Dictionary) -> void:
+	e["stage"] = int(e.get("stage", 0)) + 1
+	e["hits"] = 0
+	for k in ["spots", "thin", "over", "opt"]:
+		e.erase(k)
+	ClayForm.clear(e)
+
+
+## Say what comes after a step that was done or left out. At an optional one
+## the held click pauses (HeldStop, until it is let go), so holding on never
+## runs past the question.
+static func _say_next(a: GameAuthority, pid: int, e: Dictionary, head: String, out: Dictionary) -> void:
+	var nxt := Crafting.current_stage(e)
+	if asks(a, pid, e):
+		out["stop"] = true
+		out["release"] = true
+		a.feedback.emit(pid, "%s The next step is optional: right click to %s, or hold left click to leave it out." % [head, lower_first(optional_words(a, pid, e))])
+		return
+	var need := "" if (nxt.get("uses", {}) as Dictionary).is_empty() else " (uses %s)" % Crafting._uses_text(stage_variant(a, pid, nxt)["uses"])
 	var tool_txt := "" if nxt.get("tool", "") == "" else ", with %s" % Crafting.tool_word(nxt)
-	a.feedback.emit(pid, "Done: %s. Next: %s%s%s." % [str(sg["verb"]).to_lower(), str(nxt["verb"]).to_lower(), tool_txt, need])
+	a.feedback.emit(pid, "%s Next: %s%s%s." % [head, str(nxt["verb"]).to_lower(), tool_txt, need])
+
+
+static func lower_first(t: String) -> String:
+	return t.left(1).to_lower() + t.substr(1)
+
+
+# --- optional steps (Block, 2026-12-28) --------------------------------------
+# "Optional glue/pitch stages: pause with a clear prompt (Apply glue/pitch
+# [RMB] for higher quality, or hold [LMB] / skip), never auto-skip." The piece
+# keeps the answer in e["opt"]: {"s": stage, "do": right clicked to do it,
+# "n": strokes held to leave it out}.
+
+## Does this piece wait at an optional step for the player to say whether to
+## do it? Not once it is under way, nor when a step that only takes a tool
+## (brushing, stitching) has that tool held to it.
+static func asks(a: GameAuthority, pid: int, e: Dictionary) -> bool:
+	var r := Crafting.recipe_of(e)
+	if r.is_empty() or str(r["kind"]) != "steps" or int(e.get("hits", 0)) > 0 or Smithing.handles(e):
+		return false
+	var sg := Crafting.current_stage(e)
+	if sg.is_empty() or not Crafting.optional_now(e, sg):
+		return false
+	if not Crafting.tool_ok(sg, a.held_tool(pid)[0]):
+		return true
+	if (sg.get("uses", {}) as Dictionary).is_empty():
+		return false
+	var opt: Dictionary = e.get("opt", {})
+	if int(opt.get("s", -1)) != int(e.get("stage", 0)) or not bool(opt.get("do", false)):
+		return true
+	return missing(a, pid, stage_variant(a, pid, sg)["uses"], bool(r.get("dry_wood", false))) != ""
+
+
+## What the optional step does and takes: "Glue the head into the socket with
+## warm pitch for higher quality (uses 1 birch tar)".
+static func optional_words(a: GameAuthority, pid: int, e: Dictionary) -> String:
+	return stage_words(stage_variant(a, pid, Crafting.current_stage(e)))
+
+
+static func stage_words(sg: Dictionary) -> String:
+	var good := ""
+	if sg.has("glue") or sg.has("bonus"):
+		good = " for higher quality"
+	elif str(sg.get("flag", "")) == "stuffed":
+		good = " for more warmth"
+	var uses: Dictionary = sg.get("uses", {})
+	var takes := "uses %s" % Crafting._uses_text(uses) if not uses.is_empty() else "needs %s in hand" % Crafting.tool_word(sg)
+	return "%s%s (%s)" % [str(sg["verb"]), good, takes]
+
+
+## Why the optional step can't be done now, or "".
+static func optional_refusal(a: GameAuthority, pid: int, e: Dictionary) -> String:
+	return RecipeRequirements.stage_say(a, pid, Crafting.recipe_of(e), stage_variant(a, pid, Crafting.current_stage(e)), RecipeRequirements.GROUND, e["pos"])
+
+
+## Right click at the question: do it. The click held on goes on to work it
+## (Player), as holding left click then does.
+static func _apply_optional(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	if not asks(a, pid, e):
+		return {"ok": false, "reason": ""}
+	var why := optional_refusal(a, pid, e)
+	if why != "":
+		return a._fail(pid, why)
+	ToolSwap.draw(a, pid, Crafting.current_stage(e))   # the brush or awl it is done with
+	e["opt"] = {"s": int(e.get("stage", 0)), "do": true}
+	a.entities.changed(id)
+	return {"ok": true, "action": "orient", "op": APPLY}
+
+
+## Left click held at the question: leave the step out, after SKIP_N strokes.
+static func _leave_out(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Array) -> Dictionary:
+	if not a._rate_ok(pid, SKIP_S):
+		return {"ok": false, "reason": "rate"}
+	var opt: Dictionary = e.get("opt", {})
+	var at := int(e.get("stage", 0))
+	var n := (int(opt.get("n", 0)) if int(opt.get("s", -1)) == at else 0) + 1
+	var out := {"ok": true, "action": "leave_out", "progress": Crafting.progress(e), "stage": at}
+	if n < SKIP_N:
+		e["opt"] = {"s": at, "do": false, "n": n}
+		a.entities.changed(id)
+		return out
+	var sg := Crafting.current_stage(e)
+	_note_unbound(e, sg)
+	if at + 1 >= Crafting.stages(Crafting.recipe_of(e)).size():
+		e.erase("opt")
+		return _finish(a, pid, id, e, ht, out)
+	_next_stage(e)
+	_say_next(a, pid, e, "Left out: %s." % lower_first(str(sg["verb"])), out)
 	out["stage_done"] = true
 	a.entities.changed(id)
 	return out
@@ -568,20 +720,6 @@ static func stage_variant(a: GameAuthority, pid: int, sg: Dictionary) -> Diction
 				v["bonus"] = alt["bonus"]   # nailed or wired with copper instead of lashed (question 1905)
 			return v
 	return sg
-
-
-## An optional stage (gluing with pitch) whose items the player doesn't have
-## is skipped: the job moves on to the next stage.
-static func _skip_optional(a: GameAuthority, pid: int, id: int, e: Dictionary) -> void:
-	var ss := Crafting.stages(Crafting.recipe_of(e))
-	while int(e.get("stage", 0)) < ss.size() - 1 and int(e["hits"]) == 0:
-		var sg: Dictionary = ss[int(e.get("stage", 0))]
-		if not Crafting.optional_now(e, sg) or optional_unmet(a, pid, stage_variant(a, pid, sg)) == "":
-			return
-		_note_unbound(e, sg)
-		e["stage"] = int(e.get("stage", 0)) + 1
-		a.feedback.emit(pid, "No %s: skipping \"%s\"." % [optional_unmet(a, pid, stage_variant(a, pid, sg)), str(sg["verb"]).to_lower()])
-		a.entities.changed(id)
 
 
 ## A binding left out because the piece is glued: glue alone holds, a little
@@ -613,6 +751,8 @@ static func swing_seconds(a: GameAuthority, pid: int, e: Dictionary) -> float:
 	var ht := a.held_tool(pid)
 	if Smithing.handles(e):
 		return Smithing.blow_seconds(ht) if Smithing.tool_kind(ht[0]) != "" else 0.0
+	if asks(a, pid, e):
+		return SKIP_S
 	if not Crafting.tool_ok(sg, ht[0]):
 		return 0.0
 	return Crafting.strike_seconds(sg, ht[0], ht[1], ht[2])
@@ -623,6 +763,8 @@ static func take_back(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	var e := _reach_wp(a, pid, id)
 	if e.is_empty():
 		return a._fail(pid, "")
+	if Smithing.keeps(a, e):
+		return Smithing.lift(a, pid, id, e)   # hammered, burnt or hot metal comes back as it is
 	if Crafting.started(e):
 		return _abandon(a, pid, id, e)
 	if a.give_stack(pid, e["src"]) == 0:
@@ -649,10 +791,7 @@ static func _abandon(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		Ownership.tell_owner(a, e, pid, "abandoned your half-worked %s." % nm)
 		return {"ok": true, "action": "abandon", "returned": []}
 	var back: Array = [(e["src"] as Dictionary).duplicate(true)]
-	var taken: Dictionary = e.get("taken", {})
-	for k in taken:
-		for st in taken[k]:
-			back.append((st as Dictionary).duplicate(true))
+	back.append_array(_taken_stacks(e))
 	var names := PackedStringArray()
 	for st in back:
 		_give_or_drop(a, pid, st, e["pos"])
@@ -665,6 +804,16 @@ static func _abandon(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		else:
 			Ownership.tell(a, who, pid, "took apart the %s you put parts into and kept the parts." % nm)
 	return {"ok": true, "action": "abandon", "returned": back}
+
+
+## Copies of every part put into workpiece `e` so far.
+static func _taken_stacks(e: Dictionary) -> Array:
+	var out := []
+	var taken: Dictionary = e.get("taken", {})
+	for k in taken:
+		for st in taken[k]:
+			out.append((st as Dictionary).duplicate(true))
+	return out
 
 
 ## Everyone who laid workpiece `e` or put a part into it, once each, the
@@ -704,7 +853,7 @@ static func optional_unmet(a: GameAuthority, pid: int, sg: Dictionary) -> String
 	var need := str(sg.get("tool", ""))
 	if need == "":
 		return ""
-	for pair in Inventory.stacks(a.inventory(pid)):
+	for pair in Inventory.with_belt(a.inventory(pid)):
 		if Crafting.tool_ok(sg, str(pair[1]["item"])):
 			return ""
 	return Crafting.tool_word(sg).trim_prefix("a ").trim_prefix("an ")
@@ -718,7 +867,9 @@ static func missing(a: GameAuthority, pid: int, uses: Dictionary, dry := false) 
 			if drawn < int(uses[k]):
 				miss.append("%d more %s (poured from a container)" % [int(uses[k]) - drawn, LiquidUses.name_of(k)])
 			continue
-		var have := _count_dry(a, pid, k) if dry else a.count_item(pid, k)
+		var have := _count_dry(a, pid, k) if dry else Inventory.count_free(a.inventory(pid), k)
+		if have < int(uses[k]):
+			have += NearPiles.count(a, pid, k, dry)   # and what lies beside the player (Block, 2026-12-28)
 		if have < int(uses[k]):
 			miss.append("%d more %s%s" % [int(uses[k]) - have, "dry " if dry and _is_wood(k) else "", ItemDefs.item_name(k).to_lower()])
 	return ", ".join(miss)
@@ -738,8 +889,20 @@ static func _count_dry(a: GameAuthority, pid: int, item_id: String) -> int:
 	return n
 
 
-## Take n of an item from the inventory; with dry, only dry stacks.
+## Take n of an item from the inventory, and what that lacks from the piles
+## beside the player (NearPiles); with dry, only dry stacks.
 static func _take(a: GameAuthority, pid: int, item_id: String, n: int, dry: bool) -> Array:
+	var out := _take_carried(a, pid, item_id, n, dry)
+	if LiquidUses.is_use(item_id):
+		return out
+	for st in out:
+		n -= int(st["count"])
+	if n > 0:
+		out.append_array(NearPiles.take(a, pid, item_id, n, dry))
+	return out
+
+
+static func _take_carried(a: GameAuthority, pid: int, item_id: String, n: int, dry: bool) -> Array:
 	var inv := a.inventory(pid)
 	if LiquidUses.is_use(item_id):
 		return LiquidUses.take(a, pid, item_id, n)
@@ -790,7 +953,7 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 			a.entities.changed(id)
 			return a._fail(pid, "You need %s to finish it." % miss)
 		for k in ex:
-			extras[k] = Inventory.take_item(a.inventory(pid), k, int(ex[k]))
+			extras[k] = _take(a, pid, k, int(ex[k]), false)
 	_apply_tool_bonus(r, e)
 	ColdWork.before_finish(e)
 	var kind := Skills.kind_of(r)
@@ -803,8 +966,10 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 		st[str(f)] = true
 	if int(e.get("seams", 0)) > 0:
 		st["seams"] = int(e["seams"])   # weak seams in a coil-built pot (Coiling, Pottery)
+	PoorBatch.mark(e, st, a.skill_level(pid, kind))
 	a.entities.remove(id)
 	_practice(a, pid, kind, float(Skills.cfg()["xp_per_finish"]))
+	CraftAgain.note(a, pid, e)
 	out["completed"] = true
 	out["output"] = st
 	var dropped := _give_or_drop(a, pid, st, e["pos"])
@@ -813,19 +978,24 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 	# What else the work gives (the marrow out of a cracked bone, sawdust from sawing).
 	var also: Dictionary = r.get("also", {})
 	var src_parts: Array = ((e.get("src", {}) as Dictionary).get("state", {}) as Dictionary).get("parts", [])
+	var also_dropped := ""
 	for k in also:
 		var ap := []
 		if _is_wood(str(k)) and not src_parts.is_empty():
 			var sp: Dictionary = src_parts[0]
 			if GameData.material(str(sp.get("material", ""))).get("category", "") == "wood":
 				ap = [{"material": str(sp["material"]), "condition": str(sp.get("condition", "seasoned"))}]
-		_give_or_drop(a, pid, Quality.make_stack(str(k), int(also[k]), ap), e["pos"])
+		if _give_or_drop(a, pid, Quality.make_stack(str(k), int(also[k]), ap), e["pos"]) >= 0:
+			also_dropped = ItemDefs.item_name(str(k)).to_lower()
 	if not also.is_empty():
 		out["also"] = also
 	a.inventory_changed.emit(pid)
 	if r["kind"] != "repair":
 		Journal.made(a, pid, str(st["item"]))
 	var verb := "Re-edged" if r["kind"] == "repair" else "Made"
-	a.feedback.emit(pid, "%s: %s.%s" % [verb, Inventory.label(st), "" if dropped < 0 else "  No room: left where you worked."])
+	var no_room := "" if dropped < 0 else "  No room: left where you worked."
+	if also_dropped != "" and dropped < 0:
+		no_room = "  No room for the %s: left where you worked." % also_dropped
+	a.feedback.emit(pid, "%s: %s.%s" % [verb, Inventory.label(st), no_room])
 	Ownership.tell_owner(a, e, pid, "finished the %s you started and kept it." % ItemDefs.item_name(str(st["item"])).to_lower())
 	return out

@@ -33,6 +33,7 @@ static func run(t, site: Vector3i) -> void:
 	for id in a.entities.entities:
 		_kept[id] = true
 	_marker_retry(t, a, site)
+	_loom_pickup(t, a, site)
 	_sweep(t, a, site)
 	_beams(t, a, site)
 	_roofs(t, a, site)
@@ -46,6 +47,34 @@ static func run(t, site: Vector3i) -> void:
 	_clear_site(t, a, site)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
+
+
+static func _loom_pickup(t, a: GameAuthority, site: Vector3i) -> void:
+	_clear_site(t, a, site)
+	t._clear_inv()
+	var at := Vector3(site) + Vector3(0.5, 1.0, 0.5)
+	t._stand(at + Vector3(0, 0, -1.5))
+	a.give(1, "warp_loom", 1)
+	a.give(1, "thread", 10)
+	var before := ledger(a, at)
+	t._select("warp_loom")
+	var lid := int(a.request_place(1, "", t._top_target(site)).get("id", -1))
+	var target := {"kind": "entity", "id": lid}
+	t._select("thread")
+	var wid := int(a.request_place(1, "", target).get("id", -1))
+	var wp := a.entities.get_entity(wid)
+	t.check(not wp.is_empty() and wp.get("loom") == lid, "a thread is on the loom before pickup")
+	if wp.is_empty():
+		return
+	t.tick(5000)
+	var turn := a.request_craft_weave(1, wid, 0, Weaving.target(GameData.recipe("cloth"), wp, 0) == "X")
+	t.check(turn.get("ok", false) and Weaving.progress(wp) > 0.0, "part of the web is woven")
+	var spare := a.request_place(1, "", target)
+	t.check(spare.get("ok", false) and Storage.used(a.entities.get_entity(lid)) > 0, "spare thread is in the rack")
+	var taken := a.request_take_up(1, target)
+	t.check(taken.get("ok", false) and a.entities.get_entity(lid).is_empty() and a.entities.get_entity(wid).is_empty(), "taking the loom removes its active web")
+	t.check(not a.request_take_up(1, target).get("ok", false) and ledger(a, at) == before, "loom, warp and spare thread return exactly once")
+	t._clear_inv()
 
 
 ## Every item counted in the inventory (every slot) and lying on the ground

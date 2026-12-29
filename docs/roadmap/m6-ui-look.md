@@ -17,3 +17,9 @@ Of three mockups (A: tanned hide and bark, B: dark leather and parchment, or kee
 - **Readable inventory (asked for by Block, 2026-12-17):** the Tab panel's Surroundings and Current goals moved out of the narrow worn column into a row across the whole panel under the three columns, side by side; reading text (Surroundings, goals, item details) is 14 px with a little line spacing, details read from the top, and the panel never opens above the top of the screen.
   Checks in `tests/smoke_ui_style.gd`.
 - **Partly built / next step:** the pack's other pieces not used yet: the separate hotbar and interaction panels and their layout from Block's mockups (status top left, guide on the right with the HUD still visible), status chip icons (warmth, shelter), and the closed-book cover.
+- **One look on every menu (asked for by Block, 2026-12-28, from the audit of the remaining gaps he passed on; first draft on main (pull request 1157)):** the Esc menu, Options, the start menu, the death screen, the bug report and co-op panels open with a heading in Merriweather gold over a brass rule.
+  Their main buttons carry a dark icon medallion, an item slot's inset with a glyph on it (`UiStyle.menu_button`, `UiStyle.title`, `tools/ui/make_menu_art.py`), the same inset the tech tree puts its icons on.
+  Switches, tick boxes, sliders, drop-down arrows, scroll bars and rules are the leather theme's own, so every panel in the game gets them.
+  Dark leather is the default, with a switch for parchment (Block, 2026-12-28, answering question 115701): Options → Accessibility → Menu look puts the menus on a parchment page in a leather cover (`MenuSkin`, `scripts/ui/menu_skin.gd`); the HUD and inventory stay leather.
+  A new menu takes both looks by calling `MenuSkin.dress` in place of setting its own panel box.
+  The inventory screen's title and the crafting pick list's title have the same heading too (first draft on main (pull request 1190)); both keep the leather panel.

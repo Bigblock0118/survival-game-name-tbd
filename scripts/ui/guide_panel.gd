@@ -207,6 +207,9 @@ func setup() -> void:
 	_tech_panel.visible = false
 	right.add_child(_tech_panel)
 	_tech_panel.setup()
+	# the tree's one Filter menu stands beside the search box
+	_tech_panel.filter_button.visible = false
+	top.add_child(_tech_panel.filter_button)
 	_tech_panel.open_page.connect(func(pg: String) -> void: open_page(pg))
 	_tech_panel.list_requested.connect(func() -> void:
 		_tech_list = true
@@ -326,14 +329,14 @@ func _fill_tree() -> void:
 		var ji := _tree.create_item(root)
 		ji.set_text(0, "Your journal")
 		ji.set_metadata(0, JOURNAL)
-		ji.set_custom_color(0, Color(0.95, 0.86, 0.62))
+		ji.set_custom_color(0, Color(UiStyle.INK_LINK))
 		if _page == JOURNAL:
 			ji.select(0)
 	if tech_text.is_valid() and _tab == "guides":
 		var ti := _tree.create_item(root)
 		ti.set_text(0, "Your tech tree")
 		ti.set_metadata(0, TECH)
-		ti.set_custom_color(0, Color(0.95, 0.86, 0.62))
+		ti.set_custom_color(0, Color(UiStyle.INK_LINK))
 		if not unread.is_empty():
 			ti.set_icon(0, unread_dot())
 		if _page == TECH:
@@ -488,6 +491,8 @@ func _on_tree_selected() -> void:
 
 ## Show a page ("entry:ID", "recipe:ID" or "item:ID").
 func open_page(page: String, remember := true) -> void:
+	if visible and page != _page and (_special(page) or GuideBook.exists(page)):
+		UiSounds.play(self, "ui_page")
 	if _special(page):
 		if remember and _page != "" and _page != page:
 			_history.append(_page)
@@ -563,6 +568,7 @@ func _show_text() -> void:
 	var tree_on := _page == TECH and tech_text.is_valid() and tech_state.is_valid() and not _tech_list
 	_text.visible = not tree_on
 	_tech_panel.visible = tree_on
+	_tech_panel.filter_button.visible = tree_on
 	# The drawn tree takes the whole book (Block, 2026-12-28: it "needs a lot
 	# more polishing"): the page list comes back for a search, or with Contents.
 	var list_on := not tree_on or searching()
@@ -847,6 +853,8 @@ func open_on(page := "") -> void:
 	var fresh := page == ""
 	if page == "" and _page == "":
 		page = GuideBook.CONTENTS
+	if not visible:
+		UiSounds.play(self, "ui_page")
 	visible = true
 	if page != "":
 		open_page(page)

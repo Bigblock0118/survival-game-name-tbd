@@ -1,5 +1,7 @@
 # Questions 92801 to 92802
 
+Unanswered questions here are open as issue #1265: answer there.
+
 Raised by making right click the pick-up key (Block, 2026-12-26; pull request 928). See "Open questions" in `ROADMAP.md` for the rules.
 
 92801. **Food or a throwing stick in hand, aimed at something lying on the ground.** A right click on a thing lying on the ground now picks it up, so it no longer eats the held food or throws the held stick at that moment.

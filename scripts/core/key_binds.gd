@@ -44,6 +44,7 @@ const ACTIONS := [
 	["inventory", "Looking", "Inventory", KEY_TAB],
 	["guide", "Looking", "Field guide", KEY_G],
 	["map", "Looking", "Map", KEY_M],
+	["coords", "Looking", "Block coordinates", KEY_N],
 	["hint", "Looking", "Hide a hint, skip a tip", KEY_H],
 	["sleep", "Other", "Sleep, wake up", KEY_Z],
 	["emotes", "Other", "Gestures (hold)", KEY_B],
@@ -57,7 +58,6 @@ const ACTIONS := [
 	["hotbar_6", "Hotbar", "Slot 6", KEY_6],
 	["hotbar_7", "Hotbar", "Slot 7", KEY_7],
 	["hotbar_8", "Hotbar", "Slot 8", KEY_8],
-	["hotbar_9", "Hotbar", "Slot 9", KEY_9],
 ]
 const HOTBAR := "hotbar_"
 const WALK := ["forward", "left", "back", "right"]   # as "WASD" is written

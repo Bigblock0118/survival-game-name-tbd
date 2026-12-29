@@ -12,15 +12,18 @@ extends RefCounted
 ## is in docs/design/save-versions.md. Keep the line below a bare number: two
 ## branches that both write the next number then merge without a conflict, and
 ## CI checks that a bump is exactly one above main's (save_version.py).
-const VERSION := 116
+const VERSION := 120
 const QUICKSAVE := "user://saves/quicksave.sav"
 const AUTOSAVE := "user://saves/autosave.sav"
 
 
 ## `quick` (the autosave): compare only the generated entities where
-## anything can have changed (GeneratedEntities.to_save).
+## anything can have changed (GeneratedEntities.to_save). `before_swap` runs
+## once the new save is written whole and before it takes `path`: the autosave
+## moves the older ones along there, so a save that fails moves nothing.
 static func save_game(path: String, world: VoxelWorld, entities: EntityManager,
-		authority: GameAuthority, clock: GameClock, player_view: Dictionary, quick := false) -> Dictionary:
+		authority: GameAuthority, clock: GameClock, player_view: Dictionary, quick := false,
+		before_swap := Callable()) -> Dictionary:
 	var t0 := Time.get_ticks_usec()
 	var data := snapshot(world, entities, authority, clock, quick)
 	data["player_view"] = player_view
@@ -34,9 +37,11 @@ static func save_game(path: String, world: VoxelWorld, entities: EntityManager,
 	f.store_var(data)
 	var err := f.get_error()
 	f.close()
-	if err != OK:
+	if err != OK or not SaveCheck.written_whole(tmp):   # a compressed file is only written as it closes
 		DirAccess.remove_absolute(tmp)
 		return {"ok": false, "error": "Could not write %s" % path}
+	if before_swap.is_valid():
+		before_swap.call()
 	var bak := path + ".bak"
 	if FileAccess.file_exists(path):
 		if FileAccess.file_exists(bak):
@@ -117,12 +122,24 @@ static func load_game(path: String, world: VoxelWorld, entities: EntityManager,
 			return {"ok": false, "error": "Could not read %s" % path}
 		data = f.get_var()
 		f.close()
+	# An earlier version with a way forward is brought up to date before it is
+	# checked, and the file as it was is kept (SaveMigrations).
+	var was := int(data.get("version", 0)) if typeof(data) == TYPE_DICTIONARY else 0
+	if SaveMigrations.migrate(data):
+		SaveMigrations.keep_original(path, was)
+	if typeof(data) == TYPE_DICTIONARY and not _view_ok((data as Dictionary).get("player_view")):
+		return {"ok": false, "error": SaveCheck.DAMAGED}
 	var r := apply_snapshot(data, world, entities, authority, clock)
 	if r["ok"]:
 		r["ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 		r["player_view"] = data["player_view"]
 		r["mods_note"] = Mods.save_note(data.get("mods", []))   # warn when the mods changed (question 82603)
 	return r
+
+
+## The camera a save keeps says at least where the player stood.
+static func _view_ok(pv: Variant) -> bool:
+	return pv is Dictionary and (pv as Dictionary).get("pos") is Vector3
 
 
 ## Where the local player stands in the save at `path`, or null when the
@@ -147,7 +164,7 @@ static func peek_player_pos(path: String) -> Variant:
 		return null
 	var data = f.get_var()
 	f.close()
-	if typeof(data) != TYPE_DICTIONARY or int(data.get("version", 0)) != VERSION:
+	if typeof(data) != TYPE_DICTIONARY or not SaveMigrations.loads(int(data.get("version", 0))):
 		return null
 	var pv = data.get("player_view")
 	if typeof(pv) != TYPE_DICTIONARY or not (pv.get("pos") is Vector3):
@@ -188,10 +205,9 @@ static func version_error(version: int) -> String:
 ## snapshot's seed (a client's own player); empty makes it round the start.
 static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
 		authority: GameAuthority, clock: GameClock, mirror := false, near: Array = []) -> Dictionary:
-	if typeof(data) != TYPE_DICTIONARY:
-		return {"ok": false, "error": "The save file is damaged."}
-	if int(data.get("version", 0)) != VERSION:
-		return {"ok": false, "error": version_error(int(data.get("version", 0)))}
+	var why := SaveCheck.refusal(data)   # before anything is changed
+	if why != "":
+		return {"ok": false, "error": why}
 	var saved: Dictionary = data["chunks"]
 	# The pools standing now give their water back before the world is
 	# rebuilt: on F9 a pool made since the save left its water surface
@@ -255,6 +271,7 @@ static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
 		Workpieces.drop_unknown(authority)   # a recipe that was taken out (question 1485)
 		WaterFlow.drain_stranded(world, saved.keys())   # slabs a drained dam pool left (2026-12-23)
 		world.take_edits()
+	world.edit_count += 1   # what is kept while no block changes (cellars, shelters, pens) looks again
 	if not unknown.is_empty():
 		push_warning("SaveSystem: blocks this game doesn't know were loaded as placeholders: %s" % ", ".join(unknown))
 	return {"ok": true, "unknown_blocks": unknown}

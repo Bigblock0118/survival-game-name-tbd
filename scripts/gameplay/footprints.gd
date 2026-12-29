@@ -34,6 +34,7 @@ const WET_CELL_M := 64.0   # the rain's wetness is worked out once per this squa
 const EDGE_M := 0.3        # a print's middle keeps this far inside its column
 const RAIN_BAND_M := 16.0  # heavy rain is worked out per wet square and this much height (snow up high)
 const RAIN_KEEP_H := 240   # a square's kept rain hours start over after this many game hours
+const BLOOD_NEAR_M := 1.3  # a wounded animal's drop this near a print marks the track
 
 
 static func cfg() -> Dictionary:
@@ -411,12 +412,18 @@ static func reading(a: GameAuthority, b: Vector3i, pid: int = 0) -> String:
 	if p.is_empty() or kind(p[WALKER]).is_empty() or floori(float(p[Y]) - 0.05) != b.y or clearness(a, p, {}, mult) <= 0.0:
 		return ""
 	var w := str(p[WALKER])
-	if not is_hunter(a, pid):
-		return "%s in the %s, %s, heading %s" % [kind(w)["name"], p[GROUND], age_words(age_h(a, p)), heading(float(p[YAW]))]
-	var n := trail_count(a, b, p)
 	var is_person := w == "player" or (cfg().get("shoes", {}) as Dictionary).has(w)
+	var blood := ", spotted with blood" if not is_person and bloodied(a, b) else ""
+	if not is_hunter(a, pid):
+		return "%s in the %s, %s, heading %s%s" % [kind(w)["name"], p[GROUND], age_words(age_h(a, p)), heading(float(p[YAW])), blood]
+	var n := trail_count(a, b, p)
 	var who := ("1 person" if n == 1 else "%d people" % n) if is_person else ("1 animal" if n == 1 else "%d animals" % n)
-	return "%s (%s) in the %s, %s, heading %s" % [kind(w)["name"], who, p[GROUND], hunter_age_words(age_h(a, p)), heading(float(p[YAW]))]
+	return "%s (%s) in the %s, %s, heading %s%s" % [kind(w)["name"], who, p[GROUND], hunter_age_words(age_h(a, p)), heading(float(p[YAW])), blood]
+
+
+## Is there a drop from a wounded animal on or beside the print on block `b`?
+static func bloodied(a: GameAuthority, b: Vector3i) -> bool:
+	return not a.entities.within_xz(Vector3(b.x + 0.5, b.y + 1.0, b.z + 0.5), BLOOD_NEAR_M, ["blood"]).is_empty()
 
 
 static func age_words(h: float) -> String:
@@ -464,7 +471,7 @@ static func missing(animals: Dictionary) -> Array[String]:
 	var walkers: Dictionary = (animals.get("footprints", {}) as Dictionary).get("walkers", {})
 	var species: Dictionary = animals.get("species", {})
 	for sp: String in species:
-		if species[sp].get("habitat", "") != "water" and not walkers.has(sp):
+		if species[sp].get("habitat", "") != "water" and not walkers.has(sp) and not bool(species[sp].get("no_prints", false)):
 			out.append(sp)
 	return out
 

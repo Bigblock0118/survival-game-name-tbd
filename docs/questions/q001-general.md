@@ -9,6 +9,7 @@ Moved here from the "Open questions" section of `ROADMAP.md` on 2026-12-18 (aske
 4. **Broken tools:** answered by Block (2026-12-17): **yes, the part that survived.** A hafted tool that breaks usually leaves its haft, or sometimes its head, to re-haft; the worn-out part is lost, and one-piece tools leave nothing.
    Built (first draft: `breaks_leave`, `Salvage.broken_tool`); the chances are open tuning.
 5. **HUD precision:** answered by Kyle after the M3 playtest: **keep exact numbers.** The meters show °C, %, kcal and hours with the stage name beside each; clothes wetness now shows its % too.
+   Changed on 2026-12-28 by Block, with Kyle's agreement passed on by Block (question 113001): the meters are simpler, and the exact temperature, kcal, hours awake and wet % are on the inventory screen.
 6. **Start time:** answered by Kyle after the M3 playtest: **keep the 08:00 start** (about 3 °C, so an idle player shivers within the first hour).
 7. **Death penalty:** answered by Kyle after the M3 playtest: **keep it for now** (respawn with 80% water, 1500 kcal and nutrients at 40, items left where you died).
    Revisit after the M6 playtest if needed.

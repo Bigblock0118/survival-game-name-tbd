@@ -12,6 +12,15 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 - **Resolution (decided by Block):** 64×64 textures, one per 1 m block face. A 0.5 m cell shows its quarter of the texture.
 - **How they're drawn (decided by Block):** a texture array (one image per layer) sampled with world-position UVs, so cells and whole blocks line up seamlessly.
+- **Block faces redrawn from shapes (asked for by Block, 2026-12-28; first draft on main (pull request 1154)):** Block's three rules (macro shapes first, hue-shifted shadows, readable at 1, 10 and 40 m) are in `docs/texture_style.md`.
+  Every new picture carries height in its alpha channel.
+  Block picked Material Maker for every block face (decided by Block, 2026-12-28, question 115401); its sources go in `tools/materials/`.
+  The first set is redone in it (dirt, subsoil, gravel, granite, limestone, the dry stone walls and the planks), with plain edges so faces can still turn.
+  Block OK'd the look of the first set (2026-12-28).
+  Next step: the rest of the block faces, after Block OKs a short plan for them.
+- **Art mood: dreary industrial (asked for by Block, 2026-12-28; first draft of the guide on main (pull request 1200)):** soot, wear and muted colours from the first day, two looks (clear days, and darker drained overcast fall and winter days), with fire and things you need to spot keeping their colour ([art_mood.md](../art_mood.md), questions 120001 to 120006).
+  Redrawn textures keep about today's colours and made things get soot and wear; only dreary weather drains the colour (decided by Block, question 120005).
+  The light and weather part is a first draft on main ([dreary-days.md](../design/dreary-days.md)); next come textures, models and menus.
 - **One shade per material (asked for by Kyle, 2026-12-21; built):** neighbouring blocks of one textured material are drawn at the same brightness.
   The mesher used to give every block (and every 0.5 m cell) a random brightness tint of 0.93 to 1.05, which showed as a patchwork of light and dark squares on open grass and dirt.
   Textured faces now carry only the face shade; variety comes from the texture's look variants, which only rearrange detail.
@@ -78,6 +87,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   An empty hand is drawn as the bare hand.
   Numbers in `data/motions.json` "fp_hands" (branch `claude/fp-hands`).
   The off-hand slot's item is still drawn without an arm (option c, not chosen).
+- **Weight in swings and crafting (asked for by Block, 2026-12-28, from a set of animation notes on timing and feel):** built in steps, one pull request each.
+  Hit timing, first draft on main (pull request 1152): a swing's sounds and chips land at the motion's impact, a short stop and a view kick on solid contact, and hand-made strikes speed up into the blow ([action animations](../design/action-animations.md)).
+  Still to build, in order: first-person breathing, walk bob, look sway and a tool raise; new crafting motions and seamless loops; third-person and co-op crafting poses.
 - **Block's motion pack v03 (sent by Block, 2026-12-18; first draft, branch `claude/project-thread-oe9g7s`):** six authored clips (axe chop, digging stick, knapping, fire drill, spear throw, eat; Godot GLB libraries on a 28-bone humanoid, first and third person, with the v03 axe fix: the axe held rigidly at the right grip) replace the hand-made `chop`, `dig`, `knap`, `drill`, `throw` and `eat`.
   The game keeps its own box body and first-person hands, so the clips are **baked onto them** rather than played on a skinned skeleton: `tools/animation/bake_motion_pack.gd` (run headless; the pack's source files are in `tools/animation/pack_v03/`) retargets each bone's turn from the pack's rest pose (its T-pose with the arms let down) onto `PlayerModel`'s joints, puts the tool holder (`held`) where the pack's `RightGrip` holds the tool (the pack's axe is the same model as the tool pack's, so the grip lines up), and in first person moves the tool's pivot to the pack's grip under its camera, the forearms toward the pack's shoulders and the left fist to the pack's left grip (`FpHands.aim`).
   It writes `data/motion_pack.json` (quaternion keys, thinned where linear interpolation is within 0.8 degrees), whose motions replace `data/motions.json`'s of the same name (`GameData`); baked motions slerp between keys instead of easing (`ActionMotions.is_baked`, `fp_arms`).
@@ -92,6 +104,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Block merged it on 2026-12-23; next: tune it after his next co-op playtest if the motion or the textures look off in the game.
   Follow-up first draft on main (Block, 2026-12-23; pull request 596): blend interrupted action poses in both views and preserve remote pose on appearance rebuild; hand materials match the approved player texture style.
   Next: visual check on a real first-person and co-op playtest.
+- **Hands between swings (asked for by Block, 2026-12-28, part of the animation notes on weight and feel):** breathing, a walking bob, a lag behind a turn and a raise for a new item, first draft on main, pull request 1152 ([action animations](../design/action-animations.md)).
+- **Hands working a piece (asked for by Block, 2026-12-28, same notes; spec approved by Block):** both hands come up to the piece, each stroke makes the step's own gesture and the piece jolts, first draft on main, pull request 1182 ([action animations](../design/action-animations.md)).
+- **Held jobs that flow, and the lift of a finished craft (asked for by Block, 2026-12-28, same notes; spec approved by Block):** grinding, the great wheel and hauling a line have their own motions, held motions loop instead of restarting each stroke, and what you made is lifted in your hands. Partly built on branch `claude/project-thread-lga64w`: waiting on Block's look at `previews/held-motions/`; next, third-person and co-op crafting poses.
 - **Wildlife (first draft):** `AnimalModels` builds the hare, grouse, brown trout and wolf from boxes in real metres (chunky shapes in the spirit of Vintage Story's animals, asked for by Block), textured with fur, feather and skin layers (`surface.fur_hare`, `fur_wolf`, `feathers_grouse`, `skin_trout`).
   An `AnimalRig` swings the legs (bounding hare, trotting wolf, stepping grouse), bobs the head, flicks the ears and beats the fish's tail from how fast the animal moves, and looks about when idle; render clock only, no game state.
   Carcasses lie on their side, show bare flesh (`surface.flesh`) once skinned or plucked, shrink once gutted and turn dull green-grey as they spoil.

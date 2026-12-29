@@ -10,7 +10,8 @@ First draft (stage 1 of `docs/roadmap/controller-support.md`; asked for by Block
 - The layout is `data/controls.json`: a `play` table while the mouse is captured, a `menu` table while the cursor is shown, and a `play_layer` table used while the `layer_button` (View) is held; a tap of the layer button alone sends its own `play` binding.
   A button's release always sends what its press sent, even if the layer or the mode changed in between.
   `PadInput.check` names anything in the file that isn't a pad button, a key Godot knows by name or a mouse button; the smoke test runs it.
-- Sprint and sneak are toggles (Block, question 83402): L3 (`toggle_sprint:Shift`) holds Shift from one click until the next or until the left stick comes back to the middle, R3 (`toggle:Ctrl`) holds Ctrl from one click to the next; both let go when a menu opens, so Shift or Ctrl don't change clicks there.
+- Sprint and sneak are toggles (Block, question 83402): L3 (`toggle_sprint:Shift`) holds Shift from one click until the next or until the left stick comes back to the middle after a walk (clicked standing still it stays down, so Shift with X or a trigger works there too; 2026-12-28), R3 (`toggle:Ctrl`) holds Ctrl from one click to the next; both let go when a menu opens, so Shift or Ctrl don't change clicks there.
+  Sneaking by R3 is not Ctrl held with another button: B then sets down one thing as always, and layer + D-pad down (`Ctrl+Q`) sets down the whole stack (2026-12-28).
   While sprinting Shift is down, so X then acts as Shift+E (a stack's worth off a pile), as it does on the keyboard.
 - The layout is Block's choice (question 83400).
 - Triggers count as buttons, pressed at `trigger_press` and let go below `trigger_release`.
@@ -28,7 +29,9 @@ First draft (stage 1 of `docs/roadmap/controller-support.md`; asked for by Block
   The style is read from the pad's name: PlayStation pads (DualShock, DualSense, PS3 to PS5) get PlayStation pictures and names, anything else (Xbox pads, Steam Input's virtual pad) Xbox ones (`PadPrompts.style_of`).
   Which button sends each key comes from `data/controls.json` (`PadPrompts.key_map`, chords on the layer button and toggles included), so a changed layout changes the prompts.
   The target box's key badges draw the button pictures (`PadPrompts.badge`, from the key the hint helpers already write: "E", "Hold LMB", "Shift+RMB", "W / S"); a key no pad button sends keeps its key.
-  Hint, tip, message and field guide text names the buttons (`PadPrompts.words`): only words the text marks as keys change (a click word, a key after press, hold or tap, a key in brackets, Tab and Esc), so "I" or "A" in a sentence stay.
+  Hint, tip, message and field guide text names the buttons (`PadPrompts.words`): only words the text marks as keys change (a click word or "the left mouse button", a key after press, hold or tap, a key before its verb as in "H skips", a key in brackets, WASD, Tab and Esc), so "I" or "A" in a sentence stay.
+  Text shown to a player goes through `PadPrompts.words`, never `KeyBinds.words` alone, which knows only the keyboard; a line whose keys do something else in a panel (the pick list, the inventory, watching after death) writes its own pad line.
+  A chord one button sends whole (`Shift+mouse_right`) is shown as that button ("View + LT").
   The hint helpers and guide text keep writing keys; the swap is where they are shown, so the target-hint golden check is unchanged.
   The pictures are 16 px pixel art saved at 32 px in `assets/ui/pad/` (`xbox_*` and `ps_*`), drawn by `tools/ui/pad_glyphs.py` (Block approved the preview, 2026-12-24).
 - Steam Input presents any controller as an Xbox-style pad, so the same layout works through Steam with no Steam code; an action manifest would need a Steamworks plugin (stage 5 of the roadmap file).
@@ -46,8 +49,10 @@ First draft (stage 1 of `docs/roadmap/controller-support.md`; asked for by Block
   It acts as the button comes up, so holding A or RT and moving the stick still drags.
   A with a picked-up stack off the inventory screen drops it, as dragging it off does (Block, 2026-12-28).
   Carrying, X puts one down and B (Esc) puts the stack back; LB or RB (the `PageUp` and `PageDown` they already send) is Shift+click.
+  While carrying, the slots light and dim as for a mouse drag (`DragHints`).
   Only clicks with `PadInput.SYNTH_DEVICE` are read, so the mouse drags as before.
 - F1 has two controller pages (`PadHelp`, `scripts/ui/pad_help.gd`), made from `data/controls.json` with the pad's button names; they are last, or first while the pad is in use, and View and Menu together open F1.
 
 - A binding can be a chord such as `Shift+mouse_right`: its keys go down first and come up last, as a keyboard does it (`PadInput._send`; Block, 2026-12-26).
+  `PadInput.binding_ok` wants every part of a chord to be a real key or mouse button.
   Layer + LT is Shift+right click, which places or lays where plain right click (LT) now picks up what lies on the ground.

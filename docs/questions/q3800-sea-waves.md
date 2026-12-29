@@ -1,5 +1,7 @@
 # Questions 3800 to 3809: waves on the deep sea
 
+Unanswered questions here are open as issue #1240: answer there.
+
 Raised by Kyle's ask of 2026-12-23: "can we add bigger waves in storms in the deep seas", then "keep in mind we have to add boats later".
 The first draft is in `docs/design/sea.md` ("Waves") and `docs/roadmap/ocean-and-coasts.md`.
 Answered questions stay, marked answered, so their numbers are never reused.

@@ -18,7 +18,7 @@ const META := "game_settings"
 const PRESET_NAMES := ["Low", "Medium", "High"]
 const PRESETS := [
 	{"view_m": 96, "grass_m": 24, "grass_detail_m": 6, "tree_m": 30, "animal_m": 96, "shadows": false, "msaa": 0, "render_scale": 75, "ssao": false, "shadow_m": 40, "bloom": false, "light_shadows": false},
-	{"view_m": 160, "grass_m": 92, "grass_detail_m": 12, "tree_m": 60, "animal_m": 128, "shadows": true, "msaa": 2, "render_scale": 100, "ssao": false, "shadow_m": 60, "bloom": true, "light_shadows": false},
+	{"view_m": 160, "grass_m": 92, "grass_detail_m": 12, "tree_m": 60, "animal_m": 128, "shadows": true, "msaa": 2, "render_scale": 100, "ssao": true, "shadow_m": 60, "bloom": true, "light_shadows": false},
 	{"view_m": 300, "grass_m": 92, "grass_detail_m": 12, "tree_m": 60, "animal_m": 160, "shadows": true, "msaa": 4, "render_scale": 100, "ssao": true, "shadow_m": 100, "bloom": true, "light_shadows": true},
 ]
 
@@ -65,18 +65,25 @@ const OPTIONS := [
 	["accessibility", "hud_width", "full", "choice", ["full", "21:9", "16:9"], "HUD width"],
 	["accessibility", "text_size", 100, "range", [75, 150, 5], "Text size"],
 	["accessibility", "outline_colours", "standard", "choice", ["standard", "blue_vermillion", "cyan_magenta"], "Outline colours"],   # the aim and place outlines for colour-blind players (OutlineColours; docs/design/aim-outlines.md)
+	["accessibility", "menu_look", "leather", "choice", ["leather", "parchment"], "Menu look"],   # the menus' panels: dark leather, or a parchment page in a leather cover (Block, 2026-12-28; MenuSkin)
+	["accessibility", "hold_toggle", false, "bool", [], "Toggle hold actions"],   # click once to keep working, sprinting or sneaking, click again to stop (Block, 2026-12-28; HoldToggle)
+	["accessibility", "camera_motion", 100, "range", [0, 100, 10], "Camera motion"],   # how much the view moves by itself: hits, knocks, landings, dizziness (Block, 2026-12-28; camera_motion)
 	["gameplay", "autosave_min", 5, "choice", [0, 2, 5, 10, 15], "Autosave"],
 	["gameplay", "start_tips", true, "bool", [], "Tips at the start"],
 	["gameplay", "step_help", false, "bool", [], "Tip help (outlines and directions)"],
 	["gameplay", "hints", true, "bool", [], "Warnings and new-thing tips"],
+	["gameplay", "coordinates", false, "bool", [], "Block coordinates on screen"],
 	["gameplay", "playtest_log", true, "bool", [], "Playtest log"],
 ]
 
 ## One line on what a graphics option does, shown as its tooltip in the
 ## options menu (Block, question 2708, 2026-12-23).
 const TIPS := {
-	"gameplay/step_help": "Outlines what a start tip asks for, and after a few minutes on one says which way to look",
+	"gameplay/step_help": "Outlines what a start tip asks for and the part a piece needs next, marks where to strike rock, and after a few minutes on a tip says which way to look",
+	"accessibility/menu_look": "Dark leather panels, or parchment pages like the field guide. The HUD and inventory stay leather",
 	"gameplay/playtest_log": "Writes deaths, hints, stuck spots and slow frames to a text file in the game's folder. Nothing is sent anywhere",
+	"accessibility/hold_toggle": "Press once to keep chopping, mining, drinking, turning a wheel, sprinting or sneaking, and press again to stop. Work also stops when it is done",
+	"accessibility/camera_motion": "How much the view moves by itself, such as jolts from hits and landings, the dizzy sway, the wider view at a sprint and your hands' walking bob (0% holds them still)",
 	"accessibility/outline_colours": "The colours of the lines round what you aim at and where a piece goes: the other sets use blue and orange or cyan and magenta, and draw a place that won't work twice, for colour-blind players",
 	"graphics/preset": "Sets every graphics option at once: Low for older computers, High for strong graphics cards",
 	"graphics/view_m": "How far the land is drawn (further costs speed)",
@@ -341,7 +348,7 @@ static func value_text(section: String, key: String, shown := false) -> String:
 			return "Off" if int(v) == 0 else "%dx" % int(v)
 		"graphics/render_scale", "sound/master", "sound/effects", "sound/footsteps", "sound/ambient", "sound/wind", "sound/animals", "sound/music", "accessibility/mouse_sens", "accessibility/message_s":
 			return "%d%%" % int(v)
-		"accessibility/text_size":
+		"accessibility/text_size", "accessibility/camera_motion":
 			return "%d%%" % int(v)
 		"accessibility/outline_colours":
 			return str(OutlineColours.named(str(v))["label"])
@@ -349,6 +356,8 @@ static func value_text(section: String, key: String, shown := false) -> String:
 			return "%d° (%d° wide)" % [int(v), roundi(fov_wide(float(v), screen_aspect()))]
 		"graphics/window":
 			return String(v).capitalize()
+		"accessibility/menu_look":
+			return "Parchment" if String(v) == "parchment" else "Dark leather"
 		"graphics/scaling_mode":
 			return "FSR" if String(v) == "fsr" else "Bilinear"
 		"graphics/max_fps":
@@ -450,6 +459,18 @@ static func mouse_scale() -> float:
 
 static func invert_y() -> bool:
 	return bool(get_value("accessibility", "invert_y"))
+
+
+## Whether held work is switched on and off by a press instead (HoldToggle).
+static func hold_toggle() -> bool:
+	return bool(get_value("accessibility", "hold_toggle"))
+
+
+## How much the view moves by itself, 0 to 1 (Block, 2026-12-28, for players
+## who get motion sick). Every effect that turns, dips, bobs or widens the
+## camera without the player asking multiplies itself by this.
+static func camera_motion() -> float:
+	return float(get_value("accessibility", "camera_motion")) / 100.0
 
 
 ## HUD width (asked for by Block, 2026-12-19, widescreen): on a screen wider

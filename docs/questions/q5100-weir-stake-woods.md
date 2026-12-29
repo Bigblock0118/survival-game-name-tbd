@@ -1,5 +1,7 @@
 # Questions 5100 to 5109: weir stakes of woods that keep in water
 
+Unanswered questions here are open as issue #1261: answer there.
+
 Raised by building Block's answer to question 3434 (alder and oak stakes and weirs wear more slowly in water; `docs/roadmap/m5-building.md`, `docs/design/planks-stakes-weirs.md`).
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.

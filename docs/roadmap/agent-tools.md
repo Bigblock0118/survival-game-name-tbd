@@ -10,9 +10,8 @@ Nothing here changes the game, and the rules for how to work stay in `CLAUDE.md`
 - **Repository skills.** The procedures every session repeats are skills in `.claude/skills/`, one folder each, so a session loads the steps when it needs them: `start-work`, `run-tests`, `bump-save-version`, `add-item`, `open-question`, `review-agent-pr` and `f10-benchmark` (listed in `.claude/skills/README.md`).
   First draft on main (pull request 862).
   They hold commands and their order; the rules stay in `CLAUDE.md`, which is right where the two differ.
-  Claude Code's cloud threads and PC sessions load them from the repository, GitHub Copilot reads the same folder, and `AGENTS.md` and `CONVENTIONS.md` point Codex and the local model at them.
+  Claude Code's cloud threads and PC sessions load them from the repository, GitHub Copilot reads the same folder, and `AGENTS.md` points Codex at them.
   Next step: see in the first new threads after the merge that they are listed and used, and add a skill only for steps several sessions have repeated.
-  Not done, and nobody has asked for it: taking the same steps out of `CLAUDE.md` to shorten it, which waits until fewer open pull requests edit that file.
 - **The code graph in build threads.** A session that has the Graphify connector asks it for callers, impact and linked tests before it changes a function other systems call, and when it reviews a pull request ("The code graph" under "Workflow" in `CLAUDE.md`).
   First draft on main (pull request 862).
   The graph is built from a commit that can be behind `main`, so its answers are checked with `grep`.
@@ -98,6 +97,38 @@ Block chose "All of those and a rain run" from what the reviews and that night's
   Not done: no playtest tag exists yet, so its default start (the newest `playtest-*` tag) has only been run against a tag made in a scratch copy; the prerelease's own text still uses GitHub's unsorted list.
 - **A third night 3 run, in the rain.** A game test, so it has its own pull request and its plan lines are in [the Stone Age playtest plan](m6-stone-age-playtest.md).
   First draft on main (pull request 906).
+
+## Preview tools, a save and stack rule and two skills (asked for by Block, 2026-12-28)
+
+First draft on main (pull request 1153).
+
+- **See art without loading a world.** `tools/lookdev/lookdev.tscn` is a small stage under the game's own light, with dawn, noon, dusk, campfire, rain and snow.
+  `tools/pictures/tile_sheet.py` shows a block texture tiled at 1 m, 10 m and 40 m, and `tools/animation/motion_strip.gd` shows six frames of any motion.
+  All three are under `tools/`, which Godot ignores and the export leaves out, so none of it ships; Block's words named `scenes/lookdev.tscn`, and it is under `tools/` for that reason.
+- **A rule for stacks, saves and co-op.** `.claude/rules/state-and-saves.md` is a short checklist of the places a new stack key, saved state or request has to be wired.
+- **Two skills.** `add-recipe-or-craft` and `add-motion`.
+- **Art sources.** Block lets Material Maker graphs, Blockbench models and CC0 pictures reworked by a script be used beside the Python generators, with the usual provenance record, and wants a block texture shown tiled 4×4 (skill `art-preview`).
+- **The GDScript lint** Block's message asked about was already on main (pull request 435): it catches unused variables, not unreachable code.
+
+## Shorter agent rules (asked for by Block, 2026-12-28)
+
+From Block's audit of the agent workflow the same day.
+
+- **`CLAUDE.md` is about 15 KB instead of 59 KB, and `CONVENTIONS.md` is gone.**
+  Plan and question rules moved to `.claude/rules/plan.md` and content rules to `.claude/rules/content.md`, which load only when matching files are read; the old text is kept in `docs/process-history.md`, which nothing loads.
+  A local model reads `CLAUDE.md` now.
+- **Start-up reading is `STATUS.md`, then only the files of the system being changed.**
+- **No per-change report files.** The pull request description and the git history are the build log; `docs/report/` keeps the old ones.
+- **Rules added:** lanes for each agent, a short spec (with a mock-up for UI or art) before a new UX, UI or multi-file change, splitting a slice out of a very large script when adding to it, and at most 3 tracks at once for Block's agents, after what is open now is finished (Block, on a card).
+- **"Looks good" from Block means ready to merge** once checks pass, unless Block adds more; anything risky or changing one of Kyle's decisions is still asked (Block, 2026-12-28).
+- Block chose to move handoffs and open questions to GitHub issues, on a card; that is its own pull request.
+
+## The visual sheet (asked for by Block, 2026-12-28)
+
+From Block's audit of the workflow: fixed pictures of the real game on every UI, art or shader pull request, looked at before it merges.
+Block asked for six; there are seven, since the hint box and the craft list are two screens.
+First draft on main: `tools/bench/visual_sheet.gd` and `.github/workflows/visual-sheet.yml` (how it runs is in `.claude/rules/ci.md`).
+The job is not a required check.
 
 ## Not chosen yet
 
