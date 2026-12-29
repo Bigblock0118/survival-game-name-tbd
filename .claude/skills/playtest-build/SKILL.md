@@ -5,7 +5,7 @@ description: Make the weekly playtest's tagged Windows build and file its result
 
 # The weekly playtest build
 
-The routine and the check sheet are in `docs/playtest/README.md`; the rule is "The weekly playtest is played from a tagged build" in `CLAUDE.md`.
+The routine and the check sheet are in `docs/playtest/README.md`; the rule is "The weekly playtest is played from a tagged build" in `.claude/rules/ci.md`.
 A tag publishes a public prerelease, so push one only when Block or Kyle ask for the build.
 
 ## Making the build

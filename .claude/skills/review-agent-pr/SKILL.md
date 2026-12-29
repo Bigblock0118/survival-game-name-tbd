@@ -26,7 +26,7 @@ Leave alone a draft whose own session is still working on it.
 - World and inventory changes go through `GameAuthority.request_*`, with the logic in a helper.
 - A new `request_*` has its `ReplicaAuthority` override and `FORWARDED` entry; UI reads the local player's id, never a literal `1`.
 - Timing uses game time; state is keyed by id.
-- Saved state changed: the version is main's next number, the golden file is rewritten, and the reason is in its report.
+- Saved state changed: the version is main's next number, the golden file is rewritten, and the reason is in its description.
 - Numbers the player sees go through `Units`.
 - The typing patterns under "Engine and code": `:=` from a dictionary value, a typed array from a ternary, a static function named after a built-in method, `get_meta(key, null)`.
 - Frame time and rendering: `.claude/rules/frame-time.md`, `.claude/rules/rendering.md`.
