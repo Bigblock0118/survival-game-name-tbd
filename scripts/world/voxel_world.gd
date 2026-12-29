@@ -69,6 +69,7 @@ var erratics := {}
 var gen: WorldGenerator = null
 var filling_dams := {}   # chunk column -> {pool id: upstream seed}, independent of column storage
 var water_over := {}   # chunk column -> {column index: [water top, current]} (dams' pools, Dams)
+var race_water := {}   # chunk column -> {column index: [top cell, current]}: the dug channels that run (WaterRaces)
 var spills := {}       # block column Vector2i -> Vector3(strength, head m, m^3/s) where a dam spills (a head below 0 is not read yet: `spill_info`)
 var flow_version := 0  # bumped by mark_flow_changed
 var dam_seeds: Array = []   # Vector2i upstream water columns of beaver dams just laid, for Dams to fill their pools
@@ -219,6 +220,7 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	_pack_size = 0
 	_pack_from = []
 	water_over.clear()
+	race_water.clear()
 	filling_dams.clear()
 	spills.clear()
 	erratics.clear()
@@ -1014,8 +1016,44 @@ func wdist(x: int, z: int) -> float:
 	return (c[1] as PackedFloat32Array)[(x & 15) + (z & 15) * 16]
 
 
-## Generator current at column (x, z) in m/s (x, z); zero where not loaded.
+## The running dug channel at column (x, z): [its water's top cell height, its
+## current], or [] (WaterRaces).
+func race_at(x: int, z: int) -> Array:
+	var d = race_water.get(Vector2i(x >> 4, z >> 4))
+	if d == null:
+		return []
+	return (d as Dictionary).get((x & 15) + (z & 15) * 16, [])
+
+
+func set_race(c: Vector2i, top: int, flow: Vector2) -> void:
+	(race_water.get_or_add(Vector2i(c.x >> 4, c.y >> 4), {}) as Dictionary)[(c.x & 15) + (c.y & 15) * 16] = [top, flow]
+
+
+func clear_race(c: Vector2i) -> void:
+	var cc := Vector2i(c.x >> 4, c.y >> 4)
+	if race_water.has(cc):
+		(race_water[cc] as Dictionary).erase((c.x & 15) + (c.y & 15) * 16)
+		if (race_water[cc] as Dictionary).is_empty():
+			race_water.erase(cc)
+
+
+## The top block of the water at column (x, z), the world's own or a running
+## dug channel's; -1 where there is neither.
+func water_top(x: int, z: int) -> int:
+	var top := water_surface(x, z)
+	if top >= 0 or race_water.is_empty():
+		return top
+	var r := race_at(x, z)
+	return -1 if r.is_empty() else int(r[0]) >> 1
+
+
+## The current at column (x, z) in m/s (x, z), the generator's or a dug
+## channel's; zero where not loaded.
 func flow_at(x: int, z: int) -> Vector2:
+	if not race_water.is_empty():
+		var r := race_at(x, z)
+		if not r.is_empty():
+			return r[1]
 	var v := column_flow(x, z)
 	if filling_dams.is_empty() or v == Vector2.ZERO:
 		return v

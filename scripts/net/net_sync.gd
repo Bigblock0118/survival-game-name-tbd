@@ -14,10 +14,10 @@ extends RefCounted
 
 const SWEEP_PER_COLLECT := 700
 ## Shared authority state: key -> milliseconds between checks.
-const STATE_EVERY_MS := {"work": 200, "grass": 1000, "trails": 4000, "beams": 1000, "climate": 1000, "dams": 1000, "one_life": 1000, "stocks": 4000, "settlements": 1000, "debug": 1000, "rules": 1000, "ice": 200}
+const STATE_EVERY_MS := {"work": 200, "grass": 1000, "trails": 4000, "beams": 1000, "climate": 1000, "dams": 1000, "races": 1000, "one_life": 1000, "stocks": 4000, "settlements": 1000, "debug": 1000, "rules": 1000, "ice": 200}
 ## Shared state keys sent as changes (`StateDelta`) once every client has
 ## them whole: they grow with the land walked (question 1604).
-const DELTA_KEYS := ["trails", "grass", "dams"]
+const DELTA_KEYS := ["trails", "grass", "dams", "races"]
 ## Player keys that change every frame or matter only on the host.
 const PLAYER_SKIP := ["pos", "yaw", "move_m", "last_swing", "last_sip"]
 
@@ -206,6 +206,8 @@ func shared_part(k: String) -> Dictionary:
 			return {"weather": Climate.weather_override()}
 		"dams":
 			return Dams.for_clients(authority)
+		"races":
+			return WaterRaces.to_save(authority)   # dug channels that run
 		"one_life":
 			return authority.one_life
 		"stocks":
@@ -510,6 +512,8 @@ static func apply(d: Dictionary, world: VoxelWorld, entities: EntityManager, aut
 		authority.beams = (st["beams"] as Dictionary).duplicate(true)
 	if st.has("dams"):
 		Dams.mirror(authority, st["dams"])   # pools behind dams and their spills
+	if st.has("races"):
+		WaterRaces.from_save(authority, st["races"])   # after the pools, whose spills come first
 	if st.has("one_life"):
 		OneLife.mirror(authority, st["one_life"])   # the world ending for everyone (Block, question 1062)
 	if st.has("stocks"):
