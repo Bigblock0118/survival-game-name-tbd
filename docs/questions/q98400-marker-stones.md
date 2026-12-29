@@ -1,6 +1,6 @@
 # Questions 98401 to 98404
 
-Unanswered questions here are open as issue #1273: answer there.
+Nothing here waits on an answer; issue #1273 is closed.
 
 Block asked for boulders and surface marker stones on 2026-12-27 (missing blocks research, item 6: "these are good additions we can start on now as well").
 Plan `docs/roadmap/marker-stones.md`, design `docs/design/marker-stones.md`.
@@ -12,6 +12,7 @@ Plan `docs/roadmap/marker-stones.md`, design `docs/design/marker-stones.md`.
 98402. **Should sandstone and shale cobbles be refused for knapping and hammerstones, like limestone?**
      Built as refused, following Block's ruling on limestone (2026-12-25, "Only hard stones"): too soft to take an edge or the blows, with the reason shown in the pick list.
      A different answer is a small change to the recipes' `stones` lists.
+     **Answered by Block (2026-12-29, on a card): yes, refused, as built.**
 98403. **Should loose lumps of copper ore lie on the ground over shallow ore?**
      Built as rare green-stained lumps (one chance in ten per 8 m cell over ore within 6 blocks of the surface), so a find says where to dig or pan.
      The alternative is stones only, with ore found by panning and outcrops as now.

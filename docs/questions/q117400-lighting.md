@@ -1,9 +1,8 @@
 # Questions 117401 to 117414: lighting through the ages
 
-Unanswered questions here are open as issue #1222: answer there.
+Nothing here waits on an answer; issue #1222 is closed.
 
 Raised by the lighting through the ages plan (T-0246; pull request 1174, `docs/roadmap/lighting.md`).
-Each stays open until Block or Kyle answers it.
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
 
@@ -52,10 +51,12 @@ See "Open questions" in `ROADMAP.md` for the rules.
 117409. **Lighting fires and other lights from candles and rushlights:** today any lit light can light laid tinder (`Lights.light_fire`) or another light, and set-down lights can be lit by a fire starter (`TorchLighting`). Should candles, rushlights and paned lanterns keep all of those rules?
       Options: (a) **yes, keep uniform rules** (every lit light can kindle tinder and light another light, and every set-down light accepts fire starters with tinder); (b) **require opening a paned lantern** to light a fire or take a flame (extra realistic click/state), while rushlights and candles kindle tinder directly like torches; (c) **candles and rushlights light other lights and tinder, while lanterns are for illumination only** (you can't shove a paned lantern straight onto kindling).
       Recommended: (a) for the first draft (simplest, matches `Lights` and `TorchLighting` with zero extra state), with an option to revisit lantern door toggling later if players want that immersion.
+      **Answered by Block (2026-12-29, on a card): (a), the same rules as torches.**
 
 117410. **Mounted lights and the shared shadow cap:** Block already answered question 480 (a) (2026-12-18; `docs/questions/q530-code-health-review.md`, first draft on main, pull request 1188): placed torches and lamps cast shadows, sharing `LightViews.MAX_SHADOWED = 2` nearest shadowed lights with held ones. Should mounted lanterns, sconces and candlesticks count toward that same cap of 2?
       Options: (a) **yes, all mounted lights share the same cap of 2** nearest shadowed lights with held and placed lights (simplest rule, same frame-time cost on the target hardware in `docs/roadmap/hardware-targets.md`); (b) **mounted lanterns and sconces share the cap, while candlesticks stay shadowless** (reserving shadows for brighter local lights); (c) **keep mounted lights shadowless** until profiled in dense lit rooms.
       Recommended: (a), keeping one consistent rule matching question 480 (a) and holding frame cost steady regardless of light count.
+      **Answered by Block (2026-12-29, on a card): (a), mounted lights share the same limit of two shadowed lights.**
 
 ## Starting numbers (proposed tuning values — review once built)
 
@@ -65,15 +66,23 @@ Once implemented, tune them from playtests under Block's tuning-number rule (202
 117411. **Proposed burn times and fuel yields:** are these starting game-hour durations reasonable relative to existing torches (1.0–3.0 h) and fat/clay lamps (1.5 h per fill, max 3.0–4.5 h)?
       Options: (a) **plan table as written**: rushlight 0.75–1.0 h, tallow candle 3.0–4.0 h, beeswax candle 5.0–6.0 h, spouted oil lamp 2.5 h/fill (max 5.0 h), bronze oil lamp 3.0 h/fill (max 6.0 h), iron cruisie 3.5 h/fill (max 7.0 h), iron cresset 2.0–4.0 h; (b) **shorter** (about 0.7× of (a), keeping fuel pressure higher); (c) **longer** (about 1.5× of (a), closer to Vintage Story's long-burning oil lamps and lanterns).
       Recommended: (a) as the first-draft baseline to playtest alongside the 28-day seasons and night length.
+      Not built yet: the values of option (a) are what gets built.
+      **As built until a playtest (Block's rule, 2026-12-24).**
 
 117412. **Proposed brightness, range and flicker:** compared with existing `bark_torch` (8.0 m, energy 1.3, flicker 0.25) and `fat_lamp` (3.5 m, energy 0.7, flicker 0.08), are these starting light footprints right?
       Options: (a) **plan table as written**: rushlight 3.0 m / 0.55, tallow candle 4.5 m / 0.85, beeswax candle 5.0 m / 0.95, spouted oil lamp 5.0 m / 0.9, pierced clay lantern 4.5 m / 0.75, bronze oil lamp 5.5 m / 0.95, bronze horn lantern 6.5 m / 1.0, iron cruisie 5.5 m / 0.95, iron storm lantern 7.5 m / 1.15, iron cresset 8.5–9.5 m / 1.4 (flicker 0.06–0.08 for candles/lamps/lanterns, 0.2–0.25 for rushlights/cressets); (b) **narrower indoor gap** (keep horn lanterns closer to candles at 5.5–6.0 m so torches stay clearly brightest outdoors); (c) **brighter lanterns** (horn lantern 8.0 m, storm lantern 9.5 m so late-age lanterns match or beat torches).
       Recommended: (a): horn panes realistically diffuse and slightly dim a flame relative to a roaring pitch torch, while still lighting a wide, steady, weatherproof circle.
+      Not built yet: the values of option (a) are what gets built.
+      **As built until a playtest (Block's rule, 2026-12-24).**
 
 117413. **Proposed recipe yields and weights:** starting material counts for crafting (to check against existing item weights and stack limits):
       Options: (a) **baseline yields**: 1 `aurochs_horn` → 4 thin lantern panes (enough for 1 small lantern); 1 `tallow` or `beeswax` → 2 candles (with `thread` wick); 1 `copper_sheet` (`bronze` or `wrought_iron`) + `copper_wire` + `copper_rivets` → 1 lantern frame (~1.0–1.5 kg finished); 1 `rushes` + fat dip → 1 rushlight (stackable, 0.05 kg); (b) **more frugal horn yield**: 1 `aurochs_horn` → 6 panes (cheaper lanterns if wildwood aurochs are scarce); (c) **heavier metal cost**: 2 sheets per storm lantern (~2.0 kg finished).
       Recommended: (a), pairing 1 horn = 1 lantern cleanly without trivializing the hunt.
+      Not built yet: the values of option (a) are what gets built.
+      **As built until a playtest (Block's rule, 2026-12-24).**
 
 117414. **Proposed indoor smoke and wind-snuff thresholds** (only if Block picks smoke/wind mechanics in 117405 / 117407):
       Options: (a) **gentle thresholds**: indoor light smoke adds 0.25–0.5 health/h per unvented torch (vs 3.0 health/h for an unvented fire in `Smokehouses`) and 0.1/h per tallow candle (capped below fire smoke); wind snuff starts at `0.5` wind intensity for rushlights, `0.65` ("windy" in `data/climate.json`) for candles, and `0.85` for open torches; (b) **stricter** (wind snuffs rushlights at `0.35`, candles at `0.5`, torches at `0.7`; higher smoke penalty).
       Recommended: (a), matching the existing `windy: 0.65` threshold in `data/climate.json` so players can read when open flames are at risk.
+      Not built yet: the values of option (a) are what gets built.
+      **As built until a playtest (Block's rule, 2026-12-24).**

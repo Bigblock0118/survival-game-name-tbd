@@ -1,7 +1,7 @@
 # Lighting through the ages (plan)
 
 Asked for by Block (`later-ages.md`: "Lighting through the ages: after M5's torches, candles, lanterns and other light sources used in history, changing with each age").
-This is a plan with open questions, not built yet: this pull request changes docs only (no code, no data, no save version, no new art).
+This is a plan, not built yet: this pull request changes docs only (no code, no data, no save version, no new art).
 Current lighting as built is in [docs/design/lights.md](../design/lights.md) and `scripts/gameplay/lights.gd`.
 World sky, moon and shadow rendering are in [world-lighting.md](world-lighting.md).
 
@@ -114,7 +114,10 @@ Where these differ from the text above, these stand.
 - **Fuels (117406):** each light has its own; fat dishes take fats or oils, spouted and hanging iron lamps run best on oil, lanterns take a candle or an oil cup.
 - **Wind and rain (117407):** wind snuffs weak flames, rushlights first, then candles, then torches; clay lanterns block a breeze, horn lanterns block wind and rain.
 - **Lantern panes (117408):** aurochs horn, plus cheaper oiled parchment or bladder panes that are dimmer and leak in heavy rain.
+- **Lighting fires (117409):** candles, rushlights and lanterns follow the same rules as torches.
+- **Shadows (117410):** mounted lights share the same limit of two shadowed lights with held and set-down ones.
 
 ## Open questions
 
-Questions 117401 to 117414 (mechanics and separate starting numbers) are in [docs/questions/q117400-lighting.md](../questions/q117400-lighting.md), with what is still open there.
+Questions 117401 to 117414 are in [docs/questions/q117400-lighting.md](../questions/q117400-lighting.md).
+None waits on an answer; the starting numbers (117411 to 117414) are tuned from playtests once built.
