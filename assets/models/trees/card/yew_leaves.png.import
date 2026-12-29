@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://0ih0p2anlvqf"
+path="res://.godot/imported/yew_leaves.png-9fe4a5218f1af18aa94e3bb6e5de050d.image"
+
+[deps]
+
+source_file="res://assets/models/trees/card/yew_leaves.png"
+dest_files=["res://.godot/imported/yew_leaves.png-9fe4a5218f1af18aa94e3bb6e5de050d.image"]
+
+[params]
+

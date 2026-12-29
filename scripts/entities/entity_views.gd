@@ -136,8 +136,13 @@ const FADE_PREFIX := "fade."     # tile MultiMesh key of the sprites or shapes o
 const TREE_MODEL_M := 25.0       # standing trees with a pack model use it within this (Block), its baked far view beyond
 const TRUNK_SURFACE_Y := 1.0         # a model surface reaching down below this (model units) is the trunk, not the crown
 const TREE_NEAR_M := 12.0        # full-detail tree model within this, its lighter one beyond
-const TREE_FADE_M := 4.0         # the lighter model hands over to the far view over this, ending at TREE_MODEL_M
+const TREE_FADE_M := 2.0         # the lighter model hands over to the far view over this, ending at TREE_MODEL_M
 const TREE_NEAR_FADE_M := 2.0    # the full model hands over to the lighter one over this, ending at TREE_NEAR_M
+# Each hand-over overlaps (Block, 2026-12-28: dotted leaves): the next look
+# fades in first, while the one before is still whole, and only then does that
+# one fade out. Faded across each other, pixels where the two differ in shape
+# showed the sky through, a fine dot pattern over every crown in the band.
+const TREE_FAR_IN_M := 1.5       # the far view fades in over this, before the model starts to fade out
 ## Built trees (pine, spruce, elm, yew: TreeModels) are drawn from their parts
 ## only near the camera and as a baked far view (data/far_art.json "far_trees",
 ## tools/trees/bake_built_impostors.gd) beyond: a far tree is 2 triangles
@@ -561,7 +566,7 @@ func set_tree_distance(m: float) -> void:
 	for sp: String in _impostors:
 		var look: Dictionary = _impostors[sp]
 		if look.has("material"):
-			(look["material"] as ShaderMaterial).set_shader_parameter("fade_in", fade if sp.contains("#") else _tree_far_fade())
+			(look["material"] as ShaderMaterial).set_shader_parameter("fade_in", fade if sp.contains("#") else _tree_far_in())
 	_models_dirty = true   # the near trees are drawn again for the new distance
 
 
@@ -1443,7 +1448,7 @@ static func _tree_paths_at(m: Dictionary, d: float, slack: float, full_m := TREE
 	var far := str((m["far"] as Array)[0])
 	if d <= full_m + slack:
 		out.append(near)
-	if far != near and d >= full_m - TREE_NEAR_FADE_M - slack and d <= far_m + slack:
+	if far != near and d >= full_m - 2.0 * TREE_NEAR_FADE_M - slack and d <= far_m + slack:
 		out.append(far)
 	elif far == near and d <= far_m + slack and not out.has(near):
 		out.append(near)
@@ -1478,6 +1483,8 @@ static func prewarm_models() -> void:
 			continue   # drawn as its voxel model; the pack file is never loaded
 		if k.begins_with("tree.") and not k.contains("~") and not BlockTextures.model(k + "~0").is_empty():
 			continue   # drawn as its voxel trees; the older model is never loaded
+		if k.begins_with("tree.") and k.contains("~") and not VoxelTrees.drawn(k):
+			continue   # drawn as its card trees
 		var m := BlockTextures.model(k)
 		for list in [m.get("near", []), m.get("far", [])]:
 			for p in list:
@@ -1610,7 +1617,13 @@ func _impostor_look(sp: String) -> Dictionary:
 			# as bright dots across every crown in it (Block, 2026-12-26).
 			mat.set_shader_parameter("spring_lift", SeasonLook.card_lift())
 		else:
-			mat.set_shader_parameter("fade_in", _tree_far_fade())
+			mat.set_shader_parameter("fade_in", _tree_far_in())
+			if sp.contains("~"):   # a voxel tree's shape
+				# The voxel model's own light: matt, bending in the wind, and as
+				# bright as its cells (data/voxel_trees.json "far_shade").
+				mat.set_shader_parameter("specular_v", 0.1)
+				mat.set_shader_parameter("sway", 1.0)
+				mat.set_shader_parameter("shade", VoxelTrees.far_shade(sp))
 		look = {"mesh": mesh, "material": mat, "h": float(imp.get("h", 10.0))}
 	_impostors[sp] = look
 	return look
@@ -1787,9 +1800,16 @@ func _faded_tree_mesh(path: String) -> Mesh:
 	return out
 
 
-## The span the far views of tree models fade in over, and the models out.
+## The span the tree models fade out over, at the far view.
 func _tree_far_fade() -> Vector2:
 	return Vector2(_tree_model_m - minf(TREE_FADE_M, _tree_model_m * 0.25), _tree_model_m)
+
+
+## The span the far views fade in over: just before the models fade out, so
+## the far view is whole behind a model that is going.
+func _tree_far_in() -> Vector2:
+	var out := _tree_far_fade()
+	return Vector2(out.x - minf(TREE_FAR_IN_M, out.x * 0.25), out.x)
 
 
 ## Sets the distances the tree model at `path` is shown between: a full model
@@ -1808,12 +1828,13 @@ func _set_tree_fades(path: String, mesh: Mesh) -> void:
 			if not m.is_empty():
 				is_near = is_near or (m["near"] as Array).has(path)
 				is_far = is_far or (m["far"] as Array).has(path)
-	var to_light := Vector2(_tree_full_m - TREE_NEAR_FADE_M, _tree_full_m)
+	var full_out := Vector2(_tree_full_m - TREE_NEAR_FADE_M, _tree_full_m)
+	var light_in := Vector2(full_out.x - TREE_NEAR_FADE_M, full_out.x)
 	for s in mesh.get_surface_count():
 		var mat := mesh.surface_get_material(s) as ShaderMaterial
 		if mat != null:
-			mat.set_shader_parameter("fade_in", to_light if is_far and not is_near else Vector2(-2.0, -1.0))
-			mat.set_shader_parameter("fade_out", to_light if is_near and not is_far else _tree_far_fade())
+			mat.set_shader_parameter("fade_in", light_in if is_far and not is_near else Vector2(-2.0, -1.0))
+			mat.set_shader_parameter("fade_out", full_out if is_near and not is_far else _tree_far_fade())
 
 
 ## True for a standing tree model's path: a pack .glb under trees/ or a voxel
