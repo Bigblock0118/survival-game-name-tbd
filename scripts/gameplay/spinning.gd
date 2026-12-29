@@ -136,7 +136,20 @@ static func _finish(a: GameAuthority, pid: int, addr: String, spindle: Dictionar
 	return res
 
 
-## The HUD line while spinning ("Spinning: 3 of 8 turns").
+## Show only the action under the held button. A different wheel or a
+## different hotbar slot can have a suspended thread of its own.
+static func held_progress(a: GameAuthority, pid: int, target: Dictionary) -> float:
+	var inv := a.inventory(pid)
+	var p: Dictionary = a.players[pid]
+	if Inventory.held(inv) != null:
+		if p.get("spin_work", {}).get("addr", "") == Inventory.selected_addr(inv) and RightClick.target_type(a, target) != "storage":
+			return progress_of(a, pid)
+	elif target.get("kind", "") == "entity" and int(target["id"]) == int(p.get("wheel_work", {}).get("id", -1)):
+		return SpinningWheels.progress_of(a, pid)
+	return -1.0
+
+
+## Fraction of a thread on the spindle.
 static func progress_of(a: GameAuthority, pid: int) -> float:
 	var w: Dictionary = a.players.get(pid, {}).get("spin_work", {})
 	if w.is_empty():

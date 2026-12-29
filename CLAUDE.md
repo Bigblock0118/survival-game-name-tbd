@@ -15,6 +15,7 @@ They are now split into small files, one per part of the game:
 - Each system's design is in `docs/design/<system>.md`, indexed one line per system in `docs/design/README.md` (the "Current design" list, moved there on 2026-12-27 at Block's request); the list of authority helpers is in `docs/design/authority-helpers.md`.
 - New build reports go in `docs/report/` as new files, not in `REPORT.md` (see "Workflow").
 - Rules that matter only for some files are in `.claude/rules/<topic>.md` (decided by Block, 2026-12-24): `frame-time.md` (worker threads, keeping frames short), `rendering.md` (UI look, materials, draw calls, video memory) and `ci.md` (when CI runs, Block's PC, the walk job, the lint).
+  `state-and-saves.md` (asked for by Block, 2026-12-28) is a short checklist for new item stack keys, saving and co-op.
   Claude Code loads each one by itself when a session reads or edits a matching file; the bullet it came from keeps its first line here with a link, and every agent reads the linked file before changing such files.
   They bind like this file, and the rules moved out of "Engine and code" are still under "Leave alone".
 - `docs/MOVED.md` maps every old heading to its new file, and says how to bring a branch started before the split up to date.
