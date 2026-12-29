@@ -14,7 +14,7 @@ static func run(t, site: Vector3i) -> void:
 		t.check(str(d.get("wear", "")) == "jacket" and Clothing.is_clothing(id) and PlayerModel.has_model(id)
 			and BlockTextures.icon(id) != null, "%s is worn in the jacket slot, with an icon and a body model" % ItemDefs.item_name(id))
 		var m := PlayerModel.build({"jacket": id})
-		t.check(m.get_node_or_null("hips/torso/cloak") != null, "the body model wears the %s" % ItemDefs.item_name(id).to_lower())
+		t.check(PeopleRig.worn_layer(m, {"grass_rain_cape": "cape_grass", "bark_rain_cape": "cape_bark"}[id]) != null, "the body model wears the %s" % ItemDefs.item_name(id).to_lower())
 		m.free()
 	var grass := Quality.make_stack("grass_rain_cape")
 	var bark := Quality.make_stack("bark_rain_cape")

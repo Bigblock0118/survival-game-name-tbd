@@ -97,10 +97,10 @@
     "einkorn_grain": ["food", 0.4], "barley_grain": ["food", 0.4], "emmer_grain": ["food", 0.5], "domestic_barley_grain": ["food", 0.5], "grain_flour": ["food", 0.6], "wild_peas": ["food", 0.3], "peas": ["food", 0.4], "wild_lentils": ["food", 0.3], "lentils": ["food", 0.4],
     "honeycomb": ["food", 1.5], "bird_egg": ["food", 0.3], "tallow": ["food", 0.8], "young_cheese": ["food", 1.5], "hard_cheese": ["food", 2.5],
     "salt": ["salt", 1.5],
-    "hare_pelt": ["hides", 0.6], "fox_pelt": ["hides", 1.2], "lynx_pelt": ["hides", 2.6], "wolf_pelt": ["hides", 2.0], "beaver_pelt": ["hides", 2.0], "otter_pelt": ["hides", 2.4], "seal_skin": ["hides", 2.2], "walrus_hide": ["hides", 3.0],
+    "hare_pelt": ["hides", 0.6], "fox_pelt": ["hides", 1.2], "lynx_pelt": ["hides", 2.6], "wolverine_pelt": ["hides", 3.0], "marten_pelt": ["hides", 1.8], "squirrel_pelt": ["hides", 0.4], "wolf_pelt": ["hides", 2.0], "beaver_pelt": ["hides", 2.0], "otter_pelt": ["hides", 2.4], "seal_skin": ["hides", 2.2], "walrus_hide": ["hides", 3.0],
     "red_deer_hide": ["hides", 2.5], "elk_hide": ["hides", 4.5], "roe_deer_hide": ["hides", 1.8],
-    "hare_fur": ["hides", 2.0], "fox_fur": ["hides", 3.5], "lynx_fur": ["hides", 7.0], "wolf_fur": ["hides", 5.0], "beaver_fur": ["hides", 5.0], "otter_fur": ["hides", 6.0], "sealskin": ["hides", 4.5], "bear_fur": ["hides", 9.0],
-    "leather": ["hides", 4.0], "sinew": ["hides", 0.4], "feathers": ["hides", 0.1],
+    "hare_fur": ["hides", 2.0], "fox_fur": ["hides", 3.5], "lynx_fur": ["hides", 7.0], "wolverine_fur": ["hides", 8.0], "marten_fur": ["hides", 5.0], "squirrel_fur": ["hides", 1.2], "wolf_fur": ["hides", 5.0], "beaver_fur": ["hides", 5.0], "otter_fur": ["hides", 6.0], "sealskin": ["hides", 4.5], "bear_fur": ["hides", 9.0],
+    "leather": ["hides", 4.0], "sinew": ["hides", 0.4], "feathers": ["hides", 0.1], "eagle_feathers": ["hides", 0.5],
     "chert_nodule": ["stone", 0.8], "chert_core": ["stone", 0.5], "chert_flake": ["stone", 0.3],
     "red_ochre": ["stone", 0.8], "ochre_powder": ["stone", 1.2], "sandstone_slab": ["stone", 1.0],
     "stone_knife": ["tools", 3.0], "scraper": ["tools", 2.0], "spear_point": ["tools", 2.0], "stone_tipped_spear": ["tools", 5.0],
@@ -111,12 +111,18 @@
     "firewood": ["fuel", 0.3], "driftwood": ["fuel", 0.25], "salt_pan": ["pots", 5.0], "charcoal": ["fuel", 0.5],
     "cloth": ["cloth", 6.0], "thread": ["cloth", 1.0],
     "native_copper": ["metal", 3.0], "copper_cake": ["metal", 10.0], "copper_bar": ["metal", 12.0],
-    "copper_awl": ["metal", 8.0], "copper_bead": ["metal", 4.0], "copper_fishhook": ["metal", 5.0], "copper_blade": ["metal", 10.0], "copper_knife": ["metal", 14.0]
+    "copper_awl": ["metal", 8.0], "copper_bead": ["metal", 4.0], "copper_fishhook": ["metal", 5.0], "copper_blade": ["metal", 10.0], "copper_knife": ["metal", 14.0],
+    "cast_knife_blade": ["metal", 11.0], "cast_chisel": ["metal", 9.0], "cast_axe_head": ["metal", 16.0], "cast_hoe_blade": ["metal", 12.0], "cast_adze_head": ["metal", 14.0], "cast_hammer_head": ["metal", 15.0], "cast_pick_head": ["metal", 18.0], "cast_sickle_blade": ["metal", 13.0], "cast_socketed_axe_head": ["metal", 16.0],
+    "copper_chisel": ["metal", 11.0], "copper_axe": ["metal", 20.0], "copper_hoe": ["metal", 15.0], "copper_adze": ["metal", 18.0], "copper_hammer": ["metal", 18.0], "copper_pick": ["metal", 22.0], "bronze_sickle": ["metal", 16.0], "socketed_axe": ["metal", 20.0], "bronze_saw": ["metal", 18.0]
+  },
+  "_materials_doc": "What a thing's main material changes (BronzeTrade; Block, 2026-12-28: bronze is the trade good that makes villages grow): the kind it counts as and what its worth above is multiplied by. Things cast in bronze share the copper ones' ids. As built until a playtest (question 107505).",
+  "materials": {
+    "bronze": {"kind": "bronze", "mult": 1.6}
   },
   "quality_mult": [0.6, 1.4],
   "_needs_doc": "How much a band wants each kind of thing (1 = as worth), times the season's own; 'full_h' is the hours of work of a kind they hold at which they want it half as much.",
   "needs": {
-    "kinds": {"food": 1.0, "salt": 1.4, "hides": 0.9, "stone": 0.7, "tools": 1.0, "pots": 1.3, "fuel": 0.8, "cloth": 1.4, "metal": 1.6, "ornaments": 1.5},
+    "kinds": {"food": 1.0, "salt": 1.4, "hides": 0.9, "stone": 0.7, "tools": 1.0, "pots": 1.3, "fuel": 0.8, "cloth": 1.4, "metal": 1.6, "bronze": 1.8, "ornaments": 1.5},
     "seasons": {
       "spring": {"food": 1.4, "fuel": 0.8, "hides": 0.8},
       "summer": {"food": 0.9, "fuel": 0.6, "hides": 0.9},
@@ -200,6 +206,16 @@
     "raid_loss": 1,
     "resettle_winters": 3,
     "resettle_people": 3,
-    "resettle_clear_m": 16.0
+    "resettle_clear_m": 16.0,
+    "bronze": {
+      "_doc": "What bronze does for a band's growth (question 107504; BronzeTrade): a band fed through the winter grows past max_people above only with bronze players brought it, one person for each person_h hours of it (a good bronze tool or so), up to max_people here; past the first it is a village and raises up to max_extra_shelters. wish and thanks: what its people say on E when food alone won't make them more; village: said on the first visit after it became one. Numbers as built until a playtest (question 107505).",
+      "kind": "bronze",
+      "person_h": 30.0,
+      "max_people": 14,
+      "max_extra_shelters": 4,
+      "wish": "\"We eat well, but food alone brings no one new. If we had bronze, others would come and live by us.\"",
+      "thanks": "\"Word of the bronze has gone round. If the winter is kind, there will be more of us in spring.\"",
+      "village": "%s is becoming a village: the bronze you brought them has drawn new families to their fires."
+    }
   }
 }

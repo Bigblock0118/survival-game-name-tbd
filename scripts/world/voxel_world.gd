@@ -135,6 +135,8 @@ var quiet_edits := false
 ## Game hour the ice is read at (Ice.refresh); -1 turns ice off (tests, a
 ## fixed climate). Frozen water cells then block movement (Ice.holds).
 var ice_hours := -1.0
+## Holes broken in the ice (GameAuthority.ice_holes; ThinIce): column -> game hour.
+var ice_holes := {}
 ## How far the sea's surface stands below its generated level now, as a
 ## height (0 or less, metres; the tide, Sea.refresh). 0 in a fixed climate.
 var tide_m := 0.0
@@ -342,6 +344,7 @@ func _finish_fill(cc: Vector2i) -> void:
 	CaveCamps.stamp(self, [cc])
 	OldSites.stamp(self, [cc])
 	Ruins.stamp(self, [cc])
+	TinCamps.stamp(self, [cc])
 	SettlementSites.stamp(self, [cc])   # band camps' lean-tos (settlements)
 	BeaverDams.stamp(self, [cc])
 	Caves.stamp(self, cc)
@@ -386,10 +389,9 @@ func prefill(cols: Array) -> void:
 			todo.append(cc)
 	if todo.is_empty():
 		return
-	for cc in todo:
-		_ensure_region_of(cc)
-		_make_column(cc)   # workers only read the chunks dictionary
-		column(cc)   # and the column's data, unpacked first (pack_far)
+	todo = _make_ready(todo)
+	if todo.is_empty():
+		return
 	if gen != null:
 		var g := gen
 		var gid := WorkerThreadPool.add_group_task(func(i: int) -> void:
@@ -407,6 +409,24 @@ func prefill(cols: Array) -> void:
 
 
 
+## Get these columns' regions, chunks and data ready for the fill workers, and
+## return the ones still to fill. Making a region reads the land round it, which
+## fills and finishes some of the listed columns on the spot: filled again by a
+## worker, those lost what finishing them had stamped, or changed under a
+## neighbour that had already read them (from Gemini's review, 2026-12-28; 36 to
+## 72 of 1,024 columns, a few wrong blocks in one region of three).
+func _make_ready(cols: Array[Vector2i]) -> Array[Vector2i]:
+	for cc in cols:
+		_ensure_region_of(cc)
+		_make_column(cc)   # workers only read the chunks dictionary
+		column(cc)   # and the column's data, unpacked first (pack_far)
+	var left: Array[Vector2i] = []
+	for cc in cols:
+		if _chunk_raw(Vector3i(cc.x, 0, cc.y)).pending and not _async_fill.has(cc):
+			left.append(cc)
+	return left
+
+
 ## Start filling these chunk columns on the worker threads without waiting
 ## for them (Block's hitch pass: a fill that waited could sit behind a
 ## background region's work for half a second). `prefill_poll` finishes them
@@ -420,10 +440,9 @@ func prefill_start(cols: Array) -> int:
 			todo.append(cc)
 	if todo.is_empty():
 		return 0
-	for cc in todo:
-		_ensure_region_of(cc)
-		_make_column(cc)   # workers only read the chunks dictionary
-		column(cc)   # and the column's data, unpacked first (pack_far)
+	todo = _make_ready(todo)
+	if todo.is_empty():
+		return 0
 	if gen == null:
 		for cc in todo:
 			if not filled.has(cc):   # once only (see prefill)
@@ -433,7 +452,7 @@ func prefill_start(cols: Array) -> int:
 	var job := {"todo": todo}
 	job["gid"] = WorkerThreadPool.add_group_task(func(i: int) -> void:
 		if columns.has(todo[i]):
-			g.fill_column(todo[i]), todo.size(), WorkerThreads.count(), true, "worldfill_async")
+			g.fill_column(todo[i]), todo.size(), WorkerThreads.land_count(), true, "worldfill_async")
 	_async_jobs.append(job)
 	for cc in todo:
 		_async_fill[cc] = job
@@ -446,10 +465,48 @@ func prefill_poll(wait := false) -> bool:
 	var i := 0
 	while i < _async_jobs.size():
 		var job: Dictionary = _async_jobs[i]
-		if wait or WorkerThreadPool.is_group_task_completed(int(job["gid"])):
+		if wait or job.has("done") or WorkerThreadPool.is_group_task_completed(int(job["gid"])):
 			_end_async(job)
 		else:
 			i += 1
+	return _async_jobs.is_empty()
+
+
+## `prefill_poll` for the chunk renderer while playing (the land loading
+## pass, asked for by Kyle, 2026-12-28): the columns of fills whose workers
+## are done are finished for about `budget_us` a call (always `at_least`),
+## the rest on later calls, so a large batch coming in doesn't finish every
+## column in one frame. True when no fill is left in flight or waiting to be
+## finished. A column still waiting is finished at once by anything that
+## touches it, as while its workers ran (`_fill`).
+func prefill_poll_some(budget_us: int, at_least := 1) -> bool:
+	var t0 := Time.get_ticks_usec()
+	var i := 0
+	var n := 0
+	while i < _async_jobs.size():
+		var job: Dictionary = _async_jobs[i]
+		if not job.has("done"):
+			if not WorkerThreadPool.is_group_task_completed(int(job["gid"])):
+				i += 1
+				continue
+			WorkerThreadPool.wait_for_group_task_completion(int(job["gid"]))
+			job["done"] = true
+		var todo: Array[Vector2i] = job["todo"]
+		var k := int(job.get("next", 0))
+		var spent := false
+		while k < todo.size() and not spent:
+			if not filled.has(todo[k]):   # once only (see prefill)
+				_async_fill.erase(todo[k])
+				_finish_fill(todo[k])
+				n += 1
+				spent = n >= at_least and Time.get_ticks_usec() - t0 >= budget_us
+			k += 1
+		job["next"] = k
+		if k < todo.size():
+			return false   # the rest next call
+		_async_jobs.erase(job)   # (gone already if finishing a column ended the job, `_end_async`)
+		for cc in todo:
+			_async_fill.erase(cc)
 	return _async_jobs.is_empty()
 
 
@@ -481,7 +538,9 @@ func fills_held() -> bool:
 
 
 func _end_async(job: Dictionary) -> void:
-	WorkerThreadPool.wait_for_group_task_completion(int(job["gid"]))
+	if not job.has("done"):   # (waited for already by `prefill_poll_some`)
+		WorkerThreadPool.wait_for_group_task_completion(int(job["gid"]))
+		job["done"] = true
 	_async_jobs.erase(job)
 	for cc in job["todo"]:
 		_async_fill.erase(cc)
@@ -639,7 +698,8 @@ func refresh_tables() -> void:
 func _after_generate(c: ChunkData) -> void:
 	var ident: PackedInt32Array = BlockRegistry.tables()["identity"]
 	if c.gen_extra.is_empty():
-		c.reset_palette(ident)
+		if not c.has_palette(ident):   # (a chunk made for this fill has it already)
+			c.reset_palette(ident)
 	else:
 		var pal := ident.duplicate()
 		pal.append_array(c.gen_extra)
@@ -1864,7 +1924,7 @@ func pop_dirty() -> Array:
 func ground_height_at(x: float, z: float, from_y: float) -> float:
 	var mx := floori(x * 2.0)
 	var mz := floori(z * 2.0)
-	var my := floori(from_y * 2.0)
+	var my := mini(floori(from_y * 2.0), size_blocks.y * 2 - 1)   # nothing above the world's top
 	if filled.has(Vector2i(mx >> 5, mz >> 5)):
 		my = mini(my, levels(mx >> 5, mz >> 5) * 32 - 1)   # nothing above the column's top chunk
 	while my >= 0:

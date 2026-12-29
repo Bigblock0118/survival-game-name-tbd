@@ -183,12 +183,22 @@ static func surroundings(m: Node) -> void:
 	var bee_nests := BeeNestViews.new()   # bee nests, opened hollows and combs (Kyle's honeycomb plan)
 	bee_nests.setup(authority, player)
 	pausable(m, bee_nests)
+	var thrown := ThrownViews.new()   # a spear or throwing stick on its way (ThrowWindup)
+	thrown.setup(authority, player, m.views)
+	pausable(m, thrown)
+	m.thrown_views = thrown
+	player.acted.connect(func(method: String, res: Dictionary, _t: Dictionary) -> void:
+		if method == "request_throw":
+			thrown.show_throw(player.player_id, res))   # a client's own comes with the host's answer (main)
 	var harpoon_lines := HarpoonLineViews.new()   # a harpoon's line out to the animal fast on it (HarpoonLines)
 	harpoon_lines.setup(authority, player)
 	pausable(m, harpoon_lines)
 	var footprints := FootprintViews.new()   # footprints and animal tracks in snow, mud and sand (Footprints)
 	footprints.setup(authority, player, m.local_pid)
 	pausable(m, footprints)
+	var snow_trails := SnowTrailViews.new()   # the paths walkers press into deep snow (SnowTrails; Kyle)
+	snow_trails.setup(authority, player, m.snow_view)
+	pausable(m, snow_trails)
 	var underwater := UnderwaterView.new()   # the murk, the surface from below and light on the bed (Kyle)
 	underwater.setup(w, player, m.lighting, weather_view, renderer.water_material)
 	m.add_child(underwater)
@@ -198,6 +208,7 @@ static func surroundings(m: Node) -> void:
 	var grass_view := TallGrassView.new()
 	grass_view.setup(w, authority, player)
 	pausable(m, grass_view)
+	m.snow_view.bury_grass(grass_view.materials())   # deep snow hides the grass (Kyle)
 	var dizzy := DizzyView.new()   # fly agaric sways and blurs the view (question 2027)
 	dizzy.setup(authority, player, m.local_pid)
 	pausable(m, dizzy)
@@ -223,6 +234,9 @@ static func panels(m: Node) -> void:
 	inv_panel.setup(authority, player)
 	inv_panel.guide_requested.connect(m._guide_from_inventory)
 	inv_panel.play_requested.connect(m._close_panels)
+	var join_cue := JoinCue.new()   # R joins what is held with a carried part
+	hud.add_child(join_cue)
+	join_cue.setup(hud, authority, player)
 	var debug_menu := DebugMenu.new()
 	m.debug_menu = debug_menu
 	hud.add_child(debug_menu)
@@ -251,7 +265,8 @@ static func panels(m: Node) -> void:
 	MaterialAdvice.warm()   # the crosshair's best-material lines, built now and not on the first look (the Low walk check's 340 ms frame)
 	guide_panel.journal_text = func() -> String: return Journal.page_text(m.authority, m.local_pid, m.hints.reached)
 	guide_panel.tech_text = func() -> String: return TechTree.page_text(m.authority, m.local_pid)
-	guide_panel.tech_state = func() -> Dictionary: return {"known": TechTree.known(m.authority, m.local_pid), "made": TechTree.made_set(m.authority, m.local_pid)}
+	guide_panel.tech_state = func() -> Dictionary: return {"known": TechTree.known(m.authority, m.local_pid), "made": TechTree.made_set(m.authority, m.local_pid), "seed": m.world.world_seed}
+	hud.pin_box.source = func() -> Dictionary: return TechPin.view(TechTree.known(m.authority, m.local_pid), m.world.world_seed)
 	# E on a workpiece: the short list by the crosshair (Block, question 780).
 	var craft_picker := CraftPicker.new()
 	m.craft_picker = craft_picker

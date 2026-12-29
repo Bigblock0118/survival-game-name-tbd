@@ -63,6 +63,8 @@ static func hit_cell(a: GameAuthority, pid: int, tool_id: String, mc: Vector3i, 
 	if action == "scoop":
 		remove_cell(a, mc)
 		a.give(pid, VoxelDefs.cell_yield(m), 1)   # room was checked before the swing
+		if m == VoxelDefs.GRAVEL:
+			Salvage.quarry(a, pid, mc, m)   # smooth stones for a sling, from a natural bed only (Weapons)
 		return {"ok": true, "action": action, "material": m, "progress": 1.0, "removed": 1, "completed": true}
 	var into: int = VoxelDefs.breaks_to(m)
 	a.world.set_micro(mc.x, mc.y, mc.z, into)

@@ -60,6 +60,8 @@ static func use(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 			return a._fail(pid, "This fire pit is already lined.")
 		if _hot(e):
 			return a._fail(pid, "Let the fire die and cool before you set a lining into the pit.")
+		if FireStations.standing(e) != "":
+			return a._fail(pid, FireStations.build_refusal(e))
 		var ls: Dictionary = (st as Dictionary).duplicate(true)
 		ls["count"] = 1
 		Inventory.remove(inv, addr, 1)

@@ -13,6 +13,7 @@ signal quit_pressed
 signal menu_pressed   # Esc → Main menu: save and go back to the start screen (StartMenu)
 signal coop_pressed
 signal world_pause_pressed
+signal cheats_toggled(on: bool)   # Esc → Allow debug / cheats (Cheats)
 
 const HELP := """## Moving and your kit
 Move        WASD, Space jump, Shift sprint, Ctrl sneak, V fly
@@ -44,6 +45,7 @@ Maps        hold R with a map in hand to mark what's around you;
             M reads it (click it to mark a named sign); a bark or
             wooden slab map in the map slot (F, or Tab) is a
             minimap and stays with you when you die;
+            N shows or hides your block coordinates;
             Shift+R touches up a worn stone or bark map
 Inventory   Tab: drag to move, Ctrl+drag moves one,
             Shift+click sends hotbar <-> basket, right-click splits
@@ -52,7 +54,7 @@ Guide       G: field guide (recipes, materials, how things work),
             Ctrl+F or / searches it
 Hints       a note at the top right says what the next early step
             could be; H hides it, Esc → Options → Gameplay turns them off
-Goals       Tab: "Current goals" under Surroundings (click to fold)
+Goals       Tab: "Current goals" (click to fold)
 Units       Esc → Options... → Accessibility: metric (Celsius, kilograms, metres) or US
 Bug report  F8 or Esc → Report a bug...: saved on this computer
             only, to share if you like
@@ -147,8 +149,8 @@ Strike      left mouse on an animal in reach: a club, throwing stick
 Thrust      left mouse with a spear, leister or harpoon: jab where
             you look, further than a club reaches; a thrust at a
             sprint hits harder but takes longer to recover from
-Throw       right mouse with a throwing stick or spear (pick it up
-            again where it lands)
+Throw       right mouse with a throwing stick or spear: hold to
+            keep it drawn back, let go to throw (pick it up again)
 Shoot       right mouse with a bow or spear-thrower; carry arrows or
             darts. The bow needs the off-hand empty
 Butcher     hold left mouse on a carcass with a flake, knife, scraper
@@ -184,10 +186,10 @@ const TIPS_W := 340.0
 const MAX_TIPS := 4          # tips shown at once; a new one pushes out the oldest
 
 var _root: Control
-var _clock: Label
 var _target_box: PanelContainer
 var _target: Label
 var _target_sub: Label
+var _heat: HeatGauge
 var _actions: VBoxContainer
 var _actions_key := ""
 var _target_title := ""
@@ -216,13 +218,10 @@ var _basket_slot: ItemSlot
 var _offhand_slot: ItemSlot
 var _belt_box: VBoxContainer
 var _belt_slots: Array[ItemSlot] = []
-var _minimap: PanelContainer
-var _minimap_canvas: MapCanvas
-var _minimap_label: Label
+var _minimap: HudMinimap
 var _basket_label: Label
 var _load_label: Label
-var _load_bar: ProgressBar
-var _load_fill: StyleBoxFlat
+var _load_row: HBoxContainer
 var _msg_box: VBoxContainer
 ## The text chat's corner (ChatBox): x = the HUD's left edge, y = its bottom
 ## line, w = the room beside the hotbar; set each frame. chat_height is what
@@ -234,17 +233,12 @@ var _help: PanelContainer
 var _pause: PanelContainer
 var _world_pause_btn: Button
 var _world_pause_note: Label
+var _cheats_box: CheckButton
+var pin_box: HudPin   # the pinned tech tree project, bottom right
 var _messages: Array = []    # [Label, time_left]
-var _air: Label
-var _shelter: Label   # structure class where the player stands (Shelters)
-var _clock_panel: PanelContainer
-var _vitals_panel: PanelContainer
-var _vitals_box: VBoxContainer
-var _vital_rows := {}        # key -> [ProgressBar, Label, Label (the same reading), row]
-var _diet: Label
-var _status_box: HFlowContainer
-var _status_key := ""
-var _day_bar: DayBar
+var _clock_panel: HudDateBox   # the date and time box, bottom left
+var _vitals_panel: HudMeters   # the meters, top left
+var _hotbar_plate: PanelContainer
 var _help_label: Label
 var _help_page := -1         # -1 = closed
 var _sleep_shade: ColorRect
@@ -281,6 +275,8 @@ func _init() -> void:
 	_build_hotbar()
 	_build_messages()
 	_build_minimap()
+	pin_box = HudPin.new()
+	_root.add_child(pin_box)
 	_perf = _label(_root, 13)
 	_perf.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_perf.position = Vector2(-420, 12)
@@ -327,73 +323,17 @@ func _panel(parent: Control) -> PanelContainer:
 	return p
 
 
+## The date and time box (bottom left) and the meters (top left), each in its
+## own helper (Block, 2026-12-28: simple meters, the date box not merged in).
 func _build_clock() -> void:
-	var p := _panel(_root)
-	p.position = Vector2(14, 12)
-	_clock_panel = p
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 0)
-	p.add_child(box)
-	_clock = _label(box, 17, false)
-	_clock.add_theme_font_override("font", UiStyle.heading_font())
-	_day_bar = DayBar.new()
-	box.add_child(_day_bar)
-	_air = _label(box, 13, false)
-	_shelter = _label(box, 13, false)
-	KeyBinds.tooltip(_shelter, "How sheltered you are here (Tab shows what would make it better)")
-	var hint := _label(box, 12, false)
-	KeyBinds.label(hint, "F1 controls   Tab inventory   G field guide")
-	hint.modulate = Color(1, 1, 1, 0.6)
+	_clock_panel = HudDateBox.new()
+	_root.add_child(_clock_panel)
 
 
-## Survival meters, top left under the clock: a bar and the current stage
-## for each, so every hidden number has a visible reading.
 func _build_vitals() -> void:
-	var p := _panel(_root)
-	p.position = Vector2(14, 86)
-	_vitals_panel = p
-	_vitals_box = VBoxContainer.new()
-	_vitals_box.add_theme_constant_override("separation", 2)
-	p.add_child(_vitals_box)
-	for key in ["Health", "Body", "Water", "Food", "Exhaustion", "Clothes", "Breath"]:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_vitals_box.add_child(row)
-		var ic := TextureRect.new()
-		ic.texture = UiStyle.icon(str(UiStyle.METER_ART.get(key, "")))
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ic.custom_minimum_size = Vector2(14, 14)
-		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(ic)
-		var name_l := _label(row, 12, false)
-		name_l.text = key
-		name_l.custom_minimum_size = Vector2(52, 0)
-		var bar := ProgressBar.new()
-		bar.custom_minimum_size = Vector2(90, 9)
-		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		bar.max_value = 1.0
-		bar.show_percentage = false
-		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		# Block's art: each meter has its own fill; its stage colour goes
-		# on the reading beside it (green fine, amber started, red hard).
-		bar.custom_minimum_size = Vector2(90, 10)
-		bar.add_theme_stylebox_override("fill", UiStyle.meter_fill(key))
-		bar.add_theme_stylebox_override("background", UiStyle.meter_track())
-		row.add_child(bar)
-		var val := _label(row, 12, false)
-		_vital_rows[key] = [bar, val, val, row]
-		row.visible = key != "Breath"   # Breath shows only while it's short
-	_diet = _label(_vitals_box, 11, false)
-	_diet.modulate = Color(1, 1, 1, 0.75)
-	# Status badges: what is acting on you now (HudStatus).
-	_status_box = HFlowContainer.new()
-	_status_box.add_theme_constant_override("h_separation", 4)
-	_status_box.add_theme_constant_override("v_separation", 3)
-	_status_box.custom_minimum_size = Vector2(250, 0)
-	_status_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_vitals_box.add_child(_status_box)
+	_vitals_panel = HudMeters.new()
+	_vitals_panel.position = Vector2(14, 12)
+	_root.add_child(_vitals_panel)
 	_sleep_shade = ColorRect.new()
 	_sleep_shade.color = Color(0, 0, 0.02, 0.82)
 	_sleep_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -421,6 +361,8 @@ func _build_target() -> void:
 	_target_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_target_sub.custom_minimum_size = Vector2(360, 0)
 	_target_sub.modulate = Color(1, 1, 1, 0.75)
+	_heat = HeatGauge.new()
+	box.add_child(_heat)
 	_actions = VBoxContainer.new()
 	_actions.add_theme_constant_override("separation", 3)
 	_actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -470,6 +412,7 @@ func _build_tips() -> void:
 
 
 func _build_hotbar() -> void:
+	_hotbar_plate = _panel(_root)   # one leather plate behind the whole bottom row
 	var bottom := HBoxContainer.new()
 	_bottom = bottom
 	bottom.add_theme_constant_override("separation", 14)
@@ -528,22 +471,18 @@ func _build_hotbar() -> void:
 	b_label.text = "Belt"
 	b_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_belt_box.visible = false
-	# Load (right of the hotbar).
+	# Load (right of the hotbar): a sack and the weight carried.
 	var ld := VBoxContainer.new()
 	ld.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ld.alignment = BoxContainer.ALIGNMENT_END
-	ld.custom_minimum_size = Vector2(130, 0)
+	ld.custom_minimum_size = Vector2(90, 0)
 	bottom.add_child(ld)
-	_load_label = _label(ld, 12)
-	_load_bar = ProgressBar.new()
-	_load_bar.custom_minimum_size = Vector2(130, 10)
-	_load_bar.show_percentage = false
-	_load_bar.max_value = 1.0
-	_load_fill = StyleBoxFlat.new()
-	_load_fill.set_corner_radius_all(3)
-	_load_bar.add_theme_stylebox_override("fill", _load_fill)
-	_load_bar.add_theme_stylebox_override("background", UiStyle.meter_track())
-	ld.add_child(_load_bar)
+	_load_row = HBoxContainer.new()
+	_load_row.add_theme_constant_override("separation", 6)
+	_load_row.mouse_filter = Control.MOUSE_FILTER_PASS   # hover for the limits
+	ld.add_child(_load_row)
+	HudMeters._picture(_load_row, GlanceIcons.icon("load"), 30)
+	_load_label = _label(_load_row, 17)
 
 
 func _build_messages() -> void:
@@ -555,38 +494,26 @@ func _build_messages() -> void:
 	ShotPrivacy.mark(_msg_box)   # left out of bug report screenshots
 
 
-## The minimap, top right: a live map in the map slot (Maps).
+## The minimap and the block coordinates, top right (HudMinimap).
 func _build_minimap() -> void:
-	_minimap = _panel(_root)
+	_minimap = HudMinimap.new()
 	_minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_minimap.position = Vector2(-236, 12)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 2)
-	_minimap.add_child(box)
-	_minimap_canvas = MapCanvas.new()
-	_minimap_canvas.custom_minimum_size = Vector2(210, 210)
-	_minimap_canvas.names = false
-	_minimap_canvas.pixel = MapCanvas.look_pixel(true)
-	_minimap_canvas.follow_m = float(Maps.settings().get("minimap_m", 256.0))   # about 256 m round you (Block, question 2801)
-	box.add_child(_minimap_canvas)
-	_minimap_label = _label(box, 11, false)
-	_minimap_label.modulate = Color(1, 1, 1, 0.7)
-	_minimap.visible = false
+	_minimap.position = Vector2(-290, 12)
+	_root.add_child(_minimap)
 
 
 ## Show the map slot's map ({} hides the minimap).
 func set_minimap(v: Dictionary) -> void:
-	_minimap.visible = not v.is_empty()
-	if v.is_empty():
-		return
-	if v != _minimap_canvas.view:   # redraw the map only when what it shows changed
-		_minimap_canvas.show_view(v)
-	var nm := str(v.get("name", ""))
-	_minimap_label.text = "%s%s  ·  %s to open" % [nm + "  ·  " if nm != "" else "", Units.length(float(v["side"]), 0), KeyBinds.shown("map")]
+	_minimap.set_map(v)
 
 
 func minimap_visible() -> bool:
-	return _minimap.visible
+	return _minimap.map_shown()
+
+
+## The block coordinates under the minimap (or on their own), when switched on.
+func set_coords(pos: Vector3, on: bool) -> void:
+	_minimap.set_coords(pos, on)
 
 
 func _build_help() -> void:
@@ -600,22 +527,20 @@ func _build_help() -> void:
 
 func _build_pause() -> void:
 	_pause = PanelContainer.new()
-	_pause.add_theme_stylebox_override("panel", panel_style(Color(0.05, 0.05, 0.04, 0.9)))
+	MenuSkin.dress(_pause, Color(0.05, 0.05, 0.04, 0.9))
 	_pause.set_anchors_preset(Control.PRESET_CENTER)
-	_pause.custom_minimum_size = Vector2(260, 0)
+	_pause.custom_minimum_size = Vector2(290, 0)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	_pause.add_child(box)
-	var title := Label.new()
-	title.text = "Paused"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
+	box.add_child(UiStyle.title("Paused"))
 	# Main menu and Quit game save first (main._leave_game).
-	for pair in [["Resume", resume_pressed], ["Co-op...", coop_pressed], ["Save (F5)", save_pressed],
-			["Load last save (F9)", load_pressed], ["Main menu", menu_pressed], ["Quit game", quit_pressed]]:
+	for pair in [["Resume", resume_pressed, "resume"], ["Co-op...", coop_pressed, "coop"], ["Save (F5)", save_pressed, "save"],
+			["Load last save (F9)", load_pressed, "reload"], ["Main menu", menu_pressed, "home"], ["Quit game", quit_pressed, "quit"]]:
 		var b := Button.new()
 		b.text = pair[0]
 		b.pressed.connect(pair[1].emit)
+		UiStyle.menu_button(b, pair[2])
 		box.add_child(b)
 		if pair[0] == "Co-op...":
 			# Host only, while hosting (Block, question 88).
@@ -623,28 +548,56 @@ func _build_pause() -> void:
 			_world_pause_btn.text = "Pause for everyone"
 			_world_pause_btn.pressed.connect(world_pause_pressed.emit)
 			_world_pause_btn.visible = false
+			UiStyle.menu_button(_world_pause_btn, "coop")
 			box.add_child(_world_pause_btn)
+		if pair[0] == "Load last save (F9)":
+			# This world's testing tools (Cheats), above the ways out.
+			_cheats_box = CheckButton.new()
+			_cheats_box.name = "AllowCheats"
+			_cheats_box.text = "Allow debug / cheats"
+			_cheats_box.tooltip_text = "For this world. On: the F6 debug menu, Shift+T and flying with V work. Only the host can change it."
+			_cheats_box.toggled.connect(func(on: bool): cheats_toggled.emit(on))
+			box.add_child(_cheats_box)
 		if pair[0] == "Resume":
 			# Graphics, sound, accessibility (units, HUD size) and gameplay
 			# options, kept in user://settings.cfg (GameSettings).
 			var ob := Button.new()
 			ob.text = "Options..."
 			ob.pressed.connect(open_options)
+			UiStyle.menu_button(ob, "options")
 			box.add_child(ob)
 			# Esc → Report a bug... (F8 too; Block, 2026-12-23): saved on
 			# this PC only (BugReport).
 			var bb := Button.new()
 			bb.text = "Report a bug..."
 			bb.pressed.connect(open_bug_report)
+			UiStyle.menu_button(bb, "bug")
 			box.add_child(bb)
 	_pause.visible = false
 	_root.add_child(_pause)
 	options = OptionsPanel.new()
-	options.closed.connect(func(): _pause.visible = _paused)
+	options.closed.connect(func():
+		_pause.visible = _paused
+		_center_pause())   # the menu look may have changed its size
 	_root.add_child(options)
 	bug_report = BugReportPanel.new()
-	bug_report.closed.connect(func(): _pause.visible = _paused)
+	bug_report.closed.connect(func():
+		_pause.visible = _paused
+		_center_pause())   # the menu look may have changed its size
 	_root.add_child(bug_report)
+
+
+## The pinned project sits in the bottom right corner, above the hotbar row in
+## a window too narrow for both; the sound captions keep above it.
+func _place_pin(vs: Vector2, right: float) -> void:
+	if not pin_box.visible:
+		return
+	pin_box.size = pin_box.get_combined_minimum_size()
+	var at := Vector2(right - pin_box.size.x - 14.0, vs.y - pin_box.size.y - 12.0)
+	if at.x < _bottom.position.x + _bottom.size.x + 16.0:
+		at.y = _bottom.position.y - pin_box.size.y - 16.0
+	pin_box.position = at
+	_captions.position.y = minf(_captions.position.y, at.y - _captions.size.y - 8.0)
 
 
 # --- per frame ---------------------------------------------------------------
@@ -672,6 +625,7 @@ func _process_step(delta: float) -> void:
 	var left := 14.0 + inset
 	var right := vs.x - inset
 	_clock_panel.position.x = left
+	_minimap.size = _minimap.get_combined_minimum_size()
 	_minimap.position.x = right - _minimap.size.x - 12.0
 	_perf.position.x = right - 420.0
 	_bottom.size = _bottom.get_combined_minimum_size()
@@ -679,13 +633,24 @@ func _process_step(delta: float) -> void:
 	_target_box.size = _target_box.get_combined_minimum_size()
 	var drop := vs.y * 0.5 if target_bottom else (34.0 if not target_low else vs.y * 0.17)   # kept above the hotbar below
 	_target_box.position = Vector2(roundf((vs.x - _target_box.size.x) * 0.5), roundf(minf(vs.y * 0.5 + drop, vs.y - _target_box.size.y - _bottom.size.y - 16.0)))
+	_hotbar_plate.visible = _bottom.visible
+	_hotbar_plate.position = _bottom.position - Vector2(14, 8)
+	_hotbar_plate.size = _bottom.size + Vector2(28, 14)
+	_vitals_panel.position = Vector2(left, 12.0)
+	_vitals_panel.size = _vitals_panel.get_combined_minimum_size()
+	# The date box sits in the bottom left corner, or above the hotbar when the
+	# window is too narrow for both side by side.
 	_clock_panel.size = _clock_panel.get_combined_minimum_size()
-	_vitals_panel.position = Vector2(left, _clock_panel.position.y + _clock_panel.size.y + 6.0)
+	var floor_y := vs.y - 12.0
+	if left + _clock_panel.size.x > _hotbar_plate.position.x - 4.0:
+		floor_y = _hotbar_plate.position.y - 6.0
+	_clock_panel.position.y = floor_y - _clock_panel.size.y
+	var above_clock := maxf(_clock_panel.position.y - 8.0, minf(vs.y - 12.0, 120.0))   # chat and messages stack over it, never off a tiny window
 	_msg_box.size = _msg_box.get_combined_minimum_size()
-	chat_rect = Rect2(left, vs.y - 12.0, _bottom.position.x - left - 16.0, 0.0)
-	var msg_floor := _bottom.position.y - 16.0
+	chat_rect = Rect2(left, above_clock, _bottom.position.x - left - 16.0, 0.0)
+	var msg_floor := minf(above_clock, _bottom.position.y - 16.0)
 	if chat_height > 0.0:
-		msg_floor = minf(msg_floor, vs.y - 12.0 - chat_height - 10.0)
+		msg_floor = minf(msg_floor, above_clock - chat_height - 10.0)
 	_msg_box.position = Vector2(left, msg_floor - _msg_box.size.y)
 	if target_bottom and _msg_box.size.y > 8.0:
 		_target_box.position.x = maxf(_target_box.position.x, left + _msg_box.size.x + 8.0)   # a small window: beside the messages, off the piece
@@ -700,6 +665,7 @@ func _process_step(delta: float) -> void:
 	_tips_box.position = Vector2(right - _tips_box.size.x - 14.0, tips_y)
 	_captions.size = _captions.get_combined_minimum_size()
 	_captions.position = Vector2(right - _captions.size.x - 14.0, _bottom.position.y - _captions.size.y - 16.0)
+	_place_pin(vs, right)
 	# The held item stays readable; it brightens for a moment when it changes.
 	_held_time = maxf(0.0, _held_time - delta)
 	# The held item's name and use show when it changes, then fade out (the
@@ -808,6 +774,12 @@ func set_perf(text: String) -> void:
 	_perf.text = text
 
 
+## What the pause menu's "Allow debug / cheats" shows; greyed on a joined client.
+func show_cheats(on: bool, client: bool) -> void:
+	_cheats_box.set_pressed_no_signal(on)
+	_cheats_box.disabled = client
+
+
 func set_paused(p: bool) -> void:
 	_paused = p
 	_pause.visible = p
@@ -899,11 +871,12 @@ func set_play_parts_visible(on: bool) -> void:
 
 
 func set_clock(text: String, hour := -1.0) -> void:
-	_clock.text = text
-	_day_bar.visible = hour >= 0.0
-	if hour >= 0.0 and absf(hour - _day_bar.hour) > 0.01:
-		_day_bar.hour = hour
-		_day_bar.queue_redraw()
+	_clock_panel.set_clock(text, hour)
+
+
+## The pictures and words for the season and the sky (Weather.report).
+func set_sky(w: Dictionary, hours: float, lat := 0.0) -> void:
+	_clock_panel.set_sky(w, hours, lat)
 
 
 ## Status badges under the meters (see HudStatus.badges).
@@ -916,106 +889,35 @@ func belt_slots_shown() -> int:
 	return n
 
 
+## Status badges: the urgent ones show under the meters (HudMeters.urgent);
+## Tab lists them all.
 func set_status(badges: Array) -> void:
-	var key := str(badges)
-	if key == _status_key:
-		return
-	_status_key = key
-	for c in _status_box.get_children():
-		c.queue_free()
-	for b in badges:
-		var chip := PanelContainer.new()
-		# Hoverable for its tooltip whenever the mouse is free (Tab, Esc);
-		# the Tab panel also spells every badge out (HudStatus.explained).
-		chip.mouse_filter = Control.MOUSE_FILTER_PASS
-		chip.add_theme_stylebox_override("panel", UiStyle.chip())
-		var l := _label(chip, 11, false)
-		l.text = str(b[0])
-		l.add_theme_color_override("font_color", (b[1] as Color).lerp(Color.WHITE, 0.45))
-		chip.tooltip_text = str(b[2])
-		_status_box.add_child(chip)
-	_status_box.visible = not badges.is_empty()
+	_vitals_panel.set_status(badges)
 
 
 func status_count() -> int:
-	return _status_box.get_child_count()
-
-
-const GOOD := Color(0.45, 0.8, 0.45)
-const WARN := Color(0.95, 0.75, 0.3)
-const BAD := Color(0.9, 0.35, 0.25)
-
-
-## One meter row. A meter at its normal stage fades back so the ones that
-## matter stand out; the exact value always stays (Kyle, question 5).
-func _vital(key: String, frac: float, text: String, col: Color, fine := false) -> void:
-	var r: Array = _vital_rows[key]
-	(r[0] as ProgressBar).value = clampf(frac, 0.0, 1.0)
-	(r[2] as Label).text = text
-	(r[2] as Label).add_theme_color_override("font_color", UiStyle.TEXT.lerp(col, 0.75))
-	(r[3] as Control).modulate.a = 0.55 if fine else 1.0
+	return _vitals_panel.chips.get_child_count()
 
 
 func vital_faded(key: String) -> bool:
-	return ((_vital_rows[key] as Array)[3] as Control).modulate.a < 0.99
+	return ((_vitals_panel.rows[key] as Array)[3] as Control).modulate.a < 0.99
 
 
-## Colour for a stage: green when fine, amber when it has started, red once
-## it holds you back hard (no sprinting).
-static func _stage_color(st: Dictionary) -> Color:
-	if st.is_empty():
-		return GOOD
-	return BAD if not bool(st.get("sprint", true)) else WARN
-
-
-## Survival meters from the player's vitals and the air they feel.
-func set_vitals(v: Dictionary, air_c: float, felt_c: float, warmth: Dictionary, worn: Variant = null) -> void:
-	var b := Survival.cfg("body")
-	var lo := float(b["fatal_below"])
-	var hi := float(b["normal_c"])
-	# Each warmth source shows as a status badge (HudStatus), so this line
-	# keeps only the totals.
-	var feel := "Air %s" % Units.temp(air_c, 0)
-	if not warmth.is_empty():
-		feel += ", feels %s" % Units.temp(felt_c, 0)
-	feel += "   need %s" % Units.temp(Survival.comfort_c(v, worn), 0)
-	_air.text = feel
-	_vital("Health", Survival.health(v) / 100.0, "%d  %s" % [roundi(Survival.health(v)), Survival.health_name(v)],
-		_stage_color(Survival.health_stage(v)), Survival.health_stage(v).is_empty())
-	_vital("Body", (float(v["core"]) - lo) / (hi - lo), "%s  %s" % [Units.temp(float(v["core"]), 1), Survival.temp_name(v)],
-		_stage_color(Survival.temp_stage(v)), Survival.temp_stage(v).is_empty())
-	_vital("Water", float(v["water"]) / 100.0, "%d%%  %s" % [roundi(float(v["water"])), Survival.water_name(v)],
-		_stage_color(Survival.water_stage(v)), Survival.water_stage(v).is_empty())
-	var nu := Survival.cfg("nutrition")
-	_vital("Food", float(v["kcal"]) / float(nu["max_kcal"]), "%d kcal  %s%s" % [roundi(float(v["kcal"])), Survival.food_name(v),
-		"  (full)" if float(v["stomach"]) > float(nu["stomach_size"]) - 10.0 else ""], _stage_color(Survival.food_stage(v)),
-		Survival.food_stage(v).is_empty())
-	var fa := Survival.cfg("fatigue")
-	# Exhaustion (Block, 2026-12-20: named so, not rest or tiredness): the bar
-	# fills as it builds toward collapse.
-	_vital("Exhaustion", float(v["awake"]) / float(fa["collapse_hours"]), "%.0f h awake  %s" % [float(v["awake"]), Survival.rest_name(v)],
-		_stage_color(Survival.rest_stage(v)), Survival.rest_stage(v).is_empty() and not v.get("asleep", false))
-	var ws := Survival.wet_stage(v)
-	_vital("Clothes", 1.0 - float(v["wet"]) / 100.0, "%d%% wet  %s" % [roundi(float(v["wet"])), Survival.wet_name(v)], GOOD if ws.is_empty() else (Color(0.35, 0.6, 0.95)), ws.is_empty())
-	var br := float(v.get("breath", 100.0))
-	(_vital_rows["Breath"][3] as Control).visible = br < 99.5
-	_vital("Breath", br / 100.0, "%d%%%s" % [roundi(br), "  drowning!" if br <= 0.0 else ""], GOOD if br > 30.0 else BAD)
-	var groups: Dictionary = nu["groups"]
-	var low := Survival.low_groups(v)
-	var dl := PackedStringArray()
-	for g in Survival.GROUPS:
-		dl.append("%s %d%s" % [groups[g]["name"], roundi(float(v["groups"][g])), "!" if low.has(g) else ""])
-	_diet.text = "Diet: " + "  ".join(dl)
+## The meters from the player's vitals, and in the date box how warm the air
+## feels. The exact temperatures, hours and food figures are on the inventory
+## screen (Block, 2026-12-28).
+func set_vitals(v: Dictionary, _air_c: float, felt_c: float, _warmth: Dictionary, worn: Variant = null) -> void:
+	_vitals_panel.set_vitals(v)
+	_clock_panel.set_temp(felt_c, Survival.comfort_c(v, worn))
 
 
 ## The structure class where the player stands (Shelters.evaluate result).
 func set_structure(st: Dictionary) -> void:
-	_shelter.text = "Here: %s" % st.get("name", "Open air")
-	_shelter.modulate = Color(1, 1, 1, 0.6) if st.get("class", "none") == "none" else Color(1, 1, 1)
+	_clock_panel.set_structure(st)
 
 
 func structure_text() -> String:
-	return _shelter.text
+	return _clock_panel.shelter_text()
 
 
 func set_sleeping(asleep: bool, text := "") -> void:
@@ -1038,10 +940,21 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 		return
 	_actions_key = key
 	for c in _actions.get_children():
+		_actions.remove_child(c)   # at once: counted with the new ones, they made the box jump up for a frame
 		c.queue_free()
 	for a in actions:
 		_actions.add_child(_action_row(str(a[0]), str(a[1]), bool(a[2])))
 	_actions.visible = not actions.is_empty()
+
+
+## Is the box under the crosshair up?
+func target_shown() -> bool:
+	return _target_box.visible
+
+
+## The heat of the metal being forged, in the target box ({} for none; Smithing.gauge_for).
+func set_heat(gauge: Dictionary) -> void:
+	_heat.show_heat(gauge)
 
 
 ## The next-step hint in the tips box, top right ("" hides it).
@@ -1174,11 +1087,18 @@ func set_inventory(inv: Dictionary) -> void:
 ## exact weight and the heaviest load through Units (Block, Q2: bar with the
 ## number, like the other meters).
 func set_load(kg: float, speed: float, sprint_ok: bool, heavy_kg: float) -> void:
-	_load_bar.value = clampf(kg / maxf(1.0, heavy_kg), 0.0, 1.0)
-	var fill := Color(0.4, 0.8, 0.4) if speed >= 0.999 else (Color(0.95, 0.75, 0.3) if sprint_ok else Color(0.9, 0.35, 0.25))
-	if _load_fill.bg_color != fill:   # a stylebox change redraws the bar: only when it changes
-		_load_fill.bg_color = fill
-	_load_label.text = load_text(kg, speed, sprint_ok, heavy_kg)
+	var text := Units.mass(kg, 0)
+	var col := UiStyle.TEXT
+	if not sprint_ok:
+		text += "  no sprint"
+		col = HudMeters.BAD
+	elif speed < 0.999:
+		text += "  slowed"
+		col = HudMeters.WARN
+	if _load_label.text != text:
+		_load_label.text = text
+		_load_label.add_theme_color_override("font_color", col)
+	_load_row.tooltip_text = load_text(kg, speed, sprint_ok, heavy_kg)
 
 
 ## "Load 12.4 kg / 30 kg  (light)": the exact weight carried, the weight at

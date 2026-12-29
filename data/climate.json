@@ -91,7 +91,7 @@
 
 	"debug_weather": {
 		"_about": "F6 debug menu weather presets (asked for by Block, 2026-12-18): picking one holds the weather at these values until Natural is picked again (Climate.set_weather_override; shared with co-op players, never saved). cloud, precip and wind are 0-1 like Weather.at; mean_c, when given, moves the day's mean air temperature there (at latitude 0) so snow is cold enough to fall and a thunderstorm warm enough to happen. order is the order of the buttons.",
-		"order": ["clear", "cloudy", "rain", "heavy_rain", "storm", "snow", "gale"],
+		"order": ["clear", "cloudy", "rain", "heavy_rain", "storm", "snow", "gale", "blizzard"],
 		"presets": {
 			"clear": {"name": "Clear", "cloud": 0.0, "precip": 0.0, "wind": 0.1},
 			"cloudy": {"name": "Overcast", "cloud": 0.9, "precip": 0.0, "wind": 0.3},
@@ -99,8 +99,16 @@
 			"heavy_rain": {"name": "Heavy rain", "cloud": 1.0, "precip": 0.9, "wind": 0.5},
 			"storm": {"name": "Thunderstorm", "cloud": 1.0, "precip": 1.0, "wind": 0.8, "mean_c": 20.0},
 			"snow": {"name": "Snow", "cloud": 0.95, "precip": 0.6, "wind": 0.4, "mean_c": -5.0},
-			"gale": {"name": "Gale", "cloud": 0.5, "precip": 0.0, "wind": 1.0}
+			"gale": {"name": "Gale", "cloud": 0.5, "precip": 0.0, "wind": 1.0},
+			"blizzard": {"name": "Blizzard", "cloud": 1.0, "precip": 1.0, "wind": 0.9, "mean_c": -8.0}
 		}
+	},
+	"blizzard": {
+		"_about": "Blizzards (Kyle, 2026-12-28; Blizzards, first draft): snow of at least min_precip in a wind of at least min_wind, both 0-1 as Weather.at gives them, is a blizzard, of strength least at the bottom of both rising to 1 at full_precip and full_wind (whichever is further off counts). Measured over several winters: two to five a winter, by the place. At full strength you see view_m (indoor_share of the whiteout with a roof over your head; colour is the snow-filled air by day), the wind takes extra_chill_c more off the felt temperature in the open (a shelter keeps it out as it does other wind), walking in the open is walk_cut slower, drifting snow buries prints by drift_cm_per_h, and flakes fly up to flake_mps. A coming one is told warn_ahead_h game hours before, at most every warn_again_h; its start and end at most every tell_again_h, so a lull isn't told as its end.",
+		"min_precip": 0.5, "full_precip": 0.85, "min_wind": 0.55, "full_wind": 0.8, "least": 0.4,
+		"view_m": 36.0, "indoor_share": 0.4, "colour": [0.70, 0.74, 0.80],
+		"extra_chill_c": 9.0, "walk_cut": 0.25, "drift_cm_per_h": 5.0, "flake_mps": 13.0, "flakes": 24000, "billows": 650, "billow_alpha": 0.8,
+		"warn_ahead_h": 3.0, "warn_again_h": 12.0, "tell_again_h": 3.0
 	},
 	"storms": {
 		"_about": "Thunderstorms (first draft): rain of at least min_precip with the air at least min_air_c is a thunderstorm. Lightning is worked out per game minute from the clock and seed (so co-op players see the same flashes): at full storm a minute has strike_chance of a strike, at a distance between near_m and far_m. These far flashes are look and sound only; strikes near players come from \"ground\" (Lightning).",
@@ -267,6 +275,19 @@
 		"dry_per_c": 0.06,
 		"dry_max_add": 1.0
 	},
+	"snow_trail": {
+		"_about": "Trails pressed into deep snow (Kyle, 2026-12-28: 'maybe we should leave a trail in the snow'; SnowTrails). Snow from from_cm deep takes a path width_m wide. The first walk presses it down by 'first' of the snow's depth, each walk along it again by 'again' more, to at most 'most'. Every centimetre of new snow fills it by new_snow_fill, since it falls into the path as well as beside it, and fill_cm_per_h more settles and drifts in every game hour. sink: how much of that a light animal presses (1 for any not named). max: trodden columns kept, the oldest dropped.",
+		"from_cm": 5.0,
+		"first": 0.5,
+		"again": 0.1,
+		"most": 0.85,
+		"width_m": 0.62,
+		"fill_cm_per_h": 0.15,
+		"new_snow_fill": 0.5,
+		"max": 6000,
+		"sink": {"hare": 0.2, "grouse": 0.15, "capercaillie": 0.25, "duck": 0.3, "goose": 0.4, "eider": 0.3, "gull": 0.2, "puffin": 0.2, "lynx": 0.4, "fox": 0.5, "eurasian_otter": 0.6, "wolf": 0.8}
+	},
+
 	"winter": {
 		"_about": "Lying snow and ice (Block, question 200; first draft). Worked out hour by hour from the weather and air temperature since the last midsummer (no snow or ice then), per degree of latitude, so nothing is saved and co-op clients agree. Snow: snow falling (air below weather.snow_below_c) adds snow_cm_per_h times the intensity; above freezing it melts melt_cm_per_deg_h per degree, and rain on it melts rain_melt_cm_per_h more at full intensity; never deeper than max_cm. It lies only where nothing covers overhead. Walking in it costs walk_cut_per_cm of your speed per cm, at most walk_cut_max; it shows (and counts for dragging, show_cm) from show_cm. Water: still water cools toward the air (never below 0) by water_cool_per_h of the gap each hour; once it is at 0, the air below freezing and the air's mean over about freeze_spell_h below freeze_spell_c (a cold spell, not one frosty night; Kyle, 2026-12-23: ice mostly in winter), ice grows by freeze_k times the frost (degrees below 0) divided by the ice's thickness in cm (ice insulates the water under it, Stefan's law), and melts thaw_cm_per_deg_h per degree above freezing, sun_melt_cm_per_h at full sun (the day's light times the season's sun height: weak in winter, strong from spring) and ice_rain_melt_cm_per_h in full rain. Deep water (from deep_m metres; a lake's middle) cools by deep_cool_per_h instead, so it freezes about a week after shallow water (to shallow_m: ponds, lake edges); between the two the ice is blended by depth. Running water freezes less: the ice is thinner in proportion to the current up to open_mps, where it stays open. Ice from walk_cm holds a person. The ground counts as frozen (for dragging) once still water has frozen_ground_cm of ice. Fish traps in frozen water catch nothing and lose trap_wear_per_frozen_h of their quality each frozen hour (Block, question 126), at most trap_wear_max.",
 		"snow_cm_per_h": 1.5,
@@ -295,7 +316,9 @@
 		"sea_ice_share": 0.5,
 		"frozen_ground_cm": 3.0,
 		"trap_wear_per_frozen_h": 0.15,
-		"trap_wear_max": 30.0
+		"trap_wear_max": 30.0,
+		"_thin_about": "Thin ice (Kyle, 2026-12-28, with Block's agreement passed on by Kyle, changing question 3151; ThinIce, first draft). Ice from hold_cm bears you, but under walk_cm it cracks when you move faster than move_mps, and under run_cm when you run (run_mps, before what slows you: snow, a load); thicker is safe. Moving on it goes from the first creak to the break in crack_s real seconds, and the strain eases over ease_s once you stop. It breaks for hole_m round you and the hole freezes over again in refreeze_h game hours. The warning is told at most every tell_again_h game hours (the creak is always heard).",
+		"thin": {"hold_cm": 2.0, "run_cm": 8.0, "move_mps": 0.6, "run_mps": 5.2, "crack_s": 1.4, "ease_s": 3.0, "hole_m": 1.1, "refreeze_h": 6.0, "tell_again_h": 0.25}
 	},
 	"regions": {
 		"_about": "Region names in Tab's Surroundings panel by latitude (degrees north of the start band, Climate.latitude_at; WorldGenerator.latitude_deg: 0 to 6 across the temperate band's 10,000 blocks, 10 in the middle band, 25 in the far one). A position takes the last band whose min_deg it reaches. The temperature itself comes from temperature.c_per_lat_deg and amp_per_lat_deg.",

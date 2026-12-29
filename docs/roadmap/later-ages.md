@@ -83,7 +83,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       Their warmth follows the fibre (`by_material` in the item's `clothing`, `Clothing.numbers`): wool warmest and keeping most warmth wet, willow bast coolest; cloth can't be treated with fat.
       Voxel icons (`icons_cloth_voxel.py`), player-model garments in three fibre colours, a held spindle model and a spin motion.
     - **Built (first draft, branch `claude/project-thread-pazmdo`, Block, questions 1490 to 1493, 2026-12-21):** wild flax and milkweed as fibres (retted, then spun or twisted), plied twine and laid rope, and a hand-turned great wheel after copper tools that spins faster and better than the spindle; see [cordage](cordage.md).
-    - **Next:** a spin progress bar on the HUD; picking up a loom with cloth on it should give the weave back.
+    - **First draft on branch.** The held-action bar tracks spindle and wheel turns. Picking up a loom unwinds the warp and recovers spare thread.
   - **Soaking vessels:** one process (a lined pit or storage jar, a liquid and game time) for oak-bark tanning, brining and lime.
     Barrels come with metal tools (both games soak, brine and tan in barrels).
     - **Decided (Block, 2026-12-23, question 3534 (b)):** the first soaking vessel is a lidded clay jar, the kind pickling uses.
@@ -91,6 +91,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       Block answered questions 3900 to 3909 (2026-12-24): its own big jar, one liquor at any temperature that wears out only by the litre, oak bark easy to peel in spring and early summer and slow otherwise, no oak galls for now, oak-tanned leather the same item with better quality, limewater the same lid on or off, brine as built, and brine and lime kept apart.
       Block OK'd its art (2026-12-24).
   - **Arsenical copper:** copper smelted from mixed ores comes out harder, a step between copper and tin bronze.
+    Being built (pull request 1079): [arsenical copper](arsenical-copper.md).
 
 - **Suggested additions (Vintage Story comparison check, listed as suggestions by Block, question 2218, 2026-12-22; not decided):**
   - **Carts pulled by oxen (decided by Block, 2026-12-28, as a bronze age landmark: "oxen pull them, so roads become worth building"):** first draft on main (pull request 1112; `Carts`; `docs/design/draft-animals.md`): a cart with plank wheels that rolls well only on roads, bogs down in mud and is heaved over a whole block's step at a crawl.

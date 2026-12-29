@@ -38,6 +38,8 @@ var _tech_panel: TechTreePanel   # the drawn tech tree, shown in place of the pa
 var _tech_list := false          # the tech tree page shows its list instead of the drawing
 var _wide := false               # the page column is as wide as it gets (the drawn tree)
 var _refit_waiting := false      # a second fit_screen is due next frame (_refit_next_frame)
+var _left: VBoxContainer         # the tabs and the page list, out of the way of the drawn tree
+var _nav: HBoxContainer          # the previous and next page buttons
 var _tab := "guides"   # the tab whose chapters the list shows (GuideBook.tabs)
 var _hits := {}   # GuideBook.find for the search box's text ("for")
 ## The player's journal page (Block's progression aid 4), set by main:
@@ -150,6 +152,7 @@ func setup() -> void:
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 4)
 	cols.add_child(left)
+	_left = left
 	# Tabs over the list (Block, 2026-12-25: "We need 3-4 chapter tabs, such as
 	# guides, mechanics, blocks and items"), each showing its own chapters.
 	_tabs = TabBar.new()
@@ -197,6 +200,9 @@ func setup() -> void:
 	_tech_panel.visible = false
 	right.add_child(_tech_panel)
 	_tech_panel.setup()
+	# the tree's one Filter menu stands beside the search box
+	_tech_panel.filter_button.visible = false
+	top.add_child(_tech_panel.filter_button)
 	_tech_panel.open_page.connect(func(pg: String) -> void: open_page(pg))
 	_tech_panel.list_requested.connect(func() -> void:
 		_tech_list = true
@@ -205,6 +211,7 @@ func setup() -> void:
 	right.add_child(_preview)
 	var nav := HBoxContainer.new()
 	right.add_child(nav)
+	_nav = nav
 	_prev_btn = Button.new()
 	_prev_btn.focus_mode = Control.FOCUS_NONE
 	_prev_btn.clip_text = true
@@ -495,7 +502,16 @@ func _show_text() -> void:
 	var tree_on := _page == TECH and tech_text.is_valid() and tech_state.is_valid() and not _tech_list
 	_text.visible = not tree_on
 	_tech_panel.visible = tree_on
-	if tree_on != _wide:
+	_tech_panel.filter_button.visible = tree_on
+	# The drawn tree takes the whole book (Block, 2026-12-28: it "needs a lot
+	# more polishing"): the page list comes back for a search, or with Contents.
+	var list_on := not tree_on or searching()
+	var relay := list_on != _left.visible
+	_left.visible = list_on
+	_crumb.visible = not tree_on
+	_nav.visible = not tree_on
+	_page_title.visible = not tree_on
+	if tree_on != _wide or relay:
 		_wide = tree_on
 		if visible:
 			fit_screen()
@@ -823,7 +839,7 @@ func fit_screen() -> void:
 	var want := (vp * SCREEN_SHARE).floor()
 	var list_w := clampf(want.x * LIST_SHARE, LIST_MIN, LIST_MAX)
 	_tree.custom_minimum_size.x = list_w
-	var room := want.x - list_w - 90.0   # the binding, page margins and column gap
+	var room := want.x - (list_w if _left.visible else 0.0) - 90.0   # the binding, page margins and column gap
 	_right.custom_minimum_size.x = maxf(PAGE_MIN, room if _wide else minf(room, READ_WIDTH * TextSize.factor()))
 	size = Vector2.ZERO
 	var least := get_combined_minimum_size()

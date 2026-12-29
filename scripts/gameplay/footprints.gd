@@ -267,6 +267,7 @@ static func clearness(a: GameAuthority, p: Array, depths := {}, mult := 1.0) -> 
 	if now < float(Snow.cfg()["show_cm"]):
 		return 0.0
 	var fresh := now - float(p[DEPTH])   # snow fallen on it since
+	fresh += drift_hours(a, pos, float(p[HOUR]), a.clock.hours) * float(Blizzards.cfg()["drift_cm_per_h"])   # and blown over it (Blizzards)
 	return minf(left, 1.0 - clampf(fresh / float(cfg()["bury_cm"]), 0.0, 1.0))
 
 
@@ -288,6 +289,15 @@ static func rain_hours(a: GameAuthority, pos: Vector3, from_h: float, to_h: floa
 	return _rain_until(a, cell, to_h) - _rain_until(a, cell, from_h)
 
 
+## Hours of blizzard (by its strength) over `pos`'s square between two game
+## hours: its drifting snow fills prints (Kyle, 2026-12-28).
+static func drift_hours(a: GameAuthority, pos: Vector3, from_h: float, to_h: float) -> float:
+	if a.clock == null or to_h <= from_h or Climate.is_fixed():
+		return 0.0
+	var cell := _rain_cell(a, pos, "drift")
+	return _rain_until(a, cell, to_h) - _rain_until(a, cell, from_h)
+
+
 ## Heavy rain hours in a square from its first kept hour up to game hour `t`.
 static func _rain_until(a: GameAuthority, cell: Dictionary, t: float) -> float:
 	var i := floori(t)
@@ -296,19 +306,26 @@ static func _rain_until(a: GameAuthority, cell: Dictionary, t: float) -> float:
 		return 0.0
 	var now := floori(a.clock.hours)
 	var cum: PackedFloat32Array = cell["cum"]
-	var at: Vector3 = cell["pos"]
 	while base + cum.size() - 1 < mini(i + 1, now):   # hours gone by, read once each
 		var h := base + cum.size() - 1
-		cum.append(cum[cum.size() - 1] + _heavy(a, at, float(h) + 0.5))
+		cum.append(cum[cum.size() - 1] + _hour_of(a, cell, float(h) + 0.5))
 	cell["cum"] = cum
 	if i >= now:   # the hour going on now: as it is this quarter hour
 		var slot := floori(a.clock.hours * 4.0)
 		if int(cell.get("slot", -1)) != slot or str(cell.get("held", "")) != Climate.weather_override():
 			cell["slot"] = slot
 			cell["held"] = Climate.weather_override()
-			cell["now"] = _heavy(a, at, a.clock.hours)
+			cell["now"] = _hour_of(a, cell, a.clock.hours)
 		return cum[now - base] + (t - float(now)) * float(cell["now"])
 	return cum[i - base] + (t - float(i)) * (cum[i - base + 1] - cum[i - base])
+
+
+## What a square's kept hours count at game hour `h`: heavy rain, or a
+## blizzard's strength ("drift").
+static func _hour_of(a: GameAuthority, cell: Dictionary, h: float) -> float:
+	if str(cell.get("what", "at")) == "drift":
+		return Blizzards.at(a.world, cell["pos"], h)
+	return _heavy(a, cell["pos"], h)
 
 
 ## 1 when heavy rain falls at `pos` at game hour `h`, else 0.
@@ -323,18 +340,18 @@ static func _heavy(a: GameAuthority, pos: Vector3, h: float) -> float:
 ## where the weather is read, so every caller and co-op player gets the same
 ## answer)}. Its first hour is as far back as a print lasts; one kept for
 ## more than RAIN_KEEP_H starts over.
-static func _rain_cell(a: GameAuthority, pos: Vector3) -> Dictionary:
+static func _rain_cell(a: GameAuthority, pos: Vector3, what := "at") -> Dictionary:
 	var kept: Dictionary = a.get_meta("footprint_rain", {})
 	if kept.is_empty() or bool(kept["fixed"]) != Climate.is_fixed() or int(kept["seed"]) != Climate.weather_seed():
-		kept = {"fixed": Climate.is_fixed(), "seed": Climate.weather_seed(), "at": {}}
+		kept = {"fixed": Climate.is_fixed(), "seed": Climate.weather_seed(), "at": {}, "drift": {}}
 		a.set_meta("footprint_rain", kept)
-	var at: Dictionary = kept["at"]
+	var at: Dictionary = kept[what]
 	var k := Vector3i(floori(pos.x / WET_CELL_M), floori(pos.y / RAIN_BAND_M), floori(pos.z / WET_CELL_M))
 	var now := floori(a.clock.hours)
 	var cell: Dictionary = at.get(k, {})
 	if cell.is_empty() or now - int(cell["base"]) > RAIN_KEEP_H or now < int(cell["base"]):
 		var mid := Vector3((float(k.x) + 0.5) * WET_CELL_M, (float(k.y) + 0.5) * RAIN_BAND_M, (float(k.z) + 0.5) * WET_CELL_M)
-		cell = {"base": now - ceili(max_life_h()) - 1, "cum": PackedFloat32Array([0.0]), "pos": mid}
+		cell = {"base": now - ceili(max_life_h()) - 1, "cum": PackedFloat32Array([0.0]), "pos": mid, "what": what}
 		at[k] = cell
 	return cell
 
@@ -447,7 +464,7 @@ static func missing(animals: Dictionary) -> Array[String]:
 	var walkers: Dictionary = (animals.get("footprints", {}) as Dictionary).get("walkers", {})
 	var species: Dictionary = animals.get("species", {})
 	for sp: String in species:
-		if species[sp].get("habitat", "") != "water" and not walkers.has(sp):
+		if species[sp].get("habitat", "") != "water" and not walkers.has(sp) and not bool(species[sp].get("no_prints", false)):
 			out.append(sp)
 	return out
 

@@ -30,6 +30,7 @@ Run from the repository root (needs numpy and Pillow):
 Without --out it writes assets/textures/entities/plant_*.png in place and the
 frame sizes into data/far_art.json "sprite_frames" (other keys kept).
 """
+import glob
 import json
 import math
 import os
@@ -141,11 +142,9 @@ def sprite_jobs(species_filter=None):
     with open("data/textures.json") as fh:
         t = json.load(fh)
     entities = dict(t["entities"])
-    if os.path.isdir("data/textures"):   # per-feature parts (DataParts)
-        for name in sorted(os.listdir("data/textures")):
-            if name.endswith(".json"):
-                with open(os.path.join("data/textures", name)) as fh:
-                    entities.update(json.load(fh).get("entities", {}))
+    for part in sorted(glob.glob("data/textures/*.json")):   # a feature's own part (DataParts)
+        with open(part) as fh:
+            entities.update(json.load(fh).get("entities", {}))
     models = load_models()
     jobs = []
     for key, files in entities.items():

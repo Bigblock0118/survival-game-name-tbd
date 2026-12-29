@@ -32,6 +32,8 @@ var _older := ""           # the world whose older saves are listed
 var host_on := false
 ## "One life only" on New game (OneLife; Block, question 1062).
 var one_life_on := false
+## "Allow debug / cheats" on New game (Cheats).
+var cheats_on := false
 var host_name := "Player"
 var host_port := NetSession.DEFAULT_PORT
 ## The join password while hosting ("" lets anyone join; JoinGuard). Not saved.
@@ -207,7 +209,7 @@ func _build() -> void:
 	var center := CenterContainer.new()
 	col.add_child(center)
 	_panel = PanelContainer.new()
-	_panel.add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.95)))
+	MenuSkin.dress(_panel, Color(0.07, 0.07, 0.06, 0.95))
 	center.add_child(_panel)
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 10)
@@ -295,19 +297,26 @@ func show_page(p: String) -> void:
 func _main_page() -> void:
 	var last := SaveSlots.latest()
 	var cont := _button("Continue", func(): _play(last, ""))
+	UiStyle.menu_button(cont, "resume")
 	cont.disabled = last.is_empty()
 	if not last.is_empty():
 		cont.text = "Continue: %s" % last["name"]
 		cont.tooltip_text = SaveSlots.describe(last)
-	_button("New game", func(): show_page("new"))
+	UiStyle.menu_button(_button("New game", func(): show_page("new")), "new")
 	var ld := _button("Load game", func(): show_page("load"))
+	UiStyle.menu_button(ld, "load")
 	ld.disabled = SaveSlots.list().is_empty()
-	_button("Join a co-op game", func(): show_page("join"))
-	_button("Options", func(): show_page("options"))
-	_button("Report a bug", func(): show_page("bug")).name = "ReportBug"
+	UiStyle.menu_button(_button("Join a co-op game", func(): show_page("join")), "coop")
+	UiStyle.menu_button(_button("Options", func(): show_page("options")), "options")
+	var bug := _button("Report a bug", func(): show_page("bug"))
+	bug.name = "ReportBug"
+	UiStyle.menu_button(bug, "bug")
 	if shows_update(GameUpdate.current_mode()):
-		_button(update_button_text(updates.state), func(): show_page("update")).name = "Update"
-	_button("Quit", func(): get_tree().quit())
+		var up := _button(update_button_text(updates.state), func(): show_page("update"))
+		up.name = "Update"
+		UiStyle.menu_button(up, "update")
+	var quit := _button("Quit", func(): get_tree().quit())
+	UiStyle.menu_button(quit, "quit")
 
 
 ## The Update button is for the developers' own copies (Block, 2026-12-23):
@@ -372,9 +381,16 @@ func _new_page() -> void:
 	ol.text = "One life only (the first death ends this world for good)"
 	ol.toggled.connect(func(on: bool): one_life_on = on)
 	_box.add_child(ol)
+	# The testing tools, off unless ticked (Block, 2026-12-28; Cheats).
+	cheats_on = false
+	var ch := CheckButton.new()
+	ch.name = "AllowCheats"
+	ch.text = "Allow debug / cheats (F6 menu, flying, skipping time)"
+	ch.toggled.connect(func(on: bool): cheats_on = on)
+	_box.add_child(ch)
 	_host_rows()
 	var row := _row()
-	var go := _button("Start", func(): new_game(name_edit.text, one_life_on), row)
+	var go := _button("Start", func(): new_game(name_edit.text, one_life_on, cheats_on), row)
 	go.name = "Start"
 	name_edit.text_submitted.connect(func(_t): go.pressed.emit())
 	_button("Back", func(): show_page("main"), row)
@@ -406,7 +422,7 @@ func _world_row(w: Dictionary) -> Control:
 	var id: String = w["id"]
 	var card := PanelContainer.new()
 	card.name = id
-	card.add_theme_stylebox_override("panel", UiStyle.art_box("slot_normal", Vector4(10, 8, 10, 8)))
+	MenuSkin.card(card)
 	var box := VBoxContainer.new()
 	card.add_child(box)
 	if _renaming == id:
@@ -551,8 +567,8 @@ func _join_page() -> void:
 # --- starting the game ----------------------------------------------------------
 
 ## New game: a world folder of its own, played from a new world.
-func new_game(world_name: String, one_life := false) -> void:
-	var w := SaveSlots.create(world_name, SaveSlots.random_seed(), one_life)
+func new_game(world_name: String, one_life := false, cheats := false) -> void:
+	var w := SaveSlots.create(world_name, SaveSlots.random_seed(), one_life, cheats)
 	_start({"world": w["id"], "load": "", "seed": int(w["seed"]), "one_life": one_life})
 
 
@@ -710,11 +726,10 @@ func _button(text: String, cb: Callable, parent: Control = null) -> Button:
 	return b
 
 
+## A page's title, with the medallion of the button that opened it.
 func _heading(text: String) -> void:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 22)
-	_box.add_child(l)
+	var medallion: String = {"new": "new", "load": "load", "join": "coop", "update": "update"}.get(page, "")
+	_box.add_child(UiStyle.title(text, medallion))
 
 
 func _note(text: String) -> Label:

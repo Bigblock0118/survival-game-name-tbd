@@ -14,7 +14,7 @@ extends RefCounted
 
 const SWEEP_PER_COLLECT := 700
 ## Shared authority state: key -> milliseconds between checks.
-const STATE_EVERY_MS := {"work": 200, "grass": 1000, "trails": 4000, "beams": 1000, "climate": 1000, "dams": 1000, "one_life": 1000, "stocks": 4000, "settlements": 1000, "debug": 1000, "rules": 1000}
+const STATE_EVERY_MS := {"work": 200, "grass": 1000, "trails": 4000, "beams": 1000, "climate": 1000, "dams": 1000, "one_life": 1000, "stocks": 4000, "settlements": 1000, "debug": 1000, "rules": 1000, "ice": 200}
 ## Shared state keys sent as changes (`StateDelta`) once every client has
 ## them whole: they grow with the land walked (question 1604).
 const DELTA_KEYS := ["trails", "grass", "dams"]
@@ -212,8 +212,10 @@ func shared_part(k: String) -> Dictionary:
 			return authority.stocks   # game and fish stocks, for clients' remarks (question 2210)
 		"settlements":
 			return authority.settlements   # the bands' goods and goodwill, for the trade window (Settlements)
+		"ice":
+			return {"holes": authority.ice_holes}   # broken ice, quickly: the one who fell stands on it on their own screen until told (ThinIce)
 		"rules":
-			return {"pvp": Pvp.is_on(authority)}   # the host's PvP switch (Kyle, 2026-12-28)
+			return {"pvp": Pvp.is_on(authority), "cheats": Cheats.is_on(authority)}   # the host's switches: PvP (Kyle, 2026-12-28), Allow debug / cheats (Block)
 		"debug":
 			return {"jimbo": Jimbo.is_on(authority), "block_prank": BlockPrank.is_on(authority)}   # PRANK: remove before release (Kyle, 2026-12-24) the "block_prank" key; Jimbo: the F6 Jimbo debuff, the host's switch (Block, 2026-12-23)
 	return {}
@@ -516,8 +518,11 @@ static func apply(d: Dictionary, world: VoxelWorld, entities: EntityManager, aut
 		Settlements.mirror(authority, st["settlements"])
 	if st.has("climate"):
 		Climate.set_weather_override(str((st["climate"] as Dictionary).get("weather", "")))
+	if st.has("ice"):
+		authority.ice_holes = ThinIce.from_save((st["ice"] as Dictionary).get("holes"))
 	if st.has("rules"):
 		Pvp.set_on(authority, bool((st["rules"] as Dictionary).get("pvp", false)))
+		Cheats.set_on(authority, bool((st["rules"] as Dictionary).get("cheats", false)))
 	if st.has("debug"):
 		Jimbo.set_on(authority, bool((st["debug"] as Dictionary).get("jimbo", false)))
 		authority.set_meta(BlockPrank.META, bool((st["debug"] as Dictionary).get("block_prank", false)))   # PRANK: remove before release (Kyle, 2026-12-24)
@@ -606,6 +611,10 @@ static func join_player(a: GameAuthority, player_name: String, spawn: Vector3) -
 			a.players[pid] = a.away[pid]
 			a.away.erase(pid)
 			a.add_player(pid, a.players[pid]["pos"])
+			# When they last swung is this computer's running time then, which can
+			# be hours ahead of now after the host started the game again: every
+			# swing was refused as too soon until it had run that long.
+			a.players[pid]["last_swing"] = -100000
 			return pid
 	var next := 2
 	for pid in a.players.keys() + a.away.keys():
@@ -625,6 +634,7 @@ static func leave_player(a: GameAuthority, pid: int) -> void:
 	Haulers.unhitch(a, pid)   # drop the traces, so someone else can pull the hauler while they're away
 	var p: Dictionary = a.players[pid]
 	p.erase("open_store")
+	GodMode.forget(a, pid)
 	a.away[pid] = p
 	a.players.erase(pid)
 	PlayerSurvival.update_time_scale(a)

@@ -65,15 +65,12 @@ func setup(n: NetSession, launch: Dictionary) -> void:
 	maker.setup(n)
 	maker.made.connect(_on_invite)
 	add_child(maker)
-	add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.94)))
+	MenuSkin.dress(self, Color(0.07, 0.07, 0.06, 0.94))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	box.custom_minimum_size = Vector2(420, 0)
 	add_child(box)
-	var title := Label.new()
-	title.text = "Co-op (playtest)"
-	title.add_theme_font_size_override("font_size", 20)
-	box.add_child(title)
+	box.add_child(UiStyle.title("Co-op (playtest)", "coop"))
 	_name = _row(box, "Your name", str(launch.get("name", CoopPrefs.last_name())))
 	_name.max_length = 24
 	_address = _row(box, "Host address", str(launch.get("address", CoopPrefs.last_address())))
@@ -134,7 +131,7 @@ func setup(n: NetSession, launch: Dictionary) -> void:
 	_who.add_theme_font_size_override("font_size", 13)
 	box.add_child(_who)
 	var hint := Label.new()
-	hint.text = "Joining loads the host's world (your solo game is not saved first: F5 before you join).\nThe host's game is the save: it autosaves with everyone in it (Options → Gameplay sets how often).\nEsc closes"
+	hint.text = "Joining saves your own world first, then loads the host's.\nThe host's game is the save: it autosaves with everyone in it (Options → Gameplay sets how often).\nEsc closes"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

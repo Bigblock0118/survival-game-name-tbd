@@ -203,7 +203,7 @@ Rain comes with weather.)
   Faster than a drill but needs pyrite, a rarer find (a new stone, found in outcrops).
   It pairs with the amadou ember-catcher (tall grass, PR 19).
   Neanderthals made fire this way about 50,000 years ago: flint hand axes from French sites carry the wear of striking pyrite ([Leiden University](https://www.universiteitleiden.nl/en/news/2018/07/neanderthals-could-make-fire)).
-  - **Built (first draft, `Sparks`):** pyrite nodules lie at the grassy foot of the limestone hill, rarer than ochre, dug with a digging stick (1 nodule; another shows after 30 game days).
+  - **Built (first draft, `Sparks`):** pyrite nodules lie on the bare rock of the limestone hill (see "Ochre and pyrite on stone" below), rarer than ochre, dug with a digging stick (1 nodule; another shows after 30 game days).
     Hold the nodule on the hotbar and hold LMB on laid tinder, carrying a flint or chert striker (sharp flake, nodule, core or hand axe).
     Without amadou, only tinder at least 90% dry catches (dried birch bark or grass): 11 strikes on dry bark, about 4 s against 12 s for a fire drill.
     Carrying amadou, the sparks catch on it first: any tinder, half the strikes, one amadou used.
@@ -237,7 +237,11 @@ Rain comes with weather.)
     The hafted axe has a new optional step between seating and binding: glue the head with 1 pitch, a x1.08 quality modifier.
     Optional steps (a new `optional` stage flag) are skipped when you don't have what they use.
     The amounts, regrowth and bonus are first-draft choices, open to change.
-  - **Ochre in the glue (decided by Block).** **Built (first draft):** red ochre seams lie at the grassy foot of the limestone hill.
+  - **Ochre in the glue (decided by Block).** **Built (first draft):** red ochre seams lie on the bare rock of the limestone hill.
+    **Ochre and pyrite on stone (decided by Kyle, 2026-12-28):** both deposits lie on stone, not on the grass round the hill as first built.
+    First draft on main (pull request 1048), with voxel models for both.
+    **Flat to the rock (decided by Kyle, 2026-12-28):** the first models, from Kyle's art pack, were mounds, so both are now thin patches in the stone, 3 cm high at most, and a dug-out one leaves a faint stain.
+    About as many lie on the map as before (densities raised for the smaller ground), and a cave's ochre seams keep off its clay patches.
     They are dug like roots: 2 lumps, and the seam shows more after 20 game days.
     Pound the lumps to ochre powder in the mortar.
     Ochre pitch is spruce resin warmed by the embers with ochre powder stirred in, and it makes 2.
@@ -420,7 +424,7 @@ First draft built (rules in `PlantGrowth` and `PlantPlacement`, numbers in `data
 - **Growth stages:** every wild plant patch grows over game time from when it was picked (or sown young by world generation) through its stages: nettle, ramps, reeds and rushes young, grown, flowering; dandelion young, grown, flowering, seeding; cattail shoot, young, grown, flowering; hazel and willow coppice cut, young, grown.
   It grows taller as it goes.
   It can be gathered once grown, so regrow times are unchanged.
-  Sphagnum, acorns, ochre and pyrite have looks but no stages.
+  Sphagnum and acorns have looks but no stages; ochre and pyrite are either whole or dug out.
 - **Until seasons exist:** a grown patch goes round its later stages (flowering, seeding, back to plain leaf) every couple of weeks of game time (`cycle`); **with seasons built (first draft), the months drive it instead:** a grown patch shows flowering or seeding only in its months (`months` in `data/climate.json` "plants", or a species' own), otherwise plain leaf; growth stops in winter.
   A fixed climate (tests) keeps the old cycle (question 66).
 - **A new world** starts with a mix: about a fifth of patches young (not yet ready to gather), the rest grown and at different points of their cycle.

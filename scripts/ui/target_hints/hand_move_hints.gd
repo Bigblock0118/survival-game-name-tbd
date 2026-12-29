@@ -6,8 +6,27 @@ extends RefCounted
 
 
 ## For a workpiece on the ground whose stage can be worked now.
-static func ground(e: Dictionary) -> Array:
+static func ground(e: Dictionary, cell := -1) -> Array:
+	if ClayForm.applies(e):
+		return _clay(e, cell)
 	var acts := [["Hold LMB", str(Crafting.current_stage(e)["verb"]), true], ["E", "What to make  ·  take it apart", true]]
+	return [_title(e), _info(e), acts]
+
+
+## Clay formed like a coil pot (ClayForm): what each of the two clicks does.
+static func _clay(e: Dictionary, cell: int) -> Array:
+	var lk := HandMoves.stage_look(e)
+	var n := ClayForm.total(e)
+	var k := ClayForm.next(e)
+	var lay := ClayForm.refuse(e, cell, true)
+	var acts := []
+	if cell >= 0 and ClayForm.done_at(e, cell) >= 0:
+		acts.append(["LMB", str(lk["spoil"]), false])
+	elif k < n:
+		acts.append(["LMB", "%s (%d of %d)" % [str(lk["lay"]), k + 1, n], lay == "" and ClayForm.waiting(e) == 0])   # smoothing comes first: laid over, it leaves a seam
+	if not ClayForm.single(e):
+		acts.append(["RMB", str(lk["smooth"]), ClayForm.waiting(e) > 0])
+	acts.append(["E", "What to make  ·  take it apart", true])
 	return [_title(e), _info(e), acts]
 
 
@@ -25,5 +44,5 @@ static func _info(e: Dictionary) -> String:
 	var out := "%s." % HandMoves.stage_look(e)["hint"]
 	var n := int(e.get("rough", 0))
 	if n > 0:
-		out += "\n%d loose or uneven place%s so far: a little less quality" % [n, "" if n == 1 else "s"]
+		out += "\n%d loose, thin or uneven place%s so far: a little less quality" % [n, "" if n == 1 else "s"]
 	return out

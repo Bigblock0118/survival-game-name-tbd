@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bbdp7b6wwrhfg"
+path="res://.godot/imported/wood_frame_elm.png-0bb6f957395cc0edb3d66221c991ddee.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/wood_frame_elm.png"
+dest_files=["res://.godot/imported/wood_frame_elm.png-0bb6f957395cc0edb3d66221c991ddee.image"]
+
+[params]
+

@@ -34,12 +34,12 @@ static func run(t) -> void:
 		"held tools keep the smooth surface shader")
 	var worn := {"jacket": "fur_cloak", "shoes": "foot_wraps", "gloves": "fur_mitts", "hat": "fur_hat", "belt": "cord_belt", "shirt": "leather_tunic"}
 	var body := PlayerModel.build(worn)
-	var fur := body.get_node_or_null("hips/torso/cloak/fur") as MeshInstance3D
+	var fur := PeopleRig.worn_layer(body, "cloak_fur")
 	t.check(fur != null and fur.mesh.get_faces().size() > 36 * 60, "the fur cloak is a shaggy mantle of tufts in one mesh (%d faces)" % (fur.mesh.get_faces().size() / 3 if fur != null else 0))
-	t.check(body.has_node("hips/torso/cloak/toggle"), "the fur cloak closes with a bone toggle (Block)")
-	t.check(body.has_node("hips/torso/shoulder_l/elbow_l/mitt") and body.has_node("hips/hip_r/knee_r/foot_wrap/cuff"),
+	t.check("bone" in (PeopleRig.layer("male", "cloak_fur")["slots"] as Array), "the fur cloak closes with a bone toggle (Block)")
+	t.check(PeopleRig.worn_layer(body, "mitts") != null and "fur" in (PeopleRig.layer("male", "wraps_fur")["slots"] as Array) and PeopleRig.worn_layer(body, "wraps_fur") != null,
 		"the mitts and the foot wraps' fur cuffs show")
-	t.check(body.has_node("hips/belt/knot") and body.has_node("hips/torso/leather_tunic") and body.has_node("hips/torso/neck/fur_hat"),
+	t.check(body.has_node("hips/belt/knot") and PeopleRig.worn_layer(body, "tunic_leather") != null and PeopleRig.worn_layer(body, "hat_fur") != null,
 		"the knotted cord belt, leather tunic and fur hat show")
 	# One material per look in a model, however many boxes use it.
 	var seen := {}
@@ -49,9 +49,11 @@ static func run(t) -> void:
 		var n: Node = stack.pop_back()
 		stack.append_array(n.get_children())
 		if n is MeshInstance3D:
-			meshes += 1
-			seen[(n as MeshInstance3D).material_override.get_instance_id()] = true
-	t.check(seen.size() < 20 and meshes < 160, "a dressed body shares its materials (%d materials, %d meshes)" % [seen.size(), meshes])
+			var mi := n as MeshInstance3D
+			meshes += maxi(1, mi.get_surface_override_material_count())
+			for i in mi.get_surface_override_material_count():
+				seen[mi.get_active_material(i).get_instance_id()] = true
+	t.check(seen.size() < 20 and meshes < 60, "a dressed body shares its materials (%d materials, %d draws)" % [seen.size(), meshes])
 	body.free()
 	_check_head_faces(t)
 
@@ -84,33 +86,19 @@ static func _check_head_faces(t) -> void:
 		for cl in Classes.ids():
 			for be in PlayerLook.BEARDS:
 				cases.append([bd, {}, {"style": "short", "beard": be, "class": cl}])
+	var flat := {}   # mesh -> its faces square to an axis
 	for c: Array in cases:
 		var body := PlayerModel.build(c[1], Callable(), str(c[0]), c[2])
-		var neck: Node3D = body.get_node("hips/torso/neck")
 		var tris: Array = []   # [name, axis, sign, plane, a, b, c (2D)]
-		var stack: Array = [neck]
-		while not stack.is_empty():
-			var n: Node = stack.pop_back()
-			stack.append_array(n.get_children())
-			if not (n is MeshInstance3D):
+		# Everything on the head turns with the neck alone, so where the layers
+		# lie to each other as modelled is where they lie in every pose.
+		for part: String in [PlayerFace.HEAD_NODE, "nose", "brow", "hair", "beard", "hat_fur"]:
+			var mi := PeopleRig.worn_layer(body, part)
+			if mi == null:
 				continue
-			var xf := Transform3D.IDENTITY
-			var p: Node = n
-			while p != neck:
-				xf = (p as Node3D).transform * xf
-				p = p.get_parent()
-			var f := (n as MeshInstance3D).mesh.get_faces()
-			for i in range(0, f.size(), 3):
-				var v0: Vector3 = xf * f[i]
-				var v1: Vector3 = xf * f[i + 1]
-				var v2: Vector3 = xf * f[i + 2]
-				var nrm := (v1 - v0).cross(v2 - v0)
-				var ax := nrm.abs().max_axis_index()
-				if nrm.length() < 1e-9 or absf(nrm[ax]) < nrm.length() * 0.999:
-					continue
-				var u := (ax + 1) % 3
-				var w := (ax + 2) % 3
-				tris.append([n.name, ax, signf(nrm[ax]), v0[ax], Vector2(v0[u], v0[w]), Vector2(v1[u], v1[w]), Vector2(v2[u], v2[w])])
+			if not flat.has(mi.mesh):
+				flat[mi.mesh] = _flat_faces(part, mi.mesh)
+			tris.append_array(flat[mi.mesh])
 		var bad := {}
 		for i in tris.size():
 			for j in range(i + 1, tris.size()):
@@ -123,6 +111,23 @@ static func _check_head_faces(t) -> void:
 		t.check(bad.is_empty(), "no two faces of the %s head%s share a plane and flicker (%s)"
 			% [c[0], (" under the fur hat" if not (c[1] as Dictionary).is_empty() else "") + " (%s, %s)" % [c[2]["style"], c[2]["beard"]], str(bad.keys())])
 		body.free()
+
+
+static func _flat_faces(name: String, mesh: Mesh) -> Array:
+	var out: Array = []
+	var f := mesh.get_faces()
+	for i in range(0, f.size(), 3):
+		var v0: Vector3 = f[i]
+		var v1: Vector3 = f[i + 1]
+		var v2: Vector3 = f[i + 2]
+		var nrm := (v1 - v0).cross(v2 - v0)
+		var ax := nrm.abs().max_axis_index()
+		if nrm.length() < 1e-9 or absf(nrm[ax]) < nrm.length() * 0.999:
+			continue
+		var u := (ax + 1) % 3
+		var w := (ax + 2) % 3
+		out.append([name, ax, signf(nrm[ax]), v0[ax], Vector2(v0[u], v0[w]), Vector2(v1[u], v1[w]), Vector2(v2[u], v2[w])])
+	return out
 
 
 ## Whether a point inside triangle a lies inside triangle b (both 2D): two

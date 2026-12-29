@@ -46,13 +46,19 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   - Picking up, gathering or crafting fills the hotbar first (asked for by Kyle, 2026-12-20): matching stacks are topped up first (hotbar, then basket, then pouches), and what is left takes the first empty hotbar slot, then the back container, then belt pouches (`Inventory._auto_order`).
     A back container (basket, pack frame) goes on the back first if the back slot is empty.
     Before 2026-12-20 only tools went to the hotbar first, and materials went to the basket first.
+    With a basket or pack worn, a player can change that for themselves (`BagRules`, `BagRow`; asked for by Block, 2026-12-28: "Make it a toggle for baskets and packs, possibly an item filter you can select an item like grass to keep filling inventory once a stack is filled even with a open hot bar").
+    Both are off to start, so the hotbar fills first as above.
+    "Gathered things go here first" sends materials, parts, food, bulk and waste to the basket, then pouches, then the hotbar; tools, pots and skins, ammunition and clothing go to the hotbar as before.
+    A kind added to the filter (up to 8; drag a stack onto "Add item", press its picture to take it off) never starts a new hotbar stack while the basket or a pouch has room.
+    Stacks already started are topped up first either way.
+    The choices are kept on the player's inventory (`bag_first`, `bag_items`), saved with the world and kept through death.
   - Stack sizes (Block, 2026-12-27: "larger stack sizes for most items notably the building items", since it took more than one stack of a single part to make a simple structure): one stack of a wall part covers a small hut, a room 3 blocks across inside with walls two blocks high being about 30 pieces.
     Wall and frame parts stack 32 (wattle and brush panels, wall logs, plank blocks and floors, log, mud brick and wattle-and-daub blocks, poles, rafters, posts), hewn beams, stairs, hurdles and slabs 16, small building stock 64 (planks, bricks, stakes, thatch, daub, mortar, plaster, cob); most other food, material and part stacks are doubled to at most 64.
     Hides and pelts, machine parts (gear boxes, shafts, pulleys, clutches), doughs, teas, traps and the full dirt and sod blocks (16) keep their old sizes.
     Cells (partial blocks) stay at 64 and tools at 1.
     Weight is the other limit: slots and stack sizes decide what fits, and carried weight only slows you (`carry` in `data/items.json`: full speed to 50 kg, half speed at 185 kg, no sprint above 100 kg; Block, 2026-12-27, "a smaller step each": limits up from 40, 150 and 80 kg, and the log, mud-brick, wattle-and-daub and fired-brick blocks lightened to 6 kg each), so a full stack of 32 of those blocks (192 kg) is carried at about half speed or hauled on a sledge.
     Numbers are first-draft (`docs/report/2026-12-27-stack-sizes.md` has every old and new size).
-  - Stacks merge when the item, quality tier and every part's material and condition match (`Inventory.same_kind`).
+  - Stacks merge when the item, quality tier and every part's material and condition match (`Inventory.same_kind`) and nothing else they carry keeps them apart ([stack-state](stack-state.md)).
   - Bundles (Block, question 820, after the 2026-12-19 playtest): an item marked `"bundle": true` in `data/items.json` (sticks, firewood, kindling and wood scraps; Block, question 821) stacks across trees and quality tiers when its wood is as dry: one stack each for green, dry (dead or seasoned, `Fires.wood_dry`) and punky.
     The stack keeps a tally of its pieces by tree and state (`"mix"`, only while it holds more than one kind) and its one part is always a real piece from the tally (the front one), so fire, drills and crafting read a real tree and state; its quality is the pieces' average (`Bundles`).
     Pieces leave in a fixed order (the front kind, then the most common), and laying a stick down to carve brings the best one for carving to the front (`Bundles.best_for_crafting`).
@@ -66,3 +72,33 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     Weight only slows you down.
     A full storage basket, plank box or storage jar lifted whole in both hands (Shift+E, `Lifting`; see [storage](storage.md)) counts in the carried weight too, slows you further by its own weight and stops sprinting.
     The HUD's load bar shows the exact weight against the heaviest load (`HUD.load_text`; Block, Q2).
+- The Tab screen (Block, 2026-12-28, kept in its own style and polished; `InventoryPanel`):
+  - The title and the how-to line stay put, and everything under them is in a `FitScroll` (`scripts/ui/fit_scroll.gd`), which is as large as its content until the window runs out and scrolls after that, so nothing is cut off.
+    A pad's D-pad scrolls the slot it moves to into view.
+    In a window too small for it, the whole panel is first drawn smaller, down to three quarters size (`PanelFit`, `scripts/ui/panel_fit.gd`), so a 1280×720 window shows the hotbar without scrolling; it was cut off before.
+  - Three columns (Block, 2026-12-28): your figure with what you wear at the top left, what you carry in the middle, and the hovered item's details down the whole right side.
+  - The middle, from the top:
+    `GlanceBar`, small pictures for the time, season, weather, wind, temperature and shelter (the shared `GlanceIcons`, also for the HUD), each with the short answer large and the exact figures small under it;
+    `VitalsSheet`, your body in exact figures (health, body heat, water, food as a percentage and calories, hours awake, wet, breath, nutrition), the numbers the HUD only hints at;
+    every status badge spelled out;
+    then your slots in a frame, bigger (76 px) than the worn ones: back, off-hand and map with the "Drop item" square at the right, the basket and pouches, and the hotbar at the very bottom.
+  - Packs of any size fit (Block, 2026-12-28: "it will still work with larger packs, as we intend more later game additions").
+    When packs, pouches or an open box make more than two rows of slots, the slots draw at 62 px and the square at 1.75 of one; past 16 slots a grid goes 10 across; an open box takes the place of the words above the slots.
+    What still doesn't fit scrolls in the pack's or the box's own list (`InventoryPanel._fit_lists`), and the drop square and the hotbar stay where they are; a controller's D-pad walks and scrolls the lists.
+    Measured with three leather pouches as well: a 40 slot pack needs no scrolling at 1920x1080, an 80 slot one scrolls its list.
+  - Under your figure: "Shelter and camp" (the next step; "All shelter needs" lists every tier, cellar and smokehouse) and "Current goals".
+    `InventoryPanel.surroundings_text()` still gives the whole report in words.
+  - Dragging a stack onto the "Drop item" square (128 px), or letting go of it off the inventory screen, drops it (Block, 2026-12-28); a cancelled drag keeps it.
+  - An item's details show what it is and does; "How the quality is worked out" opens the parts' figures and how its materials rank (`DetailLines`).
+  - A slot on this screen draws its painted icon alone, with no cut-off name; hovering shows the whole name large over the details.
+    An item with no painted icon keeps its name, and so do the HUD's slots.
+  - An empty wear slot or belt loop says what goes in it in the middle of the slot.
+  - State on the slot (Block, 2026-12-28; `SlotMarks`, drawn by `ItemSlot`, so the HUD's hotbar shows it too):
+    a green drop in the lower corner is wood or peat too damp to burn well and brown crumbs are rotting wood (dry wood is left clean; materials and parts only);
+    a blue-grey bar up the right side is the damp left in unfired clay, or what is left of a soak a piece was taken out of part way (lime, tan liquor, brine, vinegar), and it drains away to nothing when ready;
+    on a container the same bar is how full it is, coloured by what is in it (olive for water that must be boiled), with a pale cap for a lid, and on a crucible the copper or bronze set in it.
+    A crucible can only be lifted cold, so a carried one never holds molten metal.
+  - While a stack is carried (mouse drag or a controller's A), slots that would refuse it go dark, and stacks it tops up and the empty wear, back and map slots made for it light up (`DragHints`, which asks `Inventory.move` without moving, so the marks follow the real rules).
+  - Right-click while dragging puts one down and the drag goes on (on the "Drop item" square it drops one); a controller does the same with X.
+  - "Put matching away" on an open basket, box or cart sends in every carried stack of an item it already holds (`PutAway`); tools, worn gear and packed containers stay with you, as with Ctrl+Q.
+  - Pointing at the load weight lights the three heaviest stacks of at least 1 kg and writes the weight on every stack over 3 kg (`LoadCulprits`).

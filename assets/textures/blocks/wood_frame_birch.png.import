@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://c5x1n2m2x254h"
+path="res://.godot/imported/wood_frame_birch.png-f0ddcef8328b4a0d67665a63384afea7.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/wood_frame_birch.png"
+dest_files=["res://.godot/imported/wood_frame_birch.png-f0ddcef8328b4a0d67665a63384afea7.image"]
+
+[params]
+

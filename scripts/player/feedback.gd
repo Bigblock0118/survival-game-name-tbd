@@ -27,6 +27,10 @@ var _hands_look: Array = []
 ## Draw your own hands round the held item (FpHands; Block, question 175).
 var show_hands := true
 var _off_root: Node3D
+## Breathing, bob, sway and the raise of a new item (HandCarry).
+var carry: HandCarry
+var guard_up := false    # the off-hand's shield raised in front (Guard; set by the player each frame)
+var _guard_k := 0.0      # how far it is raised, 0 to 1
 var _joint := false          # a piece is held up and worked (show_joint)
 var _joint_at := Vector3.ZERO
 var _joint_hid: Array = []   # the parts' models hidden meanwhile
@@ -41,11 +45,24 @@ var _join_hold := 0.0
 var _motion := ""          # ActionMotions motion playing on the held tool
 var _motion_t := 0.0
 var _motion_len := 0.5
+var _hold_at := -1.0      # a motion waiting here (the raised spear); -1 = runs on
+var _rewind := false      # a raised throw being lowered again
+var _loosed := false      # the thing thrown has left the hand: not drawn till the motion ends
 var _arms_aimed := false  # a baked motion has turned the FpHands forearms
 var _blend_from := Transform3D.IDENTITY
 var _blend_arms := {}
 var _blending := false
-var _textures: Array = []   # the entity texture pages, built once, on the first textured held part
+## The blow on its way (HitFeel): a swing's result, waiting for the motion's
+## impact; asked of a co-op host, waiting for its answer.
+var _pending: Array = []   # [] or [result, target]
+var _awaiting := false
+var _whooshed := false
+var _hit_stop := 0.0       # seconds the tool stays stopped on what it hit
+var _kick_t := -1.0        # seconds since the blow that dipped the view; -1 = still
+var _kick_amp := Vector2.ZERO   # (dip, roll), radians
+var _later: Array = []     # other players' blows: [seconds left, result, target]
+## The view's kick from your own blow, (dip, roll) in radians (Player).
+signal kicked(angles: Vector2)
 
 
 func setup(camera: Camera3D) -> void:
@@ -54,12 +71,14 @@ func setup(camera: Camera3D) -> void:
 		"thud": _synth(0.18, 0.08, 26.0, 95.0, 0.5, false),
 		"chip": _synth(0.10, 0.6, 55.0, 2300.0, 0.35, false),
 		"chop": _synth(0.22, 0.22, 24.0, 300.0, 0.6, false),
+		"ring": _synth(0.45, 0.5, 9.0, 1850.0, 0.5, false),   # a hammer on hot metal on the anvil (Smithing)
 		"crumble": _synth(0.35, 0.15, 9.0, 0.0, 0.0, true),
 		"crash": _synth(1.6, 0.05, 2.2, 48.0, 0.6, true),
 		"place": _synth(0.15, 0.06, 30.0, 120.0, 0.4, false),
 		"whiff": _synth(0.12, 0.3, 30.0, 0.0, 0.0, false),
 		"hurt": _synth(0.28, 0.12, 13.0, 68.0, 0.75, false),   # taking a hit (HurtEffects)
 		"heartbeat": _synth_heart(),                            # low health (HurtEffects)
+		"swoosh": HitFeel.whoosh(),                             # a tool coming down
 	}
 	for i in 8:
 		var p := AudioStreamPlayer3D.new()
@@ -92,16 +111,18 @@ func setup(camera: Camera3D) -> void:
 		cp.top_level = true
 		add_child(cp)
 		_particles.append(cp)
+	carry = HandCarry.new(TOOL_ROOT)
+	camera.add_child(carry)
 	_tool_root = Node3D.new()
 	_tool_root.position = TOOL_ROOT
-	camera.add_child(_tool_root)
+	carry.raise.add_child(_tool_root)
 	_tool_pivot = Node3D.new()
 	_tool_root.add_child(_tool_pivot)
 	# The off-hand (Hands): what the left hand holds, lower left.
 	_off_root = Node3D.new()
 	_off_root.position = OFF_ROOT
 	_off_root.rotation_degrees = OFF_TURN
-	camera.add_child(_off_root)
+	carry.add_child(_off_root)
 
 
 ## Short mono 16-bit sound: filtered noise with exponential decay, plus an
@@ -177,6 +198,32 @@ func burst(at: Vector3, normal: Vector3, color: Color, amount := 12) -> void:
 	cp.emitting = true
 
 
+var _forge_fx: CPUParticles3D
+
+## Small bright sparks off hot metal under the hammer, falling as they cool
+## (Block, 2026-12-28: "a better heat visual"); a blow that moves the metal
+## throws more.
+func forge_sparks(at: Vector3, moved: bool) -> void:
+	if _forge_fx == null:
+		_forge_fx = FireModels.sparks(3.0)
+		_forge_fx.preprocess = 0.0
+		_forge_fx.one_shot = true
+		_forge_fx.emitting = false
+		_forge_fx.explosiveness = 0.95
+		_forge_fx.lifetime = 0.55
+		_forge_fx.emission_sphere_radius = 0.03
+		_forge_fx.spread = 75.0
+		_forge_fx.initial_velocity_min = 0.9
+		_forge_fx.initial_velocity_max = 2.6
+		_forge_fx.gravity = Vector3(0.0, -7.0, 0.0)
+		_forge_fx.top_level = true
+		add_child(_forge_fx)
+	WorldOrigin.place(_forge_fx, at)
+	_forge_fx.amount = 26 if moved else 12
+	_forge_fx.restart()
+	_forge_fx.emitting = true
+
+
 ## Rebuild the off-hand model when what it holds changes ("" = empty):
 ## its held model, else its voxel item model scaled to the hand, held in a
 ## left fist (FpHands.build_off) so the part shows in the left hand
@@ -221,11 +268,13 @@ func set_lights(main_g: Dictionary, off_g: Dictionary) -> void:
 ## Rebuild the held-tool model (and the hands holding it, FpHands) when the
 ## selection or the hands' look (bare skin or worn mitts) changes.
 func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN, pigment := "") -> void:
-	if tool_id == _tool_id and hands_look == _hands_look and pigment == _pigment:
-		return
+	if _loosed or (tool_id == _tool_id and hands_look == _hands_look and pigment == _pigment):
+		return   # just thrown: the hands stay as they are till the arm has followed through
 	var same_grip := tool_id == _tool_id
 	var arm_pose := _arm_points() if same_grip else {}
 	_tool_id = tool_id
+	if carry != null:
+		carry.hold(StoneLooks.split(tool_id)[0])
 	_hands_look = hands_look
 	for c in _tool_pivot.get_children():
 		_tool_pivot.remove_child(c)
@@ -242,6 +291,13 @@ func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN, pigment := 
 			_aim_arms(arm_pose)
 	LightViews.mark_holder(_tool_pivot, LightViews.HOLDER_LAYERS[0])
 	_tool_pivot.remove_meta(WetLook.META)   # new meshes: WetLook puts its film back on
+
+
+## The metal being forged that the held tongs grip ({}: none), at its heat
+## (SmithModels.hold; Block, 2026-12-28: "the tongs should physically hold the
+## iron"). Called every frame after set_tool.
+func set_work(st: Dictionary, heat_c: float) -> void:
+	SmithModels.hold(_tool_pivot, st, StoneLooks.split(_tool_id)[0], heat_c)
 
 
 ## Wet hands and tool in first person (WetLook; Block, 2026-12-18), 0-1.
@@ -371,11 +427,9 @@ func _material(look: Array) -> Material:
 		mat.albedo_color = look[1]
 		mat.roughness = 1.0
 		return mat
-	if _textures.is_empty():
-		_textures = BlockTextures.entity_texture_pages()
 	var m := ShaderMaterial.new()
 	m.shader = load(EntityViews.SURFACE_SHADER)
-	BlockTextures.bind_entity_pages(m, _textures)
+	BlockTextures.bind_entity_pages(m, BlockTextures.entity_texture_pages())
 	m.set_shader_parameter("layer", float(layer))
 	m.set_shader_parameter("flat_colour", look[1])
 	m.set_shader_parameter("tint", look[2])
@@ -389,6 +443,11 @@ func _material(look: Array) -> Material:
 func play_motion(motion: String, seconds: float) -> void:
 	if not ActionMotions.has_motion(motion):
 		return
+	_land(false)   # a blow still on its way lands before the next motion
+	_awaiting = false
+	_whooshed = false
+	_hit_stop = 0.0
+	_end_throw()
 	_blending = _motion != "" and _tool_pivot != null
 	if _blending:
 		_blend_from = _tool_pivot.transform
@@ -400,6 +459,49 @@ func play_motion(motion: String, seconds: float) -> void:
 		_join_hold = _motion_len + float(FpHands.join_cfg().get("hold_s", 0.4))
 
 
+## Draw back to throw and wait there (ThrowWindup), until let_fly.
+func raise_throw() -> void:
+	play_motion("throw", 0.6)
+	_hold_at = float(ActionMotions.throw_windup()["hold"])
+
+
+## The arm is all the way back.
+func throw_drawn() -> bool:
+	return _motion == "throw" and _motion_t >= _hold_at
+
+
+func let_fly() -> void:
+	_hold_at = -1.0
+
+
+## Where the playing motion is, 0-1.
+func motion_t() -> float:
+	return _motion_t
+
+
+## It left the hand: the hands follow through without it.
+func loose() -> void:
+	_loosed = true
+	for c in _tool_pivot.get_children():
+		if c is Node3D and not str(c.name).contains("FpHands"):
+			(c as Node3D).visible = false
+
+
+## Lower a raised throw again (let go of, not thrown).
+func lower_throw() -> void:
+	if _motion == "throw":
+		_hold_at = -1.0
+		_rewind = true
+
+
+func _end_throw() -> void:
+	_hold_at = -1.0
+	_rewind = false
+	if _loosed:
+		_loosed = false
+		_tool_id = "-"   # set_tool draws what is in the hand now
+
+
 ## The motion playing now ("" at rest).
 func current_motion() -> String:
 	return _motion
@@ -407,10 +509,24 @@ func current_motion() -> String:
 
 func _process(delta: float) -> void:
 	_pose_join(delta)
+	_pose_guard(delta)
+	_step_blows(delta)
 	if _motion == "" or _tool_pivot == null:
 		return
-	_motion_t += delta / maxf(0.05, _motion_len)
-	if _motion_t >= 1.0:
+	var held := minf(_hit_stop, delta)   # stopped on the contact
+	_hit_stop -= held
+	_motion_t += (delta - held) / maxf(0.05, _motion_len) * (-1.0 if _rewind else 1.0)
+	var hit := ActionMotions.impact(_motion)
+	if not _whooshed and not _pending.is_empty() and _motion_t >= hit * 0.45 and HitFeel.of(_motion).get("whoosh", false):
+		_whooshed = true
+		play("swoosh", (_pending[1] as Dictionary).get("position", Vector3.ZERO), -14.0)
+	if not _pending.is_empty() and _motion_t >= hit:
+		_motion_t = hit   # the contact is seen, however long the frame was
+		_land(true)
+	if _hold_at >= 0.0:
+		_motion_t = minf(_motion_t, _hold_at)
+	if _motion_t >= 1.0 or (_rewind and _motion_t <= 0.0):
+		_end_throw()
 		_motion = ""
 		_blending = false
 		_blend_arms.clear()
@@ -470,6 +586,18 @@ func _pose_join(delta: float) -> void:
 	_off_root.rotation_degrees = OFF_TURN.lerp(FpHands._v(c.get("left_turn"), OFF_TURN), k)
 
 
+## Swing the off-hand's shield up before the body while it is raised, and
+## back down after (Guard; data/motions.json "fp_guard").
+func _pose_guard(delta: float) -> void:
+	if _off_root == null or _join > 0.0 or (not guard_up and _guard_k == 0.0):
+		return
+	var c: Dictionary = GameData.motions().get("fp_guard", {})
+	_guard_k = move_toward(_guard_k, 1.0 if guard_up else 0.0, delta * float(c.get("ease", 8.0)))
+	var k := smoothstep(0.0, 1.0, _guard_k)
+	_off_root.position = OFF_ROOT.lerp(FpHands._v(c.get("at"), OFF_ROOT), k)
+	_off_root.rotation_degrees = OFF_TURN.lerp(FpHands._v(c.get("turn"), OFF_TURN), k)
+
+
 ## Hold a joined piece up and work it at `at` (before the camera): the models
 ## of the parts in the hands are hidden meanwhile, the hands stay
 ## (HandJoinView; Block, 2026-12-28). `on` false puts them back.
@@ -488,6 +616,8 @@ func show_joint(on: bool, at := Vector3.ZERO) -> void:
 				(c as Node3D).visible = true
 		_joint_hid.clear()
 	_joint = on
+	if carry != null:
+		carry.steady = on
 
 
 ## The working hand presses down for a stroke on the piece held up.
@@ -541,16 +671,71 @@ func swing(duration: float) -> void:
 
 
 ## React to an authority result for a swing (or a scoop, kind "scoop") at
-## `target`: the motion for the held tool and the result's action.
+## `target`: the motion for the held tool and the result's action. The sounds
+## and chips come when the tool arrives (HitFeel).
 func on_swing(res: Dictionary, target: Dictionary, duration: float, kind := "swing") -> void:
+	if res.get("reason", "") == "rate" and _motion != "":
+		return   # asked again too soon: the swing in the air carries on
 	if not res.get("stop", false):   # a held action stopped (HeldStop): the hands stay at rest
 		play_motion(ActionMotions.pick(_tool_id, kind, str(res.get("action", ""))), duration)
-	if not res.get("pending", false):   # co-op client: effects come with the host's answer
+	if res.get("pending", false):   # co-op client: effects come with the host's answer
+		_awaiting = _motion != ""
+	elif _motion != "" and HitFeel.waits(res) and res.get("reason", "") != "rate":
+		_pending = [res, target]
+	else:
 		effects(res, target)
 
 
-## Sounds and chips for an authority result (on_swing, or the co-op host's
-## answer to a swing sent from a client).
+## The co-op host's answer to a swing this client is making: it lands with
+## the motion, or at once when the tool has already got there.
+func answer(res: Dictionary, target: Dictionary) -> void:
+	var waited := _awaiting
+	_awaiting = false
+	if waited and _motion != "" and HitFeel.waits(res):
+		_pending = [res, target]   # _process lands it, at once if it is late
+	else:
+		effects(res, target)
+
+
+## Another player's blow, `seconds` from now as their body gets there.
+func later(seconds: float, res: Dictionary, target: Dictionary) -> void:
+	if seconds <= 0.0 or not HitFeel.waits(res):
+		effects(res, target)
+	else:
+		_later.append([seconds, res, target])
+
+
+## Your own blow arrives: its sounds and chips, and on something solid (and
+## `felt`: the tool is still there to stop) the hit stop and the view's kick.
+func _land(felt: bool) -> void:
+	if _pending.is_empty():
+		return
+	var res: Dictionary = _pending[0]
+	var target: Dictionary = _pending[1]
+	_pending = []
+	effects(res, target)
+	if not felt or not HitFeel.solid(res):
+		return
+	var f := HitFeel.of(_motion)
+	_hit_stop = float(f.get("stop_ms", 0.0)) / 1000.0
+	_kick_amp = Vector2(-deg_to_rad(float(f.get("dip_deg", 0.0))), deg_to_rad(float(f.get("roll_deg", 0.0))))
+	_kick_t = 0.0
+
+
+func _step_blows(delta: float) -> void:
+	if _kick_t >= 0.0:
+		_kick_t += delta
+		kicked.emit(_kick_amp * HitFeel.spring(_kick_t))
+		if _kick_t >= HitFeel.KICK_S:
+			_kick_t = -1.0
+	for i in range(_later.size() - 1, -1, -1):
+		_later[i][0] -= delta
+		if float(_later[i][0]) <= 0.0:
+			var blow: Array = _later.pop_at(i)
+			effects(blow[1], blow[2])
+
+
+## Sounds and chips for an authority result, at the moment of the blow.
 func effects(res: Dictionary, target: Dictionary) -> void:
 	var at: Vector3 = target.get("position", Vector3.ZERO)
 	var normal := Vector3(target.get("normal", Vector3i.UP))
@@ -577,6 +762,11 @@ func effects(res: Dictionary, target: Dictionary) -> void:
 			if res.get("completed", false):   # the last blow, or a soft stone crumbling
 				play("crumble", at, -4.0)
 				burst(at, normal, face.lightened(0.2), 16)
+		"forge":   # a hammer or chisel on hot metal (Smithing): a ring and a spray of sparks
+			play("ring", at, -4.0)
+			forge_sparks(at, res.has("move"))
+			if res.has("move"):
+				play("thud", at, -8.0)
 		"thrust", "blow":   # a spear's jab, or any strike along the look line (Thrust): a thud on a hit, a whiff past
 			if res.get("hit", false):
 				play("thud", at, -3.0)
@@ -595,6 +785,10 @@ func effects(res: Dictionary, target: Dictionary) -> void:
 						burst(at, Vector3.UP, WorkpieceModels.FRESH_WOOD[0], 4)
 				"tie", "mix":
 					play("place", at, -14.0)
+				"slice":   # a blade through skin or cloth
+					play("whiff", at, -14.0)
+				"rub":
+					play("whiff", at, -20.0)
 				"fit":
 					play("thud", at, -10.0)
 		"chop":

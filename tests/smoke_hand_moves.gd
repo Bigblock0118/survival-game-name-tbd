@@ -11,6 +11,9 @@ static func run(t) -> void:
 	_rules(t)
 	_looks(t)
 	_ground(t)
+	_hide(t)
+	_clay_looks(t)
+	_clay(t)
 	_hands(t)
 
 
@@ -43,6 +46,8 @@ static func _looks(t) -> void:
 	var bad := PackedStringArray()
 	var slow := 0
 	for rid in HandMoves.cfg()["recipes"]:
+		if HandMoves.craft(rid).has("clay"):
+			continue   # _clay_looks
 		var r := GameData.recipe(rid)
 		var ss := Crafting.stages(r)
 		var e := Crafting.make_workpiece(_stack(str(r["input"])), Vector3(3, 5, 7), "ground")
@@ -74,7 +79,14 @@ static func _looks(t) -> void:
 					bad.append("%s stage %d: place %d is outside what can be aimed at" % [rid, i, nxt])
 				var t0 := Time.get_ticks_usec()
 				var m := HandMoveModels.mesh(e)
-				slow = maxi(slow, Time.get_ticks_usec() - t0)
+				var took := Time.get_ticks_usec() - t0
+				# a slow one is timed again: a busy machine's pause isn't the
+				# piece's own cost, and a slow piece is slow every time
+				for again in (3 if took >= 20000 else 0):
+					t0 = Time.get_ticks_usec()
+					HandMoveModels.mesh(e)
+					took = mini(took, Time.get_ticks_usec() - t0)
+				slow = maxi(slow, took)
 				var now := hash(m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]) + hash(m.surface_get_arrays(0)[Mesh.ARRAY_COLOR]) if m.get_surface_count() > 0 else 0
 				var hd := HandMoveModels.head(e)
 				now += hash(hd.get("xf", Transform3D.IDENTITY))
@@ -114,7 +126,7 @@ static func _ground(t) -> void:
 	_swing(t, a, id, 1)
 	t.check(int(e["stage"]) == 2 and int(e.get("rough", 0)) == 1, "a wrap skipped and gone back to is one loose place (%d)" % int(e.get("rough", 0)))
 	var lines := Crafting.mod_lines(e, ToolDefs.HAND, -1.0)
-	t.check(lines.any(func(l): return str(l[0]) == "1 loose or uneven place" and float(l[1]) < 1.0 and float(l[1]) > 0.95), "it shows as a small loss in the quality (%s)" % str(lines))
+	t.check(lines.any(func(l): return str(l[0]) == "1 loose, thin or uneven place" and float(l[1]) < 1.0 and float(l[1]) > 0.95), "it shows as a small loss in the quality (%s)" % str(lines))
 	var back = bytes_to_var(var_to_bytes(e))
 	t.check(int(back["rough"]) == 1 and HandMoves.applies(back), "a half-worked piece is saved with its loose place")
 	for i in 3:
@@ -140,6 +152,205 @@ static func _ground(t) -> void:
 	a.survival_frozen = false
 
 
+## A hide: every patch scraped once is a clean hide; staying on a clean patch
+## warns, then wears it thin, which costs a little quality (question 109103).
+static func _hide(t) -> void:
+	var a: GameAuthority = t.authority
+	a.survival_frozen = true
+	var saved_skills: Dictionary = a.players[1].get("skills", {}).duplicate(true)
+	a.players[1]["skills"] = {}
+	t._clear_inv()
+	var inv := a.inventory(1)
+	inv["sel"] = 0
+	inv["hotbar"][0] = _stack("scraper", 50.0)
+	inv["hotbar"][1] = _stack("grass_brush", 50.0)
+	var id := _lay(a, "hare_pelt", "scrape_hare")
+	var e := a.entities.get_entity(id)
+	t.check(HandMoves.applies(e) and str(HandMoves.stage_look(e)["look"]) == "scrape", "a hare pelt is scraped patch by patch")
+	var said := []
+	var hear := func(_pid: int, text: String) -> void: said.append(text)
+	a.feedback.connect(hear)
+	_swing(t, a, id, 0)
+	var before := hash(HandMoveModels.mesh(e).surface_get_arrays(0)[Mesh.ARRAY_COLOR])
+	_swing(t, a, id, 1, true)
+	t.check(not e.has("over") and e["spots"] == [0, 1], "staying on a patch that isn't clean yet just scrapes it")
+	_swing(t, a, id, 0, true)
+	t.check(int(e.get("rough", 0)) == 0 and said.any(func(s): return str(s).contains("wears thin")), "a first stroke on a clean patch only warns (%s)" % str(said))
+	_swing(t, a, id, 0, true)
+	t.check(int(e.get("rough", 0)) == 1 and e.get("thin", []) == [0] and int(e["hits"]) == 2, "the next wears it thin (%s)" % str(e.get("thin", [])))
+	t.check(hash(HandMoveModels.mesh(e).surface_get_arrays(0)[Mesh.ARRAY_COLOR]) != before, "and the thin patch shows")
+	for i in 3:
+		_swing(t, a, id, 0, true)
+	t.check(int(e.get("rough", 0)) == 1, "a patch is worn thin only once (%d)" % int(e.get("rough", 0)))
+	a.feedback.disconnect(hear)
+	# The aim: open patches first, a clean one only when nothing else is near.
+	var xf := HandMoveModels.place(e)
+	var pts := HandMoveModels.spots(e)
+	var eye: Vector3 = xf * pts[0] + Vector3(0.0, 1.5, 0.0)
+	var got := HandMoveModels.aim(e, xf, eye, (xf * pts[0] - eye).normalized())
+	t.check(int(got.get("spot", 0)) == -1 and int(got.get("over", -1)) == 0, "looking straight at a clean patch is staying on it (%s)" % str(got))
+	for k in [2, 3]:
+		_swing(t, a, id, k)
+	inv["sel"] = 1
+	t.check(int(e["stage"]) == 1 and not e.has("thin") and str(HandMoves.stage_look(e)["look"]) == "brush", "all scraped: on to brushing the fur")
+	_swing(t, a, id, 0)
+	_swing(t, a, id, 0, true)
+	t.check(not e.has("over"), "brushing never wears it thin")
+	var r := _swing(t, a, id, 1)
+	t.check(r.get("completed", false), "and the pelt is done (%s)" % str(r.get("reason", "")))
+	t._clear_inv()
+	a.players[1]["skills"] = saved_skills
+	a.survival_frozen = false
+
+
+## Clay formed the way a coil pot is (ClayForm): every piece of every craft can
+## be aimed at from where a player stands, a click lays it and the next smooths
+## it in, and each click changes what is seen.
+static func _clay_looks(t) -> void:
+	var bad := PackedStringArray()
+	var slow := 0
+	var eyes := [Vector3(3.3, 6.6, 8.1), Vector3(2.0, 6.6, 7.4), Vector3(3.2, 5.9, 5.8), Vector3(3.4, 6.6, 7.4)]   # standing, from another side, crouched, right over it
+	for rid in HandMoves.cfg()["recipes"]:
+		if not HandMoves.craft(rid).has("clay"):
+			continue
+		var r := GameData.recipe(rid)
+		var e := Crafting.make_workpiece(_stack(str(r["input"])), Vector3(3, 5, 7), "ground")
+		e.merge({"type": "workpiece", "id": 12, "recipe": rid}, true)
+		for i in Crafting.stages(r).size():
+			e.merge({"stage": i, "hits": 0, "lay": 0, "offs": []}, true)
+			e.erase("side")
+			if not ClayForm.applies(e):
+				continue
+			var n := ClayForm.total(e)
+			var last := _seen(e)
+			for k in n:
+				var at := "%s stage %d piece %d" % [rid, i, k]
+				e["hits"] = k
+				e["lay"] = 0
+				for eye: Vector3 in eyes:
+					var c := ClayMoveModels.cell_at(e, eye, (ClayMoveModels.aim_point(e, eye) - eye).normalized())
+					if ClayForm.refuse(e, c, true) != "" or ClayForm.off_of(c) != 0:
+						bad.append("%s can't be laid from %s (piece %d, %d off)" % [at, str(eye), ClayForm.piece_of(c), ClayForm.off_of(c)])
+					var lines := 0
+					for m: Array in ClayMoveModels.marks(e, c, eye):
+						lines += (m[0] as Array).size()
+					if lines < 4 or lines > 170:
+						bad.append("%s shows %d lines" % [at, lines])
+				for lay in [1, 0]:
+					if ClayForm.single(e) and lay == 1:
+						continue
+					e["lay"] = lay
+					e["hits"] = k + 1 - lay
+					var t0 := Time.get_ticks_usec()
+					HandMoveModels.mesh(e)
+					var took := Time.get_ticks_usec() - t0
+					for again in (3 if took >= 40000 else 0):   # as in _pieces: not a busy machine's pause
+						t0 = Time.get_ticks_usec()
+						HandMoveModels.mesh(e)
+						took = mini(took, Time.get_ticks_usec() - t0)
+					slow = maxi(slow, took)
+					var now := _seen(e)
+					if now == last:
+						bad.append("%s: %s changes nothing to see" % [at, "laying it" if lay == 1 else "smoothing it"])
+					last = now
+	t.check(bad.is_empty(), "every piece of clay can be laid and smoothed, and each click shows (%d wrong: %s)" % [bad.size(), "; ".join(bad.slice(0, 8))])
+	t.check(slow < 40000, "clay is redrawn quickly after a click (%d us)" % slow)
+
+
+static func _seen(e: Dictionary) -> int:
+	var arr := HandMoveModels.mesh(e).surface_get_arrays(0)
+	return hash([hash(arr[Mesh.ARRAY_VERTEX]), hash(arr[Mesh.ARRAY_COLOR])])
+
+
+## Clay: a mud brick chopped, folded and pressed piece by piece, and a furnace
+## lining built ring on ring, uneven where one is laid wide or not smoothed.
+static func _clay(t) -> void:
+	var a: GameAuthority = t.authority
+	a.survival_frozen = true
+	var saved_skills: Dictionary = a.players[1].get("skills", {}).duplicate(true)
+	a.players[1]["skills"] = {}
+	t._clear_inv()
+	var inv := a.inventory(1)
+	inv["sel"] = 0
+	inv["hotbar"][0] = _stack("chert_flake", 50.0)
+	for it in ["clay", "sand", "cut_grass", "cut_grass"]:
+		a.give_stack(1, _stack(it))
+	var id := _lay(a, "clay", "wet_mud_brick")
+	var e := a.entities.get_entity(id)
+	t.check(ClayForm.applies(e) and ClayForm.single(e), "mud bricks are formed piece by piece, the grass chopped first")
+	t.check(not _click(t, a, id, false).get("ok", false), "there is nothing to smooth while chopping")
+	_click(t, a, id, true)
+	_click(t, a, id, true)
+	t.check(int(e["stage"]) == 1 and int(e["hits"]) == 0, "chopped with a click each: on to folding it together (stage %d)" % int(e["stage"]))
+	t.check(not _click(t, a, id, false).get("ok", false), "nothing is laid yet, so right click does nothing")
+	_click(t, a, id, true)
+	t.check(int(e["lay"]) == 1 and int(e["hits"]) == 0, "left click folds it over")
+	var r := _click(t, a, id, false)
+	t.check(r.get("ok", false) and int(e["hits"]) == 1 and not e.has("lay"), "right click presses it down, and that is the hit (%s)" % str(r.get("reason", "")))
+	for k in 3:
+		_click(t, a, id, true)
+		_click(t, a, id, false)
+	t.check(int(e["stage"]) == 2 and int(e.get("rough", 0)) == 0, "four folds and it is one heap")
+	r = {}
+	for k in 2:
+		_click(t, a, id, true)
+		r = _click(t, a, id, false)
+	t.check(r.get("completed", false) and str(r["output"]["item"]) == "wet_mud_brick",
+		"pressed into bricks (%s)" % str(r.get("reason", "")))
+	var fine := _lining(t, a, false)
+	var poor := _lining(t, a, true)
+	t.check(fine > 0.0 and poor > 0.0 and poor < fine and poor > fine * 0.7, "a wide ring and a seam make a poorer lining, never a lost one (%.1f, %.1f)" % [fine, poor])
+	# A practised hand lays more with one click.
+	a.players[1]["skills"] = {}
+	t._clear_inv()
+	for it in ["fireclay", "fireclay", "fireclay", "cut_grass", "cut_grass"]:
+		a.give_stack(1, _stack(it))
+	id = _lay(a, "fireclay", "unfired_furnace_lining")
+	e = a.entities.get_entity(id)
+	a.players[1]["skills"][Skills.kind_of(Crafting.current_stage(e))] = 100.0
+	var many := HandMoves.pace(a.skill_level(1, Skills.kind_of(Crafting.current_stage(e))))
+	_click(t, a, id, true)
+	t.check(many > 1 and int(e.get("lay", 0)) == many, "practice lays %d pieces with one click (%d)" % [many, int(e.get("lay", 0))])
+	a.entities.remove(id)
+	t._clear_inv()
+	a.players[1]["skills"] = saved_skills
+	a.survival_frozen = false
+
+
+## Builds a furnace lining and gives its quality; `badly` lays one ring wide
+## and builds over it unsmoothed.
+static func _lining(t, a: GameAuthority, badly: bool) -> float:
+	a.players[1]["skills"] = {}
+	t._clear_inv()
+	a.inventory(1)["hotbar"][0] = _stack("chert_flake", 50.0)
+	for it in ["fireclay", "fireclay", "fireclay", "cut_grass", "cut_grass"]:
+		a.give_stack(1, _stack(it))
+	var id := _lay(a, "fireclay", "unfired_furnace_lining")
+	var e := a.entities.get_entity(id)
+	var r := {}
+	var clicks := 0
+	while a.entities.entities.has(id) and clicks < 60:
+		clicks += 1
+		var ring := str(HandMoves.stage_look(e)["look"]) == "raise"
+		if badly and ring and int(e["hits"]) == 0 and ClayForm.waiting(e) == 0:
+			r = _click(t, a, id, true, 3)
+			t.check(r.get("mistake", false) and int(e["rough"]) == 1 and ClayForm.off_at(e, 0) == 3, "a ring laid wide of the gold is uneven (%s)" % str(r))
+			_click(t, a, id, true)
+			t.check(int(e["rough"]) == 2 and e["seams"] == [0] and int(e["hits"]) == 1 and int(e["lay"]) == 1, "laid over before it was smoothed, a seam stays (%s)" % str(e.get("seams")))
+		if ring and ClayForm.waiting(e) == 1 and ClayForm.next(e) == ClayForm.total(e):
+			t.check(_click(t, a, id, true).get("ok", false) == false, "with every ring laid only smoothing is left")
+		r = _click(t, a, id, ClayForm.waiting(e) == 0)
+		if a.entities.entities.has(id) and str(HandMoves.stage_look(e)["look"]) == "arch" and int(e.get("lay", 0)) == 1:
+			t.check(e.has("side"), "the hole stays on the side it was cut from")
+	return float(r.get("output", {}).get("q", 0.0)) if r.get("completed", false) else 0.0
+
+
+## One click on clay, on the gold line or `off` columns wide of it.
+static func _click(t, a: GameAuthority, id: int, lay: bool, off := 0) -> Dictionary:
+	t.tick(5000)
+	return a.request_craft_weave(1, id, ClayForm.cell(ClayForm.next(a.entities.get_entity(id)), off), lay)
+
+
 static func _lay(a: GameAuthority, item: String, rid: String, st := {}) -> int:
 	var pos: Vector3 = a.players[1]["pos"] + Vector3(0.8, 0.0, 0.0)
 	var wp := Crafting.make_workpiece(_stack(item) if st.is_empty() else st, pos, "ground")
@@ -148,9 +359,11 @@ static func _lay(a: GameAuthority, item: String, rid: String, st := {}) -> int:
 	return a.entities.add(wp)
 
 
-static func _swing(t, a: GameAuthority, id: int, spot: int) -> Dictionary:
+static func _swing(t, a: GameAuthority, id: int, spot: int, over := false) -> Dictionary:
 	t.tick(5000)
 	var tgt := {"kind": "entity", "id": id}
+	if over:
+		tgt["over"] = true
 	if spot >= 0:
 		tgt["spot"] = spot
 	return a.request_swing(1, tgt)

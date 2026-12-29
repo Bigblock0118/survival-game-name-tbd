@@ -7,18 +7,38 @@ extends Node3D
 ## beats the tail to match. Visual only: nothing here touches game state, and
 ## the clock is the render clock, never game time.
 
-var gait := "quad"           # quad (wolf), bound (hare), bird, fish, fluke, crab
+var gait := "quad"           # quad (wolf), bound (hare), bird, fish, fluke, crab, hermit
 var legs: Array[Node3D] = []  # hip pivots; swing about X
 var leg_phase: PackedFloat32Array = PackedFloat32Array()
 var head: Node3D = null
 var tail: Node3D = null
 var ears: Array[Node3D] = []
+## A flier's spread wings (WingL, WingR) and the same wings folded: one or the
+## other shows, by `flying` (LandModels.pose sets it and `climbing`).
+var wings: Array[Node3D] = []
+var folded: Node3D = null
+var flying := false:
+	set(v):
+		if v == flying:
+			return
+		flying = v
+		for w in wings:
+			w.visible = v
+		if folded != null:
+			folded.visible = not v
+## Head up on a tree trunk (Climbers).
+var climbing := false
 var stride_m := 0.5          # metres per full gait cycle at a walk
 var jitter := 0.0
 ## Bedded down (AnimalBeds, state "bed"): EntityViews sets these; the body
 ## sinks by lie_drop metres with the legs folded under it.
 var lying := false
 var lie_drop := 0.0
+## A hermit crab drawn back into its shell (ShoreLife, state "hide"):
+## EntityViews sets it; its legs, claws and feelers slip out of sight.
+var tucked := false
+var _out := 1.0              # how far out of its shell it is, 0 to 1
+var _rest_at := PackedVector3Array()   # its legs' and head's own places
 ## Drawn as one joined mesh from far off (AnimalFar): its parts are hidden, so
 ## the legs, head, tail and ears aren't moved (question 1613).
 var far := false:
@@ -62,6 +82,12 @@ func _process_step(delta: float) -> void:
 		if head != null:
 			head.rotation = Vector3(0.25, sin(_t * 0.2 + jitter) * 0.3, 0.0)
 		return
+	if not wings.is_empty() or climbing or rotation.x != 0.0:
+		rotation.x = lerp_angle(rotation.x, -PI * 0.5 if climbing else (0.28 if flying else 0.0), clampf(delta * 8.0, 0.0, 1.0))
+	if flying:
+		_fly(delta)
+		return
+	rotation.z = 0.0
 	var moving := clampf(_speed / 0.4, 0.0, 1.0)
 	_phase += delta * (_speed / stride_m) * TAU
 	match gait:
@@ -74,6 +100,14 @@ func _process_step(delta: float) -> void:
 				head.rotation.x = sin(_t * 0.6 + jitter) * 0.08
 			if tail != null:
 				tail.rotation.x = sin(_t * 0.4 + jitter) * 0.05
+		"snake":
+			# The adder: curves run back along it as it slides, and it lies still.
+			if tail != null:
+				tail.rotation.y = sin(_phase) * 0.45 * moving
+			if head != null:
+				head.rotation.y = sin(_phase + 1.6) * 0.3 * moving + sin(_t * 0.3 + jitter) * 0.12 * (1.0 - moving)
+		"hermit":
+			_hermit_step(delta, moving)
 		"fluke":
 			# Porpoises, dolphins and whales (sea animals) drive with their
 			# flukes up and down, slower than a fish's tail.
@@ -116,3 +150,41 @@ func _process_step(delta: float) -> void:
 				# Ears flick now and then, and lie back when running fast.
 				var flick := maxf(0.0, sin(_t * 0.9 + jitter + float(i) * 1.7) - 0.92) * 6.0
 				ears[i].rotation.x = -clampf((_speed - 2.0) / 4.0, 0.0, 1.0) * 0.9 + flick * 0.3
+
+
+## In the air: long glides on wings held a little up, now and then a few slow
+## beats; the bird leans into its circle, and its legs are tucked away.
+func _fly(delta: float) -> void:
+	_phase += delta * 9.0
+	var beat := clampf(sin(_t * 0.55 + jitter) * 3.0 - 1.2, 0.0, 1.0)
+	var flap := 0.12 + sin(_phase) * 0.55 * beat
+	for i in wings.size():
+		wings[i].rotation.z = flap if i % 2 == 1 else -flap
+	for l in legs:
+		l.rotation.x = 1.35
+	if head != null:
+		head.rotation = Vector3(0.1, sin(_t * 0.4 + jitter) * 0.25, 0.0)
+	rotation.z = lerpf(rotation.z, -0.22, clampf(delta * 2.0, 0.0, 1.0))
+
+
+## A hermit crab walks on its legs with its feelers twitching; frightened, it
+## snaps back into its shell, which drops onto the bed, and it creeps out
+## again much more slowly.
+func _hermit_step(delta: float, moving: float) -> void:
+	if head == null:
+		return
+	if _rest_at.is_empty():
+		_rest_at.append(head.position)
+		for l in legs:
+			_rest_at.append(l.position)
+	_out = move_toward(_out, 0.0 if tucked else 1.0, delta * (7.0 if tucked else 0.7))
+	var k := maxf(_out, 0.001)
+	head.visible = _out > 0.02
+	head.scale = Vector3.ONE * k
+	head.position = _rest_at[0] * Vector3(1.0, 1.0, _out)
+	head.rotation = Vector3(sin(_t * 1.7 + jitter) * 0.05, sin(_t * 0.6 + jitter) * 0.15, 0.0) * _out
+	for i in legs.size():
+		legs[i].visible = head.visible
+		legs[i].scale = Vector3.ONE * k
+		legs[i].position = _rest_at[i + 1] * Vector3(1.0, 1.0, _out)
+		legs[i].rotation.y = sin(_phase + leg_phase[i]) * 0.4 * moving
