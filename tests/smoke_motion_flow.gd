@@ -29,7 +29,7 @@ static func run(t) -> void:
 	fb.setup(cam)
 	fb.set_tool("hands")
 	var loops: Dictionary = GameData.motions()["loops"]
-	for motion in ["grind", "turn", "haul", "drill", "saw", "spin", "eat"]:
+	for motion: String in ["grind", "turn", "haul", "drill", "saw", "spin", "eat"]:
 		t.check(loops.has(motion) and ActionMotions.has_motion(motion), "%s runs on while held" % motion)
 		# The join of the loop: the poses at its two ends are close.
 		var l := ActionMotions.loop_of(motion)

@@ -395,7 +395,7 @@ static func validate(mo: Dictionary, errors: Array[String]) -> void:
 							errors.append("motions.json: %s tp names unknown joint '%s'" % [name, j])
 		if float(m.get("min_s", 0.3)) > float(m.get("max_s", 1.0)):
 			errors.append("motions.json: %s min_s is above max_s" % name)
-	for k in (mo.get("loops", {}) as Dictionary):
+	for k: String in (mo.get("loops", {}) as Dictionary):
 		var l: Array = mo["loops"][k]
 		if not motions.has(k):
 			errors.append("motions.json: loops names unknown motion '%s'" % k)
