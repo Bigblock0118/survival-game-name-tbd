@@ -51,31 +51,42 @@ static func stroke_s() -> float:
 
 # --- placing -------------------------------------------------------------
 
+## Where the bellows set down at `target` would stand, or why it can't
+## (Systems.plan_item). Read only.
+static func plan_at(a: GameAuthority, pid: int, _item: String, target: Dictionary) -> Dictionary:
+	if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
+		return Systems.no("Set the pot bellows down on top of the ground beside a fire.")
+	var mc: Vector3i = target["micro"]
+	var top := float(mc.y + 1) * VoxelDefs.MICRO_SIZE
+	var pos := Vector3(float(mc.x >> 1) + 0.5, top, float(mc.z >> 1) + 0.5)
+	if not a._in_reach(pid, pos):
+		return Systems.no("Too far away.")
+	var y0 := floori(top / VoxelDefs.MICRO_SIZE + 0.01)
+	for dx in 2:
+		for dz in 2:
+			if a.world.get_micro((mc.x >> 1) * 2 + dx, y0, (mc.z >> 1) * 2 + dz) != VoxelDefs.AIR:
+				return Systems.no("No room for the pot bellows here.")
+	if not PlacedThings.is_free(a, pos, float(cfg().get("radius_m", 0.4))):   # one list for every placed thing (Block, question 1651)
+		return Systems.no("There's something there already.")
+	var yaw := Machines._face_fire(a, pos, pos - (a.players[pid]["pos"] as Vector3))
+	if is_nan(yaw):
+		return Systems.no("Set the pot bellows down beside a fire or furnace: their pipes blow into the block in front of them.")
+	return {"why": "", "e": {"type": TYPE, "pos": pos, "yaw": yaw, "lit": false}, "turn": yaw}
+
+
 ## Right-click the bellows onto the ground beside a fire or furnace.
 static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
 	var st = Inventory.get_slot(a.inventory(pid), addr)
 	if st == null or not is_kit(str(st["item"])):
 		return a._fail(pid, "")
-	if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
-		return a._fail(pid, "Set the pot bellows down on top of the ground beside a fire.")
-	var mc: Vector3i = target["micro"]
-	var top := float(mc.y + 1) * VoxelDefs.MICRO_SIZE
-	var pos := Vector3(float(mc.x >> 1) + 0.5, top, float(mc.z >> 1) + 0.5)
-	if not a._in_reach(pid, pos):
-		return a._fail(pid, "Too far away.")
-	var y0 := floori(top / VoxelDefs.MICRO_SIZE + 0.01)
-	for dx in 2:
-		for dz in 2:
-			if a.world.get_micro((mc.x >> 1) * 2 + dx, y0, (mc.z >> 1) * 2 + dz) != VoxelDefs.AIR:
-				return a._fail(pid, "No room for the pot bellows here.")
-	if not PlacedThings.is_free(a, pos, float(cfg().get("radius_m", 0.4))):   # one list for every placed thing (Block, question 1651)
-		return a._fail(pid, "There's something there already.")
-	var yaw := Machines._face_fire(a, pos, pos - (a.players[pid]["pos"] as Vector3))
-	if is_nan(yaw):
-		return a._fail(pid, "Set the pot bellows down beside a fire or furnace: their pipes blow into the block in front of them.")
-	var piece := Inventory.remove(a.inventory(pid), addr, 1)
+	var p := plan_at(a, pid, str(st["item"]), target)
+	if str(p["why"]) != "":
+		return a._fail(pid, str(p["why"]))
+	var e: Dictionary = p["e"]
+	var pos: Vector3 = e["pos"]
+	e["stack"] = Inventory.remove(a.inventory(pid), addr, 1)
+	e["by"] = pid
 	a.inventory_changed.emit(pid)
-	var e := {"type": TYPE, "pos": pos, "yaw": yaw, "stack": piece, "by": pid, "lit": false}
 	var f := Machines.fire_in_front(a, e)
 	e["lit"] = _burning(f)
 	var id := a.entities.add(e, true)
@@ -196,5 +207,6 @@ static func system_hooks() -> Dictionary:
 			"redraw": true,
 		}},
 		"place_item": [is_kit, set_down],
+		"plan_item": plan_at,
 		"rmb_set_down": PotBellowsHints.rmb_set_down,
 	}

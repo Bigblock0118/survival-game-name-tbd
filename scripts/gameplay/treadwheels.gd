@@ -145,38 +145,48 @@ static func tread(a: GameAuthority, pid: int, on: bool) -> Dictionary:
 
 # --- placing ---------------------------------------------------------------
 
-## Right-click a treadwheel on the ground: it stands across its block, the
-## wheel's plane taking the blocks to either side up to its top.
-static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
-	var st = Inventory.get_slot(a.inventory(pid), addr)
-	if st == null or not is_tread_item(st["item"]):
-		return a._fail(pid, "")
+## Where a treadwheel set down at `target` would stand, or why it can't
+## (Systems.plan_item). Read only.
+static func plan_at(a: GameAuthority, pid: int, _item: String, target: Dictionary) -> Dictionary:
 	if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
-		return a._fail(pid, "Set the treadwheel down on top of level ground.")
+		return Systems.no("Set the treadwheel down on top of level ground.")
 	var mc: Vector3i = target["micro"]
 	var top := float(mc.y + 1) * VoxelDefs.MICRO_SIZE
 	var c := Vector3i(mc.x >> 1, roundi(top), mc.z >> 1)
 	var pos := Vector3(c.x + 0.5, top, c.z + 0.5)
 	if not a._in_reach(pid, pos):
-		return a._fail(pid, "Too far away.")
+		return Systems.no("Too far away.")
 	var axis := DriveTrain.choose_axis(a, pid, c, pos)
 	var side := Vector3i(0, 0, 1) if axis == "x" else Vector3i(1, 0, 0)
 	var y0 := floori(top + 0.01)
 	for k: int in [-1, 0, 1]:
 		var cc := c + side * k
 		if k != 0 and not DriveTrain.at_cell(a, cc).is_empty():
-			return a._fail(pid, "No room for the wheel: a shaft is in the way.")
+			return Systems.no("No room for the wheel: a shaft is in the way.")
 		for y in range(y0, y0 + ceili(float(cfg().get("height_m", 3.2)))):
 			if a.world.get_block(cc.x, y, cc.z) != VoxelDefs.AIR:
-				return a._fail(pid, "No room for the wheel here: it needs %s of clear space across and up." % Units.length(3.0, 0))
+				return Systems.no("No room for the wheel here: it needs %s of clear space across and up." % Units.length(3.0, 0))
 	if not DriveTrain.at_cell(a, c).is_empty() or not PlacedThings.is_free(a, pos, 0.9):
-		return a._fail(pid, "There's something there already.")
+		return Systems.no("There's something there already.")
 	var e := {"type": TYPE, "pos": pos, "axis": axis, "w": 0.0, "w_h": -INF}
+	return {"why": "", "e": e, "turn": DriveViews.turn_of(e)}
+
+
+## Right-click a treadwheel on the ground: it stands across its block, the
+## wheel's plane taking the blocks to either side up to its top.
+static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if st == null or not is_tread_item(st["item"]):
+		return a._fail(pid, "")
+	var p := plan_at(a, pid, str(st["item"]), target)
+	if str(p["why"]) != "":
+		return a._fail(pid, str(p["why"]))
+	var e: Dictionary = p["e"]
 	e["stack"] = Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
 	var id := a.entities.add(e, true)
 	a.feedback.emit(pid, "You raise the treadwheel on its frames. E steps in to walk it; a shaft laid at either end of its axle takes the power.")
-	return {"ok": true, "action": "set_tread", "id": id, "axis": axis}
+	return {"ok": true, "action": "set_tread", "id": id, "axis": e["axis"]}
 
 
 ## Hold E: take it back up, unless someone is walking it.
@@ -229,6 +239,7 @@ static func system_hooks() -> Dictionary:
 			"redraw": true,
 		}},
 		"place_item": [is_tread_item, set_down],
+		"plan_item": plan_at,
 		"rmb_hint": TreadHints.rmb,
 		"views": [DriveViews],
 	}

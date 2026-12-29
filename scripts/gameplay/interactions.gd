@@ -34,8 +34,8 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 						return Reaping.reap_plants(a, pid, int(target["id"]), e)   # a sickle on grain, reeds or rushes (Block, 2026-12-22)
 					return Gathering.gather_plant(a, pid, int(target["id"]), e)
 				"workpiece":
-					if BuildSites.is_site(e):
-						return BuildSites.take_last(a, pid, int(target["id"]))   # the last part set comes out again
+					if BuildSites.is_site(e) and not BuildSites.untouched(e):
+						return BuildUndo.take_last(a, pid, int(target["id"]))   # the last part set comes out again
 					return {"ok": true, "action": "workpiece", "id": int(target["id"])}
 				"fire":
 					var blo := Bloomery.interact(a, pid, int(target["id"]), e)

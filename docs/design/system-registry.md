@@ -41,6 +41,7 @@ Per entity type:
 Per system:
 
 - `place_item` `[is_kit(item) -> bool, set_down(a, pid, addr, target) -> Dictionary]`: setting its kit down (`PlaceUses.route`, `RightClick.sends`).
+- `plan_item` `(a, pid, item, target) -> {"why", "e", "turn"}`: where its kit would stand if set down there, or why it can't, changing nothing; its own `set_down` starts from it (`Systems.plan_item`, `plans`; machines put up piece by piece, `BuildSites.spot`).
 - `place_on` `[wants(a, item, target) -> bool, use(a, pid, addr, target) -> Dictionary]`: its own use for an item that isn't its kit, right-clicked at a target (a rope onto a post or tree ties a rope bridge), checked just after the kits (`PlaceUses.route`, `RightClick.sends`; `Systems.wants_place_on`, `place_on`).
 - `colliders` `(entities, pos, out)`: adds its solid boxes near `pos` to `out` for the mover, after trunks and stumps (`EntityManager.colliders_near`, `Systems.add_colliders`; a rope bridge's slats and hand ropes); read only, so every client runs it for its own player.
 - `rmb_hint` `(c, t, st, item, name) -> Variant`: its right-click line, null when not its own (`RmbHints.action`).
