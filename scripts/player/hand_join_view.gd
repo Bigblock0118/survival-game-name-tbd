@@ -23,6 +23,8 @@ var _t := 0.0
 var _body: MeshInstance3D
 var _head: MeshInstance3D
 var _marks: MeshInstance3D
+var _glue: Node3D
+var _glue_mats := {}
 var _im: ImmediateMesh
 var _tool: Node3D
 var _tool_id := ""
@@ -34,6 +36,8 @@ func _init() -> void:
 	_body = _part()
 	_head = _part()
 	_marks = _part()
+	_glue = Node3D.new()
+	add_child(_glue)
 	_im = ImmediateMesh.new()
 	_marks.mesh = _im
 	var mat := StandardMaterial3D.new()
@@ -105,7 +109,7 @@ func step(a: GameAuthority, pid: int, on: bool, fb: ActionFeedback, delta: float
 		_spot = -1
 		fb.show_joint(false)
 		return
-	var sig := "%s:%d:%s:%s:%s" % [piece["recipe"], int(piece["stage"]), str(piece["spots"]), str(piece["worked"]), str(piece["src"]["item"])]
+	var sig := "%s:%d:%s:%s:%s:%s" % [piece["recipe"], int(piece["stage"]), str(piece["spots"]), str(piece["worked"]), str(piece["src"]["item"]), piece.has("glued")]
 	var xf := place()
 	if sig != _sig:
 		_sig = sig
@@ -117,6 +121,10 @@ func step(a: GameAuthority, pid: int, on: bool, fb: ActionFeedback, delta: float
 		if not h.is_empty():
 			_head.mesh = h["mesh"]
 			_head.transform = xf * (h["xf"] as Transform3D)
+		for c in _glue.get_children():
+			_glue.remove_child(c)
+			c.queue_free()
+		GlueBead.add(_glue, piece, xf, _glue_mats)
 		_show_tool(str(piece["tool"]))
 	var got := HandMoveModels.aim(piece, xf, Vector3.ZERO, hand_at().normalized())
 	_spot = int(got.get("spot", -1))

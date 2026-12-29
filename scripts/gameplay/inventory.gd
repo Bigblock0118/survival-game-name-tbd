@@ -81,7 +81,8 @@ static func ensure_areas(inv: Dictionary) -> bool:
 	if not inv.has("map"):
 		inv["map"] = [null]
 		changed = true
-	var off = (inv.get("offhand", [null]) as Array)[0]
+	var hand: Array = inv.get("offhand", [null])
+	var off: Variant = hand[0] if not hand.is_empty() else null
 	if off != null and Maps.is_map(str(off["item"])) and inv["map"][0] == null and Maps.is_live(str(off["item"])):
 		inv["map"][0] = off
 		inv["offhand"][0] = null
@@ -675,7 +676,7 @@ static func label(st: Variant) -> String:
 		s = s.replace(" (fresh)", "")
 	if int(st["count"]) > 1:
 		s += " x%d" % int(st["count"])
-	s += FishFrames.tag(st) + Spoilage.tag(st) + Paint.tint_tag(st) + Dyes.tag(st) + Domestication.tag(st)
+	s += FishFrames.tag(st) + Spoilage.tag(st) + Paint.tint_tag(st) + Dyes.tag(st) + Domestication.tag(st) + PoorBatch.tag(st)
 	if float(st["q"]) >= 0.0:
 		s += " (%s %d)" % [Quality.tier(st["q"]), roundi(st["q"])]
 	if bool(st.get("hardened", false)):

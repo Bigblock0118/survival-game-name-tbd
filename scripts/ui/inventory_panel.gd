@@ -472,6 +472,8 @@ func open() -> void:
 	refresh()
 	refresh_goals()   # filled before it shows, not a second later with old goals (playtest finding 25)
 	_surround_t = 0.0
+	if not visible:
+		UiSounds.play(self, "ui_bag")
 	visible = true
 	_scroll.scroll_vertical = 0
 	_scroll.scroll_horizontal = 0

@@ -65,4 +65,5 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   They breathe at rest, bob in a figure of eight with each pair of steps on the ground, and the tool drops lower at a sprint.
   They lag 1 to 3 degrees behind a turn of the head, more for a heavier item, and a new item in the main hand comes up from below in 0.18 s.
   While a piece is held up and worked place by place they stay still, so the hand stays on the piece.
+  Options → Accessibility → "Camera motion" turns down the walking bob and the lag, and the view's dip and roll on a blow ([comfort-options.md](comfort-options.md)).
   The camera itself does not bob, and other players don't see any of this.
