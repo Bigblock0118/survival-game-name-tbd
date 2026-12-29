@@ -322,14 +322,14 @@ func _fill_tree() -> void:
 		var ji := _tree.create_item(root)
 		ji.set_text(0, "Your journal")
 		ji.set_metadata(0, JOURNAL)
-		ji.set_custom_color(0, Color(0.95, 0.86, 0.62))
+		ji.set_custom_color(0, Color(UiStyle.INK_LINK))
 		if _page == JOURNAL:
 			ji.select(0)
 	if tech_text.is_valid() and _tab == "guides":
 		var ti := _tree.create_item(root)
 		ti.set_text(0, "Your tech tree")
 		ti.set_metadata(0, TECH)
-		ti.set_custom_color(0, Color(0.95, 0.86, 0.62))
+		ti.set_custom_color(0, Color(UiStyle.INK_LINK))
 		if _page == TECH:
 			ti.select(0)
 	var here := GuideBook.chapter_of(_page)
@@ -429,6 +429,8 @@ func _on_tree_selected() -> void:
 
 ## Show a page ("entry:ID", "recipe:ID" or "item:ID").
 func open_page(page: String, remember := true) -> void:
+	if visible and page != _page and (_special(page) or GuideBook.exists(page)):
+		UiSounds.play(self, "ui_page")
 	if _special(page):
 		if remember and _page != "" and _page != page:
 			_history.append(_page)
@@ -783,6 +785,8 @@ func open_on(page := "") -> void:
 	var fresh := page == ""
 	if page == "" and _page == "":
 		page = GuideBook.CONTENTS
+	if not visible:
+		UiSounds.play(self, "ui_page")
 	visible = true
 	if page != "":
 		open_page(page)

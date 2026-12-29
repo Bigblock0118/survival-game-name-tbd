@@ -1,5 +1,7 @@
 # Questions 4610 to 4619: more river and lake fish
 
+Unanswered questions here are open as issue #1251: answer there.
+
 Raised while building Kyle's second round of river and lake fish (2026-12-24: "work on more fish with the same rules as the last", "make them follow habits of the real fish"; `docs/design/river-fish.md`).
 These are suggestions, not decisions: each is built as its recommended option until Block or Kyle answers it.
 Answered questions stay, marked answered, so their numbers are never reused.

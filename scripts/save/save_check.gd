@@ -65,7 +65,25 @@ static func _authority_ok(a: Dictionary) -> bool:
 		for pid in who:
 			var p: Variant = who[pid]
 			if not p is Dictionary or not (p as Dictionary).get("pos") is Vector3 or not (p as Dictionary).get("inv") is Dictionary \
-					or not (p as Dictionary).get("vitals") is Dictionary:
+					or not (p as Dictionary).get("vitals") is Dictionary or not _inventory_ok(p["inv"]):
+				return false
+	return true
+
+
+## Each part of an inventory a save has is a list of slots, empty or holding
+## an item; the off-hand, the map and the back have their one slot (a map or
+## off-hand missing altogether is an older save's, filled by ensure_areas).
+static func _inventory_ok(inv: Dictionary) -> bool:
+	for area in ["hotbar", "back", "offhand", "map", "worn"]:
+		if not inv.has(area):
+			continue
+		if not inv[area] is Array:
+			return false
+		var slots: Array = inv[area]
+		if slots.is_empty() and area in ["back", "offhand", "map"]:
+			return false
+		for st in slots:
+			if st != null and not (st is Dictionary and (st as Dictionary).has("item")):
 				return false
 	return true
 

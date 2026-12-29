@@ -192,6 +192,8 @@ static func water_by_colour(colour: String) -> Dictionary:
 static func strength(world: VoxelWorld, b: Vector3i, face: int, m: Array, now: float) -> float:
 	if m.size() < 3:
 		return 1.0
+	if m.size() > 3:
+		return float(m[3])   # fat paint from a poor batch: fainter, but it lasts
 	var wc := water_by_colour(str(m[1]))
 	var from := float(m[2])
 	var age := maxf(0.0, now - from)
@@ -357,6 +359,8 @@ static func apply(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 		var entry: Array = [mark if blocks.size() == 1 else "%s/%d" % [mark, i], colour]
 		if not water_of(item).is_empty():
 			entry.append(a.clock.hours)
+		elif PoorBatch.lost(st) > 0.0:
+			entry.append_array([-1.0, PoorBatch.cover(st)])
 		faces[str(face_of(n))] = entry
 		a.world.set_block_data(cell, "paint", faces, a.clock.hours)
 	Inventory.remove(a.inventory(pid), addr, 1)

@@ -1,6 +1,6 @@
 # Hand moves: working a piece place by place
 
-First draft on main (slice 1: pull request 1091; slice 2, hides and clothes: pull request 1127; slice 3, clay: pull request 1133), part of [the plan](../roadmap/hands-on-crafting.md) (asked for by Block, 2026-12-28; questions 109101 to 109104).
+First draft on main (slice 1: pull request 1091; slice 2, hides and clothes: pull request 1127; slice 3, clay: pull request 1133; slice 4, stone, bone and metal: pull request 1196), part of [the plan](../roadmap/hands-on-crafting.md) (asked for by Block, 2026-12-28; questions 109101 to 109104).
 This is an early draft that may change; a branch that changes it updates this file.
 
 ## What the player does
@@ -24,6 +24,8 @@ This is an early draft that may change; a branch that changes it updates this fi
 `data/hand_moves.json`: stake, both snares, deadfall, the six torches, the fire drills, hafted stone and ground axe, stone adze, stone knife and stone-tipped spear.
 `data/hand_moves/hides.json` (slice 2): 106 hide, leather and cloth crafts: scraping, dehairing, brain-tanning, cutting thongs, and the cloaks, wraps, mitts, hats, tunics, leggings, moccasins, waterskin, belt, pouches, sack, bedroll, liners and blanket.
 `data/hand_moves/clay.json` (slice 3): 37 clay crafts ([clay forming](clay-forming.md)).
+`data/hand_moves/stone.json` (slice 4, first half): 71 stone, bone, antler, shell and tusk crafts ([stone and bone](stone-and-bone.md)).
+`data/hand_moves/metal.json` (slice 4, second half): 37 copper and bronze crafts ([copper by hand](copper-by-hand.md)).
 Coil pots were aimed at already and stay as they are ([pottery](pottery.md)); the framed walls' daub waits for the carpentry slice.
 The leather drive belt and the bellows are left to the slice for machines.
 Every other steps recipe still counts held swings.
@@ -32,7 +34,7 @@ Every other steps recipe still counts held swings.
 - `looks`: the move each belongs to (cut, tie, fit, mix ...), its hint in the crosshair box, and `order` when it goes in turn.
 - `pace`, `rough_loss`, `rough_floor`: tuning numbers (questions 109105 to 109107).
 
-A slice's own file in `data/hand_moves/` has `looks`, `shapes` (patterns as rows of letters: `#` the piece, `a` the laced edge, `b` the sewn seam) and `groups`, which give many recipes the same `stages` and `sheet` (`hide` for the skin itself, or a shape).
+A slice's own file in `data/hand_moves/` has `looks`, `forms` (outlines in cm, [stone and bone](stone-and-bone.md)), `shapes` (patterns as rows of letters: `#` the piece, `a` the laced edge, `b` the sewn seam) and `groups`, which give many recipes the same `stages` and `sheet` (`hide` for the skin itself, or a shape).
 
 To move another recipe over, add its entry; a stage that needs a new look adds it to `looks`, `HandMoveModels.LOOKS` and `HandMoveModels._apply`.
 `HandMoves.validate` refuses an entry that doesn't match its recipe at startup.

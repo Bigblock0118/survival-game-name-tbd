@@ -1,5 +1,7 @@
 # Questions 93701 to 93709 (numbered 4810 to 4815 in pull request 791; moved to 90001 in the ocean pack, pull request 900, since the storm surges use 4810 to 4814, then to 93701 in its carry, pull request 937): fish frames, stockfish and the beach seine
 
+Unanswered questions here are open as issue #1267: answer there.
+
 Raised by the build of Kyle's ocean picks 6 and 7, 2026-12-24 (`docs/design/fish-frames-and-seines.md`).
 The numbers below are this branch's suggestion, built so they can be seen and played; none of them is decided.
 Answered questions stay, marked answered, so their numbers are never reused.

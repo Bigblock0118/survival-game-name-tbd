@@ -2,9 +2,10 @@ class_name HudMeters
 extends PanelContainer
 ## The meters, top left (Block, 2026-12-28): bars with their numbers for
 ## health, food and water, a small sign each for body heat, exhaustion and wet
-## clothes, and chips only for urgent things nothing else here shows. A meter
-## at its normal stage fades back so the ones that matter stand out. The exact
-## figures (temperatures, hours, kcal, diet) are on the inventory screen.
+## clothes, and chips only for urgent things nothing else here shows. The bars
+## always show (Block, 2026-12-29); a sign that needs no attention shrinks to
+## its picture without the word. The exact figures (temperatures, hours, kcal,
+## diet) are on the inventory screen.
 
 const GOOD := Color(0.45, 0.8, 0.45)
 const WARN := Color(0.95, 0.75, 0.3)
@@ -14,7 +15,9 @@ const BAR_W := 200.0
 const FINE_BAR_A := 0.85
 const FINE_SIGN_A := 0.45
 ## Chips shown here whatever their colour; every other chip must be urgent
-## (red) to be shown. Tab still lists them all (HudStatus.explained).
+## (red) to be shown, or ask to be kept with a fourth value `true` (a friend
+## waiting asleep, CoopSleep.badge). Tab still lists them all
+## (HudStatus.explained).
 const ALWAYS_SHOWN: Array[String] = ["Losing heat", "Heating up"]
 
 ## key -> [ProgressBar or null, word Label, number Label, row Control]
@@ -141,6 +144,8 @@ func _set_word(key: String, word: String, col: Color, fine: bool, fine_a: float)
 	(r[1] as Label).text = word
 	(r[1] as Label).add_theme_color_override("font_color", UiStyle.TEXT if fine else UiStyle.TEXT.lerp(col, 0.85))
 	(r[3] as Control).modulate.a = fine_a if fine else 1.0
+	if r[0] == null:   # a calm sign is its picture alone
+		(r[1] as Label).visible = not fine
 
 
 func _set_bar(key: String, frac: float, number: String, word: String, col: Color, fine: bool) -> void:
@@ -187,7 +192,7 @@ func set_vitals(v: Dictionary) -> void:
 static func urgent(badges: Array) -> Array:
 	var out := []
 	for b in badges:
-		if (b[1] as Color) == HudStatus.BAD or ALWAYS_SHOWN.has(str(b[0])):
+		if (b[1] as Color) == HudStatus.BAD or ALWAYS_SHOWN.has(str(b[0])) or (b.size() > 3 and bool(b[3])):
 			out.append(b)
 	return out
 

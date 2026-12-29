@@ -22,8 +22,14 @@ Decided by Block, 2026-12-28, from the outside code review (plan: [code-review-f
 
 ## Containers inside containers
 
-- A belt with a pouch on it is a container: it doesn't go in a basket or in placed storage until the pouch is off.
+- A belt with anything hung on it, a tool as much as a pouch, doesn't go in a basket or in placed storage until it is off (`Belt.hung_word` names what hangs there; tools too since the second pass of audits, 2026-12-28).
 - A belt with anything on it doesn't go in a pouch, and a pouch weighs a thing with what is in it.
+
+## Full things are not stock
+
+- `StackState.filled` says a stack holds something: liquid, contents, metal, or things hung on it.
+- `Inventory.count_free` leaves those out, and it is the count that recipes, `RecipeRequirements.carried` and `take` go by, so a pot of water is never broken for sherds or built into a pot bellows with the water in it.
+- Laid down or joined in the hands, a filled thing is refused and named: "Empty the clay pot first: what is in it would be lost." (`Workpieces.full_refusal`).
 
 ## What ages while carried (`CarriedStacks`)
 
@@ -34,6 +40,8 @@ Decided by Block, 2026-12-28, from the outside code review (plan: [code-review-f
 
 ## Nothing lost on the way out
 
+- A piece whose recipe an update has removed gives back its stock and everything added to it (`Workpieces.drop_unknown`), as an abandoned one does.
+- A coil pot that slumps gives back its clay; the grit kneaded into it is lost, and the message says so ([pottery](pottery.md)).
 - `Pottery.hand_over` gives a firing's pieces as far as they fit and sets the rest at the player's feet; with no room at all nothing is taken out.
 - A furnace shaft lifted off with metal still clinging in it keeps that metal and which metal it is.
 - People don't take a filled vessel, basket or crucible in trade: they trade for the vessel, so the player empties it first (`Settlements.given`).

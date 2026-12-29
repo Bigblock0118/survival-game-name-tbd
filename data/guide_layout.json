@@ -35,6 +35,7 @@
 				"first_day",
 				"reading_hud",
 				"aim_outlines",
+				"material_feel",
 				"hands_belt",
 				"carrying",
 				"lifting",
@@ -136,6 +137,7 @@
 				"felling",
 				"swimming",
 				"dams",
+				"channels",
 				"trails"
 			]
 		},
@@ -279,6 +281,7 @@
 			"pages": [
 				"farming",
 				"domestication",
+				"pulses",
 				"composting",
 				"reaping",
 				"threshing",
@@ -542,6 +545,7 @@
 	"about": {
 		"first_day": "A step-by-step way through the first days: water, stones, first edges, cordage, food, fire and a roof.",
 		"reading_hud": "What every part of the screen tells you, from the box under the crosshair to the meters and badges.",
+		"material_feel": "How wood, clay, stone, fire and your own work look and sound, and what that tells you.",
 		"aim_outlines": "What the yellow, orange, green, red and blue aim boxes mean, reaching through plants and water, and colour-blind sets.",
 		"hands_belt": "Your off-hand, belt, pouch and the container on your back, and what each one holds.",
 		"carrying": "Hotbar, stacks, weight, and setting things down on the ground and picking them up again.",
@@ -601,6 +605,7 @@
 		"soil_layers": "The layers under the grass (topsoil, subsoil), poor subsoil plots, and soft mud.",
 		"felling": "Felling a tree with an axe, the logs and timber it gives, and stumps that sprout again.",
 		"swimming": "Currents, swimming, water filling what you dig, and drowning.",
+		"channels": "Digging a channel that runs, how to make it faster, its falls, and shutting it.",
 		"dams": "Damming a stream, where it spills, breaking a dam, and beaver ponds.",
 		"trails": "How walking wears paths into the ground, and how they fade again.",
 		"earth_house": "The quickest first house: sod and dirt blocks cut with a wooden spade, no recipes.",
@@ -683,6 +688,7 @@
 		"beachcombing": "Driftwood, seaweed, bones and logs washed up after a gale, plus shell fishhooks and trade beads.",
 		"farming": "Tilling a plot, sowing, the three soil strengths, rotation and weeds.",
 		"domestication": "Saving wild grain seed over generations to breed emmer wheat and domestic barley.",
+		"pulses": "Peas and lentils that give leaf strength back to a plot, and farm flax.",
 		"composting": "Wood ash, manure and compost to bring tired soil back.",
 		"reaping": "Making a sickle and reaping grain with less seed lost.",
 		"threshing": "Beating grain free of its stalks and tossing it in the wind.",

@@ -5,6 +5,7 @@
 shader_type spatial;
 
 #include "res://scripts/entities/entity_pages.gdshaderinc"
+#include "res://scripts/world/dreary.gdshaderinc"
 uniform float bark_layer = -1.0;
 uniform float end_layer = -1.0;
 // Every log and stump of a species shares one material (EntityViews._wood_material),
@@ -77,5 +78,6 @@ void fragment() {
 		vec2 dy = abs(dFdy(uv.x)) < abs(dFdy(uv2.x)) ? dFdy(uv) : dFdy(uv2);
 		ALBEDO = ent_tex_grad(vec3(uv, layer), dx, dy).rgb;
 	}
+	ALBEDO = dreary_look(ALBEDO);
 	ROUGHNESS = 1.0;
 }

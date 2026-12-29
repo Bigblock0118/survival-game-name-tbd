@@ -170,7 +170,7 @@ static func build() -> Dictionary:
 		for o in r.get("also", []):
 			outs.append(str(o.get("item", "")) if o is Dictionary else str(o))
 		var works := []
-		for w in CraftChoices.tools_needed(r):
+		for w in RecipeRequirements.tools(r):
 			var ok: Array[String] = []
 			for t in tool_ids:
 				if Crafting.tool_ok(w, t):

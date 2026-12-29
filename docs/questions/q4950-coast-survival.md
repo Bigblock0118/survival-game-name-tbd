@@ -1,5 +1,7 @@
 # Questions 4950 to 4959: coast and shore survival
 
+Unanswered questions here are open as issue #1259: answer there.
+
 Kyle picked eight coast features on 2026-12-24 (salt making, driftwood and flotsam, shell tools and beads, sea caves and tide pools, tides that cut you off, sea fog, fishing from canoes, bird cliffs) and left out shell middens.
 Questions 4950 to 4957 were put to him with a recommendation each, and he answered "all recommended" (2026-12-24).
 The numbers built for them are this branch's first draft and may change after a playtest.
@@ -29,8 +31,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       First draft on main (pull request 793) (`HandLines`); the shell hook line is a hand line too (`"hand_line"` in `data/animals.json`).
 4956. **What are bird cliffs?** Answered by Kyle, 2026-12-24 (recommended).
       Nest ledges on sea cliffs and sea stacks, reached by rope ladder, with the normal fall damage if you slip.
-      Not built yet. Seabird nests and eggs on islands, skerries and stacks are on main (pull request 659), and the low sea cliffs are on main (pull request 810).
-      Next step (handed to Block's side, 2026-12-26): a nest ledge part way up some sea cliffs (`TidePools.cliff_ground`), with gull nests placed on it (`GenPlacement._place_sea`), so it is reached by a rope ladder from the top or bottom; this changes generation, so it bumps the save version.
+      First draft on main (pull request 1135): nest ledges with gull nests part way down some high sea cliffs, reached by a rope ladder from the top (`TidePools.ledge`); sea stacks keep their nests on top; the numbers are questions 113500 to 113502.
 4957. **What are tide pools and sea caves?** Answered by Kyle, 2026-12-24 ("all recommended", with the rocky shores group).
       Tide pools on rock shelves with small shore life, and sea caves in sea cliffs whose mouths the high tide floods.
       Tide pools: first draft on main (pull request 810), about 30% of the low coast bare rock with pools that keep their sea water at low tide, holding bladderwrack, shore crabs and sea lettuce.

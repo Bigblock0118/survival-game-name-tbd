@@ -1262,7 +1262,7 @@ static func auto(name: String) -> String:
 			for st in fa["stages"]:
 				lines.append("  •  [b]%s[/b] after %d h awake: %s" % [st["name"], int(st["above"]), _effects(st, "a warning")])
 			lines.append("  •  At [b]%d h[/b] you collapse and fall asleep where you stand." % int(fa["collapse_hours"]))
-			lines.append("Sleep needs at least %d h awake and a body temperature of at least %s. [b]%d h[/b] asleep on the bare ground clear all your exhaustion, however much you have; a better bed clears it sooner. A shorter sleep clears its share, never less than %d h of exhaustion for each of those hours. Rested, you can sleep on as long as you like and get up with Z; you wake by yourself only when you get too cold (below %s) or are parched or starving. While every player sleeps, time runs [b]x%d[/b]." % [
+			lines.append("Sleep needs at least %d h awake and a body temperature of at least %s. [b]%d h[/b] asleep on the bare ground clear all your exhaustion, however much you have; a better bed clears it sooner. A shorter sleep clears its share, never less than %d h of exhaustion for each of those hours. Rested, you can sleep on as long as you like and get up with Z; you wake by yourself only when you get too cold (below %s) or are parched or starving. While every player sleeps, time runs [b]x%d[/b]; in co-op a sleeper is told how many are asleep until then, and a player who is up sees who is." % [
 				int(fa["min_to_sleep"]), Units.temp(float(fa["sleep_min_core_c"])), int(fa["full_rest_hours"]), int(ceilf(float(fa["full_rest_floor_h"]) / float(fa["full_rest_hours"]))),
 				Units.temp(float(fa["wake_below_core_c"])), int(fa["sleep_time_scale"])])
 		"respawn":
@@ -1575,7 +1575,7 @@ static func _recipe_text(rid: String, full := true) -> String:
 			if bool(sg.get("fire", false)):
 				sl[sl.size() - 1] += " Needs a burning fire or embers beside the workpiece."
 			if bool(sg.get("optional", false)):
-				sl[sl.size() - 1] += " Optional: skipped if you have none%s." % (", and it raises the quality (to %s)" % Percent.of(float(sg["glue"])) if sg.has("glue") else "")
+				sl[sl.size() - 1] += " Optional%s: the work stops here and asks, right click does it, holding the left mouse button leaves it out." % (", and it raises the quality (to %s)" % Percent.of(float(sg["glue"])) if sg.has("glue") else "")
 		if StoneStriking.is_struck(rid):
 			lines.append("[b]Method:[/b] hold the cobble in your hand, aim at solid rock or a boulder and hold the left mouse button: %d blows of about %.1f s each. Nothing is laid down and there is no list to choose from. A soft cobble crumbles instead." % [
 				int(ss[0]["hits"]), float(ss[0]["seconds"])])
@@ -1861,7 +1861,7 @@ static func _item_text(iid: String, full := true) -> String:
 		lines.append("[b]What it does:[/b] %s." % does)
 	var shoot: Dictionary = ToolDefs.tool_data(iid).get("shoot", {})
 	if not shoot.is_empty():
-		lines.append("[b]What it does:[/b] shoots %s up to %s: select it and right-click where you aim. Each shot uses one %s you carry; it lands where it stops (pick it up with E) unless it breaks." % [
+		lines.append("[b]What it does:[/b] shoots %s up to %s: select it, hold the right button to draw and let go where you aim. Each shot uses one %s you carry; it lands where it stops (pick it up with E) unless it breaks." % [
 			link("item:" + str(shoot["ammo"]), ItemDefs.item_name(shoot["ammo"]).to_lower() + "s"), Units.length(float(shoot["range_m"])), ItemDefs.item_name(shoot["ammo"]).to_lower()])
 	if d.get("category", "") == "ammo":
 		var by := PackedStringArray()
@@ -1882,7 +1882,7 @@ static func _item_text(iid: String, full := true) -> String:
 	if Clothing.is_treatment(iid):
 		lines.append("[b]Treating fur:[/b] select it and right-click into the open air (not at the ground or anything) to rub one into the first untreated fur garment you wear or carry: wet, it keeps %d%% of its warmth instead of less." % roundi(100.0 * Clothing.tuning("treated_keep")))
 	if Survival.is_food(iid):
-		lines.append("[b]One portion:[/b] %s. Select it on the hotbar and right-click to eat. See %s." % [_portion(iid), link("entry:food")])
+		lines.append("[b]One portion:[/b] %s. Select it on the hotbar and hold right click to eat. See %s." % [_portion(iid), link("entry:food")])
 		var cooks: String = d.get("cooks_into", "")
 		if cooks != "":
 			lines.append("[b]Cooked:[/b] becomes %s, %d kcal. Right-click it onto a burning %s to cook it." % [link("item:" + cooks), int(Survival.food_of(cooks).get("kcal", 0)), link("entry:fire_keeping", "fire")])
@@ -1911,7 +1911,10 @@ static func _item_text(iid: String, full := true) -> String:
 	var extra := DataLookups.using(iid)
 	if not extra.is_empty():
 		lines.append("[b]Also needed for:[/b] %s." % link_list(extra, full))
-	var tool_for := DataLookups.needing_tool(ToolDefs.tool_data(iid))
+	var tool_for: Array[String] = []
+	for rid: String in DataLookups.needing_tool(ToolDefs.tool_data(iid)):
+		if Crafting.uses_tool(GameData.recipe(rid), iid):
+			tool_for.append(rid)
 	if not tool_for.is_empty():
 		lines.append("[b]The tool for:[/b] %s." % link_list(tool_for, full))
 	var world := WorldUses.sentence(iid)
@@ -1947,7 +1950,7 @@ static func purpose(iid: String, st: Dictionary = {}) -> String:
 	var d := GameData.item(iid)
 	if Survival.is_food(iid):
 		var kcal := float(Survival.food_of(iid).get("kcal", 0)) if st.is_empty() else Salting.kcal_of(st)
-		return "Food: right-click to eat one (%d kcal)" % int(kcal)
+		return "Food: hold right click to eat one (%d kcal)" % int(kcal)
 	var how := PackedStringArray()
 	for a in ToolDefs.tool_data(iid):
 		if HUD_HOW.has(a):

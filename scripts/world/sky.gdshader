@@ -9,6 +9,9 @@ shader_type sky;
 uniform vec3 sky_top : source_color = vec3(0.30, 0.50, 0.82);
 uniform vec3 sky_horizon : source_color = vec3(0.70, 0.78, 0.86);
 uniform vec3 ground : source_color = vec3(0.30, 0.29, 0.27);
+// The light the sunlit ground throws back up (linear), in place of the ground's
+// drawn colour in the map the ambient light reads (WorldLighting.bounce).
+uniform vec3 bounce = vec3(0.0);
 uniform vec3 sun_color : source_color = vec3(1.0, 0.95, 0.88);
 uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);
 uniform vec3 moon_dir = vec3(0.0, -1.0, 0.0);
@@ -43,7 +46,7 @@ void sky() {
 	if (d.y >= 0.0) {
 		col = mix(hor, top, pow(clamp(d.y, 0.0, 1.0), 0.55));
 	} else {
-		col = mix(hor, to_linear(ground), clamp(-d.y * 4.0, 0.0, 1.0));
+		col = mix(hor, AT_CUBEMAP_PASS ? bounce : to_linear(ground), clamp(-d.y * 4.0, 0.0, 1.0));
 	}
 	// Glow round the sun, strongest low over the horizon (dawn and dusk).
 	vec3 sd = normalize(sun_dir);

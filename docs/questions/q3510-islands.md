@@ -1,5 +1,7 @@
 # Questions 3510 to 3519: islands in the sea
 
+Unanswered questions here are open as issue #1232: answer there.
+
 Raised by Kyle's ask for islands (2026-12-23: "add islands", "i want there to be a reason the use boats later on"); the plan is in `docs/roadmap/ocean-and-coasts.md` and the design in `docs/design/sea.md`.
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.

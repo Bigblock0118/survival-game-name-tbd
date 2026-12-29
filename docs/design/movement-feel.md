@@ -14,3 +14,4 @@ When a branch changes this system, it updates this file in the same pull request
   Being thrown by a hit, or leaving foot travel (boat, ladder, water, flight), forgets the press.
 - **View angle:** a sprint opens it by `FOV_SPRINT` (3 degrees), and a load that slows you closes it by up to `FOV_LOADED` (2 degrees) at the slowest.
   It is added to the field of view set in Options, which takes over cleanly when changed.
+The view angle change follows Options → Accessibility → "Camera motion" ([comfort-options.md](comfort-options.md)); the step easing does not.
