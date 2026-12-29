@@ -16,6 +16,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Two pairs play first and a third is held back (decided by Block, 2026-12-28): it passes when both reach night 3 with all three and no help, and otherwise what stopped them is fixed and the third pair plays the fixed build.
   Each pair records their screen while talking to each other and sends the video and any F8 bug reports (decided by Block, 2026-12-28); the developers watch afterwards, not live, and then spend ten minutes asking what the pair thought they were meant to do next.
   Getting connected is part of the test (decided by Block, 2026-12-28): a pair gets the download and one written page, and if they aren't connected after 15 minutes a developer steps in, logs it as its own finding, and the rest of their run still counts.
+  The [first draft of the joining page](../playtest/joining.md) ships as `Joining.md` in the Windows playtest zip.
   New features carry on until the first pair agrees to a date (decided by Block, 2026-12-28).
   From that day Block's sessions take only bugs, crash reporting and half-built work until Block and Kyle pass their own run; Kyle chooses for Kyle's own work.
   Block writes down three pairs and asks the first for a date a few weeks out by Sunday 2027-01-10 (decided by Block, 2026-12-28); Kyle can suggest names.

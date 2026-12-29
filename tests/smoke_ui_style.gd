@@ -94,7 +94,7 @@ static func run(t) -> void:
 		"camera-less placement cannot consume the worn basket")
 	inv["back"][0] = old_back
 	ip.refresh()
-	var outer: Control = ip._scroll.body
+	var outer: Control = ip._body
 	var cols: Node = ip._surround.get_parent().get_parent()
 	t.check(cols.get_parent() == outer and ip._shelter.get_parent().get_parent() == cols
 		and ip._shelter.get_parent() == ip._you.get_parent() and cols.get_child(cols.get_child_count() - 1).is_ancestor_of(ip._details),

@@ -12,6 +12,8 @@ Asked for by Block (2026-12-27); built to his answers to questions 98701 to 9870
 - State lives on the fire entity: `e["bloomery"]` (courses, tuyere, wet_until, air, open, charge, bloom, bloom_q, t, blow, fired, baked, smelts, laid).
 - While a bloomery stands, the pit takes nothing else (`Bloomery.wants` turns away crucibles, pots, kiln bricks and the rest with one line).
 
+- A ruined bloomery's stump (an old work site, [old work sites](old-work-sites.md)) is a shaft already two courses up (`Bloomery.ruin`, state "ruin" until it is built on), with `laid` 0, so taking it down gives back no clay the player didn't lay.
+
 ## The air (question 98702 (c))
 
 - An empty-handed right-click on the bloomery turns the tuyere's mouth: closed, half open, wide open (`Bloomery.set_air`, through `request_place` with an empty hand, so co-op forwards it; `Player._place` sends it).

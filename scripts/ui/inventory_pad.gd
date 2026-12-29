@@ -79,21 +79,8 @@ func targets() -> Array[Control]:
 
 func target_at(at: Vector2) -> Control:
 	for c in targets():
-		if c.get_global_rect().has_point(at) and _shown(c, at):
+		if c.get_global_rect().has_point(at):
 			return c
-	return null
-
-
-## Not scrolled out of the pack's or the box's list at `at`.
-func _shown(c: Control, at: Vector2) -> bool:
-	var list := _list_of(c)
-	return list == null or list.get_global_rect().has_point(at)
-
-
-func _list_of(c: Control) -> FitScroll:
-	for list: FitScroll in [panel._pack_scroll, panel._store_scroll]:
-		if list != null and list.is_ancestor_of(c):
-			return list
 	return null
 
 
@@ -110,17 +97,7 @@ func pad_move(dir: Vector2, from: Vector2) -> Vector2:
 	if here == null:
 		var held := held_slot()
 		return held.get_global_rect().get_center() if held != null else from
-	# Inside a scrolled list, the rest of that list comes first; from outside,
-	# only what of a list shows can be landed on.
-	var list := _list_of(here)
-	var to: Control = here
-	if list != null:
-		to = _next_of(targets().filter(func(c: Control) -> bool: return list.is_ancestor_of(c)), here, dir)
-	if to == here:
-		to = _next_of(targets().filter(func(c: Control) -> bool:
-			return c == here or (_shown(c, c.get_global_rect().get_center()) and (list == null or not list.is_ancestor_of(c)))), here, dir)
-	var rect := to.get_global_rect()
-	return rect.get_center() + panel.reveal(to)   # it may be scrolled out of view
+	return _next_of(targets(), here, dir).get_global_rect().get_center()
 
 
 func _next_of(all: Array[Control], here: Control, dir: Vector2) -> Control:

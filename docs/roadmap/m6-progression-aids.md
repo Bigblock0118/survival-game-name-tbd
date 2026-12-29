@@ -109,4 +109,8 @@ Finding one writes its step in the journal and unlocks its hint.
   Walking up to a site marks it on every map you carry whose marked page covers it, once per map, with an "Old work site" sign named for the kind ("Old charcoal mound"), not counted against the page's sign cap (`Maps.mark_place`, `OldSites.step`).
   Open questions 3790 and 3791 (`docs/questions/q3790-old-sites-on-maps.md`): one sign for every kind or one each, and whether a blank map gets a page laid for the site.
   Waits on: Block's answers to questions 3790 and 3791.
+- **A worksite for each change of age (asked for by Block, 2026-12-28): first draft on main (pull request 1142).**
+  Two or three rare abandoned worksites tied to the change between ages, so players learn what a station looks like and which ground holds the next age by exploring.
+  Built as the three Block named: a caved-in firing pit where clay lies, an old panning place with a worn dish on a tin stream below a granite moor, and a ruined bloomery in bog-iron country.
+  They join the old work sites (`OldSites`), which is the wait for the next age that question 3406 (a) asked for.
 (From the Vintage Story comparison check, `docs/report/2026-12-22-vintage-story-ideas-check.md`.)
