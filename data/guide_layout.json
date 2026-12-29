@@ -281,6 +281,7 @@
 			"pages": [
 				"farming",
 				"domestication",
+				"pulses",
 				"composting",
 				"reaping",
 				"threshing",
@@ -687,6 +688,7 @@
 		"beachcombing": "Driftwood, seaweed, bones and logs washed up after a gale, plus shell fishhooks and trade beads.",
 		"farming": "Tilling a plot, sowing, the three soil strengths, rotation and weeds.",
 		"domestication": "Saving wild grain seed over generations to breed emmer wheat and domestic barley.",
+		"pulses": "Peas and lentils that give leaf strength back to a plot, and farm flax.",
 		"composting": "Wood ash, manure and compost to bring tired soil back.",
 		"reaping": "Making a sickle and reaping grain with less seed lost.",
 		"threshing": "Beating grain free of its stalks and tossing it in the wind.",

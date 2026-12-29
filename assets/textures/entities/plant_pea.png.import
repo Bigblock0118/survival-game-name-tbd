@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b2yuuvv3wf2vy"
+path="res://.godot/imported/plant_pea.png-9983407026cb76f85d8bfe093557f2cc.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_pea.png"
+dest_files=["res://.godot/imported/plant_pea.png-9983407026cb76f85d8bfe093557f2cc.image"]
+
+[params]
+

@@ -104,6 +104,8 @@ const VOXEL_TOOLS := "res://assets/models/voxel_items_tools.json"
 ## marker points: key -> {"v", "parts": {name: {"c", "tag"}}, "points",
 ## "standard"}. Drawn through "voxel:<key>" model paths (ModelMeshes).
 const SCENES := "res://assets/models/voxel_scenes.json"
+const VOXEL_PULSES := "res://assets/models/voxel_items_pulses.json"   # peas, lentils and farm flax seed (tools/items/pulse_art.py)
+const PLANTS_PULSES := "res://assets/models/voxel_plants_pulses.json"   # their plants (tools/plants/pulse_models.py)
 const SCENES_DOMESTICATION := "res://assets/models/voxel_scenes_domestication.json"   # emmer and domestic barley crop scenes (tools/items/domestication_art.py)
 ## Prefix of the ground-item model paths EntityViews draws through these.
 const PATH := "voxel:"
@@ -134,7 +136,7 @@ static func _cache() -> Dictionary:
 		var f := FileAccess.get_file_as_string(FILE)
 		var parsed = JSON.parse_string(f) if f != "" else null
 		d["boxes"] = parsed if parsed is Dictionary else {}
-		for box_file in [FILE_MORE, VOXEL_NECKLACE, VOXEL_ARSENIC, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_SOAKING, VOXEL_FUNGI, VOXEL_FISHING, VOXEL_BOG, VOXEL_SEA_ANIMALS, VOXEL_SEALS, VOXEL_LAND_ANIMALS, VOXEL_SEA_DANGERS, VOXEL_SQUID, VOXEL_COAST, VOXEL_TAIGA, VOXEL_TOOLS, VOXEL_PLANKS, VOXEL_ROUGH_LOG, VOXEL_TIMBER, VOXEL_STONE_BRICK, VOXEL_MUD_SUBSOIL, VOXEL_IRON_SLATE, VOXEL_SLATE_ROOF, VOXEL_BLOOMERY, VOXEL_FORGE, VOXEL_CHALK, VOXEL_BOG_IRON, VOXEL_CHUTES, VOXEL_COAL, VOXEL_FRUIT_PRESERVES, VOXEL_SAWDUST, VOXEL_CATTLE, VOXEL_IRON_TOOLS, VOXEL_DOMESTICATION]:
+		for box_file in [FILE_MORE, VOXEL_NECKLACE, VOXEL_ARSENIC, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_SOAKING, VOXEL_FUNGI, VOXEL_FISHING, VOXEL_BOG, VOXEL_SEA_ANIMALS, VOXEL_SEALS, VOXEL_LAND_ANIMALS, VOXEL_SEA_DANGERS, VOXEL_SQUID, VOXEL_COAST, VOXEL_TAIGA, VOXEL_TOOLS, VOXEL_PLANKS, VOXEL_ROUGH_LOG, VOXEL_TIMBER, VOXEL_STONE_BRICK, VOXEL_MUD_SUBSOIL, VOXEL_IRON_SLATE, VOXEL_SLATE_ROOF, VOXEL_BLOOMERY, VOXEL_FORGE, VOXEL_CHALK, VOXEL_BOG_IRON, VOXEL_CHUTES, VOXEL_COAL, VOXEL_FRUIT_PRESERVES, VOXEL_SAWDUST, VOXEL_CATTLE, VOXEL_IRON_TOOLS, VOXEL_DOMESTICATION, VOXEL_PULSES]:
 			var fm := FileAccess.get_file_as_string(box_file) if FileAccess.file_exists(box_file) else ""
 			var more = JSON.parse_string(fm) if fm != "" else null
 			if more is Dictionary:
@@ -144,7 +146,7 @@ static func _cache() -> Dictionary:
 		var f2 := FileAccess.get_file_as_string(VOXELIZED) if FileAccess.file_exists(VOXELIZED) else ""
 		var vx = JSON.parse_string(f2) if f2 != "" else null
 		d["cells"] = vx if vx is Dictionary else {}
-		for extra in [VOXELIZED_EXTRA, VOXEL_PLANTS, VOXEL_MILLS, VOXEL_POWER, VOXEL_WEAPONS, VOXEL_DRIVE_PARTS, VOXEL_GRINDSTONE, VOXEL_IRON_SPADE, VOXEL_CART]:
+		for extra in [VOXELIZED_EXTRA, VOXEL_PLANTS, VOXEL_MILLS, VOXEL_POWER, VOXEL_WEAPONS, VOXEL_DRIVE_PARTS, VOXEL_GRINDSTONE, VOXEL_IRON_SPADE, VOXEL_CART, PLANTS_PULSES]:
 			var f4 := FileAccess.get_file_as_string(extra) if FileAccess.file_exists(extra) else ""
 			var ex = JSON.parse_string(f4) if f4 != "" else null
 			if ex is Dictionary:
