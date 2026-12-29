@@ -158,6 +158,9 @@ const REMOTE_S := 0.6
 const LEGS := ["hip_l", "hip_r", "knee_l", "knee_r", "hips_pos"]
 ## A raised throw whose spear has been gone this long was lost on the way.
 const RAISED_LOST_S := 1.0
+## A looping motion goes round while its job's strokes keep coming this close.
+const HELD_S := 1.2
+const WRAP_S := 0.12   # the blend from a loop's end back to its start
 
 
 ## The lowest LightViews holder slot (1 to 3) no shown player has: their
@@ -258,11 +261,19 @@ func act(pid: int, method: String, res: Dictionary = {}) -> float:
 	if kind == "throw":
 		kind = "shoot" if Hunting.can_shoot(held) else "throw"
 	var motion := ActionMotions.pick(held if held != "" else "hands", kind, str(res.get("action", "")))
-	_begin_motion(s, motion)
-	if method in ["request_craft_strike", "request_craft_weave"]:
+	var work := WorkPose.look(res)
+	motion = str(work.get("motion", motion))
+	if method in ["request_craft_strike", "request_craft_weave"] or not work.is_empty():
 		if not s.has("rig"):
 			s["rig"] = PlayerRig.new_state()
-		(s["rig"] as Dictionary)["worked_s"] = 0.0   # working a workpiece: crouch
+		var rig: Dictionary = s["rig"]
+		rig["worked_s"] = 0.0   # at work: down to it
+		rig["work"] = str(work.get("stance", ""))
+	var loops := ActionMotions.loop_of(motion) != Vector2.ZERO
+	s["held_s"] = HELD_S if loops else 0.0
+	if loops and str(s.get("motion", "")) == motion:
+		return 0.0   # the job goes on: no starting over (ActionMotions.loop_of)
+	_begin_motion(s, motion)
 	s["motion_len"] = ActionMotions.duration(motion, REMOTE_S)
 	return float(s["motion_len"]) * ActionMotions.impact(motion)
 
@@ -301,6 +312,7 @@ func _begin_motion(s: Dictionary, motion: String) -> void:
 		s.erase("motion_from")
 	s["motion"] = motion
 	s["motion_t"] = 0.0
+	s.erase("blend_left")
 
 
 ## An emote (Emotes): its motion on their body for its own time, and what
@@ -377,6 +389,12 @@ func _step_motion(s: Dictionary, delta: float, at: Vector3, asleep := false) -> 
 			s["raised"] = 0.0 if Hunting.can_throw(held_now) or Hunting.can_shoot(held_now) else float(s["raised"]) + delta
 			if float(s["raised"]) > RAISED_LOST_S:
 				_lower(s)
+		var loop := ActionMotions.loop_of(motion)
+		s["held_s"] = float(s.get("held_s", 0.0)) - delta
+		if loop != Vector2.ZERO and float(s["held_s"]) > 0.0 and t >= loop.y:
+			s["motion_from"] = ActionMotions.capture_pose(model)
+			s["blend_left"] = WRAP_S
+			t = loop.x + fmod(t - loop.y, loop.y - loop.x)
 		s["motion_t"] = t
 		if t >= 1.0 or str(s.get("motion", "")) == "":
 			s["motion"] = ""
@@ -386,7 +404,16 @@ func _step_motion(s: Dictionary, delta: float, at: Vector3, asleep := false) -> 
 			leave = LEGS   # walking with the spear raised
 	var length := float(s.get("motion_len", 0.5))
 	var w := ActionMotions.transition_weight(float(s.get("motion_t", 0.0)) * length, length) if motion != "" else 1.0
-	ActionMotions.pose(model, motion, float(s.get("motion_t", 0.0)), base, s.get("motion_from", {}), w, leave)
+	if s.has("blend_left"):
+		s["blend_left"] = float(s["blend_left"]) - delta
+		w = clampf(1.0 - float(s["blend_left"]) / WRAP_S, 0.0, 1.0)
+		if w >= 1.0:
+			s.erase("blend_left")
+	# Head and back toward where they look, not while lying, climbing or swimming.
+	var still := not asleep and tilt <= 0.01 and str((s["rig"] as Dictionary).get("stance", "")) != "climb"
+	var want := LookPitch.of(authority, int(s.get("pid", -1))) if still and authority != null else 0.0
+	s["pitch"] = lerpf(float(s.get("pitch", 0.0)), want, clampf(delta * float((GameData.motions().get("look_lean", {}) as Dictionary).get("ease", 8.0)), 0.0, 1.0))
+	ActionMotions.pose(model, motion, float(s.get("motion_t", 0.0)), base, s.get("motion_from", {}), w, leave, LookPitch.lean(float(s["pitch"])))
 	if w >= 1.0:
 		s.erase("motion_from")
 	return tilt

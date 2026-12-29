@@ -16,7 +16,7 @@ static func cfg() -> Dictionary:
 
 ## A fresh state for one player.
 static func new_state() -> Dictionary:
-	return {"speed": 0.0, "phase": 0.0, "t": 0.0, "still_s": 0.0, "worked_s": 999.0, "last": null, "stance": "stand"}
+	return {"speed": 0.0, "phase": 0.0, "t": 0.0, "still_s": 0.0, "worked_s": 999.0, "work": "", "last": null, "stance": "stand"}
 
 
 ## A held pose from the data as joint -> Vector3 (degrees; hips_pos metres).
@@ -31,7 +31,8 @@ static func held(name: String) -> Dictionary:
 
 ## Which stance a player is in: "climb" (holding on to a rope ladder; Block,
 ## question 1745), "swim", "sneak" (holding the sneak key, Block's question
-## 216: crouched, walking or still), "sit", "crouch", "move" or "stand".
+## 216: crouched, walking or still), "sit", "crouch" (or at work the job's own
+## stance, `st.work`: WorkPose), "move" or "stand".
 ## near_fire: a burning fire within the stance's fire_m; deep: in water deeper
 ## than chest height; seated: sitting in a dugout canoe (Canoes), always "sit".
 static func stance_of(st: Dictionary, near_fire: bool, deep: bool, sneak := false, climb := false, seated := false) -> String:
@@ -47,7 +48,8 @@ static func stance_of(st: Dictionary, near_fire: bool, deep: bool, sneak := fals
 	if float(st["speed"]) > 0.4:
 		return "move"
 	if float(st["worked_s"]) < float(c.get("crouch_s", 2.5)):
-		return "crouch"
+		var work := str(st.get("work", ""))
+		return work if work != "" else "crouch"
 	if near_fire and float(st["still_s"]) >= float(c.get("sit_after_s", 3.0)):
 		return "sit"
 	return "stand"
@@ -125,10 +127,8 @@ static func _stance_pose(c: Dictionary, st: Dictionary, stance: String, g: Dicti
 			return {"pose": pose, "tilt": deg_to_rad(float(sw.get("tilt", 70.0)))}
 		"climb":
 			return {"pose": _climb(c.get("climb", {}), float(st.get("rise", 0.0))), "tilt": 0.0}
-		"sit":
-			return {"pose": held("sit"), "tilt": 0.0}
-		"crouch":
-			return {"pose": held("crouch"), "tilt": 0.0}
+		"sit", "crouch", "kneel", "squat", "scrape", "anvil":
+			return {"pose": held(stance), "tilt": 0.0}
 		"sneak":
 			return {"pose": _sneak(c.get("sneak", {}), _gait(g, p, speed)), "tilt": 0.0}
 		"move":
