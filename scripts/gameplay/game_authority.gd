@@ -394,9 +394,18 @@ static func entity_stack(e: Dictionary) -> Dictionary:
 	return st
 
 
+## True while `feedback` carries a refusal, so it can be shown as a warning.
+var refusing := false
+## In front of a refusal a co-op host sends a client (NetSession.host_feedback);
+## `HUD.message` takes it off.
+const WARN_MARK := "\u2063"
+
+
 func _fail(pid: int, text: String) -> Dictionary:
 	if text != "":
+		refusing = true
 		feedback.emit(pid, text)
+		refusing = false
 	return {"ok": false, "reason": text}
 
 
@@ -1014,6 +1023,11 @@ func request_move(pid: int, from: String, to: String, count := -1, selection := 
 	Storage.touched(self, pid, from, to, took)
 	inventory_changed.emit(pid)
 	return {"ok": true, "action": "move"}
+
+
+## One part dragged onto another in the inventory: one to each hand.
+func request_join_parts(pid: int, from: String, to: String) -> Dictionary:
+	return JoinPartner.join(self, pid, from, to)
 
 
 ## Keys 1-8 / mouse wheel: choose the hotbar slot you hold.

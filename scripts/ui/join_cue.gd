@@ -31,7 +31,7 @@ func words() -> String:
 	if not ProgressHints.on() or not player.input_enabled or Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED \
 			or hud.target_shown() or player.hand_join.working() or authority.vitals(player.player_id).get("asleep", false):
 		return ""
-	return str(JoinPartner.find(authority, player.player_id).get("words", ""))
+	return JoinPartner.cue(authority, player.player_id)
 
 
 func _process(delta: float) -> void:

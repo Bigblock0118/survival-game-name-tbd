@@ -78,8 +78,7 @@ func setup(a: GameAuthority) -> void:
 	box.add_theme_constant_override("separation", 4)
 	add_child(box)
 	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 16)
-	_title.add_theme_color_override("font_color", UiStyle.TEXT)
+	UiStyle.heading(_title, 16)
 	box.add_child(_title)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

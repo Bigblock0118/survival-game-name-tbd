@@ -1,5 +1,7 @@
 # Questions 4800 to 4809: recorded animal sounds, four clips each
 
+Unanswered questions here are open as issue #1255: answer there.
+
 Raised by Kyle's sound pass (2026-12-24: "real animal audio clips", "use 4 different clips"); see "Open questions" in `ROADMAP.md` for the rules.
 Built: every recorded animal sound picks from four CC0 clips (`docs/design/options-and-sound.md`, `assets/sounds/animals/SOURCES.md`).
 

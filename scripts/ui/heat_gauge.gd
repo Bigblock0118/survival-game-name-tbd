@@ -20,6 +20,8 @@ func _init() -> void:
 	visible = false
 	_what = _line(12)
 	_what.modulate = Color(1, 1, 1, 0.75)
+	_what.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))   # the box is see-through
+	_what.add_theme_constant_override("outline_size", 4)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE

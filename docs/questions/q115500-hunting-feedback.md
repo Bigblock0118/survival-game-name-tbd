@@ -1,5 +1,7 @@
 # Questions 115501 and 115502: hunting hit and wound feedback
 
+Unanswered questions here are open as issue #1218: answer there.
+
 Raised while building Block's hunting feedback notes of 2026-12-28 (pull request 1155).
 The design is `docs/design/animals-hunting-traps.md`.
 Answered questions stay, marked answered, so their numbers are never reused.
