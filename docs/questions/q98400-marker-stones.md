@@ -1,5 +1,7 @@
 # Questions 98401 to 98404
 
+Unanswered questions here are open as issue #1273: answer there.
+
 Block asked for boulders and surface marker stones on 2026-12-27 (missing blocks research, item 6: "these are good additions we can start on now as well").
 Plan `docs/roadmap/marker-stones.md`, design `docs/design/marker-stones.md`.
 

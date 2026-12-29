@@ -1,5 +1,7 @@
 # Questions 480, 530 and 531
 
+Unanswered questions here are open as issue #1263: answer there.
+
 Moved here from the "Open questions" section of `ROADMAP.md` on 2026-12-18 (asked for by Block), so parallel pull requests stop editing the same lines. Answered questions stay, marked answered, so their numbers are never reused. See "Open questions" in `ROADMAP.md` for the rules.
 
 Raised by the code health review (2026-12-18):

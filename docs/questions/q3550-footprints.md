@@ -1,5 +1,7 @@
 # Questions 3550 to 3559: footprints and animal tracks
 
+Unanswered questions here are open as issue #1233: answer there.
+
 Raised while building footprints and tracks (Block, questions 78 and 2214; picked to build by Kyle, 2026-12-23).
 The design is `docs/design/footprints.md`.
 Answered questions stay, marked answered, so their numbers are never reused.

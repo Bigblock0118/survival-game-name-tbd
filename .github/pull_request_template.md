@@ -9,7 +9,7 @@ Model: Haiku 5.5 / Sonnet 5.6 / Opus 5.6 / Fable 5.2 / another agent's model (th
 
 ## Plan files changed
 
-<!-- The docs/roadmap/, docs/design/ and docs/questions/ files this branch changes, and the question numbers it claims or answers. -->
+<!-- The docs/roadmap/, docs/design/ and docs/questions/ files this branch changes, the question numbers it claims or answers, and the issues it closes (`Closes #N`). -->
 
 ## Art provenance
 

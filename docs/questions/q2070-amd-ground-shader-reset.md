@@ -1,5 +1,7 @@
 # Questions 2070 to 2072: the ground shader and AMD driver resets
 
+Unanswered questions here are open as issue #1225: answer there.
+
 Raised by Kyle's crashes on 2026-12-21 and 2026-12-22 (AMD Radeon RX 5600 XT, driver 32.0.21045.35002): every build since PR 407 (diagonal paths) reset his graphics driver one to four minutes after a world loaded.
 Swapping files one at a time on his PC narrowed it to the new `fragment()` code in `scripts/world/blocks.gdshader`; the fix rewrites that code with selects and is recorded in `docs/design/plants-and-trails.md`.
 The exact construct the driver fails on is not known: the layers and shifts were all valid, and a first rewrite that only removed the worked-out indexes and clamped the layers still reset the card.
