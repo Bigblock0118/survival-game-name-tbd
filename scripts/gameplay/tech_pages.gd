@@ -5,7 +5,8 @@ extends RefCounted
 ## from their parents). `TechTreeView` draws what this returns, in grid cells:
 ## {"pos": {nid: Vector2(column, row)}, "cols": columns, "edges": [[from, to]],
 ## "pills": [{"era", "ids"}]}. Rows are not whole numbers: a box sits level
-## with what it comes from.
+## with what it comes from. An age page also has "building": the parts listed
+## under its tree (`TechBuilding.columns`).
 
 const OVERVIEW := "overview"
 const COLS := 6   # columns on a page with no earlier ages beside it
@@ -79,7 +80,7 @@ static func _age(g: Dictionary, vis: Dictionary, page: String) -> Dictionary:
 	var order := TechGraph.era_order()
 	var here := {}
 	for nid in vis:
-		if str(nodes[nid]["era"]) == page and not bool(nodes[nid]["leaf"]):
+		if str(nodes[nid]["era"]) == page and not bool(nodes[nid]["leaf"]) and not bool(nodes[nid].get("part", false)):
 			here[nid] = true
 	var from := {}   # nid -> its parents on this page
 	var earlier := {}   # box of an earlier age -> true
@@ -126,7 +127,8 @@ static func _age(g: Dictionary, vis: Dictionary, page: String) -> Dictionary:
 	var cols := 0
 	for nid: String in list:
 		cols = maxi(cols, int(col[nid]) + 1)
-	return {"pos": _rows(g, list, col, cols, from, edges), "cols": cols, "edges": edges, "pills": pills}
+	return {"pos": _rows(g, list, col, cols, from, edges), "cols": cols, "edges": edges, "pills": pills,
+		"building": TechBuilding.columns(g, vis, page, TechPrefs.off())}
 
 
 ## Each box's cell: its column, and a row level with what it is joined to.
