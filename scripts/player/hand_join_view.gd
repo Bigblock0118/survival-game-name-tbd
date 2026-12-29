@@ -12,6 +12,8 @@ const AT := Vector3(0.0, -0.1, -0.52)   # the middle of the piece, before the ca
 const TILT := 52.0                        # degrees its top is turned up toward the eye
 const SPAN_M := 0.44                      # how wide the longest rod is drawn
 const LIFT := 0.07                        # a head on its haft held higher, clear of the crosshair box
+const LIFT_ALL := 0.17                    # a skin, a net or a basket, as deep as it is wide, higher still
+const TILT_ALL := 66.0                    # and turned further, for the eye meets it from less far above
 const REACH := Vector2(0.34, 0.2)         # how far from the middle the hand goes
 const LOOK_S := 0.15                      # how often what the hands hold is read again
 
@@ -79,13 +81,20 @@ func place() -> Transform3D:
 	if PieceMoveModels.handles(piece):
 		longest = PieceMoveModels.size(piece).x * 2.0
 	var k := SPAN_M / longest
-	var at := AT + Vector3(0.0, LIFT, 0.0) if PieceMoveModels.handles(piece) else AT
-	return Transform3D(Basis(Vector3.RIGHT, deg_to_rad(TILT)).scaled(Vector3(k, k, k)), at)
+	var at := AT + Vector3(0.0, LIFT if PieceMoveModels.handles(piece) else _raised(), 0.0)
+	return Transform3D(Basis(Vector3.RIGHT, deg_to_rad(TILT_ALL if _raised() > 0.0 else TILT)).scaled(Vector3(k, k, k)), at)
+
+
+## How much higher the piece and the reach over it are, for a whole skin, net
+## or basket: at the usual height the crosshair box would cover half of it.
+func _raised() -> float:
+	var rods: Array = HandMoves.craft(str(piece.get("recipe", ""))).get("rods", [])
+	return LIFT_ALL if rods.is_empty() and not PieceMoveModels.handles(piece) else 0.0
 
 
 ## The hand's place before the camera.
 func hand_at() -> Vector3:
-	return Vector3(_point.x, AT.y + _point.y, AT.z)
+	return Vector3(_point.x, AT.y + _raised() + _point.y, AT.z)
 
 
 ## Move the hand by a turn of the view (radians right and down).
@@ -143,7 +152,7 @@ func step(a: GameAuthority, pid: int, on: bool, fb: ActionFeedback, delta: float
 		HandMoveModels.draw_marks(_im, piece, xf, _spot, hand_at())
 	if _tool != null:
 		_tool.position = hand_at() + Vector3(0.035, -0.01, 0.05)
-	fb.show_joint(true, hand_at())
+	fb.show_joint(true, hand_at(), _raised())
 
 
 ## Where the hand is over spot `k`.
@@ -153,7 +162,7 @@ func _over(k: int) -> Vector2:
 		return Vector2.ZERO
 	var p := place() * pts[k]
 	p *= AT.z / p.z
-	return Vector2(p.x, p.y - AT.y).clamp(-REACH, REACH)
+	return Vector2(p.x, p.y - AT.y - _raised()).clamp(-REACH, REACH)
 
 
 ## The flake or knife doing the cutting, in the working hand.

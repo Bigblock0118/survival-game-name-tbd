@@ -28,6 +28,7 @@ Each craft keeps its stages, strokes, uses and time.
   A group with `"spread"` lays its sheet out larger than the stock's own model, and a stage with a `"shape"` of its own cuts from the sheet that stage uses (the armour's rawhide).
 - In the hands (`HandJoinView.place`) a skin, net, basket or bark vessel is sized by its widest side.
   Before this pull request those were drawn at about four times their size.
+  They are also held higher than a haft and turned further toward the eye (`LIFT_ALL`, `TILT_ALL`), both hands with them, so the crosshair box doesn't cover them.
 
 ## Poor batches of cob, mortar, plaster and limewash
 
