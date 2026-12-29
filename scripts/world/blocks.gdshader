@@ -25,6 +25,7 @@ uniform sampler2DArray blocks : source_color, filter_linear_mipmap_anisotropic, 
 // Ground wetness 0..1 after rain (WeatherView from Weather.ground_wet):
 // upward faces darken and turn glossier, sides a little.
 global uniform float rain_wet;
+global uniform float rain_rate;
 #include "res://scripts/world/season.gdshaderinc"
 #include "res://scripts/world/dreary.gdshaderinc"
 #include "res://scripts/world/world_origin.gdshaderinc"
@@ -330,17 +331,23 @@ void fragment() {
 	}
 	vec3 tex = season_dry(season_spring_grass(texel.rgb));   // fresh in early spring (question 910), straw in autumn and winter (question 202)
 	float wet = rain_wet * (n.y > 0.5 ? 1.0 : 0.35);
+	// Under a roof stays dry: the cover map says what stands over the column a
+	// face looks into (a wall's face looks into the one beside it).
+	float open = 1.0;
+	if (rain_wet > PUDDLE_WET) {
+		vec2 cuv = (world_pos.xz + n.xz * 0.05 - (cover_origin - world_origin.xz)) / cover_size;
+		bool in_map = cuv.x >= 0.0 && cuv.y >= 0.0 && cuv.x < 1.0 && cuv.y < 1.0;
+		vec2 cv = textureLod(cover, cuv, 0.0).rg;
+		open = !in_map || world_pos.y >= cv.r + cv.g * tide_m - 0.02 ? 1.0 : 0.0;
+		wet *= mix(0.2, 1.0, open);
+	}
 	// Puddles: on wet ground open to the sky, water stands in the low parts of
 	// the surface, deeper in some spots than others; what stands clear of it is
-	// only damp. The cover map says what is under a roof (see below).
+	// only damp.
 	float pool = 0.0;
 	if (rain_wet > PUDDLE_WET && n.y > 0.5) {
 		vec2 at = world_pos.xz + world_origin.xz;
-		vec2 cuv = (world_pos.xz - (cover_origin - world_origin.xz)) / cover_size;
-		bool in_map = cuv.x >= 0.0 && cuv.y >= 0.0 && cuv.x < 1.0 && cuv.y < 1.0;
-		vec2 cv = textureLod(cover, cuv, 0.0).rg;
-		float open = !in_map || world_pos.y >= cv.r + cv.g * tide_m - 0.02 ? 1.0 : 0.0;
-		float level = rain_wet * 1.05 - 0.4 + (snow_noise(at * 0.45) - 0.5) * 0.9 + (snow_noise(at * 1.7) - 0.5) * 0.25;
+		float level = rain_wet * 1.05 - 0.22 + (snow_noise(at * 0.45) - 0.5) * 0.9 + (snow_noise(at * 1.7) - 0.5) * 0.25;
 		pool = smoothstep(-0.04, 0.05, level - texel.a) * open * shade.a * smoothstep(PUDDLE_WET, 0.4, rain_wet);
 	}
 	// Relief: the face's normal leans down the slope of the height, worked out
@@ -362,11 +369,32 @@ void fragment() {
 	NORMAL = normalize(NORMAL - slope);
 	// The damp band beside water, about 0.35 m wide with a ragged edge.
 	float damp = shore > 0.3 ? smoothstep(0.0, 0.22, shore - 0.7 + (snow_noise((world_pos.xz + world_origin.xz + world_pos.y) * 2.3) - 0.5) * 0.3) : 0.0;
-	ALBEDO = tex * clamp(tone, vec3(0.5), vec3(1.5)) * srgb_to_linear(shade.rgb) * (1.0 - max(0.3 * wet, 0.62 * damp)) * (1.0 - 0.35 * pool);
+	ALBEDO = tex * clamp(tone, vec3(0.5), vec3(1.5)) * srgb_to_linear(shade.rgb) * (1.0 - max(0.45 * wet, 0.62 * damp)) * (1.0 - 0.35 * pool);
 	ALBEDO = dreary_look(ALBEDO);   // before the snow, which stays white
 	wet = max(wet, damp);
-	ROUGHNESS = mix(mix(0.96, 0.72, stone * smoothstep(0.45, 0.9, texel.a)) - 0.16 * wet - 0.12 * damp, 0.1, pool);
-	SPECULAR = mix(mix(0.3, 0.4, wet), 0.5, pool);
+	ROUGHNESS = mix(mix(0.96, 0.72, stone * smoothstep(0.45, 0.9, texel.a)) - 0.5 * wet - 0.12 * damp, 0.05, pool);
+	SPECULAR = mix(mix(0.3, 0.55, wet), 0.7, pool);
+	// Where drops land while it rains: rings across the puddles, and a brief
+	// pale spatter on wet ground open to the sky (too fine to see far off).
+	if (rain_rate > 0.0 && n.y > 0.5 && open > 0.5) {
+		vec2 slope2 = vec2(0.0);
+		float spatter = 0.0;
+		for (int i = 0; i < 2; i++) {
+			vec2 g = (world_pos.xz + world_origin.xz) * (i == 0 ? 2.2 : 3.1) + float(i) * 7.3;
+			vec2 cell = floor(g);
+			vec2 h = fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 43758.5453);
+			float tt = fract(TIME * 0.9 + h.x);
+			if (h.y < rain_rate) {
+				vec2 d = fract(g) - (0.25 + 0.5 * h);
+				float dist = length(d);
+				float ring = sin((dist - tt * 0.45) * 60.0) * smoothstep(0.08, 0.0, abs(dist - tt * 0.45)) * (1.0 - tt);
+				slope2 += (dist > 0.001 ? d / dist : vec2(0.0)) * ring * 0.5;
+				spatter += tt < 0.16 ? smoothstep(0.035, 0.0, abs(dist - 0.02 - tt * 0.7)) : 0.0;
+			}
+		}
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(-slope2.x, 0.0, -slope2.y, 0.0)).xyz * pool);
+		ALBEDO += vec3(0.11, 0.12, 0.13) * min(spatter, 1.0) * shown * (1.0 - pool * 0.5);
+	}
 	// Daylight reaching this face underground (caves, question 661; the
 	// mesher's Caves.shade_vertices): sky light only, so a torch or fire
 	// still lights the rock fully.

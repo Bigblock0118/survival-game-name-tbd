@@ -21,6 +21,9 @@ var eye := 1.0
 var adapt := true
 ## Weather hook: 0 clear, 1 fully overcast (main sets it from `Weather.at`).
 var overcast := 0.0
+## How hard it rains, 0-1 (WeatherView.haze, set by main): more haze and a
+## little less light (data/lighting.json "rain"; Block, 2026-12-29).
+var rain_haze := 0.0
 ## How dreary the day looks, 0-1 (DrearyDays.strength; main sets it with
 ## `overcast`). None of it reaches underground or under water.
 var dreary := 0.0
@@ -209,6 +212,7 @@ func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none
 	elif env.fog_density != base:
 		env.fog_density = base
 		env.fog_sun_scatter = float(SkyLight.cfg()["fog"]["sun_scatter"])
+	_rain()
 	# A blizzard's whiteout, over whatever fog there is: it hides the sky, the
 	# sun and everything past a few metres.
 	blizzard = lerpf(blizzard, _blizzard_target, clampf(delta * 0.6, 0.0, 1.0)) if delta > 0.0 else _blizzard_target
@@ -241,6 +245,18 @@ func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none
 	var secs := float(ey["dark_s"]) if target > eye else float(ey["light_s"])
 	eye = lerpf(eye, target, clampf(delta / maxf(0.01, secs) * 3.0, 0.0, 1.0)) if delta > 0.0 else target
 	env.tonemap_exposure = float(SkyLight.cfg().get("exposure", 1.0)) * eye
+
+
+## Rain thickens the air and takes some of its light; none of it underground.
+## Over what `update` has just set, so nothing of it is left once dry.
+func _rain() -> void:
+	var r := rain_haze * clampf(cave_sky, 0.0, 1.0)
+	if r <= 0.0:
+		return
+	var c: Dictionary = SkyLight.cfg()["rain"]
+	env.fog_density *= 1.0 + float(c["haze"]) * r
+	env.fog_light_energy *= 1.0 - float(c["fog_cut"]) * r
+	env.ambient_light_energy *= 1.0 - float(c["ambient_cut"]) * r
 
 
 ## The dreary look on everything drawn (dreary.gdshaderinc) and a little less
