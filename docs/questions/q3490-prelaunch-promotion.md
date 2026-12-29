@@ -1,6 +1,6 @@
 # Questions 3490 to 3499: pre-launch promotion and Steam release research
 
-Unanswered questions here are open as issue #1231: answer there.
+Nothing here waits on an answer; issue #1231 is closed.
 
 Raised by Codex in response to Block's 2026-12-23 side-task direction; see [pre-launch promotion](../roadmap/prelaunch-promotion.md).
 All options are proposals, not publishing authorization or a decision to release.
@@ -35,11 +35,17 @@ All options are proposals, not publishing authorization or a decision to release
 3494. **How should we use livestreams?**
       Options: (a) a development showcase or fresh-seed session when Block approves a date, clipped into devlogs, then a separate launch stream once release is scheduled (recommended); (b) wait to stream until a Steam demo/playtest is available; (c) wait until the eventual release.
 
+**Answered by Block (2026-12-24, on a card): (a), a showcase or fresh-seed session when Block approves a date.**
+
 3495. **Who approves marketing claims and coordinates Claude's proposal?**
       Options: (a) Block/Kyle review footage, the public wording and a single reconciled idea list before posts or Steam assets go live (recommended); (b) nominate one developer as the routine review owner; (c) use a pre-approved style/claims checklist and escalate exceptions.
       Claude Code's proposal was found and compared in [PR 607's discussion](https://github.com/Bigblock0118/survival-game-name-tbd/pull/607#issuecomment-8002387775); the [roadmap comparison](../roadmap/prelaunch-promotion.md#direct-comparison-with-claude-code-2026-12-23-both-proposals-remain-open) reconciles the ideas but awaits decisions.
       Confirm faces or voice only, which account(s), capsule-art ownership, and whether to authorize a dedicated capture-mode feature; for now use existing tools and avoid unapproved game changes.
 
+**Answered by Block (2026-12-24, on a card): (a), Block and Kyle review first.**
+
 3496. **What would justify selling the current build?**
       Options: (a) meet the roadmap's playtest goal and review the proposed reliability, representative content, hardware, co-op, save and support gates before making the commercial decision (recommended); (b) establish a different agreed release slice and explicit criteria; (c) defer paid release until substantially later progression is complete.
       Block and Kyle decide the scope and price based on the build buyers will actually receive.
+
+**Answered by Block (2026-12-24, on a card): (a), meet the playtest goal first.**

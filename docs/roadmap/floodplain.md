@@ -16,7 +16,7 @@ How it works: `docs/design/floodplain.md`.
 
 - A silt ground look (question 3431).
 - Spring floods (question 3432; Block's question 166 says water levels don't change with the seasons).
-- Reed beds round the oxbows (3435), mosquitoes (3437), eels and pike in the oxbows (3438).
+- Reed beds round the oxbows (3435), and pike and eels in the oxbows (3438; decided by Block, on cards, 2026-12-24). No mosquitoes (3437, the same day).
 
 ## Decisions so far
 

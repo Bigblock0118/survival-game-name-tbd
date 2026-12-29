@@ -1,6 +1,6 @@
 # Questions 3440 to 3449: the rest of the wildwood (ash, maple, hornbeam, fruit trees, aurochs)
 
-Unanswered questions here are open as issue #1230: answer there.
+Nothing here waits on an answer; issue #1230 is closed.
 
 Raised by the wildwood's second part (`docs/roadmap/wildwood.md`), which Kyle asked for on 2026-12-23.
 That it is built is Kyle's direction; how each part works below is this branch's suggestion, built so it can be seen and played, and none of it is decided.
@@ -26,11 +26,13 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) As built (recommended: the wildwood's big prize should be a hunt to plan, with pits, drives or several hunters).
       (b) Wary like deer, running unless cornered.
       (c) Bulls charge and cows run, which needs the two told apart.
+      **Answered by Block (2026-12-24, on a card): (a), as built: it fights back.** As built.
 3443. **What does an aurochs give beyond meat and hide?**
       As built: three times a red deer's meat, an aurochs hide (scraped, dehaired, rawhide and leather like a deer's, in bigger amounts), bones, sinew, fat.
       Options:
       (a) Add its horns as an item with a use, such as a drinking horn or a horn for carrying embers (recommended, in a follow-up).
       (b) Leave it as built.
+      **Answered by Block (2026-12-24, on a card): (a), add the horns as an item with a use, in a follow-up.** Partly built on main (pull request 839): the horn item drops from jointing an aurochs; its use is not built yet.
 3444. **Sounds and young for the aurochs.**
       As built it borrows the boar's snort and the stag's roar pitched down, has no calf, can't be caught alive and isn't turned by drive fences.
       Block decided tamed aurochs come later, for cattle.
@@ -38,21 +40,14 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Its own sounds with the next sound pass; calves and taming wait for the cattle work (recommended).
       (b) Calves now, as young animals that follow the herd.
       Sounds built with the next sound pass (asked for by Kyle, 2026-12-24: real recordings for the animals in the game): the aurochs bellows with four CC0 recordings of cattle, pitched a little down (`aurochs_bellow`); calves came with pull request 839 and taming with pull request 1064 (`docs/design/cattle.md`).
+      **Answered by Block (2026-12-24, on a card): (b), calves now: young aurochs that follow the herd.** First draft on main (pull request 839).
 3445. **Should the new woods do anything the old ones don't?**
       As built ash, maple, hornbeam, crab apple and wild cherry are woods with their own numbers (ash tough and springy, hornbeam the hardest and the hottest fuel), so they rank for tool parts and burn accordingly, and nothing else.
       Options:
       (a) Numbers only (recommended, as built).
       (b) Give some a special use, such as ash for bows and spear shafts by rule.
-
-**Answered by Block (2026-12-24, on a card): (b), ash for bows and spear shafts by rule, as well as the numbers.** Built on main (pull request 729; `docs/design/material-advice.md`).
-
-**Answered by Block (2026-12-24, on a card): (b), calves now: young aurochs that follow the herd.** First draft on main (pull request 839).
-
-**Answered by Block (2026-12-24, on a card): (a), add the horns as an item with a use, in a follow-up.** Partly built on main (pull request 839): the horn item drops from jointing an aurochs; its use is not built yet.
-
-**Answered by Block (2026-12-24, on a card): (a), as built: it fights back.** As built.
+      **Answered by Block (2026-12-24, on a card): (b), ash for bows and spear shafts by rule, as well as the numbers.** Built on main (pull request 729; `docs/design/material-advice.md`).
 
 **Answered by Block (2026-12-24, on a card): (b), build those uses now: drying on the rack, the berry press and stewing in one branch.** Built on main (pull request 721).
-
 
 **Answered by Block (2026-12-24, on a card): (a), as built.** As built.

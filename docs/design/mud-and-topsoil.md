@@ -15,7 +15,7 @@ Item 5 of the six terrain additions Block approved on 2026-12-27, built while Ky
 - Subsoil is compact like dirt: loosen it, then scoop it up as the `subsoil` item (`loose_subsoil`, repose like loose dirt).
   Setting the item back puts a loose cell.
 - Farming: `data/soil.json` "grounds" has `subsoil` (nutrients 0.2, hardness 0.7, drainage 0.35, question 98807) and `tills` includes it.
-  Tilling bare subsoil (`Farming.till`) starts the plot from `Soil.traits(world, x, z, "subsoil")`, so digging the topsoil off and tilling what is left gives a poor plot (question 98804).
+  Tilling bare subsoil (`Farming.till`) starts the plot from `Soil.traits(world, x, z, "subsoil")`, so digging the topsoil off and tilling what is left gives a poor plot (question 98804; Block, 2026-12-29).
   A plot's moisture still reads the column's own soil moisture.
 
 ## Mud
