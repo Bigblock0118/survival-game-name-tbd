@@ -1306,6 +1306,7 @@ func _update_lighting(delta: float) -> void:
 	# through the year (a fixed climate keeps the lighting data's values).
 	if not Climate.is_fixed():
 		lighting.overcast = float(Weather.at(clock.hours, Weather.place(world, player.position))["cloud"])
+		lighting.dreary = DrearyDays.strength(lighting.overcast, Climate.season_hours(clock.hours))
 		lighting.declination = MAX_DECLINATION * Calendar.light_phase(Climate.season_hours(clock.hours))
 		lighting.follow_sea_fog(world, player.position, clock.hours, delta)   # sea fog (question 4954)
 		lighting.follow_blizzard(world, WorldOrigin.world_of(player.camera), clock.hours, delta)

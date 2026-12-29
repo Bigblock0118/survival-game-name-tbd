@@ -2,7 +2,7 @@
 
 Block's direction for how the whole game looks (2026-12-28).
 It applies to every art thread, together with the per-texture rules in [texture_style.md](texture_style.md).
-The light described here is not in the game yet.
+The light is built (how it works: [dreary-days.md](design/dreary-days.md)).
 
 ![Now, the clear day look and the dreary day look](concepts/art-mood-2026-12-28.jpg)
 
@@ -37,32 +37,31 @@ So the draining of colour on a dreary day can't be one filter over the whole scr
 - Don't add machine shapes to anything from an age without machines.
 - Redrawn textures keep about today's colours, and only dreary weather drains them (decided by Block, question 120005).
 
-## Light, fog and colour strength (first draft)
+## Light, fog and colour strength
 
-These are the trial values behind the pictures, on the values in `data/lighting.json`.
+The values are in `data/lighting.json` (`keys`, `fog`, `exposure`, `agx` and `dreary`), set by eye in the running game from the trial behind the pictures above.
 They are tuning numbers, open to change after a playtest (question 120006).
 
-| Setting | Clear day |
+| Setting | Clear day, against the light before |
 |---|---|
-| Sky top | 80% of the way to grey, then 1.32 times as bright |
-| Sky horizon and fog colour | 85% of the way to a warm, dirty grey, at about the same brightness |
-| Sun colour | 55% of the way to grey |
-| Sun strength | 0.6 times |
-| Ambient light colour | 70% of the way to grey |
-| Fog density | 2.2 times |
-| Fog on the sky (`sky_affect`) | 0.75 |
+| Sky top | about two thirds of the way to grey, and brighter |
+| Sky horizon and fog colour | nearly grey, a little warm |
+| Sun strength | 0.7 times |
+| Ambient light colour | most of the way to grey, 0.95 times as strong |
+| Fog density | 1.3 times (the trial's 2.2 hid hills 100 m off) |
+| Fog on the sky (`sky_affect`) | 0.75 by day, 0.5 at night, so the stars stay clear |
 | Sun scatter in the fog | 0.04 |
-| Exposure | 0.93 |
+| Exposure | 1.08 |
 
 On a dreary day, on top of the clear day look:
 
 | Setting | Dreary day |
 |---|---|
-| Colour strength | about half |
-| Colour cast | slightly warm and brown (red 1.03, green 0.99, blue 0.91) |
+| Colour strength | half |
+| Colour cast | slightly warm and brown (red 1.01, green 0.99, blue 0.95) |
 | Contrast | 1.07 times |
 | Brightness | 0.93 times |
 
 How dreary a day is follows its cloud: nothing changes under clear or fair skies, and the full dreary look comes with an overcast sky.
-In spring and summer an overcast day gets about half of it (first draft, question 120006).
+In spring and summer an overcast day gets half of it (question 120006).
 With the weather as it is now, the sky is overcast about 31% of the time in autumn, 28% in winter and spring and 20% in summer (counted over five seeds).

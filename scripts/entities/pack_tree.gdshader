@@ -13,6 +13,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 #include "res://scripts/world/season.gdshaderinc"
+#include "res://scripts/world/dreary.gdshaderinc"
 #include "res://scripts/world/world_origin.gdshaderinc"
 #include "res://scripts/entities/fade_dither.gdshaderinc"
 #include "res://scripts/entities/tree_girth.gdshaderinc"
@@ -28,6 +29,7 @@ uniform bool use_vcol = false;
 uniform vec4 albedo_color : source_color = vec4(1.0);
 uniform float scissor = 0.5;
 uniform float roughness_v = 0.9;
+uniform float keep = 0.0;   // colour kept on a dreary day: fresh metal (ModelFade; DrearyDays)
 // fade_in, fade_out and fade_jitter (fade_dither.gdshaderinc): the band of
 // distances from the camera a tree model is shown over. Trees use no jitter,
 // so the far view's own copy of the ramp matches. A plant or item model
@@ -76,7 +78,7 @@ void fragment() {
 		}
 		c.rgb = season_leaf_colour(season_spring_leaf(c.rgb, spring_lift), autumn_col, leaf_turn, fract(n * 7.13 + tree_seed));
 	}
-	ALBEDO = c.rgb;
+	ALBEDO = dreary_keep(c.rgb, keep);
 	ALPHA = c.a;
 	ALPHA_SCISSOR_THRESHOLD = scissor;
 	ROUGHNESS = roughness_v;

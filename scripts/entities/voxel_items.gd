@@ -234,7 +234,7 @@ static func scene(key: String) -> Node3D:
 			# The haulers are items too (and their placed model is this scene):
 			# toned like the other ground items. Plants, fire, grass and trees
 			# keep the colours their own passes tuned.
-			meshes[mk] = _cells_mesh(cd, bool(d.get("standard", false)), str(p.get("tag", "")), key.begins_with("hauler."))
+			meshes[mk] = _cells_mesh(cd, bool(d.get("standard", false)), str(p.get("tag", "")), key.begins_with("hauler."), DrearyDays.keep_of(mk))
 		var m: Mesh = meshes[mk]
 		if m == null:
 			continue
@@ -336,7 +336,7 @@ static func mesh(item_id: String) -> Mesh:
 	if has_scene(item_id):
 		return ModelMeshes.merged(PATH + item_id)   # a scene, its parts in one mesh
 	if is_voxelized(item_id):
-		var vm := _cells_mesh(cells(item_id), false, "", true)
+		var vm := _cells_mesh(cells(item_id), false, "", true, DrearyDays.keep_of(item_id))
 		meshes[item_id] = vm
 		return vm
 	var out := _boxes_mesh(boxes(item_id), item_id)
@@ -363,7 +363,7 @@ static func tinted_mesh(item_id: String, tint: Color, amount: float) -> Mesh:
 			var col := Color8(int(c[3]), int(c[4]), int(c[5])).lerp(tint, amount)
 			tc.append([c[0], c[1], c[2], col.r8, col.g8, col.b8])
 		cd["c"] = tc
-		var vm := _cells_mesh(cd, false, "", true)
+		var vm := _cells_mesh(cd, false, "", true, DrearyDays.keep_of(item_id))
 		meshes[key] = vm
 		return vm
 	var bx := []
@@ -413,7 +413,7 @@ const RIPPLES := {"chert_nodule": 0.27, "chert_core": 0.27,
 
 
 static func _boxes_mesh(bx: Array, item_id := "") -> ArrayMesh:
-	return _boxes_commit(_boxes_surfaces(bx, item_id))
+	return _boxes_commit(_boxes_surfaces(bx, item_id), DrearyDays.keep_of(item_id))
 
 
 ## The surfaces of a box model, worked out without touching the renderer or
@@ -450,14 +450,14 @@ static func _boxes_surfaces(bx: Array, item_id := "") -> Array:
 
 ## The mesh of `_boxes_surfaces`' answer, with its shared materials (main
 ## thread); null for none.
-static func _boxes_commit(made: Array) -> ArrayMesh:
+static func _boxes_commit(made: Array, keep := 0.0) -> ArrayMesh:
 	if made.is_empty():
 		return null
 	var out := ArrayMesh.new()
 	var rings: Vector2 = made[2] if made.size() > 2 else Vector2.ZERO
 	for sf in made[1]:
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sf[1], [], {}, PACKED)
-		out.surface_set_material(out.get_surface_count() - 1, material(sf[0], float(made[0]), rings))
+		out.surface_set_material(out.get_surface_count() - 1, material(sf[0], float(made[0]), rings, keep))
 	return out
 
 
@@ -498,9 +498,9 @@ static func prewarm(item_ids: Array, from := 0.0, to := 1.0) -> void:
 			LoadProgress.at(lerpf(from, cache_to, float(i) / from_cache.size()))
 			var fc: Array = from_cache[i]
 			if bool(fc[1]):
-				meshes[fc[0]] = _grid_commit(fc[2] as Array, float(fc[3]), false, "", true)
+				meshes[fc[0]] = _grid_commit(fc[2] as Array, float(fc[3]), false, "", true, DrearyDays.keep_of(fc[0]))
 			else:
-				meshes[fc[0]] = _boxes_commit(fc[2] as Array)
+				meshes[fc[0]] = _boxes_commit(fc[2] as Array, DrearyDays.keep_of(fc[0]))
 	if jobs.is_empty():
 		return
 	if jobs.size() > 1 and WorkerThreads.count() > 1:
@@ -516,9 +516,9 @@ static func prewarm(item_ids: Array, from := 0.0, to := 1.0) -> void:
 		var made: Array = (outs[i] as Dictionary)["made"]
 		built[job[0]] = [bool(job[1]), made]
 		if job[1]:
-			meshes[job[0]] = _grid_commit(made, float((job[2] as Dictionary).get("v", 0.02)), false, "", true)
+			meshes[job[0]] = _grid_commit(made, float((job[2] as Dictionary).get("v", 0.02)), false, "", true, DrearyDays.keep_of(job[0]))
 		else:
-			meshes[job[0]] = _boxes_commit(made)
+			meshes[job[0]] = _boxes_commit(made, DrearyDays.keep_of(job[0]))
 	ModelCache.store_items(built)
 
 
@@ -547,13 +547,16 @@ static func build(item_id: String) -> Node3D:
 
 
 ## Colour c (as in the icon) in square pixels (voxel_pixel.gdshader), about
-## 16 across the piece like the icon. Shared per colour and pixel size.
-static func material(c: Color, size: float, rings := Vector2.ZERO) -> Material:
+## 16 across the piece like the icon. Shared per colour, pixel size and what
+## it keeps of its colour on a dreary day (DrearyDays.keep_of).
+static func material(c: Color, size: float, rings := Vector2.ZERO, keep := 0.0) -> Material:
 	var texel := snappedf(maxf(size, 0.05) / 16.0, 0.001)
 	var mats: Dictionary = _cache().get_or_add("mats", {})
 	var key := "%s|%s" % [c.to_html(false), texel]
 	if rings.y > 0.0:
 		key += str(rings)
+	if keep > 0.0:
+		key += "|keep%s" % keep
 	if mats.has(key):
 		return mats[key]
 	var m := ShaderMaterial.new()
@@ -564,6 +567,8 @@ static func material(c: Color, size: float, rings := Vector2.ZERO) -> Material:
 	m.set_shader_parameter("texel", texel)
 	if rings.y > 0.0:
 		m.set_shader_parameter("rings", rings)
+	if keep > 0.0:
+		m.set_shader_parameter("keep", keep)
 	mats[key] = m
 	return m
 
@@ -575,11 +580,11 @@ static func material(c: Color, size: float, rings := Vector2.ZERO) -> Material:
 ## alike). A standard one (the voxel trees) gets a plain vertex-colour
 ## StandardMaterial3D named by tag instead, which the tree views swap for
 ## their own shader ("leaf" marks the leaves that follow the season).
-static func _cells_mesh(d: Dictionary, standard: bool = false, tag: String = "", dim: bool = false) -> Mesh:
+static func _cells_mesh(d: Dictionary, standard: bool = false, tag: String = "", dim: bool = false, keep := 0.0) -> Mesh:
 	var v := float(d.get("v", 0.02))
 	var o_arr: Array = d.get("o", [0, 0, 0])
 	var o := Vector3(float(o_arr[0]), float(o_arr[1]), float(o_arr[2]))
-	return grid_mesh(_cells_filled(d, dim), v, o, standard, tag)
+	return grid_mesh(_cells_filled(d, dim), v, o, standard, tag, true, keep)
 
 
 ## A cell model's cells as grid_mesh takes them (Vector3i -> Color, sRGB).
@@ -595,8 +600,8 @@ static func _cells_filled(d: Dictionary, dim: bool) -> Dictionary:
 ## origin o, as _cells_mesh draws them; VoxelShapes builds placed pieces
 ## through it. Null when there are no cells. Without `pack` the faces come
 ## six points each, unpacked, for a caller that remakes them (TallGrassView).
-static func grid_mesh(filled: Dictionary, v: float, o: Vector3, standard: bool = false, tag: String = "", pack: bool = true) -> Mesh:
-	return _grid_commit(_grid_arrays(filled, v, o, pack), v, standard, tag, pack)
+static func grid_mesh(filled: Dictionary, v: float, o: Vector3, standard: bool = false, tag: String = "", pack: bool = true, keep := 0.0) -> Mesh:
+	return _grid_commit(_grid_arrays(filled, v, o, pack), v, standard, tag, pack, keep)
 
 
 ## grid_mesh's surface arrays, worked out without touching the renderer or
@@ -628,7 +633,7 @@ static func _grid_arrays(filled: Dictionary, v: float, o: Vector3, pack: bool) -
 
 ## The mesh of `_grid_arrays`' answer with its material (main thread); null
 ## for none.
-static func _grid_commit(arrays: Array, v: float, standard: bool, tag: String, pack: bool) -> Mesh:
+static func _grid_commit(arrays: Array, v: float, standard: bool, tag: String, pack: bool, keep := 0.0) -> Mesh:
 	if arrays.is_empty():
 		return null
 	var out := ArrayMesh.new()
@@ -645,6 +650,8 @@ static func _grid_commit(arrays: Array, v: float, standard: bool, tag: String, p
 	m.set_shader_parameter("albedo", Color.WHITE)   # hand-built cell colours are drawn as given
 	m.set_shader_parameter("texel", v)
 	m.set_shader_parameter("amount", 0.08)
+	if keep > 0.0:
+		m.set_shader_parameter("keep", keep)
 	out.surface_set_material(0, m)
 	return out
 

@@ -21,6 +21,10 @@ var eye := 1.0
 var adapt := true
 ## Weather hook: 0 clear, 1 fully overcast (main sets it from `Weather.at`).
 var overcast := 0.0
+## How dreary the day looks, 0-1 (DrearyDays.strength; main sets it with
+## `overcast`). None of it reaches underground or under water.
+var dreary := 0.0
+var _dreary_set := -1.0
 ## Seasons hook: the sun's declination in degrees (NAN = the data's fixed
 ## value; main sets it from `Calendar.light_phase`).
 var declination := NAN
@@ -155,7 +159,7 @@ func apply_graphics(view_m: float, shadows: bool, shadow_m: float, bloom: bool, 
 ## Set the light for a game time (hours since the start). `eye` is where the
 ## camera is, for the morning mist that lies over low ground.
 func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none", local_light := false) -> void:
-	var s := SkyLight.state(total_hours, night_mult, overcast, declination)
+	var s := SkyLight.state(total_hours, night_mult, overcast, declination, dreary)
 	last = s
 	var ld: Vector3 = s["light_dir"]
 	if ld.y > 0.02:
@@ -189,6 +193,11 @@ func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none
 	# Sea fog (question 4954): thicker fog toward a few tens of metres of
 	# sight, greyed toward the daylight's own white.
 	sea_fog = lerpf(sea_fog, _sea_fog_target, clampf(delta * 0.25, 0.0, 1.0)) if delta > 0.0 else _sea_fog_target
+	# The haze lies over the sky by day only: at night it would hide the stars
+	# you find your way by (Kyle, 2026-12-24).
+	var fog_cfg: Dictionary = SkyLight.cfg()["fog"]
+	var sky_haze := lerpf(float(fog_cfg["sky_affect"]), float(fog_cfg["sky_affect_night"]), float(s["stars"]))
+	env.fog_sky_affect = sky_haze
 	var base := fog_density_for(_view_m)   # Low keeps Medium's fog once sea fog clears (the fixes pack, 897)
 	if sea_fog > 0.001:
 		var sf := SeaFog.cfg()
@@ -196,11 +205,10 @@ func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none
 		var grey := Color(sf["colour"][0], sf["colour"][1], sf["colour"][2]) * clampf(float(s["ambient_energy"]) / 0.6, 0.05, 1.0)
 		env.fog_light_color = (s["fog"] as Color).lerp(grey, sea_fog)
 		env.fog_sun_scatter = float(SkyLight.cfg()["fog"]["sun_scatter"]) * (1.0 - sea_fog)
-		env.fog_sky_affect = lerpf(float(SkyLight.cfg()["fog"]["sky_affect"]), 1.0, sea_fog)   # the sky and sun lost in it
+		env.fog_sky_affect = lerpf(sky_haze, 1.0, sea_fog)   # the sky and sun lost in it
 	elif env.fog_density != base:
 		env.fog_density = base
 		env.fog_sun_scatter = float(SkyLight.cfg()["fog"]["sun_scatter"])
-		env.fog_sky_affect = float(SkyLight.cfg()["fog"]["sky_affect"])
 	# A blizzard's whiteout, over whatever fog there is: it hides the sky, the
 	# sun and everything past a few metres.
 	blizzard = lerpf(blizzard, _blizzard_target, clampf(delta * 0.6, 0.0, 1.0)) if delta > 0.0 else _blizzard_target
@@ -223,6 +231,7 @@ func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none
 	_go_under(s)
 	_update_sky(s)
 	_split_ambient(s)
+	_show_dreary(dreary * clampf(cave_sky, 0.0, 1.0) * (1.0 - under))
 	_hours = total_hours
 	_eye_z = eye_pos.z
 	_update_stars(float(s["stars"]))
@@ -232,6 +241,18 @@ func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none
 	var secs := float(ey["dark_s"]) if target > eye else float(ey["light_s"])
 	eye = lerpf(eye, target, clampf(delta / maxf(0.01, secs) * 3.0, 0.0, 1.0)) if delta > 0.0 else target
 	env.tonemap_exposure = float(SkyLight.cfg().get("exposure", 1.0)) * eye
+
+
+## The dreary look on everything drawn (dreary.gdshaderinc) and a little less
+## light and more contrast over the picture.
+func _show_dreary(amount: float) -> void:
+	if absf(amount - _dreary_set) < 0.002 and amount > 0.0 or amount == _dreary_set:
+		return
+	_dreary_set = amount
+	RenderingServer.global_shader_parameter_set("dreary", DrearyDays.look(amount))
+	var c := DrearyDays.cfg()
+	env.adjustment_brightness = lerpf(1.0, float(c["brightness"]), amount)
+	env.adjustment_contrast = lerpf(1.0, float(c["contrast"]), amount)
 
 
 ## The light under water: the murk instead of the air's fog and mist, and the
@@ -330,7 +351,7 @@ func _update_stars(night: float) -> void:
 ## redraws the reflection map).
 func _update_sky(s: Dictionary) -> void:
 	var sd: Vector3 = s["sun_dir"]
-	var key := Vector4(snappedf(sd.x, 0.002), snappedf(sd.y, 0.002), snappedf(float(s["phase"]), 0.002), snappedf(overcast + night_mult, 0.01))
+	var key := Vector4(snappedf(sd.x, 0.002), snappedf(sd.y, 0.002), snappedf(float(s["phase"]), 0.002), snappedf(overcast + night_mult + dreary * 4.0, 0.01))
 	if key == _sky_key:
 		return
 	_sky_key = key

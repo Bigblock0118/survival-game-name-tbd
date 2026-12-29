@@ -1664,7 +1664,7 @@ static func _validate_sound(db: Dictionary, errors: Array[String]) -> void:
 ## sun elevation with every colour and number, a moon cycle above zero.
 static func _validate_lighting(db: Dictionary, errors: Array[String]) -> void:
 	var lt: Dictionary = db["lighting"]
-	for sec in ["sun", "moon", "night", "fog", "keys", "agx", "sky_share", "bounce", "ssao"]:
+	for sec in ["sun", "moon", "night", "fog", "keys", "agx", "sky_share", "bounce", "ssao", "dreary"]:
 		if not lt.has(sec):
 			errors.append("lighting.json: missing section '%s'" % sec)
 			return
@@ -1678,6 +1678,7 @@ static func _validate_lighting(db: Dictionary, errors: Array[String]) -> void:
 		errors.append("lighting.json moon: cycle_days must be above 0")
 	if float(lt["fog"].get("min_view_m", 0.0)) <= 0.0:
 		errors.append("lighting.json fog: min_view_m must be above 0")
+	DrearyDays.validate(lt, errors)
 	for k in ["white", "contrast", "saturation"]:
 		if float(lt["agx"].get(k, 0.0)) <= 0.0:
 			errors.append("lighting.json agx: %s must be above 0" % k)

@@ -38,3 +38,10 @@ The block pictures themselves are drawn again in a separate piece of work, also 
 
 First draft on main (pull request 1150): [block-looks.md](../design/block-looks.md) and [world-lighting.md](../design/world-lighting.md) say how each works.
 What it costs is at the end of block-looks.md; numbers left for a playtest are questions 115001 to 115005.
+
+## The dreary mood in the light (asked for by Block, 2026-12-28)
+
+Block wants "an overall dreary industrial feel to the basic design style", with the light first ([art_mood.md](../art_mood.md)).
+Clear days get a greyer sky, a bit more haze and a softer sun, and overcast days, mostly autumn and winter ones, lose about half their colour, while flames, embers, blood, ripe food and fresh metal keep theirs.
+First draft on main (`WorldLighting`, `DrearyDays`): [dreary-days.md](../design/dreary-days.md).
+The numbers are question 120006, as built until a playtest.
