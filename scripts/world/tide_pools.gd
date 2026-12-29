@@ -50,6 +50,13 @@ const CLIFF_BARE_M := 4.0         # its lip is bare rock this far in
 const CLIFF_FOOT_DEPTH := 2.0     # the sea lies this deep at its foot
 const CLIFF_RIVER_M := Vector2(8.0, 30.0)   # no cliff nearer a river, stream or pond than x, full height from y
 const CAVE_REACH_M := 30.0        # sea cave water lies within this far of the shore
+# Nest ledges for bird cliffs (Kyle, question 4956): part way down some high
+# cliffs, too far above the foot to walk to, within a rope ladder of the top.
+const LEDGE_CELL := 24.0          # ledges come and go along a cliff over about this far
+const LEDGE_FROM := 0.55          # a third noise above this cuts a ledge
+const LEDGE_MIN_H := 7.0          # only in a cliff this high over high water
+const LEDGE_DROP := 3             # the ledge lies this far under the cliff's top (a rope ladder reaches 4)
+const LEDGE_IN_M := 2.0           # and runs this far in from the face
 
 
 ## How rocky the shore is round (x, z), 0 to 1 (value noise over CELL_M
@@ -162,6 +169,19 @@ static func cliff_ground(sdist: float, ch: float) -> float:
 	if sdist < CLIFF_FOOT_M:
 		return 0.0
 	return ch - maxf(0.0, sdist - CLIFF_TOP_M) * CLIFF_FALL
+
+
+## Is the column at (x, z), `sdist` in from the shore on a cliff `ch` high, a
+## nest ledge?
+static func ledge(x: float, z: float, sd: int, sdist: float, ch: float) -> bool:
+	if ch < LEDGE_MIN_H or sdist < CLIFF_FOOT_M or sdist >= CLIFF_FOOT_M + LEDGE_IN_M:
+		return false
+	return _vnoise(x, z, sd, LEDGE_CELL, SALT + 40) > LEDGE_FROM
+
+
+## A nest ledge's height over high water in a cliff `ch` high, m.
+static func ledge_ground(ch: float) -> int:
+	return roundi(ch) - LEDGE_DROP
 
 
 ## Is block column (x, z) a sea cave's water (or its mouth's) in `world`,

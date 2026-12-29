@@ -38,6 +38,8 @@ python3 .github/scripts/data_keys.py
 python3 .github/scripts/doc_links.py
 python3 tools/lint/gdlint_changed.py
 python3 tools/lint/untyped_new_lines.py   # notes on untyped declarations you added; never fails
+python3 tools/lint/known_traps.py --strict   # the traps in CLAUDE.md "Engine and code"; fails
+python3 tools/progression/progression_check.py --against origin/main   # a new item nothing gives or uses; fails
 ```
 
 ## The smoke test
@@ -64,7 +66,7 @@ A timing check that fails on a slow machine is compared with `origin/main` on th
 
 ## Boot and walk
 
-After a UI or input change:
+CI runs the boot test on every ready pull request (about 5 minutes); run it here after a UI or input change:
 
 ```
 godot --headless --path . -s res://tests/boot_test.gd    # prints "BOOT TEST DONE"

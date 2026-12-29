@@ -16,7 +16,7 @@
 			]
 		},
 		"strike": {
-			"impact": 0.4, "min_s": 0.3, "max_s": 1.0,
+			"snap": true, "impact": 0.4, "min_s": 0.3, "max_s": 1.0,
 			"fp": [
 				[0.25, [0.04, 0.1, 0.08], [40, 0, -10]],
 				[0.4, [-0.04, -0.06, -0.1], [-70, 0, 12]],
@@ -63,7 +63,7 @@
 			]
 		},
 		"till": {
-			"impact": 0.45, "min_s": 0.4, "max_s": 1.4,
+			"snap": true, "impact": 0.45, "min_s": 0.4, "max_s": 1.4,
 			"fp": [
 				[0.3, [0, 0.14, 0.1], [45, 0, 0]],
 				[0.45, [0, -0.1, -0.16], [-45, 0, 0]],
@@ -233,7 +233,7 @@
 			]
 		},
 		"stab": {
-			"impact": 0.4, "min_s": 0.35, "max_s": 1.0,
+			"snap": true, "impact": 0.4, "min_s": 0.35, "max_s": 1.0,
 			"fp": [
 				[0.25, [0, 0.06, 0.16], [10, 0, 0]],
 				[0.4, [0, -0.04, -0.34], [-10, 0, 0]],
@@ -361,6 +361,22 @@
 			]
 		}
 	},
+	"_about_impact_feel": "impact_feel: what a blow feels like as it lands (HitFeel), by motion, else default. The sounds and chips of a swing wait for the motion's impact. stop_ms: how long the tool stays stopped on something solid; dip_deg and roll_deg: how far the view dips and rolls before springing back (your own blows only; never on a miss); whoosh: a soft rush of air as the tool comes down. A hand-made motion with \"snap\": true also speeds up into its impact (wind-up eases out, strike eases in).",
+	"impact_feel": {
+		"default": {"stop_ms": 25, "dip_deg": 1.0, "roll_deg": 0.4, "whoosh": true},
+		"chop": {"stop_ms": 45, "dip_deg": 1.8, "roll_deg": 0.8, "whoosh": true},
+		"dig": {"stop_ms": 35, "dip_deg": 1.5, "roll_deg": 0.3, "whoosh": true},
+		"till": {"stop_ms": 35, "dip_deg": 1.5, "roll_deg": 0.3, "whoosh": true},
+		"strike": {"stop_ms": 30, "dip_deg": 1.2, "roll_deg": 0.5, "whoosh": true},
+		"stab": {"stop_ms": 25, "dip_deg": 0.8, "roll_deg": 0.2, "whoosh": true},
+		"knap": {"stop_ms": 15, "dip_deg": 0.6, "roll_deg": 0.2},
+		"cut": {"stop_ms": 15, "dip_deg": 0.4, "roll_deg": 0.2},
+		"gather": {"stop_ms": 0, "dip_deg": 0.0, "roll_deg": 0.0},
+		"drill": {"stop_ms": 0, "dip_deg": 0.0, "roll_deg": 0.0},
+		"saw": {"stop_ms": 0, "dip_deg": 0.0, "roll_deg": 0.0},
+		"scoop": {"stop_ms": 0, "dip_deg": 0.0, "roll_deg": 0.0},
+		"hand_scoop": {"stop_ms": 0, "dip_deg": 0.0, "roll_deg": 0.0}
+	},
 	"by_action": {"loosen": "", "break": "", "scoop": "scoop", "chop": "chop", "strip": "cut", "cut": "", "gather": "gather", "harvest": "gather", "pickup": "gather", "pick_up": "gather", "take": "gather", "take_catch": "gather", "drink": "drink", "light": "", "map_stroke": "map", "map_touch_stroke": "map", "till": "till", "throw": "throw", "strike": "", "strike_stone": "knap", "thrust": "stab", "scrape": "cut"},
 	"by_item": {"digging_stick_improvised": "dig", "digging_stick_basic": "dig", "digging_stick_refined": "dig", "wooden_spade": "scoop", "iron_shod_spade": "scoop", "wooden_hoe": "till", "hammerstone": "knap", "antler_hammer": "knap", "pressure_flaker": "knap", "pyrite": "knap", "hafted_stone_axe": "chop", "stone_hand_axe": "chop", "wooden_mallet": "chop", "club": "strike", "war_club": "strike", "copper_spear": "stab", "copper_dagger": "stab", "bronze_sword": "strike", "copper_halberd": "chop", "sling": "throw", "flail": "strike", "throwing_stick": "strike", "wooden_spear": "stab", "stone_tipped_spear": "stab", "leister": "stab", "harpoon": "stab", "harpoon_line": "stab", "fire_drill": "drill", "bow_drill": "saw", "bow": "shoot", "hands": "gather", "spear_thrower": "throw"},
 	"by_form": {"flake": "cut", "scraper": "cut", "knife": "cut", "chisel": "cut", "awl": "cut", "burin": "cut", "needle": "cut", "flaker": "knap", "hand_axe": "chop", "axe": "chop", "axe_head": "chop", "point": "stab", "arrowhead": "cut"},
@@ -385,11 +401,14 @@
 	"fp_head_turn": {"hafted_stone_axe": -90, "hafted_ground_axe": -90, "copper_axe": 90, "socketed_axe": 90, "copper_halberd": -90, "hafted_stone_adze": -90, "copper_adze": 180, "copper_hoe": 180, "wooden_hoe": 180, "antler_pick": 180, "wooden_mallet": -90},
 	"_about_fp_hands": "fp_hands: your own hands in first person (FpHands; Block, question 175). Places are metres in the held tool's pivot frame (x right, y up, z toward you), so the hands move with every motion. fist: the fist's size; at: the right fist's centre; elbow: where the right forearm runs (off screen). The fist is the forearm's end, turned with it like other blocky games' first-person arms, so a swing moves the elbow, not the wrist (Block, 2026-12-27); tilt: degrees a held shaft leans forward (where the left hand grips it, how a held haft leans). loose: the fist's centre for items with no tool model (food, stones, parts), raised to show the forearm below it (2026-12-27); item_m: the size such an item is drawn in either hand, its voxel item model turned face_deg up toward the eye; long_m: the length a long thin one (a haft) is drawn, stood up through the fist. shoulder_follow: how much of a motion's move the elbows follow (they never turn with the tool, so a swing bends the wrist). view: an elbow is kept front_m in front of the eye and drop_m below its wrist, so the forearm runs on from the fist out of the bottom of the view instead of pointing at the camera. off: the left fist under whatever the off-hand holds, and its elbow. left: two-handed tools' left hand, grip_m metres up the shaft from the right hand, its elbow off screen lower left. maps: map tiers are held by both edges (right and left fist centres). arm_w: forearm thickness; sink_m: how far its box reaches back inside the fist, so no gap or end face shows at the wrist; past_m: how far it runs on past the elbow, so it always leaves the view (2026-12-27). Bare skin uses PlayerModel's skin; worn fur mitts draw in their fur.",
 	"fp_hands": {"fist": [0.08, 0.09, 0.078], "at": [0.005, -0.01, 0.012], "tilt": -35, "elbow": [0.13, -0.34, 0.42], "arm_w": 0.07, "sink_m": 0.04, "past_m": 0.3, "loose": [0.0, -0.02, 0.0], "item_m": 0.13, "long_m": 0.34, "face_deg": 50, "shoulder_follow": 0.5, "view": {"front_m": 0.1, "drop_m": 0.1}, "off": {"at": [0.0, -0.03, 0.02], "elbow": [-0.13, -0.34, 0.42]}, "left": {"grip_m": 0.24, "elbow": [-0.5, -0.32, 0.3]}, "maps": {"right": [0.135, -0.01, 0.03], "left": [-0.135, -0.01, 0.03], "left_elbow": [-0.45, -0.36, 0.4]}},
-	"_about_fp_join": "fp_join: joining two parts in the hands (HandAssembly, the join motion; Block, 2026-12-27: the parts weren't visible while combining them). right and left: where the tool root and the off-hand's model move under the camera (metres, x right, y up, z toward you) so both hands and what they hold come up into view together; left_turn: the off-hand's turn there (degrees); ease: how fast they come and go (1/s); hold_s: how long they stay up after the last join motion; wobble_m: the small working shake.",
+	"_about_fp_carry": "fp_carry: the hands between swings in first person (HandCarry; Block, 2026-12-28). breath_s, breath_m, breath_deg: the breathing at rest. stride_m: ground covered by one side to side of the walking bob (two steps); bob_side_m, bob_down_m, bob_roll_deg: its size at a walk. sprint_drop_m, sprint_tilt_deg: how the tool is lowered at a sprint. sway_deg_light to sway_deg_heavy: how far the hands lag behind a turn, for an item of 0 kg up to heavy_kg and over; sway_gain: how much of each turn is lagged; sway_follow: how fast they catch up (1/s). raise_s, raise_drop_m, raise_deg: a new item coming up from below.",
+  "fp_carry": {"breath_s": 4.0, "breath_m": 0.004, "breath_deg": 0.3, "stride_m": 2.2, "bob_side_m": 0.012, "bob_down_m": 0.014, "bob_roll_deg": 0.8, "sprint_drop_m": 0.05, "sprint_tilt_deg": 8, "heavy_kg": 2.0, "sway_deg_light": 1.0, "sway_deg_heavy": 3.0, "sway_gain": 0.3, "sway_follow": 9.0, "raise_s": 0.18, "raise_drop_m": 0.18, "raise_deg": 30},
+  "_about_fp_join": "fp_join: joining two parts in the hands (HandAssembly, the join motion; Block, 2026-12-27: the parts weren't visible while combining them). right and left: where the tool root and the off-hand's model move under the camera (metres, x right, y up, z toward you) so both hands and what they hold come up into view together; left_turn: the off-hand's turn there (degrees); ease: how fast they come and go (1/s); hold_s: how long they stay up after the last join motion; wobble_m: the small working shake.",
 	"fp_join": {"right": [0.12, -0.24, -0.5], "left": [-0.12, -0.26, -0.48], "left_turn": [0, -20, 0], "ease": 6.0, "hold_s": 0.4, "wobble_m": 0.006, "work_hand": [0.08, -0.07, 0.06], "hold_hand": [-0.2, -0.075, -0.5]},
 	"_about_fp_guard": "fp_guard: a shield in the off-hand raised with right click held (Guard; Kyle, 2026-12-28). at: where the off-hand's model moves under the camera (metres, x right, y up, z toward you), low enough to see over; turn: its turn there (degrees); ease: how fast it comes and goes (1/s). Other players: tp turns the left arm's joints (degrees) while it is up.",
 	"fp_guard": {"at": [-0.13, -0.27, -0.5], "turn": [0, -8, 0], "ease": 8.0, "tp": {"shoulder_l": [-50, 0, 8], "elbow_l": [-38, 25, -95]}},
 	"_about_throw": "Throwing by hand (ThrowWindup; Block, 2026-12-28: spear throwing needs animation). throw_windup: hold, where the throw motion waits with the arm drawn back while right click is held, and release, where the thing leaves the hand (both 0-1 of the motion). throw_flight: how the thrown thing is seen to fly (ThrownViews): speed_mps, arc (how high it lifts, per metre thrown), min_s, and from, where your own leaves the hand (metres in the view: right, up, ahead is -z), wide and low enough that the shaft is seen along its side and not end on. fp_override: first-person keys that replace a baked motion's own (the motion pack's third person stays): [t, [x, y, z], [x, y, z] degrees] as for a hand-made motion, and optionally where the left fist and its elbow go, {hand_l, arm_l}, in the tool root's space.",
+	"shoot_windup": {"hold": 0.65, "release": 0.7},
 	"throw_windup": {"hold": 0.45, "release": 0.56},
 	"throw_flight": {"speed_mps": 17.0, "arc": 0.075, "min_s": 0.15, "from": [0.6, -0.25, -1.15]},
 	"fp_override": {
@@ -399,5 +418,28 @@
 			[0.7, [-0.2, -0.08, -0.26], [-92, 10, 10], {"hand_l": [-0.68, -0.04, 0.02], "arm_l": [-0.8, -0.26, 0.3]}],
 			[0.86, [-0.08, -0.06, -0.1], [-34, 4, 4]]
 		]
+	},
+	"camp_life": {
+		"_about": "The small things a band's people do (PeopleLife; asked for by Block, 2026-12-28). blink: every min_s to max_s real seconds, shut and open over len_s. look: within player_m of a player's eyes the head turns to them, at most yaw_deg to a side and pitch_deg up or down, not past behind_deg; else a glance at the fire, a neighbour within near_m or straight ahead for glance_min_s to glance_max_s. work: within sit_m of the fire they may sit, stir or tend (tend only within tend_m). poses: {joint: [x, y, z] degrees from rest} laid over walking or standing, \"crouch\": true starting from the crouch stance. roles: what each carries away from the fire and picks from beside it; spear names the one that role holds. props: the items drawn. shadow: the soft disc under their feet.",
+		"blink": {"min_s": 3.0, "max_s": 6.0, "len_s": 0.12},
+		"look": {"player_m": 5.0, "near_m": 4.5, "yaw_deg": 70, "pitch_deg": 30, "behind_deg": 120, "turn": 5.0, "glance_min_s": 2.5, "glance_max_s": 6.0},
+		"work": {"sit_m": 2.2, "tend_m": 1.85, "stir_s": 1.8, "stir_deg": 7, "stir_stick_m": 0.55, "pot_at": [-0.14, 0, 0.55], "poke_s": 2.4, "poke_deg": 12, "feed_s": 9.0, "poke_stick_m": 0.85},
+		"poses": {
+			"spear": {"shoulder_r": [-10, 0, -5], "elbow_r": [-68, 0, 0]},
+			"basket": {"shoulder_l": [-18, 0, -11], "shoulder_r": [-18, 0, 11], "elbow_l": [-70, 0, 0], "elbow_r": [-70, 0, 0]},
+			"stir": {"crouch": true, "torso": [22, 0, 0], "shoulder_r": [-58, 0, 6], "elbow_r": [-30, 0, 0], "shoulder_l": [-42, 0, -4], "elbow_l": [-45, 0, 0]},
+			"tend": {"crouch": true, "torso": [22, 0, 0], "shoulder_r": [-48, 0, 4], "elbow_r": [-28, 0, 0], "shoulder_l": [-42, 0, -4], "elbow_l": [-45, 0, 0]}
+		},
+		"roles": {
+			"hunter": {"carry": "spear", "fire": ["sit", "tend", "sit"]},
+			"fisher": {"carry": "spear", "spear": "leister", "fire": ["sit", "tend", "sit"]},
+			"gatherer": {"carry": "basket", "fire": ["stir", "sit", "stir"]},
+			"elder": {"fire": ["sit", "sit", "stir"]},
+			"smith": {"none": true},
+			"trader": {"none": true}
+		},
+		"default_role": {"fire": ["sit", "tend", "stir"]},
+		"props": {"spear": "stone_tipped_spear", "basket": "grass_basket", "pot": "clay_pot"},
+		"shadow": {"radius_m": 0.38, "alpha": 0.34, "sit_wide": 1.5, "far_m": 35.0}
 	}
 }

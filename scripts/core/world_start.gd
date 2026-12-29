@@ -190,6 +190,10 @@ static func surroundings(m: Node) -> void:
 	player.acted.connect(func(method: String, res: Dictionary, _t: Dictionary) -> void:
 		if method == "request_throw":
 			thrown.show_throw(player.player_id, res))   # a client's own comes with the host's answer (main)
+	player.acted.connect(func(method: String, res: Dictionary, _t: Dictionary) -> void:
+		WoundLook.on_acted(authority.entities, player.tool_id(), method, res))   # the flinch waits for your blow
+	player.swing_result.connect(func(res: Dictionary, _t: Dictionary) -> void:
+		WoundLook.on_acted(authority.entities, player.tool_id(), "request_swing", res))
 	var harpoon_lines := HarpoonLineViews.new()   # a harpoon's line out to the animal fast on it (HarpoonLines)
 	harpoon_lines.setup(authority, player)
 	pausable(m, harpoon_lines)
@@ -227,6 +231,9 @@ static func panels(m: Node) -> void:
 	var hud: HUD = m.hud
 	var authority: GameAuthority = m.authority
 	var player: Player = m.player
+	var aim_cue := AimCue.new()   # the crosshair drawing in as a throw or bow is drawn
+	aim_cue.player = player
+	hud.add_child(aim_cue)
 	var inv_panel := InventoryPanel.new()
 	m.inv_panel = inv_panel
 	hud.add_child(inv_panel)
@@ -234,6 +241,9 @@ static func panels(m: Node) -> void:
 	inv_panel.setup(authority, player)
 	inv_panel.guide_requested.connect(m._guide_from_inventory)
 	inv_panel.play_requested.connect(m._close_panels)
+	var join_cue := JoinCue.new()   # R joins what is held with a carried part
+	hud.add_child(join_cue)
+	join_cue.setup(hud, authority, player)
 	var debug_menu := DebugMenu.new()
 	m.debug_menu = debug_menu
 	hud.add_child(debug_menu)
@@ -262,7 +272,8 @@ static func panels(m: Node) -> void:
 	MaterialAdvice.warm()   # the crosshair's best-material lines, built now and not on the first look (the Low walk check's 340 ms frame)
 	guide_panel.journal_text = func() -> String: return Journal.page_text(m.authority, m.local_pid, m.hints.reached)
 	guide_panel.tech_text = func() -> String: return TechTree.page_text(m.authority, m.local_pid)
-	guide_panel.tech_state = func() -> Dictionary: return {"known": TechTree.known(m.authority, m.local_pid), "made": TechTree.made_set(m.authority, m.local_pid)}
+	guide_panel.tech_state = func() -> Dictionary: return {"known": TechTree.known(m.authority, m.local_pid), "made": TechTree.made_set(m.authority, m.local_pid), "seed": m.world.world_seed}
+	hud.pin_box.source = func() -> Dictionary: return TechPin.view(TechTree.known(m.authority, m.local_pid), m.world.world_seed)
 	# E on a workpiece: the short list by the crosshair (Block, question 780).
 	var craft_picker := CraftPicker.new()
 	m.craft_picker = craft_picker

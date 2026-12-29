@@ -23,6 +23,8 @@ Other agents open the file that fits before they start (`AGENTS.md`).
 | `bump-save-version` | a branch changes the save format or what the seed generates |
 | `add-item` | a branch adds an item, placed piece or world object |
 | `add-placed-system` | a branch adds a thing with its own entity type that is set down, used and taken up |
+| `add-recipe-or-craft` | a branch adds or changes a recipe or a way of crafting something |
+| `add-motion` | a branch adds or tunes a tool, hand or crafting motion |
 | `art-preview` | a branch adds or changes an icon, texture, model or guide picture, or needs a picture that shows colour |
 | `open-question` | a choice comes up that the plan doesn't cover |
 | `ready-pull-request` | a branch's work is finished, or a ready pull request conflicts, fails a check or waits for its merge |

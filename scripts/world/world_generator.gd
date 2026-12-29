@@ -2270,6 +2270,8 @@ func _sample_column(cx: int, cz: int, result: Dictionary) -> void:
 								ch_depth = maxf(ch_depth, TidePools.CLIFF_FOOT_DEPTH)
 							else:
 								var top := Basins.SEA_LEVEL + TidePools.cliff_ground(sdist, cl)
+								if TidePools.ledge(x + 0.5, z + 0.5, sd, sdist, cl):
+									top = float(Basins.SEA_LEVEL + TidePools.ledge_ground(cl))   # a nest ledge (question 4956)
 								if sdist < TidePools.CLIFF_FOOT_M:
 									fh = float(Basins.SEA_LEVEL)
 									rock_shelf = true

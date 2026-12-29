@@ -24,6 +24,9 @@ const FUR_BY_HIDE := {
 	"beaver_hide": "beaver_fur",
 	"fox_hide": "fox_fur",
 	"lynx_hide": "lynx_fur",
+	"wolverine_hide": "wolverine_fur",
+	"marten_hide": "marten_fur",
+	"squirrel_hide": "squirrel_fur",
 	"otter_hide": "otter_fur",
 	"badger_hide": "badger_fur",
 	"bear_hide": "bear_fur",
@@ -31,8 +34,8 @@ const FUR_BY_HIDE := {
 	"seal_hide": "sealskin",
 }
 const FUR_FALLBACK: Array[String] = [
-	"hare_fur", "fox_fur", "badger_fur", "otter_fur", "lynx_fur",
-	"beaver_fur", "sheepskin_fur", "wolf_fur", "sealskin", "bear_fur",
+	"squirrel_fur", "hare_fur", "fox_fur", "badger_fur", "otter_fur", "marten_fur", "lynx_fur",
+	"beaver_fur", "sheepskin_fur", "wolf_fur", "sealskin", "wolverine_fur", "bear_fur",
 ]
 const RESTORE_SHARE := 0.75
 const MAX_COND_LOSS := 0.05
