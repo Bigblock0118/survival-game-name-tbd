@@ -15,4 +15,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Built as two courses of baked clay on a cold pit that take more courses, like the old kiln's firebox (question 3402 (a)), so it saves two courses of straw-tempered clay.
       Knocking it down gives back only the clay the player laid.
       Options: (a) **as built** (recommended: the same as the old kiln, and it shows how the shaft goes up); (b) scenery only, which gives way when built on or knocked down.
-      The coordinator's pick on 2026-12-29 was to keep (a) as built; it is not Block's or Kyle's answer, so the question stays open to them.
+      **Answered by Block (2026-12-29, on a card): (a), the stump can be built up, as built.**

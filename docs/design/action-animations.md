@@ -79,3 +79,10 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Grinding, turning a great wheel and hauling a harpoon line have their own motions (`grind`, `turn`, `haul`), for you and for other players.
   In first person a motion named in `data/motions.json` "loops" goes round that stretch while its button is held and strokes keep coming, instead of starting from rest each stroke (grind, turn, haul, spin, the two drills, eating), then plays on to its end.
   When a craft's result says what was made, the hands lift that thing once the last stroke is done, then take up what you held again; any new action cuts it short.
+
+- Friends are seen working (asked for by Block, 2026-12-28, spec approved by Block; first draft on main, pull request 1297; `WorkPose`, `scripts/gameplay/work_pose.gd`, numbers in `data/motions.json` "work_poses").
+  The authority puts the kind of work and the height of the piece's top on a swing, strike or weave's result (`work_pose`, `work_y`), and other players take its stance and motion (`scrape`, `hammer`, `pound`, `rub`).
+  Their body always goes down to the height of the piece (asked for by Block, 2026-12-29; `WorkFit`, `scripts/player/work_fit.gd`): right down for work on the ground, part way for an anvil or a block, standing with the arms raised for work higher than that, feet kept on the ground.
+  A looping motion goes round on their screens too while the strokes keep coming.
+  Their head and back lean toward where they look, up to 25° (`LookPitch`, `scripts/net/look_pitch.gd`; "look_lean"): the camera pitch goes with the position, is never saved, and is not shown while asleep, swimming or climbing.
+  First person is unchanged.

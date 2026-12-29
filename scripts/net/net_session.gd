@@ -30,7 +30,7 @@ signal put_back(pos: Vector3)
 
 const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 3          # 2-4 players with the host
-const PROTOCOL := 12            # 12: the host's cheats switch, and a flying joined player put back (_h_put_back); 11: request_map_sign carries the waypoint tick; 10: request_guard (a shield raised; Guard); 9: a long step ahead is told to the other side (_c_busy, _h_busy); 8: hello carries the join password and player key (JoinGuard); 7: request_hold_e (pot bellows pumped by holding E); 6: guarded trade rows; 5: guarded storage transfers; 4: hello carries the build (CoopBuild, question 3025); 3: woodpile row key instead of item ID; 2: shared state changes (question 1604)
+const PROTOCOL := 13            # 13: where each player looks up or down goes with their position (LookPitch); 12: the host's cheats switch, and a flying joined player put back (_h_put_back); 11: request_map_sign carries the waypoint tick; 10: request_guard (a shield raised; Guard); 9: a long step ahead is told to the other side (_c_busy, _h_busy); 8: hello carries the join password and player key (JoinGuard); 7: request_hold_e (pot bellows pumped by holding E); 6: guarded trade rows; 5: guarded storage transfers; 4: hello carries the build (CoopBuild, question 3025); 3: woodpile row key instead of item ID; 2: shared state changes (question 1604)
 const TICK_S := 0.1             # reliable deltas, 10 per second
 const FAST_S := 1.0 / 15.0      # positions and animals, 15 per second
 const CLIENT_RATE_SLACK := 0.75   # see GameAuthority._rate_ok
@@ -312,7 +312,7 @@ func poll(delta: float) -> void:
 		_fast = 0.0
 		var ra := authority as ReplicaAuthority
 		if authority.players.has(local_pid):
-			_c_move.rpc_id(1, ra.local_pos, ra.local_yaw)
+			_c_move.rpc_id(1, ra.local_pos, ra.local_yaw, ra.local_pitch)
 
 
 ## Host: send every joined client what changed near it, and what was kept
@@ -622,7 +622,7 @@ func _c_busy() -> void:
 
 ## Host: where a client's player stands and faces.
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _c_move(pos: Vector3, yaw: float) -> void:
+func _c_move(pos: Vector3, yaw: float, pitch := 0.0) -> void:
 	if mode != "host":
 		return
 	var peer := multiplayer.get_remote_sender_id()
@@ -641,7 +641,7 @@ func _c_move(pos: Vector3, yaw: float) -> void:
 		return
 	if not Arrivals.hold(authority, pid, pos):   # into land not made yet: held until it is (Arrivals)
 		authority.update_player_position(pid, pos)
-	authority.update_player_facing(pid, yaw)
+	authority.update_player_facing(pid, yaw, pitch)
 	FrameTimes.add(CoopBench.FT_REQUESTS, t0)
 
 

@@ -3,7 +3,7 @@
 Asked for by Block (2026-12-27, "these are good additions we can start on now as well"), the third of six additions from the missing blocks and terrain report: hot springs in the volcanic fields, a landmark you can see from far off and a warm place to recover in winter.
 The idea came from `docs/roadmap/biomes.md` ("Small features that could come with any biome").
 Kyle had no work on it when this was started (no branch or pull request, 2026-12-27).
-Status: first draft on main (pull request 983), see the design file; open question 98303 is built to its recommendation.
+Status: first draft on main (pull request 983), see the design file; the pool is for soaking only, its water can't be drunk or carried (question 98303, decided by Block, 2026-12-29).
 
 ## Plan
 

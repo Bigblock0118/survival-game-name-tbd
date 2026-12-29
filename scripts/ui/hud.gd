@@ -693,7 +693,9 @@ func _process_step(delta: float) -> void:
 	_gains.position = Vector2(left, msg_floor - _msg_box.size.y - _gains.size.y - 4.0)
 	if target_bottom and _msg_box.size.y > 8.0:
 		_target_box.position.x = maxf(_target_box.position.x, left + _msg_box.size.x + 8.0)   # a small window: beside the messages, off the piece
-	_step_tips(delta)
+	# A tip isn't used up unseen: paused, or behind the character creator (the
+	# controls line ran out there in a new world).
+	_step_tips(0.0 if (is_inside_tree() and get_tree().paused) or has_node(CharacterCreator.NODE) else delta)
 	_captions.size = _captions.get_combined_minimum_size()
 	_captions.position = Vector2(right - _captions.size.x - 14.0, _bottom_fit.top_at(right - _captions.size.x - 14.0) - _captions.size.y - 8.0)
 	_place_pin(vs, right)
