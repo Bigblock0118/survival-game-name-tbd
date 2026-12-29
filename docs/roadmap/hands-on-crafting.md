@@ -36,7 +36,7 @@ It carries on an older plan of Block's: crafting was to move from patterns to ac
 - **Partly built:** the first half of those, 71 soft things, is a first draft on main (pull request 1312): [design](../design/soft-things.md).
   With it badly mixed cob, mortar, plaster and limewash become a poor batch that goes on slower and uses up no more, which closes the gap slice 3 left.
   Shown the video and test builds 18 and 19 with it in, Block answered "Those are good" (2026-12-29).
-- **Partly built:** the second half, 53 wood and tool crafts and mendings, is a first draft on main (pull request PRNUM): [design](../design/wood-by-hand.md).
+- **Built:** the second half, 53 wood and tool crafts and mendings, is a first draft on main (pull request 1319): [design](../design/wood-by-hand.md).
   It is 53 rather than the plan's 51.
   Shown the video and test build 19 with it in, Block answered "Those are good" (2026-12-29).
 - The rest under "Proposed" is not decided.
