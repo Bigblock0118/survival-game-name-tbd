@@ -120,6 +120,9 @@ static func world(m: Node, launch: Dictionary) -> void:
 		m.startup_mesh_stats = renderer.build_all_now()
 	views.focus_node = player
 	player.feedback.stance.find_piece = views.node_of   # a struck piece jolts
+	# A finished craft is lifted in the hands (MotionFlow; Block, 2026-12-28).
+	player.acted.connect(func(_m: String, res: Dictionary, _t: Dictionary): player.feedback.finish_beat(res))
+	player.swing_result.connect(func(res: Dictionary, _t: Dictionary): player.feedback.finish_beat(res))
 	LoadProgress.stage("models")
 	EntityViews.prewarm_models()
 	CraftOrder.warm()   # the pick list's order, worked out once from the data (~30 ms)

@@ -23,7 +23,7 @@ static func rmb(p: Player, held: Variant) -> bool:
 		var wturn := float(SpinningWheels.cfg(p.entities.get_entity(wid)).get("stroke_s", 0.45))
 		p._cooldown = 0.05 if rw.get("reason", "") == "rate" else (wturn if rw.get("ok", false) else 1.5)
 		if rw.get("ok", false):
-			p.feedback.play_motion(ActionMotions.pick("hands", "gather"), wturn)
+			p.feedback.play_motion(ActionMotions.pick("hands", "turn"), wturn)
 			p.acted.emit("request_wheel_spin", rw, {})
 		return true
 	if held != null and grindstone(p) >= 0:
@@ -35,7 +35,7 @@ static func rmb(p: Player, held: Variant) -> bool:
 		var gs := float(Grindstones.cfg(str(p.entities.get_entity(gid).get("kind", "treadle"))).get("stroke_s", 0.6))
 		p._cooldown = 0.05 if rg.get("reason", "") == "rate" else (gs if rg.get("ok", false) else 1.5)
 		if rg.get("ok", false):
-			p.feedback.play_motion(ActionMotions.pick("hands", "gather"), gs)
+			p.feedback.play_motion(ActionMotions.pick("hands", "grind"), gs)
 			p.acted.emit("request_grind", rg, {})
 		return true
 	if held != null and HarpoonLines.is_line_tool(str(held["item"])) and HarpoonLines.holding(a, pid):
@@ -46,7 +46,7 @@ static func rmb(p: Player, held: Variant) -> bool:
 		var beat := float(HarpoonLines.cfg().get("haul_s", 0.35))
 		p._cooldown = 0.05 if rh.get("reason", "") == "rate" else (beat if rh.get("ok", false) else 1.0)
 		if rh.get("ok", false):
-			p.feedback.play_motion(ActionMotions.pick("hands", "gather"), beat)
+			p.feedback.play_motion(ActionMotions.pick("hands", "haul"), beat)
 			p.acted.emit("request_haul_line", rh, {})
 		return true
 	if held != null and Spinning.is_spindle(str(held["item"])) and RightClick.target_type(a, p.target) != "storage":
