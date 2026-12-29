@@ -144,6 +144,10 @@ static func surroundings(m: Node) -> void:
 	weather_view.world = w
 	weather_view.entities = ents
 	m.add_child(weather_view)
+	var warmup := ShaderWarmup.new()   # first rain and first fire drawn once behind the loading screen
+	warmup.weather = weather_view
+	warmup.views = m.views
+	player.camera.add_child(warmup)
 	m.snow_view = SnowView.new(w, renderer.opaque_material, renderer.water_material)
 	m.add_child(m.snow_view)
 	m.fall_mist = FallMist.new(w)
@@ -244,6 +248,9 @@ static func panels(m: Node) -> void:
 	inv_panel.setup(authority, player)
 	inv_panel.guide_requested.connect(m._guide_from_inventory)
 	inv_panel.play_requested.connect(m._close_panels)
+	var hold_note := HoldNote.new()   # what "Toggle hold actions" has latched
+	hold_note.player = player
+	hud.add_child(hold_note)
 	var join_cue := JoinCue.new()   # R joins what is held with a carried part
 	hud.add_child(join_cue)
 	join_cue.setup(hud, authority, player)

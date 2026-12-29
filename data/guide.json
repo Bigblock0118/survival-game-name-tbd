@@ -92,6 +92,7 @@
 					"text": [
 						"Open Options from the start screen or press Esc while playing. Press F1 for controls.",
 						"[b]Sound[/b] has separate sliders for footsteps, animals, ambient sounds and music, plus a [b]Wind[/b] slider. Turn on sound captions in [b]Accessibility[/b], where you can also change units, text size and mouse sensitivity.",
+						"[b]Easier on your hands and eyes[/b] (also in Accessibility): [b]Toggle hold actions[/b] makes one press keep digging, sweeping, joining, drinking, turning a wheel, sprinting or sneaking, until you press again or the work is done. [b]Camera motion[/b] turns down how much the view moves by itself, from hits, landings, dizziness and sprinting, and how much your hands bob as you walk.",
 						"For a smoother view, try a lower [b]Graphics[/b] preset. Press Apply or leave Options to see the change. Under [b]Gameplay[/b] you can change how often the game saves and turn first-day tips on or off. Stuck on a first-day tip? Turn on [b]Tip help[/b] there: it outlines what the tip asks for and, after a few minutes without progress, says which way to look."
 					]
 				},

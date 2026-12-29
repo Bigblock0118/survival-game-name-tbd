@@ -81,7 +81,8 @@ static func ensure_areas(inv: Dictionary) -> bool:
 	if not inv.has("map"):
 		inv["map"] = [null]
 		changed = true
-	var off = (inv.get("offhand", [null]) as Array)[0]
+	var hand: Array = inv.get("offhand", [null])
+	var off: Variant = hand[0] if not hand.is_empty() else null
 	if off != null and Maps.is_map(str(off["item"])) and inv["map"][0] == null and Maps.is_live(str(off["item"])):
 		inv["map"][0] = off
 		inv["offhand"][0] = null
