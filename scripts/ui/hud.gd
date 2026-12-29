@@ -81,7 +81,8 @@ Craft       right mouse with material (stick, knapping stone, raw timber, stalks
             knap/carve it where it lies: R turns the outline, right
             mouse moves it, left mouse strikes the aimed cell off
             Assembly: hold left mouse on it, one step after another;
-            where it shows gold marks, sweep along them
+            where it shows gold marks, sweep along them. At a step you
+            may leave out it asks: right mouse does it, hold left skips it
 Repair      right mouse with a worn stone tool or digging stick lays it
             down; hold left mouse on it to re-edge (a bit worse each time)
 Resin       hold left mouse on a spruce with a sharp flake to scrape
@@ -120,8 +121,9 @@ Torches     right mouse a torch onto a burning fire to light it; hold it
             it goes out. A lit one lights laid tinder
 Lamps       set a fat lamp down, right mouse tallow, fat or beeswax onto
             it, then light it from a fire or a torch: small, steady light
-Laying      Shift+right mouse lays dual-use building material such as clay
-            or rubble down to craft with instead of placing it as a block or cell.
+Laying      Shift+right mouse lays material that has another use (clay,
+            rubble, beams, slabs, a copper spear) down to craft with
+            instead of placing or throwing it, in tall grass too.
 
 Green wood seasons in 2 days; nettle rets lying on the ground for 1.
 ## Fire, water and food
@@ -1183,8 +1185,8 @@ func _action_row(key: String, text: String, possible: bool) -> HBoxContainer:
 	kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	kl.add_theme_color_override("font_color", Color(0.08, 0.07, 0.05) if possible else UiStyle.TEXT_DIM)
 	row.add_child(badge)
-	var tl := _label(row, 13)
-	tl.text = KeyBinds.words(text)
+	var tl := _label(row, 13, false)
+	tl.text = PadPrompts.words(text)
 	fit_label(tl, ACTION_W)
 	if not possible:
 		tl.modulate = Color(1, 1, 1, 0.5)

@@ -12,7 +12,7 @@
     "map_sign": "Band camp"
   },
   "band": {
-    "_doc": "A Stone Age band: people (count from [lo, hi]) with a name and a role each; 'goods' is what they hold to trade at the start of each season (count from [lo, hi], chance to have it at all). Copper comes only with the walking traders (Block, question 3424; 'traders').",
+    "_doc": "A Stone Age band: people (count from [lo, hi]) with a name and a role each; 'goods' is what they hold to trade at the start of each season (count from [lo, hi], chance to have it at all). Copper comes only with the walking traders (Block, question 3424; 'traders'). Peas and lentils are ready field seed (Block, 2026-12-28: camps sell it as a shortcut past taming the wild ones).",
     "name_parts": [["Al", "Ber", "Cal", "Dun", "El", "Far", "Gar", "Hol", "Is", "Kor", "Lun", "Mor", "Nar", "Os", "Ral", "Sel", "Tor", "Ul", "Ver", "Wen"], ["a", "en", "o", "ik", "an", "u", "ir", "el", "as", "un", "eth", "i"]],
     "people": [3, 5],
     "roles": ["hunter", "fisher", "gatherer", "toolmaker", "elder"],
@@ -35,7 +35,9 @@
       {"item": "bone_needle", "count": [1, 2], "chance": 0.5},
       {"item": "spear_point", "count": [1, 2], "chance": 0.5},
       {"item": "salt", "count": [2, 6], "chance": 0.4},
-      {"item": "beeswax", "count": [1, 4], "chance": 0.3}
+      {"item": "beeswax", "count": [1, 4], "chance": 0.3},
+      {"item": "peas", "count": [6, 18], "chance": 0.45},
+      {"item": "lentils", "count": [6, 18], "chance": 0.45}
     ],
     "_copper_doc": "Walking traders set out once a player's journal shows smelted or cast copper (a key starting with one of these) or someone carries smelted or cast copper (an item id starting with one of copper_carried), as it reached Stone Age peoples by trade long before they smelted it.",
     "copper_journal": ["found:copper_cake", "found:copper_bar", "found:cast_", "made:copper_", "made:cast_"],
@@ -94,7 +96,7 @@
     "meat_raw": ["food", 0.5], "meat_cooked": ["food", 0.6], "meat_dried": ["food", 1.2], "meat_smoked": ["food", 1.4],
     "raspberries": ["food", 0.2], "blackberries": ["food", 0.2], "berries_dried": ["food", 0.4],
     "acorns": ["food", 0.15], "acorn_meal": ["food", 0.5], "cattail_flour": ["food", 0.6],
-    "einkorn_grain": ["food", 0.4], "barley_grain": ["food", 0.4], "emmer_grain": ["food", 0.5], "domestic_barley_grain": ["food", 0.5], "grain_flour": ["food", 0.6],
+    "einkorn_grain": ["food", 0.4], "barley_grain": ["food", 0.4], "emmer_grain": ["food", 0.5], "domestic_barley_grain": ["food", 0.5], "grain_flour": ["food", 0.6], "wild_peas": ["food", 0.3], "peas": ["food", 0.4], "wild_lentils": ["food", 0.3], "lentils": ["food", 0.4],
     "honeycomb": ["food", 1.5], "bird_egg": ["food", 0.3], "tallow": ["food", 0.8], "young_cheese": ["food", 1.5], "hard_cheese": ["food", 2.5],
     "salt": ["salt", 1.5],
     "hare_pelt": ["hides", 0.6], "fox_pelt": ["hides", 1.2], "lynx_pelt": ["hides", 2.6], "wolverine_pelt": ["hides", 3.0], "marten_pelt": ["hides", 1.8], "squirrel_pelt": ["hides", 0.4], "wolf_pelt": ["hides", 2.0], "beaver_pelt": ["hides", 2.0], "otter_pelt": ["hides", 2.4], "seal_skin": ["hides", 2.2], "walrus_hide": ["hides", 3.0],
@@ -120,6 +122,9 @@
     "bronze": {"kind": "bronze", "mult": 1.6}
   },
   "quality_mult": [0.6, 1.4],
+
+  "_condition_doc": "What wear and age take off a thing's worth, and how food in a band's stores ages (TradeWorth; Block, 2026-12-28). worn_out: the share a tool is still worth when it is about to break, by kind (metal can be cast again); unworn it is worth all of it. turning: the share food is worth when it starts to spoil; from there it falls to nothing when rotten. say_below: under this share the trade window says so. keep_mult: how fast food ages in their stores against food you carry (they keep it in the shade). step_h: game hours between two looks at the stores. All numbers as built until a playtest.",
+  "condition": {"worn_out": {"metal": 0.5, "bronze": 0.5, "other": 0.15}, "turning": 0.7, "say_below": 0.8, "keep_mult": 0.7, "step_h": 1.0},
   "_needs_doc": "How much a band wants each kind of thing (1 = as worth), times the season's own; 'full_h' is the hours of work of a kind they hold at which they want it half as much.",
   "needs": {
     "kinds": {"food": 1.0, "salt": 1.4, "hides": 0.9, "stone": 0.7, "tools": 1.0, "pots": 1.3, "fuel": 0.8, "cloth": 1.4, "metal": 1.6, "bronze": 1.8, "ornaments": 1.5},

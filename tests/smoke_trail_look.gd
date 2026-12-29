@@ -210,7 +210,9 @@ static func _chunk_corner(t, te: int) -> void:
 	coff.fill(-1)
 	var halfp := PackedByteArray()
 	halfp.resize(pad.size())
-	ChunkMesher._pad(snap, pad, coff, PackedInt32Array(), halfp)
+	var bits := PackedByteArray()
+	bits.resize(pad.size())
+	ChunkMesher._pad(snap, pad, coff, PackedInt32Array(), halfp, snap["solid"], bits)
 	t.check(pad[((by & 15) + 1) * ChunkMesher.P2] == te, "the mesher pads it in at the chunk's corner (was air)")
 	w.set_block(bx, by, bz, was)
 

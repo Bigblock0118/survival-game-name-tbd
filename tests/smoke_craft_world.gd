@@ -154,8 +154,9 @@ static func run(t) -> void:
 	var got := []
 	picker.chosen.connect(func(wid, rid): got.append([wid, rid]))
 	picker.open_on(id)
-	t.check(picker.is_open() and picker.selected_id() == "hand_axe", "E opens the list on the piece at the recipe already chosen")
+	t.check(picker.is_open() and picker.selected_id() == "hand_axe", "E opens the list on the piece at the recipe already chosen (the Last tile)")
 	t.check(not picker.preview().is_empty(), "the highlighted recipe's outline is previewed on the stone")
+	picker.find("axe head")
 	var axe_head_at := -1
 	for i in picker._rows.size():
 		if str(picker._rows[i]["id"]) == "axe_head":

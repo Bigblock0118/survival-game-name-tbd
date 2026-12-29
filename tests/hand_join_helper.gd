@@ -30,6 +30,8 @@ static func make(t, a: GameAuthority, rid: String, pid := 1) -> Dictionary:
 		if addr == "":
 			continue
 		_to_off(inv, addr)
+		if not HandAssembly.is_piece(Inventory.held(inv)):   # more of its first part is still in the hand
+			_to_main(inv, _find(inv, func(st: Dictionary) -> bool: return HandAssembly.is_piece(st)))
 		res = _hold(t, a, pid)
 	if res.has("piece") and not res.get("completed", false):
 		_clear_off(inv)

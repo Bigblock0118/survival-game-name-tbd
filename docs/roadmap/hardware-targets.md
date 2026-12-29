@@ -123,9 +123,9 @@ Measured first on `main` 3eb80bdb (4-core cloud machine, no graphics card): a sp
 - Models built behind the loading screen are kept in a ZSTD-compressed file in the user folder between runs, named by a hash of the model files and the builder (decided by Block, 2026-12-27, question 93303 (a)); first draft on main (pull request 1123; `ModelCache`, `46.84 MB` on disk, `EntityViews.prewarm_models()` `10.1 s` cold / `~8.9 s` build-only vs `5.4 s` warm on an i7-12700F, 20 threads).
 - Not part of this pass: the wildwood's far tree pictures (uncompressed, no mipmaps; its own thread), far views of built trees, a node each for far logs, stumps, fires and traps (question 1122).
 
-## Partly built: the land loading pass (2026-12-28)
+## First draft on main: the land loading pass (2026-12-28)
 
-Asked for by Kyle (2026-12-28: "making chunk of land load faster"); first draft on branch `claude/project-thread-lpx9gz` (pull request 1090); report `docs/report/2026-12-28-land-loading.md`.
+Asked for by Kyle (2026-12-28: "making chunk of land load faster"); first draft on main (pull request 1090); report `docs/report/2026-12-28-land-loading.md`.
 Measured first on `main` f9a6631a0 (4-core cloud machine, no graphics card, held to 60 frames a second): on High, land came in at about 18 chunk columns a second, half of what a flight at 14 m/s uncovers, and the worker threads stood idle most of the time.
 
 - **A chunk column's blocks are filled about nine times faster, the same blocks** (the granite under the beds in runs and whole chunks; the generation fingerprint is unchanged, no save change).

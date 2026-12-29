@@ -2,7 +2,7 @@
 
 Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
 
-- Action animations (asked for by Block, first draft): `ActionMotions` (`scripts/player/action_motions.gd`) picks a motion for each action (`pick(item, kind, action)`: the result's action, then `by_item`, the tool's `form`, then the kind: swing, scoop, place, throw, shoot, eat, drink, map, gather, join) and samples its keyframes from `data/motions.json` (validated by `GameData`).
+- Action animations (asked for by Block, first draft): `ActionMotions` (`scripts/player/action_motions.gd`) picks a motion for each action (`pick(item, kind, action)`: the result's action, then `by_item`, the tool's `form`, then the kind: swing, scoop, place, throw, shoot, eat, drink, map, spin, gather, join, grind, turn, haul) and samples its keyframes from `data/motions.json` (validated by `GameData`).
   First person, `ActionFeedback.play_motion` / `on_swing` pose the held tool's pivot each frame from the render clock (no tween); third person, `ActionMotions.pose(model, motion, t)` turns `PlayerModel` joints from their rest rotations (`hips_pos` moves the hips, `held` turns the tool in the hand) and `RemotePlayers.act` plays the motion of a co-op player's action over their stance (`PlayerRig`, `data/motions.json` "stances": walk and run cycle from their speed, idle breath, swim, sitting by a burning fire, crouching after working a workpiece; Block, question 176; climbing a rope ladder hand over hand, Block, question 1745).
   Every strike, crossing and coil is now made in the world (the crafting window is gone, Block, question 782): a strike plays the held tool's motion and a crossing or coil the hands' gather motion (`player._do_work_cell`; Block, question 177).
   Held actions stop when their job is done (Block's Stone Age playtest, findings 7, 18 and 23, 2026-12-24; vault task T-0137): a refusal that holding left click or E won't change (the fire is already burning or needs another step first, nothing to do with that item, no room for what you dig) comes back with `"stop": true` (`GameAuthority._fail_stop`), and `HeldStop` sends nothing more for that key, so the message shows once and the hands go back to rest (`ActionFeedback.on_swing` plays no motion for it).
@@ -74,3 +74,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   The struck piece jolts a few millimetres.
   A piece held up (R) makes the same gestures without reaching down.
   Looks only: times, materials and results are unchanged.
+
+- Held jobs run on and a finished craft is lifted (asked for by Block, 2026-12-28, spec approved by Block; first draft on branch `claude/project-thread-lga64w`; `MotionFlow`, `scripts/player/motion_flow.gd`).
+  Grinding, turning a great wheel and hauling a harpoon line have their own motions (`grind`, `turn`, `haul`), for you and for other players.
+  In first person a motion named in `data/motions.json` "loops" goes round that stretch while its button is held and strokes keep coming, instead of starting from rest each stroke (grind, turn, haul, spin, the two drills, eating), then plays on to its end.
+  When a craft's result says what was made, the hands lift that thing once the last stroke is done, then take up what you held again; any new action cuts it short.

@@ -77,10 +77,23 @@ func stop() -> void:
 	_hide_hands(false)
 
 
+## The same with a gamepad in use: its buttons for what the keys do here.
+func _pad_text() -> String:
+	var n := func(key: String) -> String: return PadPrompts.parts_words(PadPrompts.parts(key))
+	var menu := "Press %s for the menu." % n.call("Esc")
+	if not flying:
+		return "Watching %s.  %s and %s for the next player, %s to fly freely.  %s" % [_name_of(watching), n.call("LMB"), n.call("RMB"), n.call("F"), menu]
+	if OneLife.living(authority).is_empty() or _only_me():
+		return "Looking around.  Left stick to fly, %s up, %s down, %s faster.  %s" % [n.call("Space"), n.call("Ctrl"), n.call("Shift"), menu]
+	return "Flying freely.  %s to watch the others again.  %s" % [n.call("LMB"), menu]
+
+
 ## What to show under the crosshair while watching.
 func status_text() -> String:
 	if not active:
 		return ""
+	if PadPrompts.active():
+		return _pad_text()
 	if flying:
 		if OneLife.living(authority).is_empty() or _only_me():
 			return KeyBinds.words("Looking around.  WASD to fly, Space up, Ctrl down, Shift faster.  Esc for the menu.")

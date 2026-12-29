@@ -21,3 +21,4 @@ Raised by moving weaving and coil pots into the world and removing the crafting 
       Built: no filter box anywhere now; long lists still have group headings, the held tool's narrowing and "Show N more".
       Options: (a) leave it out (recommended: the held tool and headings keep lists short, and typing would need the mouse released); (b) add a typed filter to the pick list, opened with a key such as F or Tab, that frees the letter keys while it is open.
      **Answered by Block (2026-12-21): (a), leave the typed filter out; headings, the held tool's narrowing and Show N more keep lists short.**
+     **Changed by Block (2026-12-28): (b), "a search box when > 10 recipes exist";** the mouse is free on the tiles now, so the box is clicked or opened with /.

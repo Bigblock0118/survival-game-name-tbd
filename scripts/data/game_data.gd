@@ -125,6 +125,8 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	var it := _read(ITEMS_PATH, errors)
 	DataParts.merge_items(it, errors)   # data/items/*.json (Block, 2026-12-24)
 	var rc := _read(RECIPES_PATH, errors)
+	DataParts.merge_recipes(rc, errors)   # data/recipes/*.json (Block, 2026-12-28)
+	DataParts.order_recipes(rc, errors)
 	var gd := _read(GUIDE_PATH, errors)
 	DataParts.merge_guide(gd, errors)   # data/guide/*.json
 	Mods.merge_data(it, rc, gd, mods, skipped)   # mods: items, recipes, guide pages (Block, 2026-12-24)
@@ -211,6 +213,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	_validate_lighting(db, errors)
 	_validate_discovery(db, errors)
 	_validate_metal(db, errors)
+	SectionChecks.validate(db, GroundSpots.config(), errors)
 	Smithing.validate(sg, db["recipes"], db["items"], errors)
 	_validate_climate(db, errors)
 	TipData.validate(db, errors)
@@ -1661,7 +1664,7 @@ static func _validate_sound(db: Dictionary, errors: Array[String]) -> void:
 ## sun elevation with every colour and number, a moon cycle above zero.
 static func _validate_lighting(db: Dictionary, errors: Array[String]) -> void:
 	var lt: Dictionary = db["lighting"]
-	for sec in ["sun", "moon", "night", "fog", "keys"]:
+	for sec in ["sun", "moon", "night", "fog", "keys", "agx", "sky_share", "bounce", "ssao", "dreary"]:
 		if not lt.has(sec):
 			errors.append("lighting.json: missing section '%s'" % sec)
 			return
@@ -1675,6 +1678,17 @@ static func _validate_lighting(db: Dictionary, errors: Array[String]) -> void:
 		errors.append("lighting.json moon: cycle_days must be above 0")
 	if float(lt["fog"].get("min_view_m", 0.0)) <= 0.0:
 		errors.append("lighting.json fog: min_view_m must be above 0")
+	DrearyDays.validate(lt, errors)
+	for k in ["white", "contrast", "saturation"]:
+		if float(lt["agx"].get(k, 0.0)) <= 0.0:
+			errors.append("lighting.json agx: %s must be above 0" % k)
+	for k in ["radius_m", "intensity", "power"]:
+		if float(lt["ssao"].get(k, 0.0)) <= 0.0:
+			errors.append("lighting.json ssao: %s must be above 0" % k)
+	if float(lt["sky_share"]) < 0.0 or float(lt["sky_share"]) > 0.9:
+		errors.append("lighting.json: sky_share must be 0 to 0.9")
+	if not (lt["bounce"] is Array and (lt["bounce"] as Array).size() == 3):
+		errors.append("lighting.json: bounce must be 3 numbers")
 	var keys: Array = lt["keys"]
 	if keys.size() < 2:
 		errors.append("lighting.json: needs at least 2 keys")
@@ -1806,7 +1820,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 			"wake_below_core_c", "collapse_hours", "sleep_time_scale", "stages"],
 		"activity": ["work", "work_minutes", "walk", "sprint", "walk_above_mps", "sprint_above_mps"],
 		"respawn": ["hydration", "kcal", "groups", "awake", "camp_radius_m", "camp_fire_up_m", "camp_roof_m", "remains_fade_days"],
-		"water": ["river_mps", "stream_mps", "swim_mps", "swim_up_mps", "float_mps", "chest_m", "wading_push", "climb_out_m", "climb_from_m", "fill_minutes", "max_fills_per_step", "breath_minutes", "breath_recover_minutes", "drown_minutes", "float_categories", "float_step_minutes", "water_c", "cold", "skin_c", "cool_per_c_hour", "unsafe", "power", "dams"],
+		"water": ["river_mps", "stream_mps", "swim_mps", "swim_up_mps", "float_mps", "chest_m", "wading_push", "climb_out_m", "climb_from_m", "fill_minutes", "max_fills_per_step", "breath_minutes", "breath_recover_minutes", "drown_minutes", "float_categories", "float_step_minutes", "water_c", "cold", "skin_c", "cool_per_c_hour", "unsafe", "power", "dams", "races"],
 		"health": ["start", "recover_per_hour", "stages", "normal_name"],
 		"shelter": ["ceiling_max_m", "room_max_m", "heat_easy_m", "openings_max", "blocks_per_opening", "thick_share", "solid_min", "covered_c",
 			"partial_c", "shelter_c", "solid_c", "opening_cost", "fire_boost", "warm_hours", "cool_hours", "quality_min", "quality_max", "green_mult"],
@@ -1821,6 +1835,9 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 				var value = sv[sec][k]
 				if not (value is float or value is int) or float(value) < 0.0 or (k == "reach_m" and float(value) <= 0.0) or ((k.ends_with("_keep") or k == "q_floor") and float(value) > 1.0):
 					errors.append("survival equipment: invalid '%s'" % k)
+	for k in ["check_minutes", "min_mps", "max_mps", "full_slope", "still_mps", "max_cols", "max_mouths"]:   # WaterRaces
+		if float(((sv["water"] as Dictionary).get("races", {}) as Dictionary).get(k, 0.0)) <= 0.0:
+			errors.append("survival water races: '%s' must be above 0" % k)
 	var sub_need := {
 		"cellar": ["depth_m", "radius_m", "doors_max", "earth_c", "share_min", "share_max"],
 		"store_room": ["even_share", "sunk_share", "raid_mult", "heat_share"],
@@ -1910,10 +1927,13 @@ static func _validate_choices(db: Dictionary, errors: Array[String]) -> void:
 	var ch: Dictionary = db["choices"]
 	var groups: Array = ch.get("groups", [])
 	if groups.is_empty():
-		errors.append("recipes.json: choices needs 'groups' (the headings, in order)")
-	for k in ["group_min", "filter_min"]:
+		errors.append("recipes.json: choices needs 'groups' (the goals, in order)")
+	for k in ["goal_min", "filter_min"]:
 		if int(ch.get(k, 0)) < 1:
 			errors.append("recipes.json: choices needs '%s' of at least 1" % k)
+	for k in ["near_piles_m", "again_h", "again_m"]:
+		if float(ch.get(k, 0.0)) <= 0.0:
+			errors.append("recipes.json: choices needs '%s' above 0" % k)
 	var over: Dictionary = ch.get("group_of", {})
 	for rid in over:
 		if not (db["recipes"] as Dictionary).has(rid):
@@ -2422,6 +2442,7 @@ const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
 
 static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
 	var cl: Dictionary = db["climate"]
+	var before := errors.size()
 	for sec in CLIMATE_KEYS:
 		if not cl.has(sec):
 			errors.append("climate.json: missing section '%s'" % sec)
@@ -2429,8 +2450,8 @@ static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
 		for k in CLIMATE_KEYS[sec]:
 			if not (cl[sec] as Dictionary).has(k):
 				errors.append("climate.json %s: missing '%s'" % [sec, k])
-	if not errors.is_empty():
-		return
+	if errors.size() > before:
+		return   # the checks below read these keys; a mistake in another file doesn't stop them
 	for pick in cl["flotsam"]["picks"]:   # what a gale throws up (Flotsam, question 4950)
 		if not (pick is Dictionary) or not db["items"].has(str((pick as Dictionary).get("item", ""))):
 			errors.append("climate.json flotsam: pick names an unknown item: %s" % str(pick))

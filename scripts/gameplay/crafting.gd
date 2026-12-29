@@ -81,15 +81,14 @@ static func refuse_lay(st: Dictionary) -> String:
 static func metal_ok(r: Dictionary, st: Dictionary) -> bool:
 	var never: Array = r.get("not_metals", [])
 	if not never.is_empty():
-		for p in st.get("state", {}).get("parts", []):
+		for p in ColdWork.metal_parts(st):
 			if never.has(str(p.get("material", ""))):
 				return false
 	var only: Array = r.get("metals", [])
 	if only.is_empty():
 		return true
-	for p in st.get("state", {}).get("parts", []):
-		if str(GameData.material(str(p.get("material", ""))).get("category", "")) == "metal":
-			return only.has(str(p["material"]))
+	for p in ColdWork.metal_parts(st):
+		return only.has(str(p["material"]))
 	return false
 
 
@@ -123,27 +122,12 @@ static func stone_refusal(r: Dictionary, st: Dictionary) -> String:
 
 ## Choose (or change, before any work) what to make. "" or the reason not.
 static func choose(wp: Dictionary, rid: String) -> String:
+	var no := RecipeRequirements.stock(rid, wp["src"], str(wp["surface"]))
+	if not no.is_empty():
+		return str(no["say"])
 	var r := GameData.recipe(rid)
-	if r.is_empty() or r["input"] != wp["src"]["item"]:
-		return "That can't be made from this."
-	if HandAssembly.hands_only(r):
-		return HandAssembly.ground_refusal(r)   # joined in the hands, never on the ground (Block, 2026-12-26)
-	if StoneStriking.is_struck(rid):
-		return str(r["refuse"])   # struck in the hand on rock, never laid (Block, 2026-12-28)
-	if not metal_ok(r, wp["src"]):
-		return metal_refusal(r)   # the bronze saw (Block, question 3469)
-	var soft := stone_refusal(r, wp["src"])
-	if soft != "":
-		return soft   # limestone won't make a hammerstone (Block, 2026-12-25)
 	if started(wp) and wp["recipe"] != rid:
 		return "Work has started on it; finish it or abandon it."
-	if not r["surfaces"].has(wp["surface"]):
-		return "%s can't be made on %s." % [r["name"], GameData.surfaces().get(wp["surface"], wp["surface"]).to_lower()]
-	if bool(r.get("dry_wood", false)) and not Fires.stack_dry(wp["src"]):
-		return "Green or rotten wood won't make an ember: the %s for %s must be dry (seasoned or deadwood)." % [
-			ItemDefs.item_name(wp["src"]["item"]).to_lower(), str(r["name"]).to_lower()]
-	if r["kind"] == "repair" and Durability.fraction(wp["src"]) >= 0.999:
-		return "The %s is still sharp: there's nothing to re-edge yet." % ItemDefs.item_name(wp["src"]["item"]).to_lower()
 	wp["recipe"] = rid
 	if not started(wp) and str(wp["src"].get("hammered", "")) == rid:
 		Machines.start_hammered(wp, rid)   # the trip hammer did its hammer stages (question 1901 (c))
@@ -208,6 +192,16 @@ static func tool_ok(r: Dictionary, tool_id: String) -> bool:
 	if str(r.get("edge", "")) != "" and edge_category(tool_id) != str(r["edge"]):
 		return false
 	return need == "" or ToolDefs.tool_data(tool_id).has(need)
+
+
+## Does the recipe, or one of its steps, ask for a tool that this item is?
+static func uses_tool(r: Dictionary, tool_id: String) -> bool:
+	if str(r.get("tool", "")) != "" and tool_ok(r, tool_id):
+		return true
+	for sg: Dictionary in r.get("stages", []):
+		if str(sg.get("tool", "")) != "" and tool_ok(sg, tool_id):
+			return true
+	return false
 
 
 ## The material category ("stone", "metal", ...) of a tool's cutting edge as
@@ -288,7 +282,7 @@ static func stages(r: Dictionary) -> Array:
 		"seconds": float(r["seconds"]), "uses": r.get("extras", {})}]
 
 
-## Can this stage be skipped on this piece: an optional one, or one marked
+## Can this stage be left out on this piece: an optional one, or one marked
 ## "unless_glued" once an earlier stage glued it (a flake glued into its
 ## handle needs no binding: glue or cordage, either holds; Block, 2026-12-25).
 static func optional_now(wp: Dictionary, sg: Dictionary) -> bool:
@@ -794,6 +788,8 @@ static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, to
 	var choices := []
 	for p in r["parts"]:
 		var src: String = p["from"]
+		if src != "input" and not have.has(src):
+			src = used_instead(r, src, have)
 		var st: Dictionary = wp["src"] if src == "input" else (have.get(src, [{}]) as Array)[0]
 		var ch: Dictionary = _choice(st, src == "input", have.get(src, []))
 		# A recipe can turn its source into another material (willow shoots
@@ -814,6 +810,21 @@ static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, to
 	if (wp["src"] as Dictionary).has("arsenic"):
 		out["arsenic"] = wp["src"]["arsenic"]
 	return out
+
+
+## The item that went in for the part `src`, where a stage takes something else
+## instead ("alt": copper wire for cordage, elk rawhide for red deer): what
+## the piece is made of is what was used. `src` itself when nothing did.
+static func used_instead(r: Dictionary, src: String, have: Dictionary) -> String:
+	for sg: Dictionary in stages(r):
+		var uses: Dictionary = sg.get("uses", {})
+		if not uses.has(src):
+			continue
+		for alt: Dictionary in sg.get("alt", []):
+			for k: String in alt.get("uses", {}):
+				if not uses.has(k) and not (have.get(k, []) as Array).is_empty():
+					return k
+	return src
 
 
 ## A tool with one part swapped for a new one (a stone knife's flake): the

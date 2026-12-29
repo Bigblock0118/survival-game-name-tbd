@@ -6,6 +6,7 @@ shader_type spatial;
 // with x0 <= x <= x1 and y <= y0 + slope * x, in the model's own space. An
 // uncut instance has (-9, 9, 99, 0).
 render_mode cull_disabled;
+#include "res://scripts/world/dreary.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_nearest, repeat_enable;
 
@@ -21,7 +22,7 @@ void fragment() {
 	if (model_v.x < cut.x || model_v.x > cut.y || model_v.y > cut.z + cut.w * model_v.x) {
 		discard;
 	}
-	ALBEDO = texture(albedo_tex, UV).rgb;
+	ALBEDO = dreary_look(texture(albedo_tex, UV).rgb);
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.5;
 	METALLIC = 0.0;

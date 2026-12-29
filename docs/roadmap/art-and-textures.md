@@ -18,9 +18,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   The first set is redone in it (dirt, subsoil, gravel, granite, limestone, the dry stone walls and the planks), with plain edges so faces can still turn.
   Block OK'd the look of the first set (2026-12-28).
   Next step: the rest of the block faces, after Block OKs a short plan for them.
-- **Art mood: dreary industrial (asked for by Block, 2026-12-28; first draft of the guide on main (pull request 1200), nothing of it in the game yet):** soot, wear and muted colours from the first day, two looks (clear days, and darker drained overcast fall and winter days), with fire and things you need to spot keeping their colour ([art_mood.md](../art_mood.md), questions 120001 to 120006).
+- **Art mood: dreary industrial (asked for by Block, 2026-12-28; first draft of the guide on main (pull request 1200)):** soot, wear and muted colours from the first day, two looks (clear days, and darker drained overcast fall and winter days), with fire and things you need to spot keeping their colour ([art_mood.md](../art_mood.md), questions 120001 to 120006).
   Redrawn textures keep about today's colours and made things get soot and wear; only dreary weather drains the colour (decided by Block, question 120005).
-  Next step: the light and weather part, as a follow-up to the terrain lighting work (pull request 1150), then textures, models and menus.
+  The light and weather part is a first draft on main ([dreary-days.md](../design/dreary-days.md)); next come textures, models and menus.
 - **One shade per material (asked for by Kyle, 2026-12-21; built):** neighbouring blocks of one textured material are drawn at the same brightness.
   The mesher used to give every block (and every 0.5 m cell) a random brightness tint of 0.93 to 1.05, which showed as a patchwork of light and dark squares on open grass and dirt.
   Textured faces now carry only the face shade; variety comes from the texture's look variants, which only rearrange detail.
@@ -106,6 +106,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Next: visual check on a real first-person and co-op playtest.
 - **Hands between swings (asked for by Block, 2026-12-28, part of the animation notes on weight and feel):** breathing, a walking bob, a lag behind a turn and a raise for a new item, first draft on main, pull request 1152 ([action animations](../design/action-animations.md)).
 - **Hands working a piece (asked for by Block, 2026-12-28, same notes; spec approved by Block):** both hands come up to the piece, each stroke makes the step's own gesture and the piece jolts, first draft on main, pull request 1182 ([action animations](../design/action-animations.md)).
+- **Held jobs that flow, and the lift of a finished craft (asked for by Block, 2026-12-28, same notes; spec approved by Block):** grinding, the great wheel and hauling a line have their own motions, held motions loop instead of restarting each stroke, and what you made is lifted in your hands. Partly built on branch `claude/project-thread-lga64w`: waiting on Block's look at `previews/held-motions/`; next, third-person and co-op crafting poses.
 - **Wildlife (first draft):** `AnimalModels` builds the hare, grouse, brown trout and wolf from boxes in real metres (chunky shapes in the spirit of Vintage Story's animals, asked for by Block), textured with fur, feather and skin layers (`surface.fur_hare`, `fur_wolf`, `feathers_grouse`, `skin_trout`).
   An `AnimalRig` swings the legs (bounding hare, trotting wolf, stepping grouse), bobs the head, flicks the ears and beats the fish's tail from how fast the animal moves, and looks about when idle; render clock only, no game state.
   Carcasses lie on their side, show bare flesh (`surface.flesh`) once skinned or plucked, shrink once gutted and turn dull green-grey as they spoil.

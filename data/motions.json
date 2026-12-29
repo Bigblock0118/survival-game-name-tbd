@@ -1,6 +1,68 @@
 {
-	"_about": "Player action motions (ActionMotions). Each motion has fp (first person: keys [t, [x, y, z] metres, [x, y, z] degrees] for the held tool's pivot, added to its rest place) and tp (third person, what co-op players see on PlayerModel: keys [t, {joint: [x, y, z] degrees}] added to the joint's rest pose; a joint left out of a key is at rest there). t runs 0-1 over the motion's time; keys ease smoothly between each other and the motion starts and ends at rest. impact: when the blow lands (0-1). min_s / max_s: the motion is stretched to the action's time between these. Joints: hips, torso, neck, shoulder_l/r, elbow_l/r, hip_l/r, knee_l/r (PlayerModel). Pick order: by_action (the authority's result action), then by_item, then by_form (data/tool_forms.json), then by_kind (swing, scoop, place, throw, shoot, eat, drink, map, gather), then default.",
+	"_about": "Player action motions (ActionMotions). Each motion has fp (first person: keys [t, [x, y, z] metres, [x, y, z] degrees] for the held tool's pivot, added to its rest place) and tp (third person, what co-op players see on PlayerModel: keys [t, {joint: [x, y, z] degrees}] added to the joint's rest pose; a joint left out of a key is at rest there). t runs 0-1 over the motion's time; keys ease smoothly between each other and the motion starts and ends at rest. impact: when the blow lands (0-1). loops: [from, to] of a motion it goes round while its button is held (MotionFlow), so a held job doesn't start over each stroke; \"linear\": keys play without easing (a turning wheel). min_s / max_s: the motion is stretched to the action's time between these. Joints: hips, torso, neck, shoulder_l/r, elbow_l/r, hip_l/r, knee_l/r (PlayerModel). Pick order: by_action (the authority's result action), then by_item, then by_form (data/tool_forms.json), then by_kind (swing, scoop, place, throw, shoot, eat, drink, map, gather, spin, join, grind, turn, haul), then default.",
 	"motions": {
+		"grind": {
+			"impact": 0.5, "min_s": 0.7, "max_s": 1.2,
+			"fp": [
+				[0.15, [-0.26, -0.04, -0.14], [-40, 30, -30]],
+				[0.32, [-0.2, -0.065, -0.16], [-40, 30, -30]],
+				[0.5, [-0.14, -0.04, -0.14], [-40, 30, -30]],
+				[0.68, [-0.2, -0.065, -0.16], [-40, 30, -30]],
+				[0.85, [-0.26, -0.04, -0.14], [-40, 30, -30]]
+			],
+			"tp": [
+				[0.15, {"torso": [22, 0, 0], "neck": [15, 0, 0], "shoulder_r": [-55, 0, 0], "elbow_r": [-35, 0, 0], "shoulder_l": [-55, 0, 0], "elbow_l": [-40, 0, 0]}],
+				[0.5, {"torso": [26, 0, 0], "neck": [15, 0, 0], "shoulder_r": [-60, 0, 0], "elbow_r": [-25, 0, 0], "shoulder_l": [-60, 0, 0], "elbow_l": [-30, 0, 0]}],
+				[0.85, {"torso": [22, 0, 0], "neck": [15, 0, 0], "shoulder_r": [-55, 0, 0], "elbow_r": [-35, 0, 0], "shoulder_l": [-55, 0, 0], "elbow_l": [-40, 0, 0]}]
+			]
+		},
+		"turn": {
+			"impact": 0.5, "min_s": 0.8, "max_s": 1.4, "linear": true,
+			"fp": [
+				[0.1, [-0.14, 0.21, -0.18], [-0.0, 0, 0]],
+				[0.2, [-0.14, 0.172, -0.272], [-21.2, 0, 0]],
+				[0.3, [-0.14, 0.08, -0.31], [-30.0, 0, 0]],
+				[0.4, [-0.14, -0.012, -0.272], [-21.2, 0, 0]],
+				[0.5, [-0.14, -0.05, -0.18], [-0.0, 0, 0]],
+				[0.6, [-0.14, -0.012, -0.088], [21.2, 0, 0]],
+				[0.7, [-0.14, 0.08, -0.05], [30.0, 0, 0]],
+				[0.8, [-0.14, 0.172, -0.088], [21.2, 0, 0]],
+				[0.9, [-0.14, 0.21, -0.18], [0.0, 0, 0]]
+			],
+			"tp": [
+				[0.1, {"torso": [0, 0, 0], "shoulder_r": [-115, 0, 0], "elbow_r": [-20, 0, 0]}],
+				[0.3, {"torso": [10, 0, 0], "shoulder_r": [-80, 0, 0], "elbow_r": [-5, 0, 0]}],
+				[0.5, {"torso": [10, 0, 0], "shoulder_r": [-40, 0, 0], "elbow_r": [-30, 0, 0]}],
+				[0.7, {"torso": [0, 0, 0], "shoulder_r": [-70, 0, 0], "elbow_r": [-70, 0, 0]}],
+				[0.9, {"torso": [0, 0, 0], "shoulder_r": [-115, 0, 0], "elbow_r": [-20, 0, 0]}]
+			]
+		},
+		"haul": {
+			"impact": 0.5, "min_s": 0.6, "max_s": 1.1,
+			"fp": [
+				[0.15, [-0.18, 0.05, -0.2], [-12, 20, 0]],
+				[0.5, [0.02, -0.1, 0.1], [28, -10, 0]],
+				[0.68, [-0.04, 0.05, 0.02], [8, 0, 0]],
+				[0.85, [-0.18, 0.05, -0.2], [-12, 20, 0]]
+			],
+			"tp": [
+				[0.15, {"torso": [12, 0, 0], "neck": [0, 0, 0], "shoulder_r": [-90, 0, 0], "elbow_r": [-10, 0, 0], "shoulder_l": [-85, 0, 0], "elbow_l": [-20, 0, 0]}],
+				[0.5, {"torso": [-8, 0, 0], "neck": [0, 0, 0], "shoulder_r": [-25, 0, 0], "elbow_r": [-105, 0, 0], "shoulder_l": [-30, 0, 0], "elbow_l": [-95, 0, 0]}],
+				[0.68, {"torso": [2, 0, 0], "neck": [0, 0, 0], "shoulder_r": [-55, 0, 0], "elbow_r": [-60, 0, 0], "shoulder_l": [-55, 0, 0], "elbow_l": [-60, 0, 0]}],
+				[0.85, {"torso": [12, 0, 0], "neck": [0, 0, 0], "shoulder_r": [-90, 0, 0], "elbow_r": [-10, 0, 0], "shoulder_l": [-85, 0, 0], "elbow_l": [-20, 0, 0]}]
+			]
+		},
+		"lift": {
+			"impact": 0.5, "min_s": 0.4, "max_s": 1.0,
+			"fp": [
+				[0.3, [-0.22, 0.12, -0.02], [16, 35, 0]],
+				[0.75, [-0.22, 0.13, -0.02], [16, 65, 0]]
+			],
+			"tp": [
+				[0.3, {"torso": [0, 0, 0], "neck": [20, 0, 0], "shoulder_r": [-60, 0, 0], "elbow_r": [-70, 0, 0], "shoulder_l": [-60, 0, 0], "elbow_l": [-70, 0, 0]}],
+				[0.75, {"torso": [0, 0, 0], "neck": [20, 0, 0], "shoulder_r": [-60, 0, 0], "elbow_r": [-70, 0, 0], "shoulder_l": [-60, 0, 0], "elbow_l": [-70, 0, 0]}]
+			]
+		},
 		"spin": {"impact": 0.5, "min_s": 0.4, "max_s": 1.0, "fp": [[0.05, [0.0, 0.02, -0.02], [-4, 0, 0]], [0.35, [0.01, 0.0, -0.02], [-4, 120, 0]], [0.65, [-0.01, -0.01, -0.02], [-4, 240, 0]], [0.95, [0.0, 0.02, -0.02], [-4, 360, 0]]], "tp": [[0.05, {"neck": [20, 0, 0], "shoulder_l": [-95, -10, 0], "elbow_l": [-40, 0, 0], "shoulder_r": [-40, 10, 0], "elbow_r": [-60, 0, 0]}], [0.5, {"neck": [20, 0, 0], "shoulder_l": [-95, -10, 0], "elbow_l": [-45, 0, 0], "shoulder_r": [-45, -10, 0], "elbow_r": [-70, 0, 0]}], [0.95, {"neck": [20, 0, 0], "shoulder_l": [-95, -10, 0], "elbow_l": [-40, 0, 0], "shoulder_r": [-40, 10, 0], "elbow_r": [-60, 0, 0]}]]},
 		"chop": {
 			"impact": 0.45, "min_s": 0.35, "max_s": 1.4,
@@ -377,10 +439,11 @@
 		"scoop": {"stop_ms": 0, "dip_deg": 0.0, "roll_deg": 0.0},
 		"hand_scoop": {"stop_ms": 0, "dip_deg": 0.0, "roll_deg": 0.0}
 	},
-	"by_action": {"loosen": "", "break": "", "scoop": "scoop", "chop": "chop", "strip": "cut", "cut": "", "gather": "gather", "harvest": "gather", "pickup": "gather", "pick_up": "gather", "take": "gather", "take_catch": "gather", "drink": "drink", "light": "", "map_stroke": "map", "map_touch_stroke": "map", "till": "till", "throw": "throw", "strike": "", "strike_stone": "knap", "thrust": "stab", "scrape": "cut"},
+	"by_action": {"loosen": "", "break": "", "scoop": "scoop", "chop": "chop", "strip": "cut", "cut": "", "gather": "gather", "harvest": "gather", "pickup": "gather", "pick_up": "gather", "take": "gather", "take_catch": "gather", "drink": "drink", "light": "", "map_stroke": "map", "map_touch_stroke": "map", "till": "till", "throw": "throw", "strike": "", "strike_stone": "knap", "thrust": "stab", "scrape": "cut", "draw": "gather"},
 	"by_item": {"digging_stick_improvised": "dig", "digging_stick_basic": "dig", "digging_stick_refined": "dig", "wooden_spade": "scoop", "iron_shod_spade": "scoop", "wooden_hoe": "till", "hammerstone": "knap", "antler_hammer": "knap", "pressure_flaker": "knap", "pyrite": "knap", "hafted_stone_axe": "chop", "stone_hand_axe": "chop", "wooden_mallet": "chop", "club": "strike", "war_club": "strike", "copper_spear": "stab", "copper_dagger": "stab", "bronze_sword": "strike", "copper_halberd": "chop", "sling": "throw", "flail": "strike", "throwing_stick": "strike", "wooden_spear": "stab", "stone_tipped_spear": "stab", "leister": "stab", "harpoon": "stab", "harpoon_line": "stab", "fire_drill": "drill", "bow_drill": "saw", "bow": "shoot", "hands": "gather", "spear_thrower": "throw"},
 	"by_form": {"flake": "cut", "scraper": "cut", "knife": "cut", "chisel": "cut", "awl": "cut", "burin": "cut", "needle": "cut", "flaker": "knap", "hand_axe": "chop", "axe": "chop", "axe_head": "chop", "point": "stab", "arrowhead": "cut"},
-	"by_kind": {"swing": "strike", "scoop": "hand_scoop", "place": "place", "throw": "throw", "shoot": "shoot", "eat": "eat", "drink": "drink", "map": "map", "spin": "spin", "gather": "gather", "join": "join"},
+	"loops": {"grind": [0.15, 0.85], "turn": [0.1, 0.9], "haul": [0.15, 0.85], "spin": [0.05, 0.95], "saw": [0.12, 0.84], "drill": [0.362, 0.69], "eat": [0.31, 0.6]},
+	"by_kind": {"swing": "strike", "scoop": "hand_scoop", "place": "place", "throw": "throw", "shoot": "shoot", "eat": "eat", "drink": "drink", "map": "map", "spin": "spin", "gather": "gather", "join": "join", "grind": "grind", "turn": "turn", "haul": "haul"},
 	"default": "strike",
 	"_about_emotes": "emotes: gestures for co-op (Emotes; asked for by Block, 2026-12-18). Hold B for the emote wheel, point at one and let go (or press its number). Each has an id, the name on the wheel, what others read under your name while it plays (says, after your name: 'Kyle waves') and its motion (an emote_* motion above, played for its max_s seconds). Listed clockwise from the top of the wheel.",
 	"emotes": [

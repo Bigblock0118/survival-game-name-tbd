@@ -13,6 +13,7 @@ From pull request 1103 ([design](../design/shore-life.md)).
   Not built: a buried shoal can't be dug for.
   - (a) Yes, as a later addition (recommended).
   - (b) No.
+  **Answered by Kyle (2026-12-28, on a card): (b), no; buried sand eels stay out of reach and are caught with nets.**
 110303. **How much food is a tiny fish?**
   Built: one whole raw fish each, the same as a minnow (question 4610), because the game has no smaller amount.
   **As built until a playtest (Block's rule, 2026-12-24).**

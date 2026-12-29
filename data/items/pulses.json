@@ -1,0 +1,80 @@
+{
+	"_about": "Peas, lentils and farm flax (Block, 2026-12-28: crops first). Peas and lentils are gathered already shelled, so the seed is also the food; they give nitrogen back to their plot. Numbers are as built until a playtest (Block's rule, 2026-12-24).",
+	"items": {
+		"wild_peas": {
+			"name": "Wild peas",
+			"category": "food",
+			"weight": 0.03,
+			"stack": 64,
+			"sow": "wild_pea",
+			"boils_into": "peas_boiled",
+			"eat_refuse": "Dried peas are too hard to eat raw: boil them first.",
+			"food": {"kcal": 70, "carbs": 12, "protein": 6, "bulk": 8},
+			"spoil": {"keeps_h": 4320, "rots_h": 720},
+			"look": {"shape": "pile", "color": [0.45, 0.4, 0.24]}
+		},
+		"peas": {
+			"name": "Field peas",
+			"category": "food",
+			"weight": 0.03,
+			"stack": 64,
+			"sow": "pea",
+			"boils_into": "peas_boiled",
+			"eat_refuse": "Dried peas are too hard to eat raw: boil them first.",
+			"food": {"kcal": 70, "carbs": 12, "protein": 6, "bulk": 8},
+			"spoil": {"keeps_h": 4320, "rots_h": 720},
+			"look": {"shape": "pile", "color": [0.68, 0.66, 0.3]}
+		},
+		"peas_boiled": {
+			"name": "Boiled peas",
+			"category": "food",
+			"weight": 0.08,
+			"stack": 32,
+			"food": {"kcal": 80, "carbs": 13, "protein": 7, "water": 5, "bulk": 12},
+			"spoil": {"keeps_h": 36, "rots_h": 24},
+			"look": {"shape": "pile", "color": [0.55, 0.62, 0.26]}
+		},
+		"wild_lentils": {
+			"name": "Wild lentils",
+			"category": "food",
+			"weight": 0.02,
+			"stack": 64,
+			"sow": "wild_lentil",
+			"boils_into": "lentils_boiled",
+			"eat_refuse": "Dried lentils are too hard to eat raw: boil them first.",
+			"food": {"kcal": 65, "carbs": 11, "protein": 7, "bulk": 8},
+			"spoil": {"keeps_h": 4320, "rots_h": 720},
+			"look": {"shape": "pile", "color": [0.36, 0.22, 0.14]}
+		},
+		"lentils": {
+			"name": "Lentils",
+			"category": "food",
+			"weight": 0.02,
+			"stack": 64,
+			"sow": "lentil",
+			"boils_into": "lentils_boiled",
+			"eat_refuse": "Dried lentils are too hard to eat raw: boil them first.",
+			"food": {"kcal": 65, "carbs": 11, "protein": 7, "bulk": 8},
+			"spoil": {"keeps_h": 4320, "rots_h": 720},
+			"look": {"shape": "pile", "color": [0.66, 0.4, 0.2]}
+		},
+		"lentils_boiled": {
+			"name": "Boiled lentils",
+			"category": "food",
+			"weight": 0.06,
+			"stack": 32,
+			"food": {"kcal": 75, "carbs": 12, "protein": 8, "water": 5, "bulk": 12},
+			"spoil": {"keeps_h": 36, "rots_h": 24},
+			"look": {"shape": "pile", "color": [0.52, 0.34, 0.18]}
+		},
+		"farm_flax_seed": {
+			"name": "Farm flax seed",
+			"category": "material",
+			"weight": 0.003,
+			"stack": 64,
+			"sow": "flax",
+			"strains_into": {"liquid": "linseed_oil", "litres": 0.03, "pulp": "linseed_cake", "takes": 3, "press_only": true},
+			"look": {"shape": "pile", "color": [0.62, 0.42, 0.18]}
+		}
+	}
+}

@@ -44,11 +44,20 @@ static func info(c: HintCtx) -> Array:
 			if rmb[0] == "RMB" and RightClick.picks_up(c.authority, t, false, c.pid, c.held()):
 				rmb[0] = "Shift+RMB"   # a plain right click picks it up
 			b.acts.append(rmb)
+		_add_again(c, b)
 		_add_eating(c, b)
 		return b.result()
 	VoxelHints.fill(c, b)
+	_add_again(c, b)
 	_add_eating(c, b)
 	return b.result()
+
+
+## R where a piece was just finished: the same again (CraftAgain).
+static func _add_again(c: HintCtx, b: HintBox) -> void:
+	var rid := CraftAgain.offer(c.authority, c.pid, c.target)
+	if rid != "":
+		b.acts.push_front(["R", CraftAgain.words(rid), true])
 
 
 ## Holding right click eats the food in hand wherever it is aimed (EatHold),
@@ -99,6 +108,9 @@ static func _water(c: HintCtx, t: Dictionary) -> Array:
 	var ice := Ice.thick_cm(c.world, mc.x >> 1, mc.z >> 1, c.world.ice_hours, mc.y * 0.5) if c.world.get_micro(mc.x, mc.y + 1, mc.z) != VoxelDefs.WATER else 0.0
 	if ice >= float(ThinIce.cfg()["hold_cm"]):
 		return ["Ice", "%s thick: %s" % [Units.small(ice), ThinIce.words(ice)], wacts]   # (Kyle, 2026-12-28)
+	var channel := ChannelHints.line(c.world, mc.x >> 1, mc.y >> 1, mc.z >> 1)
+	if channel != "":
+		return ["Channel", "%s You're at %d%% water" % [channel, w], wacts]
 	return ["Water", "You're at %d%% water" % w, wacts]
 
 

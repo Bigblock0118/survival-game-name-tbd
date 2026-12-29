@@ -42,3 +42,17 @@ static func forget(a: GameAuthority) -> void:
 	for k in keys():
 		if a.has_meta(k):
 			a.remove_meta(k)
+
+
+## What a player carries that is told in this computer's running time (when they
+## last swung, sipped, turned the spindle or the wheel). It is saved with them,
+## and after the game was started again that time can lie hours ahead of now:
+## everything it paces was refused as too soon until the game had run that long,
+## so the spindle was dead for two hours after a two-hour evening. Called for
+## everyone a save brings (GameAuthority.from_save) and for a player who comes
+## back to a co-op game (NetSync.join_player). A new such stamp goes in here.
+static func restart_clocks(p: Dictionary) -> void:
+	p["last_swing"] = -100000
+	p["last_sip"] = -100000
+	for k in ["spin_ms", "wheel_ms", "line_cast"]:   # Spinning, SpinningWheels, HarpoonLines (the cast still being drawn)
+		p.erase(k)
