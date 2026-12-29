@@ -186,6 +186,7 @@ Systems, one file each:
 - [Wind, storms and weather effects](wind-and-weather-effects.md): the `Wind` system, storms, lightning, rain and snow visuals, shader globals, wet look.
 - [Wood and tools by hand](wood-by-hand.md): beams, planks, walls, doors, shields and wooden tools hewn, split, carved, pegged and lashed place by place, and five mendings (`data/hand_moves/wood.json`, `PieceMoveModels`), first draft (pull request 1319).
 - [Butchery by hand](butchery.md): a carcass skinned, opened and jointed along marks on the animal, the hide peeling back, nicks and clean cuts in its quality (`ButcheryCuts`, `CarcassShape`, `CarcassSpots`, `CarcassMarks`), first draft.
+- [Work stations by hand](stations-by-hand.md): the mortar, crushing stone, quern and threshing floor worked mark by mark, grain tossed in the gusts, and the rest that makes a spun thread even (`StationWork`, `StationMarks`, `WindToss`, `SpinRhythm`, `SpinCue`), first draft.
 - [World details](world-details.md): springs, fords, marsh plants, cold water, unsafe pond water, generated entities.
 - [World layout and generation](world.md): map size, regions, rivers, streams, outcrops, mountain ranges and their tree line (`Mountains`), the endless map, latitude.
 - [World lighting](world-lighting.md): sky, sun and moon, eye adaptation, held-light shadows.

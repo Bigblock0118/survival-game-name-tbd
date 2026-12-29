@@ -30,7 +30,7 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			b.acts.append(["Hold LMB", "%s %s" % [verb, ItemDefs.item_name(held).to_lower()], true])
 		else:
 			b.acts.append(["Hold LMB", "%s %s" % [verb, " or ".join(names.slice(0, 2))], false])
-	if kind == Pounding.FLOOR and mine == "toss":
+	if kind == Pounding.FLOOR and mine == "toss" and not Pounding._next(e, "toss").is_empty():
 		var w: Dictionary = steps["toss"].get("wind", {})
 		if not w.is_empty() and c.clock != null:
 			b.info += "  ·  " + WindToss.words(c.authority, e["pos"], w)

@@ -20,6 +20,8 @@ Juicing (mash then strain, question 1495) is its own branch and design file.
   Hold E takes the crushing stone up with what's on it, like the mortar.
 - `Pounding.work_step(a, id, e, step, amount)` adds work with no player, for a mill or a powered thresher or stamp mill (the mechanical power thread's hook).
 
+- By hand each step is worked place by place, with marks on the heap, since 2026-12-29: see [work stations by hand](stations-by-hand.md).
+
 ## Threshing and tossing (question 1480)
 
 - Ears (`einkorn_ears`, `barley_ears`) no longer grind in the mortar.
@@ -60,6 +62,8 @@ Juicing (mash then strain, question 1495) is its own branch and design file.
 - `PoundingVoxels` builds the voxel mesh (cached per look): a hide, mat or bare patch, or the slab, with up to four heaps in their own slots: ears drawn as a sheaf, straw as a flat bundle, everything else as a mound in the item's colour.
 - `PoundingHints` fills the crosshair box (one "Hold LMB" line per step with the work left, the wind while a grain-tossing basket is held, the E line) and the right-click lines (put on, refuse text, spread or set down here).
 - Leads-to lines come from `WorldUses` (threshes, tosses, crushes).
+
+  Heaps with places still to work are drawn by `StationMarks` instead.
 
 ## Co-op
 

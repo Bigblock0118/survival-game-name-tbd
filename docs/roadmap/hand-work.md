@@ -1,7 +1,7 @@
 # Hand work beyond crafting: systems that need more to them (plan)
 
 Part of the plan in `ROADMAP.md`.
-Butchery is built as a first draft; nothing else here is.
+Butchery and the work stations are built as first drafts; nothing else here is.
 
 ## Direction
 
@@ -18,9 +18,8 @@ Lines marked (Block) are what the card said; the ideas under them are Claude's, 
 1. **Butchery follows cut lines (Block):** you follow lines on the carcass and the hide peels back; clean cuts give a better hide, ragged ones a worse one.
    - **Built:** a first draft on main (pull request 1326), to the short spec Block OK'd on a card (2026-12-29): [design](../design/butchery.md), numbers in questions 132601 to 132603.
 2. **Work at stations by hand (Block):** you aim where to pound, grind or beat, and keep a steady rhythm at the spindle.
-   - Its short spec is OK'd (Block, 2026-12-29, "Build it as planned"); it is built next.
-   - The card named the mortar, quern, threshing floor and spindle; the crushing stone works the same way today, a held button (`Pounding`, `Spinning`), and goes with them (Claude's reading).
-   - Ideas: the heap changes where it is worked; grain is tossed with the wind; uneven turning makes weaker thread.
+   - **Built:** a first draft on main (pull request PRNUM), to the short spec Block OK'd on a card (2026-12-29, "Build it as planned"): [design](../design/stations-by-hand.md), numbers in questions PRNUM01 to PRNUM04.
+   - The card named the mortar, quern, threshing floor and spindle; the crushing stone and both spinning wheels went with them (Claude's reading).
 3. **Line fishing from the bank and the canoe, with a fight (Block):** bait, throw, time the strike, then give and pull line or the cord snaps.
    - This widens question 3565 (b), where Block had the hand line used only from a canoe (`HandLines`).
    - Ideas: a hand line first, then a pole; a float to watch; the fish that bite still depend on water, depth, hour and season.

@@ -49,6 +49,7 @@ static func state(a: GameAuthority, pos: Vector3, w: Dictionary) -> String:
 static func pour(a: GameAuthority, id: int, e: Dictionary, step: String, amount: float) -> Dictionary:
 	var out := {"ok": false}
 	var key := str(Pounding.steps_of(str(e["kind"]))[step]["key"])
+	var portions := 0
 	for i in 8:
 		var st := Pounding._next(e, step)
 		if st.is_empty() or amount <= 0.001:
@@ -58,8 +59,11 @@ static func pour(a: GameAuthority, id: int, e: Dictionary, step: String, amount:
 		if not r.get("ok", false):
 			break
 		amount -= need
+		portions += 1 if r.get("completed", false) else 0
 		if not out.get("completed", false) or r.get("completed", false):
 			out = r
+	if portions > 1:
+		out["text"] = "Tossed %d portions clean. Press E to take them." % portions
 	return out
 
 

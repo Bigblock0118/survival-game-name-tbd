@@ -1065,7 +1065,9 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 	var first := detail.get_slice("\n", 0)
 	var shown := detail if full else first
 	var list := actions if full else compact_actions(actions)
-	_more.visible = title != "" and (shown != detail or list.size() < actions.size())
+	if target_bottom:   # hands at work: only what can be done, or the box hides the work
+		list = actions.filter(func(a: Array) -> bool: return bool(a[2]))
+	_more.visible = title != "" and (shown != detail or (list.size() < actions.size() and not target_bottom))
 	_target.visible = title != ""
 	if _target.text != title:
 		_target.text = title
