@@ -66,6 +66,17 @@ static func run(t, site: Vector3i) -> void:
 	a.request_fish(1, "throw", Vector3.FORWARD, 0.0)
 	var baits := a.count_item(1, "fish_raw")
 	ln = LineFishing.line_of(a, 1)
+	var was: Vector3 = ln["at"]
+	for i in 12:   # half a metre a second, as a river takes it: 6 m would be past drift_m
+		ln["from"] = (ln["from"] as Vector3) - Vector3(0.5, 0, 0)
+		LineFishing.step(a, 1, 1.0)
+		ln["t"] = 0.0
+		ln["ph"] = LineFishing.WAIT
+		ln["bite_h"] = -1.0
+	t.check(not LineFishing.line_of(a, 1).is_empty(), "a canoe drifting with the stream keeps its line down")
+	a.players[1]["pos"] = (a.players[1]["pos"] as Vector3) + Vector3(0.4, 0, 0)
+	LineFishing.step(a, 1, 0.1)
+	t.check(absf((ln["at"] as Vector3).x - was.x - 0.4) < 0.05, "and the float goes along beside it (%.2f m)" % ((ln["at"] as Vector3).x - was.x))
 	ln["from"] = (ln["from"] as Vector3) + Vector3(float(HandLines.cfg()["drift_m"]) + 1.0, 0, 0)
 	LineFishing.step(a, 1, 0.1)
 	t.check(LineFishing.line_of(a, 1).is_empty() and a.count_item(1, "fish_raw") == baits + 1, "moving off pulls the line in with the bait still on")

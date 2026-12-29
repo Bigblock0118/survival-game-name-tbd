@@ -87,7 +87,7 @@ static func roll_bite(a: GameAuthority, pid: int, ln: Dictionary, odds: Dictiona
 ## the side looked to, or the other side or right under it where it's too shallow.
 static func over_side(a: GameAuthority, e: Dictionary, from: Vector3, dir: Vector3, least: float) -> Vector3:
 	var yaw := float(e.get("yaw", 0.0))
-	var bow := Vector3(-sin(yaw), 0, -cos(yaw))
+	var bow := Vector3(sin(yaw), 0, cos(yaw))
 	var side := Vector3(cos(yaw), 0, -sin(yaw)) * (Canoes.half_size(e).x + 0.6)
 	if side.dot(dir) < 0.0:
 		side = -side
@@ -96,3 +96,15 @@ static func over_side(a: GameAuthority, e: Dictionary, from: Vector3, dir: Vecto
 		if FishHabits.water_here(a, p.x, p.z).x >= least:
 			return p
 	return e["pos"]
+
+
+## A line let down from a canoe goes with it as the stream carries it, and
+## counts as moved off only by what the canoe does faster than drift_mps.
+static func drift(a: GameAuthority, pid: int, ln: Dictionary, dt: float) -> void:
+	var e := Canoes.riding(a, pid)
+	if not ln.has("rel") or e.is_empty():
+		return
+	var now: Vector3 = a.players[pid]["pos"]
+	ln["from"] = (ln["from"] as Vector3).move_toward(now, float(cfg()["drift_mps"]) * dt)
+	var p := over_side(a, e, now, (ln["rel"] as Vector3).rotated(Vector3.UP, float(e.get("yaw", 0.0))), 0.1)
+	ln["at"] = Vector3(p.x, (ln["at"] as Vector3).y, p.z)

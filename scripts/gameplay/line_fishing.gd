@@ -145,6 +145,7 @@ static func throw_line(a: GameAuthority, pid: int, dir: Vector3, power: float) -
 	_lines(a)[pid] = ln
 	_show(a, pid, ln)
 	if not boat.is_empty():
+		ln["rel"] = _flat(dir).rotated(Vector3.UP, -float(boat.get("yaw", 0.0)))   # the side it hangs over
 		a.feedback.emit(pid, "You let the line down %s. Watch the float." % ("to the bed, %s" % Units.length(depth) if hook_m >= depth else "as far as it goes, %s" % Units.length(hook_m)))
 	return {"ok": true, "action": "throw_line", "at": p, "depth": depth}
 
@@ -240,6 +241,7 @@ static func step(a: GameAuthority, pid: int, dt: float) -> void:
 	var ln := line_of(a, pid)
 	if ln.is_empty():
 		return
+	HandLines.drift(a, pid, ln, dt)
 	var why := _pulled_in(a, pid, ln)
 	if why != "":
 		_end(a, pid)
@@ -262,7 +264,7 @@ static func step(a: GameAuthority, pid: int, dt: float) -> void:
 			if line_of(a, pid).is_empty():
 				return
 	ln["show"] = float(ln["show"]) + dt
-	if was != str(ln["ph"]) or (was == FIGHT and float(ln["show"]) >= SHOW_S):
+	if was != str(ln["ph"]) or ((was == FIGHT or ln.has("rel")) and float(ln["show"]) >= SHOW_S):
 		_show(a, pid, ln)
 
 

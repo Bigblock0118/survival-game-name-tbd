@@ -18,7 +18,8 @@ Left click fishes, with a shell, bone or copper hook line in hand, or a fishing 
 
 Right click brings a line in, with the bait if it is still on.
 On foot with no line out, right click with a hook line still sets it as a trap.
-The line comes in by itself when the player walks or drifts 5 m, takes another thing in hand or falls asleep.
+From a canoe it hangs beside the hull, on the side looked to, and goes along as the stream carries the canoe (`HandLines.over_side`, `drift`; up to 1 m/s).
+The line comes in by itself when the player walks or paddles off 5 m, takes another thing in hand or falls asleep.
 
 - **Which fish come, and when,** is as for set lines: the water, depth, hour, season and stock (`HandLines.odds_at`), `mult` times as often. From the bank the hook lies in what water is there; from a boat it reaches the bed or 30 m.
 - **Stronger fish** (their health) pull harder: perch and trout come in easily, a pike is the measure, salmon and sturgeon need patience.
@@ -35,5 +36,5 @@ Not included: reels, flies, and new fish or baits.
 - `FishingHands` (player side): what left click does. A hook line fishes when the crosshair is on water or on nothing in reach; a pole also over ground, since it does nothing else.
 - What others see is `players[pid]["fishing"]`: the float's place, the phase, and in a fight the strain. `FishingLineViews` draws the cord, float, rings and splashes from it for every player, and bends the pole (`FishingPole`, jointed).
 - `FishCue` has the crosshair box and bar while a line is out, `FishingHints` the box before that.
-- Numbers: `data/animals.json` "hand_lines" (question numbers FPRNUM01 to FPRNUM04 in `docs/questions/qFPRNUM00-line-fishing.md`).
+- Numbers: `data/animals.json` "hand_lines" (question numbers FPRNUM01 to FPRNUM05 in `docs/questions/qFPRNUM00-line-fishing.md`).
 - Checks: `tests/smoke_hand_lines.gd` (bank, pole, boxes, canoe), `tests/smoke_line_fight.gd`.

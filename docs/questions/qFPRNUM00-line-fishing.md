@@ -1,4 +1,4 @@
-# Questions FPRNUM01 to FPRNUM04: fishing with a line
+# Questions FPRNUM01 to FPRNUM05: fishing with a line
 
 From pull request FPRNUM, the third system in [hand work beyond crafting](../roadmap/hand-work.md).
 
@@ -16,4 +16,8 @@ FPRNUM03. **How hard is the fight?**
 
 FPRNUM04. **What does a pole add?**
       Built: a longer throw and 1.45 times the pull the cord holds; it lasts 60 landed fish.
+      **As built until a playtest (Block's rule, 2026-12-24).**
+
+FPRNUM05. **When does a canoe pull its line in?**
+      Built: the line drifts along with the canoe up to 1 metre a second, and paddling 5 m further than that brings it in.
       **As built until a playtest (Block's rule, 2026-12-24).**
