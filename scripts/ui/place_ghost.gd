@@ -10,6 +10,9 @@ extends RefCounted
 ## `boxes` and the right-click line shows `text` (ItemHints.rmb_place).
 ## `boxes` is one box round the whole space the piece takes, not one per
 ## post, rail or panel in it (docs/design/aim-outlines.md).
+## `solids` are the piece's own boxes, one per panel, step or post, drawn as a
+## tinted see-through copy inside that outline (Block, 2026-12-28: a wireframe
+## cube doesn't show a door's side, a stair's direction or a roof's slope).
 
 const OK_COLOR := Color(0.4, 1.0, 0.45, 1.0)
 const NO_COLOR := Color(1.0, 0.3, 0.25, 1.0)
@@ -25,6 +28,8 @@ static func plan(a: GameAuthority, pid: int, st: Variant, target: Dictionary) ->
 	if st == null or target.is_empty() or bool(target.get("lay", false)):
 		return {}
 	var item := str((st as Dictionary)["item"])
+	if BuildSites.starts(a, pid, item, target):
+		return _site(a, pid, target)
 	if Beams.is_run_item(item):
 		if str(target.get("beam_pitch", "x")) != "" or not Beams.can_level(item) or str(target.get("kind", "")) != "voxel":
 			return {}   # a rafter: the two-click run preview (player)
@@ -47,6 +52,7 @@ static func plan(a: GameAuthority, pid: int, st: Variant, target: Dictionary) ->
 		var pb: Vector3i = pt[0]
 		for sb in a.world.piece_boxes(pb.x, pb.y, pb.z, int(pt[1])):
 			boxes.append(AABB(Vector3(pb) + sb.position, sb.size))
+	var solids := boxes
 	boxes = merged(boxes)
 	var text := str(p["why"])
 	if p["ok"]:
@@ -56,20 +62,33 @@ static func plan(a: GameAuthority, pid: int, st: Variant, target: Dictionary) ->
 		var tip := str(GameData.item(item).get("place_hint", ""))
 		if tip != "":
 			text += " (%s)" % tip   # what a building block is for (round 3 of simpler building)
-	return _done("shape", p, boxes, text)
+	return _done("shape", p, boxes, text, solids)
+
+
+## A big thing the player chose, where it would be started (BuildSites; drawn by BuildPreview).
+static func _site(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
+	var p := BuildSites.spot(a, pid, BuildSites.plan_of(a, pid), target)
+	p["block"] = p["pos"]
+	p["state"] = p["yaw"]
+	var text := "Start the %s here (Shift+right click: lay it down for something else)" % BuildSites.thing(str(p["recipe"])) if p["ok"] else str(p["why"])
+	var out := _done("site", p, [], text)
+	out.merge({"recipe": p["recipe"], "layout": p["layout"], "pos": p["pos"], "yaw": p["yaw"]})
+	return out
 
 
 static func _roof(a: GameAuthority, pid: int, item: String, target: Dictionary) -> Dictionary:
 	var p := Roofs.plan_lay(a, pid, item, target)
 	var boxes: Array = []
+	var solids: Array = []
 	var at: Vector3i = p.get("block", Vector3i.ZERO)
 	var s := int(p.get("state", -1))
 	if s >= 0 and not bool(p.get("layer", false)):
 		# A slope's boxes are thin steps, hard to see as lines: outline the
-		# space the piece takes instead.
+		# space the piece takes instead, and show the steps as the copy.
 		var parts: Array = []
 		for sb in VoxelDefs.shape_boxes(s):
 			parts.append(AABB(Vector3(at) + sb.position, sb.size))
+		solids = parts
 		boxes = merged(parts)
 	elif p.has("block"):
 		boxes.append(AABB(Vector3(at), Vector3.ONE))
@@ -87,7 +106,7 @@ static func _roof(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 				BlockRegistry.property(s, "pitch").replace("_", ":"), BlockRegistry.property(s, "facing")]
 		else:
 			text = "Lay %s here" % nm
-	return _done("roof", p, boxes, text)
+	return _done("roof", p, boxes, text, solids)
 
 
 ## One click with a hewn beam: the level beam it would lay (Block, question 2107).
@@ -99,6 +118,7 @@ static func _level_beam(a: GameAuthority, pid: int, item: String, target: Dictio
 	for i in blocks.size():
 		for sb in VoxelDefs.shape_boxes(int(states[i])):
 			boxes.append(AABB(Vector3(blocks[i] as Vector3i) + sb.position, sb.size))
+	var solids := boxes
 	boxes = merged(boxes)   # one box along the whole beam
 	var text := str(p["why"])
 	if p["ok"]:
@@ -107,7 +127,7 @@ static func _level_beam(a: GameAuthority, pid: int, item: String, target: Dictio
 			text += ", braced with %d iron brackets" % int(p["braced"])
 	p["block"] = p.get("start", "")
 	p["state"] = blocks.size()
-	return _done("beam", p, boxes, text)
+	return _done("beam", p, boxes, text, solids)
 
 
 ## One box round all of `boxes` ([] when there are none): a piece is
@@ -121,9 +141,48 @@ static func merged(boxes: Array) -> Array:
 	return [whole]
 
 
-static func _done(kind: String, p: Dictionary, boxes: Array, text: String) -> Dictionary:
+static func _done(kind: String, p: Dictionary, boxes: Array, text: String, solids: Array = []) -> Dictionary:
 	var sig := "%s|%s|%s|%s|%s" % [kind, str(p["ok"]), str(p.get("block", "")), str(p.get("state", "")), str(p["why"])]
-	return {"kind": kind, "ok": bool(p["ok"]), "why": str(p["why"]), "boxes": boxes, "text": text, "sig": sig}
+	return {"kind": kind, "ok": bool(p["ok"]), "why": str(p["why"]), "boxes": boxes, "solids": solids, "text": text, "sig": sig}
+
+
+## Faces of the see-through copy: the six sides of each box, tinted `col`
+## (its alpha is how solid the copy looks). Triangles into `mesh`, which has
+## a surface begun as PRIMITIVE_TRIANGLES; at most `FILL_MAX` boxes are drawn.
+const FILL_MAX := 96
+
+
+static func fill(mesh: ImmediateMesh, solids: Array, col: Color) -> void:
+	var n := 0
+	for sb in solids:
+		if n >= FILL_MAX:
+			break
+		n += 1
+		var bb: AABB = (sb as AABB).grow(0.004)
+		var p := bb.position
+		var q := bb.end
+		for f in _FACES:
+			var shade := float(f[4])
+			var c := Color(col.r * shade, col.g * shade, col.b * shade, col.a)
+			var v: Array = []
+			for i in 4:
+				var ci: Array = f[i]
+				v.append(Vector3(q.x if ci[0] == 1 else p.x, q.y if ci[1] == 1 else p.y, q.z if ci[2] == 1 else p.z))
+			for k in [0, 1, 2, 0, 2, 3]:
+				mesh.surface_set_color(c)
+				mesh.surface_add_vertex(v[k])
+
+
+## Each face: four corners (0 = min, 1 = max on x, y, z) and a shade so the
+## sides read as solid.
+const _FACES := [
+	[[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1], 1.0],   # top
+	[[0, 0, 0], [0, 0, 1], [1, 0, 1], [1, 0, 0], 0.6],   # bottom
+	[[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], 0.8],   # north
+	[[1, 0, 1], [0, 0, 1], [0, 1, 1], [1, 1, 1], 0.8],   # south
+	[[1, 0, 0], [1, 0, 1], [1, 1, 1], [1, 1, 0], 0.7],   # east
+	[[0, 0, 1], [0, 0, 0], [0, 1, 0], [0, 1, 1], 0.7],   # west
+]
 
 
 ## ", flush, running east to west" for a facing piece; "" otherwise.

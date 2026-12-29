@@ -10,8 +10,13 @@ beach (asked for by Kyle, 2026-12-24: "we need to add star fish ad clams",
 - Box models of the items lying on the ground, merged into
   assets/models/voxel_items_sea.json, and their 64 px icons.
 
+The shells are about twice life size (Kyle, 2026-12-28: "make all the
+shellfish and shells bigger"), with fewer to a patch; the shell items on the
+ground are drawn BIG times their sculpted size. Starfish keep theirs.
+
 Run from the repository root:
-    python3 -I tools/items/shellfish_art.py [PREVIEW_DIR]
+    python3 -I tools/items/shellfish_art.py PREVIEW_DIR   (pictures only)
+    python3 -I tools/items/shellfish_art.py --write [--icons]   (--icons: the inventory icons too)
     python3 -I tools/plants/far_sprites.py beach_shells,cockle_bed,razor_bed,starfish
 then `godot --headless --path . --import`.
 """
@@ -28,22 +33,15 @@ sys.path.insert(0, os.path.join(HERE, "..", "plants"))
 import voxel_icons  # noqa: E402
 from plants_voxel import Grid  # noqa: E402
 from sea_life_art import boxes_to_cells, PLANTS, SEA, ITEMS  # noqa: E402
+from shell_shapes import cockle, mussel, mussel_valve, razor  # noqa: E402
+
+BIG = 1.9     # how much larger than sculpted a shell item lies on the ground
 
 # The common starfish (Asterias rubens): orange to brown, a few purple;
 # a row of pale knobs down each arm.
 STAR = [(196, 104, 52), (182, 92, 46), (208, 118, 62)]
 STAR_PURPLE = [(140, 72, 96), (126, 62, 86), (152, 84, 108)]
 STAR_KNOB = [(234, 186, 128), (224, 172, 116)]
-# The cockle (Cerastoderma edule): cream with brown ribs, white inside.
-COCKLE = [(222, 210, 180), (208, 194, 160)]
-COCKLE_RIB = [(176, 150, 112), (164, 138, 102)]
-COCKLE_IN = [(240, 236, 226), (232, 228, 216)]
-# The razor clam (Ensis): an olive-brown skin with pale growth bands,
-# white inside with a violet tinge.
-RAZOR = [(150, 122, 74), (136, 110, 66), (160, 132, 82)]
-RAZOR_BAND = [(198, 182, 140)]
-RAZOR_IN = [(226, 220, 232), (216, 210, 226)]
-MUSSEL = [(46, 50, 70), (38, 42, 60), (56, 60, 82)]
 MEAT_RAW = [(226, 200, 160), (214, 186, 146)]
 MEAT_COOKED = [(222, 150, 84), (208, 136, 74)]
 MEAT_BOILED = [(236, 186, 130), (228, 174, 118)]
@@ -81,90 +79,6 @@ def star(g, c, yaw, r, cols=None, knob=None, lift=0.0):
     g.put(c[0], c[1] + 2 * v, c[2], g.pick(knob))
 
 
-def cockle(g, c, yaw, r, closed=True, cupped_up=False, meat=None, buried=0):
-    """A cockle: a round, deeply ribbed shell, r across. Closed, both valves
-    make a ball; a single valve lies cupped down (or up, showing white)."""
-    v = g.v
-    n = int(r / v)
-    fx, fz = math.cos(yaw), math.sin(yaw)
-    h = n if closed else max(1, n // 2)
-    for a in range(-n, n + 1):
-        for b in range(-n, n + 1):
-            d = math.hypot(a, b * 1.08) / n
-            if d > 1.0:
-                continue
-            px = c[0] + (a * fx - b * fz) * v
-            pz = c[2] + (a * fz + b * fx) * v
-            rib = int((math.atan2(b, a + n * 1.2) + 1.0) * 4.5) % 2 == 0
-            top = int(round(h * math.sqrt(max(0.0, 1.0 - d * d))))
-            if rib and d > 0.35 and not (not closed and cupped_up):
-                top += 1        # the ribs stand up from the shell
-            for y in range(buried, top + 1):
-                col = COCKLE_RIB if rib else COCKLE
-                if not closed and cupped_up:
-                    if y == top and d < 0.8:
-                        continue        # the hollow of the valve
-                    if y == top - 1 and d < 0.8:
-                        col = COCKLE_IN
-                    yy = y
-                else:
-                    yy = y
-                g.put(px, c[1] + (yy - buried) * v, pz, col[0] if (col is COCKLE or col is COCKLE_RIB) else g.pick(col))
-    if meat:
-        for a in range(-n // 2, n // 2 + 1):
-            g.put(c[0] + a * fx * v, c[1] + (h - buried + 1) * v, c[2] + a * fz * v, g.pick(meat))
-
-
-def razor(g, c, yaw, length, closed=True, meat=None, pitch=0.0, inside_up=False):
-    """A razor clam: a long straight shell like an old cut-throat razor, its
-    ends square. Closed, both valves make a narrow tube; one valve alone is
-    a long shallow trough."""
-    v = g.v
-    n = int(length / v)
-    fx, fz = math.cos(yaw), math.sin(yaw)
-    wide = 2
-    for t in range(n + 1):
-        f = t / max(1, n) - 0.5
-        curve = (f * f - 0.25) * 2.5     # a gentle curve along its length
-        y0 = math.sin(pitch) * (t * v)
-        horiz = math.cos(pitch)
-        bx = c[0] + fx * (t * v * horiz) - fz * curve * v
-        bz = c[2] + fz * (t * v * horiz) + fx * curve * v
-        band = t % 6 == 0
-        for s in range(-wide, wide + 1):
-            px = bx - fz * s * v
-            pz = bz + fx * s * v
-            if closed:
-                for y in range(0, 3 if abs(s) < wide else 2):
-                    g.put(px, c[1] + y0 + y * v, pz, g.pick(RAZOR_BAND if band and y > 0 else RAZOR))
-            else:
-                edge = abs(s) == wide
-                if inside_up:
-                    g.put(px, c[1] + y0 + (v if edge else 0), pz, g.pick(RAZOR if edge else RAZOR_IN))
-                else:
-                    g.put(px, c[1] + y0 + (0 if edge else v), pz, g.pick(RAZOR_BAND if band else RAZOR))
-    if meat:
-        # the foot sticks out of one end
-        for t in range(1, 4):
-            g.put(c[0] - fx * t * v, c[1] + v, c[2] - fz * t * v, g.pick(meat))
-            g.put(c[0] - fx * t * v - fz * v, c[1] + v, c[2] - fz * t * v + fx * v, g.pick(meat))
-
-
-def mussel(g, c, yaw, r):
-    v = g.v
-    n = int(r / v)
-    fx, fz = math.cos(yaw), math.sin(yaw)
-    for t in range(-n, n + 1):
-        f = (t + n) / (2.0 * n)
-        w = int(round(1 + 2.5 * math.sin(math.pi * min(1.0, f * 1.2))))
-        for s in range(-w, w + 1):
-            px = c[0] + (t * fx - s * fz) * v
-            pz = c[2] + (t * fz + s * fx) * v
-            g.put(px, c[1], pz, g.pick(MUSSEL))
-            if abs(s) < w:
-                g.put(px, c[1] + v, pz, g.pick(MUSSEL))
-
-
 def hole(g, x, z, slot=False, yaw=0.0):
     """A siphon hole in the sand: a dark dimple (a keyhole slot for a razor)."""
     v = g.v
@@ -192,46 +106,46 @@ def starfish(stage, var):
 def cockle_bed(stage, var):
     """Cockles in the sand: the tops of a few shells showing, the dimples of
     others' siphons, and an empty valve or two lying on the top."""
-    g = Grid(0.004, 3200 + var)
-    for k in range(9 + var * 3):
+    g = Grid(0.0065, 3200 + var)
+    for k in range(6 + var * 2):
         x, z = g.r.uniform(-0.18, 0.18), g.r.uniform(-0.18, 0.18)
-        cockle(g, (x, 0.0, z), g.r.uniform(0, math.tau), g.r.uniform(0.016, 0.022), closed=True, buried=2)
-    for k in range(14):
+        cockle(g, (x, 0.0, z), g.r.uniform(0, math.tau), g.r.uniform(0.034, 0.044), closed=True, buried=2)
+    for k in range(8):
         x, z = g.r.uniform(-0.22, 0.22), g.r.uniform(-0.22, 0.22)
         hole(g, x, z)
-        hole(g, x + 0.008, z)
+        hole(g, x + 0.013, z)
     for k in range(var + 1):
-        cockle(g, (g.r.uniform(-0.15, 0.15), 0.0, g.r.uniform(-0.15, 0.15)), g.r.uniform(0, math.tau), 0.016, closed=False, cupped_up=(k == 0))
+        cockle(g, (g.r.uniform(-0.15, 0.15), 0.0, g.r.uniform(-0.15, 0.15)), g.r.uniform(0, math.tau), 0.036, closed=False, cupped_up=(k == 0))
     return g
 
 
 def razor_bed(stage, var):
     """Razor clams in the sand: keyhole slots where they've drawn down, one
     or two tips showing, and an empty shell washed on the top."""
-    g = Grid(0.004, 3300 + var)
-    for k in range(10 + var * 2):
+    g = Grid(0.0075, 3300 + var)
+    for k in range(7 + var):
         hole(g, g.r.uniform(-0.22, 0.22), g.r.uniform(-0.22, 0.22), slot=True, yaw=g.r.uniform(0, math.pi))
     for k in range(var + 1):
         x, z = g.r.uniform(-0.15, 0.15), g.r.uniform(-0.15, 0.15)
         a = g.r.uniform(0, math.tau)
-        razor(g, (x, 0.0, z), a, 0.03, closed=True, pitch=math.radians(70))
+        razor(g, (x, 0.0, z), a, 0.058, closed=True, pitch=math.radians(70))
     for k in range(2):
-        razor(g, (g.r.uniform(-0.15, 0.0), 0.0, g.r.uniform(-0.15, 0.15)), g.r.uniform(0, math.tau), 0.13, closed=False, inside_up=(k == 1))
+        razor(g, (-0.1, 0.0, -0.1 + 0.18 * k), g.r.uniform(-0.45, 0.45), 0.24, closed=False, inside_up=(k == 1))
     return g
 
 
 def beach_shells(stage, var):
     """Empty shells washed up along the tide line: cockle valves, a razor
     shell or two, a mussel shell and a strand of dried wrack."""
-    g = Grid(0.004, 3400 + var)
-    for k in range(8 + var * 2):
-        cockle(g, (g.r.uniform(-0.22, 0.22), 0.0, g.r.uniform(-0.22, 0.22)), g.r.uniform(0, math.tau), g.r.uniform(0.016, 0.022), closed=False, cupped_up=(k % 2 == 0))
+    g = Grid(0.007, 3400 + var)
+    for k in range(4 + var * 2):
+        cockle(g, (g.r.uniform(-0.2, 0.2), 0.0, g.r.uniform(-0.2, 0.2)), g.r.uniform(0, math.tau), g.r.uniform(0.034, 0.044), closed=False, cupped_up=(k % 2 == 0))
     for k in range(var + 1):
-        razor(g, (g.r.uniform(-0.18, 0.05), 0.0, g.r.uniform(-0.18, 0.18)), g.r.uniform(0, math.tau), 0.13, closed=False, inside_up=(k == 1))
+        razor(g, (-0.12, 0.0, -0.14 + 0.24 * k), g.r.uniform(-0.45, 0.45), 0.24, closed=False, inside_up=(k == 1))
     for k in range(2):
-        mussel(g, (g.r.uniform(-0.18, 0.18), 0.0, g.r.uniform(-0.18, 0.18)), g.r.uniform(0, math.tau), 0.025)
+        (mussel_valve if k else mussel)(g, (g.r.uniform(-0.17, 0.17), 0.0, g.r.uniform(-0.17, 0.17)), g.r.uniform(0, math.tau), 0.052)
     a = g.r.uniform(0, math.tau)
-    g.line((-0.2 * math.cos(a), 0.0, -0.2 * math.sin(a)), (0.05 * math.cos(a), 0.0, 0.05 * math.sin(a)), WRACK, w=0.004)
+    g.line((-0.2 * math.cos(a), 0.0, -0.2 * math.sin(a)), (0.05 * math.cos(a), 0.0, 0.05 * math.sin(a)), WRACK, w=0.007)
     return g
 
 
@@ -256,9 +170,10 @@ def write_plants():
 
 # --- items ------------------------------------------------------------------
 
-def grid_boxes(g):
-    """A Grid's cells as voxel_items' box list, centred on x and z, base at 0."""
-    v = g.v
+def grid_boxes(g, big=BIG):
+    """A Grid's cells as voxel_items' box list, centred on x and z, base at 0,
+    `big` times the size."""
+    v = g.v * big
     xs = [k[0] for k in g.c]; zs = [k[2] for k in g.c]; ys = [k[1] for k in g.c]
     ox = (min(xs) + max(xs) + 1) / 2.0; oz = (min(zs) + max(zs) + 1) / 2.0; oy = min(ys)
     out = []
@@ -271,7 +186,7 @@ def grid_boxes(g):
 def starfish_item(cols, seed):
     g = Grid(0.006, seed)
     star(g, (0.0, 0.0, 0.0), 0.3, 0.075, cols, knob=STAR_KNOB if cols is STAR else [tuple(min(255, ch + 30) for ch in cols[0])])
-    return grid_boxes(g)
+    return grid_boxes(g, 1.0)
 
 
 def cockles_item(meat, seed):
@@ -336,7 +251,8 @@ def write_items():
             f.write("  %s: %s%s\n" % (json.dumps(k), json.dumps(data[k], separators=(",", ":")), "," if i < len(keys) - 1 else ""))
         f.write("}\n")
     for k, bx in it.items():
-        voxel_icons.render(boxes_to_cells(bx), lay=False, pitch=math.radians(38)).save(ITEMS + k + ".png")
+        if "--icons" in sys.argv:
+            voxel_icons.render(boxes_to_cells(bx), lay=False, pitch=math.radians(38)).save(ITEMS + k + ".png")
     return it
 
 

@@ -613,7 +613,7 @@ static func step(world: VoxelWorld, e: Dictionary, pos: Vector3, heading: float,
 	carry = RiverRuns.push(Swimming.current_at(world, pos) * float(c.get("drift", 0.8)), carry, float(c.get("carry_s", 0.0)), delta)
 	var river := carry != Vector2.ZERO
 	heading = wrapf(heading + spin * delta, -PI, PI)
-	if river and fwd == 0.0 and turn == 0.0:
+	if carry.length() >= RiverRuns.SLOW and fwd == 0.0 and turn == 0.0:
 		heading = RiverRuns.swing(heading, carry, float(c.get("swing_dps", 0.0)), delta)
 	var target := fwd * float(c.get("paddle_mps", 1.6)) * mult
 	if fwd < 0.0:

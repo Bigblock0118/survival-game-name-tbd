@@ -152,6 +152,9 @@ func _start_world() -> void:
 	WorldStart.surroundings(self)
 	WorldStart.panels(self)
 	_start_net(launch)
+	Cheats.set_on(authority, Cheats.for_world(world_id, launch["mode"] == "join"))
+	if not Cheats.is_on(authority):
+		Cheats.clear(authority)
 	var loaded := _open_launched_world(launch)
 	if launch["mode"] != "join":
 		CharacterCreator.open_if_needed(self)   # the look is chosen once per world (question 3201)
@@ -163,6 +166,7 @@ func _start_world() -> void:
 	# start in _on_net_joined).
 	if launch["mode"] != "join":
 		start_tips.start(hud, world_id, not loaded, bool(GameSettings.get_value("gameplay", "start_tips")))
+		unlock_notes.start(world_id)
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
 	for e in Mods.problems():   # mods left out, with why (Block, 2026-12-24)
@@ -287,12 +291,17 @@ func _start_net(launch: Dictionary) -> void:
 		elif net.host(port, nm, open_port, coop_panel.password()) == OK:
 			NetSession.remember_name(nm))   # "Your name" starts with it next time (question 2431)
 	coop_panel.join_requested.connect(func(addr, port, nm):
+		# Joining leaves this world for the host's: save it first (Block, 2026-12-28).
+		if world_id != "" and not net.online() and not _save(SaveSlots.save_path(world_id), "Saved before joining"):
+			return
 		NetSession.set_launch({"mode": "join", "address": addr, "port": port, "name": nm, "password": coop_panel.password()})
 		get_tree().paused = false
 		get_tree().reload_current_scene())
 	coop_panel.leave_requested.connect(_leave_coop)
 	coop_panel.invite_status.connect(func(t): hud.message(t, 12.0))
 	net.status.connect(func(t): hud.message(t, 8.0))
+	net.put_back.connect(_on_put_back)
+	hud.cheats_toggled.connect(_set_cheats)
 	authority.feedback.connect(net.host_feedback)
 	authority.player_respawned.connect(net.host_respawned)
 	authority.player_died.connect(net.host_died)
@@ -303,6 +312,7 @@ func _start_net(launch: Dictionary) -> void:
 	net.left.connect(_back_to_menu)
 	net.result_arrived.connect(_on_net_result)
 	net.result_arrived.connect(func(method, _args, res): chat_box.on_result(method, res))
+	net.result_arrived.connect(func(_method: String, _args: Array, res: Dictionary) -> void: player.feedback.finish_beat(res))   # a joined player's crafts
 	net.acted.connect(_on_net_acted)
 	net.world_pause_changed.connect(_on_world_pause)
 	player.swing_result.connect(func(res, t): net.host_action(local_pid, "request_swing", res, t))
@@ -355,6 +365,7 @@ func _on_net_joined(pid: int) -> void:
 	# A player new to this world (no look chosen yet) gets the start tips too (Block, 2026-12-25).
 	start_tips.start(hud, "", PlayerLook.needs_choice(authority, pid), bool(GameSettings.get_value("gameplay", "start_tips")))
 	CharacterCreator.open_if_needed(self)   # the first time in this world: choose a look (question 3201)
+	hud.reset_gains()
 	hud.message("Joined as %s. The host saves the game." % str(authority.players[pid].get("name", "")), 8.0)
 	# The first frames make the land around where the host has us, which can
 	# take seconds: they still belong to the loading screen.
@@ -367,19 +378,32 @@ func _on_net_joined(pid: int) -> void:
 ## The host's answer to something this client asked for.
 func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 	player.held_stopped(method, res)   # a held left click or E the host stopped (HeldStop)
+	if not method in ["request_swing", "request_scoop"]:   # (a swing's lands with the motion)
+		var aimed: Dictionary = args.back() if not args.is_empty() and args.back() is Dictionary else {}
+		ProcessSounds.play(player.feedback, res, ProcessSounds.place_of(res, aimed, player.eye_position() + player.look_dir() * 0.5))
 	match method:
 		"request_throw":
 			thrown_views.show_throw(local_pid, res)
 		"request_swing", "request_scoop":
-			player.feedback.effects(res, args[0])
+			player.feedback.answer(res, args[0])
+		"request_craft_strike":   # a joined player's knapping: heard when the host answers
+			var we := entities.get_entity(int(args[0]))
+			if not we.is_empty():
+				res["look"] = CraftLook.kind_of(we)
+				res["color"] = EntityViews.item_color(we["src"])
+			player.feedback.answer(res, {"position": we.get("pos", player.position)})
 		"request_place":
 			# Most ways of placing answer without a "position" (a script
 			# error on the client at every such place; the bug hunt,
 			# 2026-12-24): the sound then plays where the client aimed.
 			var at = res.get("position", (args[1] as Dictionary).get("position") if args.size() > 1 and args[1] is Dictionary else null)
 			if res.get("ok", false) and at is Vector3:
-				player.feedback.play("place", at, -4.0)
+				if not ProcessSounds.handles(res):
+					player.feedback.play("place", at, -4.0)
+				MaterialCues.after(player.feedback, res, at)
 		"request_interact":
+			if args.size() > 1 and args[1] is Dictionary:
+				MaterialCues.after(player.feedback, res, (args[1] as Dictionary).get("position", player.position))
 			if res.get("action", "") == "workpiece":
 				_open_workpiece(int(res["id"]))
 			elif res.get("action", "") == "open_storage":
@@ -390,19 +414,28 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 				_open_trade(int(res["id"]))
 			elif res.has("lie_at"):
 				player.lie_at(res["lie_at"])
+		"request_board":
+			if res.get("ok", false) and args[0] == true and inv_panel.visible:
+				_close_panels()   # seated from the boat's panel: back to the game, as at the host
 
 
 ## Another player swung, scooped, struck, placed, threw, ate or drank: play
 ## the motion on their body (ActionMotions), and the sounds and chips at what
 ## they hit.
 func _on_net_acted(pid: int, method: String, res: Dictionary, target: Dictionary) -> void:
-	remote_players.act(pid, method, res)
+	var lands := remote_players.act(pid, method, res)   # seconds till their tool gets there
+	WoundLook.after(authority.entities, res, lands)   # and the animal's flinch with it
 	if method == "request_throw":
 		thrown_views.show_throw(pid, res)
 	if method in ["request_swing", "request_scoop", "request_thrust"] and target.has("position"):
-		player.feedback.effects(res, target)
-	elif method == "request_place" and res.get("ok", false) and res.has("position"):
-		player.feedback.play("place", res["position"], -4.0)
+		player.feedback.later(lands, res, target)
+		return
+	var theirs: Vector3 = authority.players.get(pid, {}).get("pos", player.position) + Vector3.UP
+	ProcessSounds.play(player.feedback, res, ProcessSounds.place_of(res, target, theirs))
+	if method == "request_place" and res.get("ok", false) and res.has("position"):
+		if not ProcessSounds.handles(res):
+			player.feedback.play("place", res["position"], -4.0)
+		MaterialCues.after(player.feedback, res, res["position"])
 
 
 ## The host paused or resumed the world for everyone (Block, question 88).
@@ -436,6 +469,31 @@ func _leave_coop() -> void:
 	net.stop()
 	hud.message("Stopped hosting. The others' characters stay in the save for when they rejoin.", 8.0)
 	_close_panels()
+
+
+## Esc → Allow debug / cheats: the world's switch, the host's in co-op.
+func _set_cheats(on: bool) -> void:
+	if net.is_client():
+		return
+	Cheats.switch(authority, on)
+	SaveSlots.set_cheats(world_id, on)
+
+
+## The world's cheats are off (switched off, or a save made while flying):
+## come down, and close the F6 menu.
+func _keep_cheats_off() -> void:
+	if Cheats.is_on(authority):
+		return
+	if player.flying:
+		Cheats.land(player)
+	if debug_menu.visible:
+		_close_panels()
+
+
+func _on_put_back(pos: Vector3) -> void:
+	player.position = pos
+	Cheats.land(player)
+	hud.message(Cheats.HOST_OFF)
 
 
 ## The authority moved the player back to their spawn point after death.
@@ -496,9 +554,15 @@ var _one_life_shown := false   # the end of a one-life world is on screen
 ## The world is saved once more first, with its end in it, so looking round
 ## it later shows it as it ended (question 1391); then no more saves.
 func _note_one_life_end(_pid: int, _cause: String, _at: Vector3) -> void:
-	if OneLife.is_over(authority) and not net.is_client() and world_id != "" and not SaveSlots.info(world_id)["ended"]:
-		_save(SaveSlots.save_path(world_id), "The world has ended. Last save", false, true)
-		SaveSlots.mark_ended(world_id, OneLife.ended(authority))
+	if OneLife.is_over(authority) and not net.is_client():
+		_save_the_end()
+
+
+## The ended world's last save and the closing of its folder, tried again by
+## each later save until the save works.
+func _save_the_end() -> bool:
+	return OneLife.close_world(authority, world_id,
+		_save.bind(SaveSlots.save_path(world_id), "The world has ended. Last save", false, true))
 
 
 ## Every frame: another player's death ended the one-life world we are in, so
@@ -604,6 +668,8 @@ func _option_changed(section: String, _key: String) -> void:
 		"gameplay":
 			if _key == "hints" and ProgressHints.on():
 				hints.show_hidden()   # turning hints on again shows the hidden ones
+			if _key == "step_help":
+				GhostPart.show_all(get_tree())
 
 
 var _close_asked := false   # a close request already tried to save (a second one quits)
@@ -639,7 +705,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if hud.death.visible or CharacterCreator.is_open(self):   # only the death screen's or the character creator's buttons while up
 		return
-	if KeyBinds.hit(event, "inventory") and not _menu_open:
+	if KeyBinds.hit(event, "inventory") and not _menu_open and not spectator.active:   # out of a one-life world there is no pack to open
 		if get_viewport().gui_get_focus_owner() is LineEdit:
 			return
 		_toggle_panel(inv_panel)
@@ -674,9 +740,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				_open_guide(GuideTarget.page(player.target, entities, _target_info()[0]))
 		KEY_F6:
 			if not _menu_open:
-				_toggle_panel(debug_menu)
+				if Cheats.is_on(authority):
+					_toggle_panel(debug_menu)
+				else:
+					hud.message(Cheats.OFF)
 		"map":
 			_toggle_map()
+		"coords":
+			if not _menu_open:
+				GameSettings.set_value("gameplay", "coordinates", not bool(GameSettings.get_value("gameplay", "coordinates")))
 		KEY_F1:
 			_debug_action("help")
 		KEY_F2:
@@ -694,7 +766,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		"chat":
 			# T opens the co-op chat line (Block, question 3230); Shift+T
 			# is the debug hour skip that T used to be.
-			if event.shift_pressed:
+			if event.shift_pressed and Cheats.is_on(authority):
 				debug_menu.skip_hours(1.0)
 			else:
 				_open_chat()
@@ -713,7 +785,7 @@ func _open_chat() -> void:
 	if _menu_open:
 		return
 	if net == null or not net.online():
-		hud.message("T opens the chat in a co-op game (Esc → Co-op...). Shift+T skips an hour (debug).")
+		hud.message("T opens the chat in a co-op game (Esc → Co-op...)." + (" Shift+T skips an hour (debug)." if Cheats.is_on(authority) else ""))
 		return
 	if not chat_box.is_open():
 		_close_panels()
@@ -754,6 +826,9 @@ func bug_context() -> Dictionary:
 
 ## Debug and game actions shared by the hotkeys and the debug menu.
 func _debug_action(what: String) -> void:
+	if (what == "fly" or what.begins_with("to_")) and not Cheats.is_on(authority):
+		hud.message(Cheats.OFF)
+		return
 	if what.begins_with("to_"):
 		net.long_step_ahead()   # an F6 jump can make far land in one frame: co-op waits for it (NetSession)
 	match what:
@@ -816,6 +891,8 @@ func _debug_action(what: String) -> void:
 				player.velocity = Vector3.ZERO
 				authority.update_player_position(local_pid, at)
 				hud.message("In the taiga, flying (V to land). Elk, lynx and capercaillie live here.", 8.0)
+		"to_bandit_camp":
+			_to_bandit_camp()   # F6 (Kyle, 2026-12-28)
 		"to_spawn":
 			player.position = _spawn_point
 			player.velocity = Vector3.ZERO
@@ -836,6 +913,18 @@ func _debug_action(what: String) -> void:
 				# frozen again when i tp to the beach"; 25 s here, 77 s on his PC).
 				_jump_far(Vector3(shore.x, 0.0, shore.y), "Crossing to the island" if isle else "Crossing to the sea", true)
 				hud.message("On the nearest island." if isle else "On the nearest sea shore.")
+		"to_bank", "to_boulders", "to_lagoon":
+			# The nearest of Kyle's three sea places (2026-12-28; SeaPlaces):
+			# on a lagoon's pebble bar, or flying over the sea.
+			var sea_at := SeaPlaces.nearest_named(world, what.trim_prefix("to_"), Vector2(player.position.x, player.position.z))
+			if sea_at.x == INF:
+				hud.message("None within reach of here.")
+			else:
+				var ashore := what == "to_lagoon"
+				player.flying = not ashore
+				_jump_far(Vector3(sea_at.x, Basins.SEA_LEVEL + 4.0, sea_at.y), "Crossing the sea", ashore)
+				hud.message({"to_bank": "Over a fishing bank, flying (V to drop in).", "to_boulders": "Over a boulder reef, flying (V to drop in).",
+					"to_lagoon": "On a lagoon's pebble bar."}[what], 8.0)
 		"to_north_mid", "to_north_far", "to_south_mid", "to_south_far":
 			# For testing the far world (pull request 910): into a climate
 			# band, flying, since it may be open water there.
@@ -874,9 +963,41 @@ func _jump_far(at: Vector3, title: String, on_ground := false) -> void:
 	loading.finish()
 
 
+## F6: jump to the nearest camp of the ash-marked, landing outside its
+## guards' watch (asked for by Kyle, 2026-12-28; BanditCamps). Host only.
+func _to_bandit_camp() -> void:
+	if authority is ReplicaAuthority:
+		hud.message("Only the host can jump to a bandit camp.")
+		return
+	var tried := {}
+	for i in 4:   # a camp whose spots all turn out wet is passed over
+		var tg := BanditCamps.nearest_target(authority, player.position, 8, tried)
+		if tg.is_empty():
+			hud.message("No camp of the ash-marked within a few kilometres of here.")
+			return
+		var at: Vector3 = tg["pos"]
+		var near := Vector2(at.x - player.position.x, at.z - player.position.z).length() < 150.0
+		if not near:
+			_jump_far(Vector3(at.x, 0.0, at.z), "Crossing to a camp of the ash-marked", true)
+		var rec := BanditCamps.lay_now(authority, tg, player.position)
+		if rec.is_empty():
+			tried[str(tg["key"])] = true
+			continue
+		var look := BanditCamps.lookout(authority, rec) + Vector3(0, 0.1, 0)
+		player.position = look
+		player.velocity = Vector3.ZERO
+		authority.update_player_position(local_pid, look)
+		hud.message("A camp of the ash-marked is %s off, %d of them keeping it. Come within %s and they come at you." % [
+			Units.length(look.distance_to(rec["pos"]), 0), int(rec["guards"]), Units.length(float(BanditCamps.cfg().get("guard_m", 22.0)), 0)], 8.0)
+		return
+	hud.message("The camps near here had no room on land. Try again from somewhere else.")
+
+
 ## M: read the map in hand (or in the map slot) full-screen (Maps).
 func _toggle_map() -> void:
-	if _menu_open or map_panel.visible:
+	if _menu_open:
+		return   # closing panels would hand the player their legs back behind the menu
+	if map_panel.visible:
 		_close_panels()
 		return
 	_close_panels()
@@ -954,15 +1075,15 @@ func _open_workpiece(id: int) -> void:
 ## A recipe taken from the short list: say how to go on in the world.
 func _on_pick_chosen(id: int, rid: String) -> void:
 	var res := authority.request_craft_choose(local_pid, id, rid)
-	if not res.get("ok", false):
-		return
+	if not res.get("ok", false) or res.get("pending", false):
+		return   # a joined player's choice waits for the host, who may refuse it (Block, 2026-12-28)
 	var r := GameData.recipe(rid)
 	if Weaving.is_weave(r):
 		hud.tip("Weave one row at a time. At each crossing, left-click passes the weft (the strand you weave in) over, and right-click passes it under. In the marked row, gold bars mean over and blue marks mean under.", 10.0)
 	elif Coiling.is_coil(r):
 		hud.tip("Build the pot from the base up. Aim beside it, at the next coil's height and as far out as the gold outline. Left-click to lay the coil, then right-click to smooth it into the one below.", 10.0)
 	elif ClayForm.forms(rid):
-		hud.tip("Form it piece by piece, like a coil pot. Left-click lays the next piece out to the gold line, then right-click smooths it in.", 10.0)
+		hud.tip(ClayForm.how_to(rid), 10.0)
 	elif r["kind"] == "pattern":
 		hud.tip("Left-click to strike away the material outside the gold outline, working in from the edge. Before your first strike, press R to turn the outline or right-click to move it.", 10.0)
 
@@ -1012,6 +1133,7 @@ func _set_paused(p: bool) -> void:
 	player.input_enabled = not p
 	_apply_pause()
 	hud.set_paused(p)
+	hud.show_cheats(Cheats.is_on(authority), net.is_client())
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if p else Input.MOUSE_MODE_CAPTURED)
 
 
@@ -1021,19 +1143,20 @@ func _player_view() -> Dictionary:
 
 
 ## `final`: the one save made as a one-life world ends (question 1391).
-func _save(path: String, label: String, quick := false, final := false) -> bool:
+## `before_swap`: SaveSystem.save_game's.
+func _save(path: String, label: String, quick := false, final := false, before_swap := Callable()) -> bool:
 	if net.is_client():
 		hud.message("Only the host saves the game.")
 		return false
 	if OneLife.is_over(authority) and not final:   # an ended one-life world keeps the save it ended with (question 1062)
-		return true
-	var r := SaveSystem.save_game(path, world, entities, authority, clock, _player_view(), quick)
+		return _save_the_end()
+	var r := SaveSystem.save_game(path, world, entities, authority, clock, _player_view(), quick, before_swap)
 	if r["ok"]:
 		hud.message("%s: %d edited chunks, %.1f KB, %.0f ms" % [label, r["chunks"], r["bytes"] / 1024.0, r["ms"]])
 		SaveSlots.note_saved(world_id, clock.hours, _played_s)
 		_played_s = 0.0
 	else:
-		hud.message(r["error"])
+		hud.message(r["error"], 4.0, true)
 	return bool(r["ok"])
 
 
@@ -1054,7 +1177,7 @@ func _quickload() -> bool:
 		return false
 	var refusal := OneLife.reload_refusal(authority)
 	if refusal != "":
-		hud.message(refusal)
+		hud.message(refusal, 4.0, true)
 		return false
 	var path := SaveSlots.newest_save(world_id)
 	var err := "No save yet: Esc → Save (F5) makes one."
@@ -1067,7 +1190,7 @@ func _quickload() -> bool:
 		err = _load_save(path)
 		loading.finish()
 	if err != "":
-		hud.message(err)
+		hud.message(err, 4.0, true)
 		return false
 	if _menu_open:
 		_set_paused(false)
@@ -1081,8 +1204,12 @@ func _load_save(path: String) -> String:
 	var r := SaveSystem.load_game(path, world, entities, authority, clock)
 	if not r["ok"]:
 		return str(r["error"])
+	hud.reset_gains()   # what the save carries was not picked up just now
 	NetSync.park_absent(authority, [1])   # the save's other players wait aside until they join, playing alone too: standing in the world they got hungry, were hunted and kept land round them (2026-12-28)
-	_unlock_notes = UnlockNotes.new()   # what the save hasn't unlocked yet is news again
+	unlock_notes.start(world_id)   # what the save hasn't unlocked yet is news again (the same object: the guide shares its dots)
+	player.forget()   # a beam half laid, a job half begun: they were the world before's
+	goals.forget()
+	hints.forget()
 	var pv: Dictionary = r["player_view"]
 	_ready_regions(pv["pos"])
 	player.position = pv["pos"]
@@ -1111,8 +1238,8 @@ var _cave_t := 0.0        # seconds until the eye's daylight underground is chec
 var _cave_sky := 1.0      # the eye's daylight share underground (Caves.eye_sky)
 var _structure := {}      # the last structure class where the local player stands
 var hints := ProgressHints.new()   # next-step hints for the local player (H hides one)
-var _unlock_notes := UnlockNotes.new()   # one tips line per newly unlocked recipe (Block, question 4122)
-var goals := ProgressGoals.new()   # the local player's early goals (Tab, under Surroundings)
+var unlock_notes := UnlockNotes.new()   # one tips line and unread dots for what a find opens (Block, question 4122)
+var goals := ProgressGoals.new()   # the local player's early goals (listed in the journal)
 var start_tips := StartTips.new()   # the start steps, each shown until done or skipped (H)
 var step_guide: StepGuide   # outlines and the stuck line for the step shown
 
@@ -1175,11 +1302,12 @@ func _process(delta: float) -> void:
 		var every := GameSettings.autosave_s()
 		if every > 0.0 and _autosave_timer >= every and not net.is_client():
 			_autosave_timer = 0.0
-			SaveSlots.rotate_autosaves(world_id)   # keep the last few (Block, question 753)
-			_save(SaveSlots.autosave_path(world_id), "Autosaved", true)
+			# The last few are kept (Block, question 753), moved along once the new one is written.
+			_save(SaveSlots.autosave_path(world_id), "Autosaved", true, false, SaveSlots.rotate_autosaves.bind(world_id))
 			t = FrameTimes.lap("autosave", t)
 	elif CharacterCreator.is_open(self) and not net.online():
 		authority.step_background_land()
+	_keep_cheats_off()
 	# The floating origin (docs/design/world-origin.md): the drawn world stays
 	# centred on the camera; game state keeps world coordinates.
 	WorldOrigin.follow(self, player.camera)
@@ -1193,6 +1321,7 @@ func _process(delta: float) -> void:
 	lighting.flash = weather_view.flash
 	Ice.refresh(world, clock.hours)
 	world.ice_holes = authority.ice_holes
+	snow_view.ground_wet = weather_view.wet
 	snow_view.update(clock.hours, cam_at)
 	StormSurge.show(world, local_pid, player.position, clock.hours, renderer.water_material, net.is_client())
 	fall_mist.update(cam_at, delta)
@@ -1237,6 +1366,7 @@ func _update_lighting(delta: float) -> void:
 	# through the year (a fixed climate keeps the lighting data's values).
 	if not Climate.is_fixed():
 		lighting.overcast = float(Weather.at(clock.hours, Weather.place(world, player.position))["cloud"])
+		lighting.dreary = DrearyDays.strength(lighting.overcast, Climate.season_hours(clock.hours))
 		lighting.declination = MAX_DECLINATION * Calendar.light_phase(Climate.season_hours(clock.hours))
 		lighting.follow_sea_fog(world, player.position, clock.hours, delta)   # sea fog (question 4954)
 		lighting.follow_blizzard(world, WorldOrigin.world_of(player.camera), clock.hours, delta)
@@ -1271,22 +1401,30 @@ func _update_hud(slow := true) -> void:
 		_hud_slow_t = HUD_SLOW_S
 		var felt := authority.felt_c(local_pid)
 		var warmth := authority.warmth_breakdown(local_pid)
+		var lat := Climate.latitude_at(world, player.position)
+		hud.set_sky(Weather.report(clock.hours, lat, Weather.place(world, player.position)), clock.hours, lat)
 		_losing_heat = felt < Survival.comfort_c(v, worn) - 0.05
 		hud.set_vitals(v, authority.air_c(local_pid), felt, warmth, worn)
 		one_life_hud.set_state(OneLife.is_on(authority), OneLife.is_over(authority), spectator.status_text())
 		var badges := HudStatus.badges(v, felt, warmth, authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false)),
 			PlayerSurvival.cold_causes(authority, local_pid))
+		var friend := CoopSleep.badge(authority, local_pid)
+		if not friend.is_empty():
+			badges.append(friend)
 		_badges = badges.map(func(b): return str(b[0]))
 		if FoodPoisoning.is_ill(v):
 			_badges.append("ill")   # one name for every poisoning badge
+		if not friend.is_empty():
+			_badges.append(CoopSleep.STATUS)
 		hud.set_status(badges)
-	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs %.0f times as fast.  %s  Z to get up." % [
-		clock.label(), clock.time_scale, ("Rested; sleep on or get up." if float(v["awake"]) <= 0.0 else "%.0f h of exhaustion left." % float(v["awake"]))])
+	hud.set_sleeping(bool(v.get("asleep", false)), CoopSleep.sleep_text(authority, local_pid, clock, v))
 	hud.set_inventory(inv)
 	hud.set_load(authority.carry_kg(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), authority.heavy_kg())
 	var info := _target_info()
 	var awp := _aimed_workpiece()
 	hud.target_low = awp >= 0 and str(Crafting.recipe_of(entities.get_entity(awp)).get("kind", "")) in ["pattern", "weave", "coil"]
+	if not hud.target_low and player.target.get("kind", "") == "entity":
+		hud.target_low = Fighters.box_low(entities.get_entity(int(player.target["id"])), WorldOrigin.world_of(player))
 	hud.target_bottom = player.target.has("spot") or player.target.has("clay") or player.hand_join.working() or (awp >= 0 and Smithing.on_show(entities.get_entity(awp)))
 	if player.hand_join.working():
 		info = HandMoveHints.hands(player.hand_join.piece)
@@ -1305,16 +1443,23 @@ func _update_hud(slow := true) -> void:
 	var step := start_tips.update(hf, inv)
 	var step_id := start_tips.step_id()
 	hud.set_step(step, step_guide.card(step_id, hf, inv), start_tips.step + 1, StartTips.STEPS.size(), step_guide.update(step_id, hf, inv))
-	var hint := start_tips.hint_beside(hints, hf, step)
+	var hint := start_tips.hint_now(hints, hf, step)
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))
-	var uline := _unlock_notes.poll(authority, local_pid, float(hf["now"]), ProgressHints.on())
+	var uline := unlock_notes.poll(authority, local_pid, ProgressHints.on())
 	if uline != "":
 		hud.tip(uline)
 	_playtest.hint(_hint_id, str(hint.get("text", "")))
-	hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), maxf(player.take_up_progress(), HandAssembly.progress(authority, local_pid))),
-		authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
+	var spin := -1.0
+	if player.input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not v.get("asleep", false):
+		spin = Spinning.held_progress(authority, local_pid, player.target)
+	if spin >= 0.0:
+		hud.set_progress(spin)
+	else:
+		hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), maxf(player.take_up_progress(), HandAssembly.progress(authority, local_pid))),
+			authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
 	hud.set_minimap(Maps.minimap_view(authority, local_pid))
+	hud.set_coords(authority.players[local_pid]["pos"], bool(GameSettings.get_value("gameplay", "coordinates")))
 	if hud.perf_visible():
 		hud.set_perf(_perf_text())
 

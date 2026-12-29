@@ -1,5 +1,7 @@
 # Questions 93701 to 93709 (numbered 4810 to 4815 in pull request 791; moved to 90001 in the ocean pack, pull request 900, since the storm surges use 4810 to 4814, then to 93701 in its carry, pull request 937): fish frames, stockfish and the beach seine
 
+Nothing here waits on an answer; issue #1267 is closed.
+
 Raised by the build of Kyle's ocean picks 6 and 7, 2026-12-24 (`docs/design/fish-frames-and-seines.md`).
 The numbers below are this branch's suggestion, built so they can be seen and played; none of them is decided.
 Answered questions stay, marked answered, so their numbers are never reused.
@@ -10,11 +12,13 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Keep them until a playtest (recommended).
       (b) Change some now (say which).
+      **As built until a playtest (Block's rule, 2026-12-24).**
 93702. **Should stockfish keep longer, closer to the real year or more?**
       Real stockfish keeps for years; as built it keeps about 100 game days, as the game's year is short.
       Options:
       (a) Keep 100 days until a winter playtest (recommended).
       (b) A whole game year.
+      **As built until a playtest (Block's rule, 2026-12-24).**
 93703. **Should stockfish come only from a fish frame, or from the drying rack too?**
       As built only frames count cold hours.
       Options:
@@ -26,6 +30,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Keep them until a playtest (recommended).
       (b) Change some now (say which).
+      **As built until a playtest (Block's rule, 2026-12-24).**
 93705. **Should two players haul more than one with a staked end?**
       As built the catch goes only by the water swept, so a staked end sweeps less but is not held back otherwise.
       Options:

@@ -402,41 +402,53 @@ static func place_at(target: Dictionary) -> Vector3:
 	return Vector3((mc.x >> 1) + 0.5, top, (mc.z >> 1) + 0.5)
 
 
-## Right-click a hopper, chute or gate onto the top of the ground: things
-## leave it the way you face.
-static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
-	var st = Inventory.get_slot(a.inventory(pid), addr)
-	if st == null or not is_kit(str(st["item"])):
-		return a._fail(pid, "")
-	var kind: String = ITEMS[str(st["item"])]
+## Where a hopper, chute or gate set down at `target` would stand, or why it can't
+## (Systems.plan_item). Read only.
+static func plan_at(a: GameAuthority, pid: int, item: String, target: Dictionary) -> Dictionary:
+	var kind: String = ITEMS[item]
 	var pos := place_at(target)
 	if is_nan(pos.x):
-		return a._fail(pid, "Set it down on top of the ground.")
+		return Systems.no("Set it down on top of the ground.")
 	if not a._in_reach(pid, pos):
-		return a._fail(pid, "Too far away.")
+		return Systems.no("Too far away.")
 	var c := Vector3i(floori(pos.x), roundi(pos.y), floori(pos.z))
 	if not at(a, c).is_empty() or not DriveTrain.at_cell(a, c).is_empty():
-		return a._fail(pid, "There's a piece there already.")
+		return Systems.no("There's a piece there already.")
 	var mc: Vector3i = target["micro"]
 	var tall := ceili(float(HEIGHT[kind]) / VoxelDefs.MICRO_SIZE)
 	for my in range(mc.y + 1, mc.y + 1 + tall):
 		for dx in 2:
 			for dz in 2:
 				if a.world.get_micro(c.x * 2 + dx, my, c.z * 2 + dz) != VoxelDefs.AIR:
-					return a._fail(pid, "No room for it here.")
+					return Systems.no("No room for it here.")
 	if not PlacedThings.is_free(a, pos, 0.45):   # one list for every placed thing (Block, question 1651)
-		return a._fail(pid, "There's something there already.")
+		return Systems.no("There's something there already.")
 	var look: Vector3 = pos - (a.players[pid]["pos"] as Vector3)
 	var yaw := roundf(atan2(look.x, look.z) / (PI * 0.5)) * PI * 0.5
-	var piece := Inventory.remove(a.inventory(pid), addr, 1)
-	a.inventory_changed.emit(pid)
-	var e := {"type": TYPE, "kind": kind, "pos": pos, "yaw": yaw, "stack": piece, "by": pid}
+	var e := {"type": TYPE, "kind": kind, "pos": pos, "yaw": yaw}
 	if kind == "hopper":
 		var arr := []
 		arr.resize(slots())
 		e["contents"] = arr
 	if kind == "gate":
 		e["sort"] = ""
+	return {"why": "", "e": e, "turn": yaw}
+
+
+## Right-click a hopper, chute or gate onto the top of the ground: things
+## leave it the way you face.
+static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if st == null or not is_kit(str(st["item"])):
+		return a._fail(pid, "")
+	var p := plan_at(a, pid, str(st["item"]), target)
+	if str(p["why"]) != "":
+		return a._fail(pid, str(p["why"]))
+	var e: Dictionary = p["e"]
+	var kind := str(e["kind"])
+	e["stack"] = Inventory.remove(a.inventory(pid), addr, 1)
+	e["by"] = pid
+	a.inventory_changed.emit(pid)
 	var id := a.entities.add(e, true)
 	var line := {
 		"chute": "You set the chute down, falling away from you: what goes in its high end slides out of its low end onto the next thing.",
@@ -555,6 +567,7 @@ static func system_hooks() -> Dictionary:
 			"redraw": true,
 		}},
 		"place_item": [is_kit, set_down],
+		"plan_item": plan_at,
 		"rmb_hint": ChuteHints.rmb_use,
 		"rmb_set_down": ChuteHints.rmb_set_down,
 		"views": [ChuteViews],

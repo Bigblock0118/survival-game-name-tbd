@@ -347,9 +347,8 @@ static func _reedged(st: Dictionary, rid: String) -> Dictionary:
 	var work := int(st.get("work", 0)) + blows
 	var cond := ColdWork.condition_for(work, str(ColdWork.metal_part(st).get("condition", "")) == "annealed")
 	out["work"] = work
-	for p in (out.get("state", {}) as Dictionary).get("parts", []):
-		if GameData.material(str(p.get("material", ""))).get("category", "") == "metal":
-			p["condition"] = cond
+	for p in ColdWork.metal_parts(out):
+		p["condition"] = cond
 	if cond == "brittle":
 		out["q"] = maxf(1.0, float(out["q"]) * (1.0 - float(ColdWork.cfg().get("brittle_loss", 0.12))))
 	return out
@@ -380,14 +379,26 @@ static func _blow(a: GameAuthority, id: int, e: Dictionary, hours: float) -> boo
 	if joules > 0.0 or w > 0.0:
 		var now := a.clock.hours
 		var until := now + float(cfg(str(e["kind"])).get("keep_h", 0.32))
-		if float(f.get("blast_until", 0.0)) < until - 0.01:
-			f["blast_until"] = until
-			if str(e["kind"]) == "fan":
-				f["hot_until"] = until   # the fan blows as hot as pot bellows (PotBellows.hot)
-				if is_iron_fan(e):
-					f["fan_until"] = until   # the iron fan hotter still (Smelting.target_c)
+		if _keep_blown(e, f, until):
 			a.entities.changed(int(f["id"]))
 	return shown
+
+
+## Keep fire `f`'s blast going until `until`, as hot as blower `e` blows. True
+## if anything moved. Each time is kept on its own: mill bellows at the same
+## fire keep only its blast ahead, not a fan's heat.
+static func _keep_blown(e: Dictionary, f: Dictionary, until: float) -> bool:
+	var marks: Array[String] = ["blast_until"]
+	if str(e["kind"]) == "fan":
+		marks.append("hot_until")   # the fan blows as hot as pot bellows (PotBellows.hot)
+		if is_iron_fan(e):
+			marks.append("fan_until")   # the iron fan hotter still (Smelting.target_c)
+	var moved := false
+	for k in marks:
+		if float(f.get(k, 0.0)) < until - 0.01:
+			f[k] = until
+			moved = true
+	return moved
 
 
 ## The fire (or furnace) the bellows' nozzles blow into: the one on the
@@ -515,37 +526,35 @@ static func _wood_condition(st: Dictionary) -> String:
 
 # --- placing -------------------------------------------------------------
 
-## Right-click a machine item onto the top of the ground or a floor.
-static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
-	var st = Inventory.get_slot(a.inventory(pid), addr)
-	if st == null or not is_machine_item(st["item"]):
-		return a._fail(pid, "")
+## Where a machine set down at `target` would stand, or why it can't
+## (Systems.plan_item). Read only.
+static func plan_at(a: GameAuthority, pid: int, item: String, target: Dictionary) -> Dictionary:
 	if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
-		return a._fail(pid, "Set it down on top of the ground.")
-	var kind: String = ITEMS[st["item"]]
+		return Systems.no("Set it down on top of the ground.")
+	var kind: String = ITEMS[item]
 	var mc: Vector3i = target["micro"]
 	var top := float(mc.y + 1) * VoxelDefs.MICRO_SIZE
 	var c := Vector3i(mc.x >> 1, roundi(top), mc.z >> 1)
 	var pos := Vector3(c.x + 0.5, top, c.z + 0.5)
 	if not a._in_reach(pid, pos):
-		return a._fail(pid, "Too far away.")
+		return Systems.no("Too far away.")
 	if not DriveTrain.at_cell(a, c).is_empty():
-		return a._fail(pid, "There's a piece there already.")
+		return Systems.no("There's a piece there already.")
 	var y0 := floori(top / VoxelDefs.MICRO_SIZE + 0.01)
 	var tall := int(cfg(kind).get("height_cells", 4))
 	for my in range(y0, y0 + tall):
 		for dx in 2:
 			for dz in 2:
 				if a.world.get_micro(c.x * 2 + dx, my, c.z * 2 + dz) != VoxelDefs.AIR:
-					return a._fail(pid, "No room for the %s here." % kind_name(kind).to_lower())
+					return Systems.no("No room for the %s here." % kind_name(kind).to_lower())
 	if not PlacedThings.is_free(a, pos, 0.8):   # one list for every placed thing (Block, question 1651)
-		return a._fail(pid, "There's something there already.")
+		return Systems.no("There's something there already.")
 	var look: Vector3 = pos - (a.players[pid]["pos"] as Vector3)
 	var yaw := atan2(look.x, look.z)
 	if kind in BLOWERS:
 		yaw = _face_fire(a, pos, look)
 		if is_nan(yaw):
-			return a._fail(pid, "Set the %s down beside a fire or furnace: it blows into the block in front of it." % kind_name(kind).to_lower())
+			return Systems.no("Set the %s down beside a fire or furnace: it blows into the block in front of it." % kind_name(kind).to_lower())
 	var e := {"type": TYPE, "kind": kind, "pos": pos, "yaw": yaw, "load": {}, "mid": {}, "work": 0.0, "done": [], "w": 0.0}
 	if kind in BLOWERS:
 		e["axis"] = "x" if absf(sin(yaw)) < 0.5 else "z"   # the cam shaft (the fan's axle) runs across the way they blow
@@ -559,8 +568,21 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		var walk := _walk_length(a, c, walk_dir(e))
 		var need := float(cfg("rope_walk").get("walk_min_m", 4.0))
 		if walk < need:
-			return a._fail(pid, "A rope-making frame needs %s of clear, level ground in front of it." % Units.length(need, 0))
+			return Systems.no("A rope-making frame needs %s of clear, level ground in front of it." % Units.length(need, 0))
 		e["walk"] = walk
+	return {"why": "", "e": e, "turn": DriveViews.turn_of(e)}
+
+
+## Right-click a machine item onto the top of the ground or a floor.
+static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if st == null or not is_machine_item(st["item"]):
+		return a._fail(pid, "")
+	var p := plan_at(a, pid, str(st["item"]), target)
+	if str(p["why"]) != "":
+		return a._fail(pid, str(p["why"]))
+	var e: Dictionary = p["e"]
+	var kind := str(e["kind"])
 	e["stack"] = Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
 	var id := a.entities.add(e, true)
@@ -749,6 +771,7 @@ static func system_hooks() -> Dictionary:
 			"redraw": true,
 		}},
 		"place_item": [is_machine_item, set_down],
+		"plan_item": plan_at,
 		"views": [DriveViews],
 	}
 

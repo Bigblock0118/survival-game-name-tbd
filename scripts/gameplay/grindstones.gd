@@ -178,24 +178,20 @@ static func side_of_yaw(yaw: float) -> Vector2i:
 	return Vector2i(roundi(cos(yaw)), roundi(-sin(yaw)))
 
 
-## Right-click a grindstone on the ground: it stands in its block with its
-## stone's face toward you; a powered one turns its stub to a drive piece
-## beside it when there is one.
-static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
-	var st = Inventory.get_slot(a.inventory(pid), addr)
-	if st == null or not is_grindstone_item(str(st["item"])):
-		return a._fail(pid, "")
-	var kind: String = ITEMS[str(st["item"])]
+## Where a grindstone set down at `target` would stand, or why it can't
+## (Systems.plan_item). Read only.
+static func plan_at(a: GameAuthority, pid: int, item: String, target: Dictionary) -> Dictionary:
+	var kind: String = ITEMS[item]
 	if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
-		return a._fail(pid, "Set the grindstone down on top of level ground.")
+		return Systems.no("Set the grindstone down on top of level ground.")
 	var mc: Vector3i = target["micro"]
 	var top := float(mc.y + 1) * VoxelDefs.MICRO_SIZE
 	var c := Vector3i(mc.x >> 1, roundi(top), mc.z >> 1)
 	var pos := Vector3(c.x + 0.5, top, c.z + 0.5)
 	if not a._in_reach(pid, pos):
-		return a._fail(pid, "Too far away.")
+		return Systems.no("Too far away.")
 	if not DriveTrain.at_cell(a, c).is_empty() or not PlacedThings.is_free(a, pos, 0.45):
-		return a._fail(pid, "There's something there already.")
+		return Systems.no("There's something there already.")
 	var eye: Vector3 = a.players[pid]["pos"]
 	var face := atan2(eye.x - pos.x, eye.z - pos.z)   # the stone's face (model +z) toward the player
 	var yaw := snappedf(face, PI * 0.5)
@@ -208,6 +204,21 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 				yaw = yaw_of_side(side)
 				break
 	var e := {"type": TYPE, "kind": kind, "pos": pos, "yaw": yaw, "side": [side.x, side.y], "w": 0.0, "w_h": -INF}
+	return {"why": "", "e": e, "turn": yaw}
+
+
+## Right-click a grindstone on the ground: it stands in its block with its
+## stone's face toward you; a powered one turns its stub to a drive piece
+## beside it when there is one.
+static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if st == null or not is_grindstone_item(str(st["item"])):
+		return a._fail(pid, "")
+	var p := plan_at(a, pid, str(st["item"]), target)
+	if str(p["why"]) != "":
+		return a._fail(pid, str(p["why"]))
+	var e: Dictionary = p["e"]
+	var kind := str(e["kind"])
 	e["stack"] = Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
 	var id := a.entities.add(e, true)
@@ -281,6 +292,7 @@ static func system_hooks() -> Dictionary:
 			"redraw": true,
 		}},
 		"place_item": [is_grindstone_item, set_down],
+		"plan_item": plan_at,
 		"rmb_hint": GrindHints.rmb,
 		"views": [DriveViews],
 	}

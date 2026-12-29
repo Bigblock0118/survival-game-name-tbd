@@ -19,6 +19,7 @@ extends RefCounted
 
 const SHADER := "res://scripts/entities/voxel_spin.gdshader"
 const EPOCH_META := "survival_spin_epoch"
+const STILL := "still"   # on a turning mesh: the material it has when it doesn't turn (BuildSiteViews)
 const REBASE_S := 600.0
 ## A stamp rises through this share of its half turn, then drops.
 const LIFT_SHARE := 0.8
@@ -58,6 +59,7 @@ static func mesh(key: String, base: Mesh) -> Mesh:
 			if was != null and was.get_shader_parameter(k) != null:
 				sm.set_shader_parameter(k, was.get_shader_parameter(k))
 		m.surface_set_material(0, sm)
+		m.set_meta(STILL, was)
 		return m)
 
 

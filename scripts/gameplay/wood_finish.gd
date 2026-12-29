@@ -59,7 +59,7 @@ static func first_unoiled(inv: Dictionary) -> Dictionary:
 	var off = Inventory.get_slot(inv, "offhand:0")
 	if wants_oil(off):
 		return off
-	for pair in Inventory.stacks(inv):
+	for pair in Inventory.with_belt(inv):
 		if wants_oil(pair[1]):
 			return pair[1]
 	return {}

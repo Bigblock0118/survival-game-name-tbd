@@ -85,9 +85,12 @@ static func run(t) -> void:
 				using.append(rid)
 			if touches:
 				touching.append(rid)
-			var need := str(r.get("tool", ""))
-			if need != "" and actions.has(need):
-				tool_for.append(rid)
+			var asks: Array = [r]
+			asks.append_array(r.get("stages", []))
+			for d: Dictionary in asks:
+				var need := str(d.get("tool", ""))
+				if need != "" and actions.has(need) and not tool_for.has(rid):
+					tool_for.append(rid)
 		var cooks: Array[String] = []
 		var boils: Array[String] = []
 		var fires: Array[String] = []

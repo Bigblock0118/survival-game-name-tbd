@@ -87,7 +87,7 @@ static func world(m: Node, launch: Dictionary) -> void:
 	authority.far_entities = launch["mode"] != "join"   # a client keeps its own copy of everything (FarEntities)
 	authority.feedback.connect(func(pid, text):
 		if pid == m.local_pid:
-			m.hud.message(text, 6.0))
+			m.hud.message(text, 6.0, authority.refusing))
 	authority.player_respawned.connect(m._on_respawned)
 	authority.player_died.connect(m._on_died)
 	# Loading: the save brings every player's own spawn point with it
@@ -119,6 +119,12 @@ static func world(m: Node, launch: Dictionary) -> void:
 	else:
 		m.startup_mesh_stats = renderer.build_all_now()
 	views.focus_node = player
+	player.feedback.stance.find_piece = views.node_of   # a struck piece jolts
+	# A finished craft is lifted in the hands (MotionFlow; Block, 2026-12-28).
+	player.acted.connect(func(_m: String, res: Dictionary, _t: Dictionary) -> void: player.feedback.finish_beat(res))
+	player.acted.connect(func(_m: String, res: Dictionary, t: Dictionary) -> void:   # the sound of a hand job
+		ProcessSounds.acted(player.feedback, res, ProcessSounds.place_of(res, t, player.eye_position() + player.look_dir() * 0.5)))
+	player.swing_result.connect(func(res: Dictionary, _t: Dictionary) -> void: player.feedback.finish_beat(res))
 	LoadProgress.stage("models")
 	EntityViews.prewarm_models()
 	CraftOrder.warm()   # the pick list's order, worked out once from the data (~30 ms)
@@ -144,6 +150,10 @@ static func surroundings(m: Node) -> void:
 	weather_view.world = w
 	weather_view.entities = ents
 	m.add_child(weather_view)
+	var warmup := ShaderWarmup.new()   # first rain and first fire drawn once behind the loading screen
+	warmup.weather = weather_view
+	warmup.views = m.views
+	player.camera.add_child(warmup)
 	m.snow_view = SnowView.new(w, renderer.opaque_material, renderer.water_material)
 	m.add_child(m.snow_view)
 	m.fall_mist = FallMist.new(w)
@@ -152,6 +162,9 @@ static func surroundings(m: Node) -> void:
 	m.add_child(m.leak_markers)
 	m.load_markers = LoadMarkers.new()   # how loaded the beam you aim at, or every beam near you while you hold one, is
 	m.add_child(m.load_markers)
+	var preview := BuildPreview.new()   # the big thing chosen, see-through where it would be started
+	preview.setup(m.views, player)
+	m.add_child(preview)
 	m.step_guide = StepGuide.new()   # outlines what the start step needs near the player, and says where when stuck
 	m.step_guide.setup(authority, m.views, player)
 	pausable(m, m.step_guide)
@@ -180,6 +193,9 @@ static func surroundings(m: Node) -> void:
 	var whales := WhaleSightings.new()   # whales surfacing out at sea, seen from the shore (sea animals)
 	whales.setup(authority, player)
 	pausable(m, whales)
+	var bank_life := BankLife.new()   # gannets and a shoal over a fishing bank, seen from far off (Kyle, 2026-12-28)
+	bank_life.setup(authority, player, ambience.animals)
+	pausable(m, bank_life)
 	var bee_nests := BeeNestViews.new()   # bee nests, opened hollows and combs (Kyle's honeycomb plan)
 	bee_nests.setup(authority, player)
 	pausable(m, bee_nests)
@@ -190,6 +206,10 @@ static func surroundings(m: Node) -> void:
 	player.acted.connect(func(method: String, res: Dictionary, _t: Dictionary) -> void:
 		if method == "request_throw":
 			thrown.show_throw(player.player_id, res))   # a client's own comes with the host's answer (main)
+	player.acted.connect(func(method: String, res: Dictionary, _t: Dictionary) -> void:
+		WoundLook.on_acted(authority.entities, player.tool_id(), method, res))   # the flinch waits for your blow
+	player.swing_result.connect(func(res: Dictionary, _t: Dictionary) -> void:
+		WoundLook.on_acted(authority.entities, player.tool_id(), "request_swing", res))
 	var harpoon_lines := HarpoonLineViews.new()   # a harpoon's line out to the animal fast on it (HarpoonLines)
 	harpoon_lines.setup(authority, player)
 	pausable(m, harpoon_lines)
@@ -227,13 +247,21 @@ static func panels(m: Node) -> void:
 	var hud: HUD = m.hud
 	var authority: GameAuthority = m.authority
 	var player: Player = m.player
+	var aim_cue := AimCue.new()   # the crosshair drawing in as a throw or bow is drawn
+	aim_cue.player = player
+	hud.add_child(aim_cue)
 	var inv_panel := InventoryPanel.new()
 	m.inv_panel = inv_panel
 	hud.add_child(inv_panel)
-	inv_panel.goals = m.goals
 	inv_panel.setup(authority, player)
 	inv_panel.guide_requested.connect(m._guide_from_inventory)
 	inv_panel.play_requested.connect(m._close_panels)
+	var hold_note := HoldNote.new()   # what "Toggle hold actions" has latched
+	hold_note.player = player
+	hud.add_child(hold_note)
+	var join_cue := JoinCue.new()   # R joins what is held with a carried part
+	hud.add_child(join_cue)
+	join_cue.setup(hud, authority, player)
 	var debug_menu := DebugMenu.new()
 	m.debug_menu = debug_menu
 	hud.add_child(debug_menu)
@@ -260,9 +288,13 @@ static func panels(m: Node) -> void:
 	guide_panel.setup()
 	guide_panel.close_requested.connect(m._close_guide)   # Esc from its search box
 	MaterialAdvice.warm()   # the crosshair's best-material lines, built now and not on the first look (the Low walk check's 340 ms frame)
-	guide_panel.journal_text = func() -> String: return Journal.page_text(m.authority, m.local_pid, m.hints.reached)
+	guide_panel.unread = m.unlock_notes.unread
+	guide_panel.on_seen = m.unlock_notes.seen
+	guide_panel.journal_text = func() -> String: return Journal.page_text(m.authority, m.local_pid, m.hints.reached, m.goals.text())
 	guide_panel.tech_text = func() -> String: return TechTree.page_text(m.authority, m.local_pid)
-	guide_panel.tech_state = func() -> Dictionary: return {"known": TechTree.known(m.authority, m.local_pid), "made": TechTree.made_set(m.authority, m.local_pid)}
+	guide_panel.list_own_pages()
+	guide_panel.tech_state = func() -> Dictionary: return {"known": TechTree.known(m.authority, m.local_pid), "made": TechTree.made_set(m.authority, m.local_pid), "seed": m.world.world_seed}
+	hud.pin_box.source = func() -> Dictionary: return TechPin.view(TechTree.known(m.authority, m.local_pid), m.world.world_seed)
 	# E on a workpiece: the short list by the crosshair (Block, question 780).
 	var craft_picker := CraftPicker.new()
 	m.craft_picker = craft_picker

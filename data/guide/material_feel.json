@@ -1,0 +1,21 @@
+{
+	"_about": "Field guide page for how materials look and sound (MaterialLook, MaterialCues). Keep it in step with docs/design/material-look.md.",
+	"chapters": [
+		{
+			"id": "mechanics",
+			"entries": [
+				{
+					"id": "material_feel",
+					"title": "Reading materials by eye and ear",
+					"text": [
+						"[b]Wood.[/b] Green wood looks greener than seasoned wood, in your hand and on the ground, and punky wood looks dark and dull. Dry wood snaps as you lay it on a fire. Green wood hisses and gives off white steam, and keeps hissing while you drill. A drill's smoke turns darker as the ember comes.",
+						"[b]Clay.[/b] Wet unfired clay is dark and shiny. It turns pale and dull as it dries, so a pale piece with no shine left is ready for the kiln. Rain darkens it again. A fired pot rings as you lift it out; a soft-fired one thuds and a cracked one gives a sharp break.",
+						"[b]Stone.[/b] Soft stone such as limestone, chalk and sandstone thuds and throws pale dust. Hard stone such as granite, basalt and chert rings, and a stone or metal tool strikes sparks off it.",
+						"[b]Fire.[/b] Coals glow orange in a wood fire. A hotter fire turns them bright yellow, and a blown fire near white.",
+						"[b]Your work.[/b] On a piece worked place by place, a place taken in turn sounds clean and one out of turn sounds dull. Glue or pitch shows as a glossy bead where the head meets the haft."
+					]
+				}
+			]
+		}
+	]
+}

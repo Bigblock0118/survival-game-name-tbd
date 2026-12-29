@@ -60,6 +60,19 @@ static func on_death(a: GameAuthority, pid: int, cause: String, at := Vector3.ZE
 	return true
 
 
+## Host, the world over: make its last save (`save`, which says whether it
+## worked) and then close its folder (question 1391). Closed only once the
+## save worked, so the folder never says ended over a save from before the
+## end. True when there is nothing left to do.
+static func close_world(a: GameAuthority, world_id: String, save: Callable) -> bool:
+	if world_id == "" or bool(SaveSlots.info(world_id)["ended"]):
+		return true
+	if not bool(save.call()):
+		return false
+	SaveSlots.mark_ended(world_id, ended(a))
+	return true
+
+
 ## Is player `pid` out of this one-life world (dead)? Cheap: only a one-life
 ## world's dead players carry "out". Systems that look for players near a
 ## spot, step their meters or let animals see them skip an out player.

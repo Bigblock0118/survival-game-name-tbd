@@ -23,7 +23,7 @@ desktop.ini
 __pycache__/
 *.pyc
 
-# Personal Claude Code files (shared rules live in CLAUDE.md and CONVENTIONS.md)
+# Personal Claude Code files (shared rules live in CLAUDE.md)
 CLAUDE.local.md
 .claude/settings.local.json
 

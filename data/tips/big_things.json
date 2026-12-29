@@ -1,0 +1,7 @@
+{
+	"_about": "First-time tip for big things put up piece by piece (BuildSites; form in data/tips.json). It brings up the guide page in data/guide/big_things.json.",
+	"tips": {
+		"big_things": {"page": "big_things", "when": {"have": ["pole", "stake"]}, "text": "Racks, frames and boats go up piece by piece: pick one with E, then right-click its outline onto the ground."},
+		"big_machines": {"page": "big_machines", "when": {"have": ["millstones", "line_shaft", "plank_chute", "hewn_beam"]}, "text": "Mills and machines go up piece by piece: pick one with E, then right-click its outline where it should stand."}
+	}
+}

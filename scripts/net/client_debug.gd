@@ -9,7 +9,7 @@ extends RefCounted
 
 ## The debug calls a client's F6 menu forwards (ReplicaAuthority.FORWARDED).
 const METHODS := ["give_test_kit", "debug_give_stack", "debug_skip_hours", "debug_refill",
-	"debug_set_weather", "debug_set_god", "debug_strand_whale", "debug_spawn_crab"]
+	"debug_set_weather", "debug_set_god", "debug_strand_whale", "debug_spawn_crab", "debug_bandits", "debug_bandit_camp"]
 ## Authority meta on the host: true while joined players may use them.
 const META := "client_debug"
 const REFUSED := "Only the host can use the debug tools (F6) in this game."
@@ -28,6 +28,8 @@ static func set_allowed(a: Object, on: bool) -> void:
 
 ## "" when the host runs `method` for a joined player, else why not.
 static func refusal(a: Object, method: String) -> String:
+	if (METHODS.has(method) or method.begins_with("debug_")) and not Cheats.is_on(a):
+		return Cheats.HOST_OFF   # the world's switch comes first (Block, 2026-12-28)
 	if METHODS.has(method) and not allowed(a):
 		return REFUSED
 	return ""

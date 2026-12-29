@@ -44,12 +44,13 @@ const MOTIONS_PATH := "res://data/motions.json"
 ## its motions replace motions.json's of the same name.
 const MOTION_PACK_PATH := "res://data/motion_pack.json"
 const HAND_MOVES_PATH := "res://data/hand_moves.json"
+const PLAYER_SHEET_PATH := "res://data/player_sheet.json"
 const METAL_PATH := "res://data/metal.json"
 const SMITHING_PATH := "res://data/smithing.json"   # forging by hand (Smithing; Block, 2026-12-28)
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing", "ammo"]
 ## Block's wear slots (M4.1 hide work). "back" is the worn container.
-const WEAR_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes", "back"]
+const WEAR_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes", "neck", "back"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 const SURVIVAL_SECTIONS := ["equipment", "climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water", "shelter"]
 const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "reap", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "groove", "shoot", "till", "hew", "crush", "hammer", "forge", "saw"]
@@ -124,6 +125,8 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	var it := _read(ITEMS_PATH, errors)
 	DataParts.merge_items(it, errors)   # data/items/*.json (Block, 2026-12-24)
 	var rc := _read(RECIPES_PATH, errors)
+	DataParts.merge_recipes(rc, errors)   # data/recipes/*.json (Block, 2026-12-28)
+	DataParts.order_recipes(rc, errors)
 	var gd := _read(GUIDE_PATH, errors)
 	DataParts.merge_guide(gd, errors)   # data/guide/*.json
 	Mods.merge_data(it, rc, gd, mods, skipped)   # mods: items, recipes, guide pages (Block, 2026-12-24)
@@ -150,6 +153,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	var sg := _read(SMITHING_PATH, errors)
 	var cv := _read(CAVES_PATH, errors)
 	var hm := _read(HAND_MOVES_PATH, errors)
+	var psh := _read(PLAYER_SHEET_PATH, errors)
 	HandMoves.merge_parts(hm, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
@@ -180,6 +184,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 		"smithing": sg,
 		"caves": cv,
 		"hand_moves": hm,
+		"player_sheet": psh,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
@@ -193,6 +198,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	MusicPlayer.validate(db["sound"], errors)
 	Footsteps.validate(db["sound"], errors)
 	Settlements.validate(errors)   # data/trade.json (settlements, first test version)
+	Fighters.validate(errors)   # data/fighting.json (fighting people and bandits, Kyle, 2026-12-28)
 	DataRefs.new().validate(db, errors, Settlements.data())
 	Guard.validate(db, errors)   # shields and armour (Kyle, 2026-12-28)
 	Pvp.validate(db["survival"], errors)   # PvP numbers (Kyle, 2026-12-28)
@@ -208,6 +214,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	_validate_lighting(db, errors)
 	_validate_discovery(db, errors)
 	_validate_metal(db, errors)
+	SectionChecks.validate(db, GroundSpots.config(), errors)
 	Smithing.validate(sg, db["recipes"], db["items"], errors)
 	_validate_climate(db, errors)
 	TipData.validate(db, errors)
@@ -224,6 +231,11 @@ static func climate(section: String) -> Dictionary:
 ## Player action motions (data/motions.json, ActionMotions).
 static func motions() -> Dictionary:
 	return _db()["motions"]
+
+
+## Where the player's parts lie on their painted sheet (PlayerMesh).
+static func player_sheet() -> Dictionary:
+	return _db()["player_sheet"]
 
 
 ## Crafts worked by hand moves (data/hand_moves.json, HandMoves).
@@ -848,8 +860,8 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 	for sp in species:
 		var d: Dictionary = species[sp]
 		var w := "plants.json %s" % sp
-		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "under_beech", "under_crab_apple", "under_wild_cherry", "outcrop", "marsh", "moor", "moor_wet", "sea_beach", "sea_edge", "sea_flats", "sea_sand", "sea_gravel", "floodplain", "stump", "bog", "bog_pool", "fen", "sea_island", "sea_meadow", "sea_oyster", "sea_reef", "sea_rocks", "farmed", "moor_taiga", "taiga", "taiga_wet"].has(d.get("where", "")):
-			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|under_beech|under_crab_apple|under_wild_cherry|outcrop|marsh|moor|moor_wet|sea_beach|sea_edge|sea_flats|sea_sand|sea_gravel|floodplain|stump|bog|bog_pool|fen|sea_island|sea_meadow|sea_oyster|sea_reef|sea_rocks|farmed|moor_taiga|taiga|taiga_wet" % w)
+		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "under_beech", "under_crab_apple", "under_wild_cherry", "outcrop", "marsh", "moor", "moor_wet", "sea_beach", "sea_boulders", "sea_edge", "sea_flats", "sea_sand", "sea_gravel", "floodplain", "stump", "bog", "bog_pool", "fen", "sea_island", "sea_meadow", "sea_oyster", "sea_reef", "sea_rocks", "farmed", "moor_taiga", "taiga", "taiga_wet"].has(d.get("where", "")):
+			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|under_beech|under_crab_apple|under_wild_cherry|outcrop|marsh|moor|moor_wet|sea_beach|sea_boulders|sea_edge|sea_flats|sea_sand|sea_gravel|floodplain|stump|bog|bog_pool|fen|sea_island|sea_meadow|sea_oyster|sea_reef|sea_rocks|farmed|moor_taiga|taiga|taiga_wet" % w)
 		if d.has("hidden_stage"):
 			var hs := []
 			for stg3 in d.get("stages", []):
@@ -1281,8 +1293,8 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 					errors.append("%s: a charging species needs '%s'" % [w, k])
 		if not carc.has(d.get("carcass", "")):
 			errors.append("%s: unknown carcass '%s'" % [w, d.get("carcass", "")])
-		if not ["fresh", "sea", "both"].has(str(d.get("waters", "fresh"))) or (d.has("waters") and d.get("habitat", "") != "water"):
-			errors.append("%s: waters must be fresh, sea or both, on a water species" % w)
+		if not ["fresh", "sea", "both", "lagoon"].has(str(d.get("waters", "fresh"))) or (d.has("waters") and d.get("habitat", "") != "water"):
+			errors.append("%s: waters must be fresh, sea, both or lagoon, on a water species" % w)
 		errors.append_array(ShoreLife.validate(sp, d))   # shore fish and hermit crabs
 		if float(d.get("spawn_chance", 1.0)) <= 0.0 or float(d.get("spawn_chance", 1.0)) > 1.0:
 			errors.append("%s: spawn_chance must be in (0, 1]" % w)
@@ -1307,6 +1319,7 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 				errors.append("%s: lays with must be [item, count] of known items" % w)
 		if d.has("fish_run"):
 			errors.append_array(FishRuns.validate(sp, d["fish_run"]))   # the eels' run (FishRuns)
+	errors.append_array(WildFliers.validate(an.get("species", {}), an))
 	# Game and fish stocks (WildStocks, question 2210): each species in one group at most.
 	var stocks: Dictionary = an.get("stocks", {})
 	if float(stocks.get("cell_m", 0.0)) <= 0.0:
@@ -1652,7 +1665,7 @@ static func _validate_sound(db: Dictionary, errors: Array[String]) -> void:
 ## sun elevation with every colour and number, a moon cycle above zero.
 static func _validate_lighting(db: Dictionary, errors: Array[String]) -> void:
 	var lt: Dictionary = db["lighting"]
-	for sec in ["sun", "moon", "night", "fog", "keys"]:
+	for sec in ["sun", "moon", "night", "fog", "keys", "agx", "sky_share", "bounce", "ssao", "dreary"]:
 		if not lt.has(sec):
 			errors.append("lighting.json: missing section '%s'" % sec)
 			return
@@ -1666,6 +1679,17 @@ static func _validate_lighting(db: Dictionary, errors: Array[String]) -> void:
 		errors.append("lighting.json moon: cycle_days must be above 0")
 	if float(lt["fog"].get("min_view_m", 0.0)) <= 0.0:
 		errors.append("lighting.json fog: min_view_m must be above 0")
+	DrearyDays.validate(lt, errors)
+	for k in ["white", "contrast", "saturation"]:
+		if float(lt["agx"].get(k, 0.0)) <= 0.0:
+			errors.append("lighting.json agx: %s must be above 0" % k)
+	for k in ["radius_m", "intensity", "power"]:
+		if float(lt["ssao"].get(k, 0.0)) <= 0.0:
+			errors.append("lighting.json ssao: %s must be above 0" % k)
+	if float(lt["sky_share"]) < 0.0 or float(lt["sky_share"]) > 0.9:
+		errors.append("lighting.json: sky_share must be 0 to 0.9")
+	if not (lt["bounce"] is Array and (lt["bounce"] as Array).size() == 3):
+		errors.append("lighting.json: bounce must be 3 numbers")
 	var keys: Array = lt["keys"]
 	if keys.size() < 2:
 		errors.append("lighting.json: needs at least 2 keys")
@@ -1791,13 +1815,13 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 		"hydration": ["start", "drain_per_hour", "exertion_drain_per_hour", "sleep_mult", "sip_amount", "sip_seconds",
 			"fatal_hours_at_zero", "stages"],
 		"nutrition": ["start_kcal", "max_kcal", "burn_per_hour", "exertion_burn_per_hour", "shiver_burn_per_hour",
-			"stomach_size", "digest_per_hour", "fatal_hours_starving", "group_start", "group_fade_per_hour", "group_low",
+			"stomach_size", "digest_per_hour", "eat_hold_s", "eat_cue_s", "eat_next_s", "fatal_hours_starving", "group_start", "group_fade_per_hour", "group_low",
 			"groups", "stages"],
 		"fatigue": ["start_awake", "exertion_extra_per_hour", "full_rest_hours", "full_rest_floor_h", "min_to_sleep", "sleep_min_core_c",
 			"wake_below_core_c", "collapse_hours", "sleep_time_scale", "stages"],
 		"activity": ["work", "work_minutes", "walk", "sprint", "walk_above_mps", "sprint_above_mps"],
 		"respawn": ["hydration", "kcal", "groups", "awake", "camp_radius_m", "camp_fire_up_m", "camp_roof_m", "remains_fade_days"],
-		"water": ["river_mps", "stream_mps", "swim_mps", "swim_up_mps", "float_mps", "chest_m", "wading_push", "climb_out_m", "climb_from_m", "fill_minutes", "max_fills_per_step", "breath_minutes", "breath_recover_minutes", "drown_minutes", "float_categories", "float_step_minutes", "water_c", "cold", "skin_c", "cool_per_c_hour", "unsafe", "power", "dams"],
+		"water": ["river_mps", "stream_mps", "swim_mps", "swim_up_mps", "float_mps", "chest_m", "wading_push", "climb_out_m", "climb_from_m", "fill_minutes", "max_fills_per_step", "breath_minutes", "breath_recover_minutes", "drown_minutes", "float_categories", "float_step_minutes", "water_c", "cold", "skin_c", "cool_per_c_hour", "unsafe", "power", "dams", "races"],
 		"health": ["start", "recover_per_hour", "stages", "normal_name"],
 		"shelter": ["ceiling_max_m", "room_max_m", "heat_easy_m", "openings_max", "blocks_per_opening", "thick_share", "solid_min", "covered_c",
 			"partial_c", "shelter_c", "solid_c", "opening_cost", "fire_boost", "warm_hours", "cool_hours", "quality_min", "quality_max", "green_mult"],
@@ -1812,6 +1836,9 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 				var value = sv[sec][k]
 				if not (value is float or value is int) or float(value) < 0.0 or (k == "reach_m" and float(value) <= 0.0) or ((k.ends_with("_keep") or k == "q_floor") and float(value) > 1.0):
 					errors.append("survival equipment: invalid '%s'" % k)
+	for k in ["check_minutes", "min_mps", "max_mps", "full_slope", "still_mps", "max_cols", "max_mouths"]:   # WaterRaces
+		if float(((sv["water"] as Dictionary).get("races", {}) as Dictionary).get(k, 0.0)) <= 0.0:
+			errors.append("survival water races: '%s' must be above 0" % k)
 	var sub_need := {
 		"cellar": ["depth_m", "radius_m", "doors_max", "earth_c", "share_min", "share_max"],
 		"store_room": ["even_share", "sunk_share", "raid_mult", "heat_share"],
@@ -1901,10 +1928,13 @@ static func _validate_choices(db: Dictionary, errors: Array[String]) -> void:
 	var ch: Dictionary = db["choices"]
 	var groups: Array = ch.get("groups", [])
 	if groups.is_empty():
-		errors.append("recipes.json: choices needs 'groups' (the headings, in order)")
-	for k in ["group_min", "filter_min"]:
+		errors.append("recipes.json: choices needs 'groups' (the goals, in order)")
+	for k in ["goal_min", "filter_min"]:
 		if int(ch.get(k, 0)) < 1:
 			errors.append("recipes.json: choices needs '%s' of at least 1" % k)
+	for k in ["near_piles_m", "again_h", "again_m"]:
+		if float(ch.get(k, 0.0)) <= 0.0:
+			errors.append("recipes.json: choices needs '%s' above 0" % k)
 	var over: Dictionary = ch.get("group_of", {})
 	for rid in over:
 		if not (db["recipes"] as Dictionary).has(rid):
@@ -2348,6 +2378,9 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 	if not ruins.is_empty() and not str(ruins.get("page", "")).begins_with("entry:"):
 		errors.append("discovery.json: ruins needs an entry: page")
 	errors.append_array(TinCamps.data_errors(dc.get("tin_camp", {}), items))
+	for id in dc.get("unlock_lines", {}):
+		if not items.has(str(id)) or str(dc["unlock_lines"][id]) == "":
+			errors.append("discovery.json: unlock_lines names an unknown item or an empty line '%s'" % id)
 	var ids := {}
 	for th in dc.get("thoughts", []):
 		if typeof(th) != TYPE_DICTIONARY or not th.has("id") or str(th.get("text", "")) == "" or not th.has("on"):
@@ -2360,10 +2393,12 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 		for s in th["on"]:
 			var sub := str(s)
 			var kind := sub.get_slice(":", 0)
-			if not kind in ["item", "tree", "log", "stump", "plant", "block", "fire", "carcass", "fish", "water"]:
+			if not kind in ["item", "stone", "tree", "log", "stump", "plant", "block", "fire", "carcass", "fish", "water"]:
 				errors.append("discovery.json: thought '%s' has unknown subject '%s'" % [id, sub])
 			elif kind == "fish" and sub != "fish" and str(((db["animals"].get("species", {}) as Dictionary).get(sub.substr(5), {}) as Dictionary).get("habitat", "")) != "water":
 				errors.append("discovery.json: thought '%s' is on unknown fish '%s'" % [id, sub.substr(5)])
+			elif kind == "stone" and not (items.get("chert_nodule", {}).get("by_material", {}) as Dictionary).has(sub.substr(6)):
+				errors.append("discovery.json: thought '%s' is on unknown stone '%s'" % [id, sub.substr(6)])
 			elif kind == "item" and not items.has(sub.substr(5)):
 				errors.append("discovery.json: thought '%s' is on unknown item '%s'" % [id, sub.substr(5)])
 			elif kind == "plant" and not (db["plants"].get("species", {}) as Dictionary).has(sub.substr(6)):
@@ -2413,6 +2448,7 @@ const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
 
 static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
 	var cl: Dictionary = db["climate"]
+	var before := errors.size()
 	for sec in CLIMATE_KEYS:
 		if not cl.has(sec):
 			errors.append("climate.json: missing section '%s'" % sec)
@@ -2420,8 +2456,8 @@ static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
 		for k in CLIMATE_KEYS[sec]:
 			if not (cl[sec] as Dictionary).has(k):
 				errors.append("climate.json %s: missing '%s'" % [sec, k])
-	if not errors.is_empty():
-		return
+	if errors.size() > before:
+		return   # the checks below read these keys; a mistake in another file doesn't stop them
 	for pick in cl["flotsam"]["picks"]:   # what a gale throws up (Flotsam, question 4950)
 		if not (pick is Dictionary) or not db["items"].has(str((pick as Dictionary).get("item", ""))):
 			errors.append("climate.json flotsam: pick names an unknown item: %s" % str(pick))

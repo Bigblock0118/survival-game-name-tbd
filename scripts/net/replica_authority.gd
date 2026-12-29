@@ -23,6 +23,7 @@ const FORWARDED := {
 	"request_throw_ready": [TYPE_BOOL],
 	"request_thrust": [TYPE_VECTOR3],
 	"request_haul_line": [],
+	"request_join_parts": [TYPE_STRING, TYPE_STRING],
 	"request_scoop": [TYPE_DICTIONARY],
 	"request_interact": [TYPE_DICTIONARY],
 	"request_take_up": [TYPE_DICTIONARY],
@@ -46,9 +47,11 @@ const FORWARDED := {
 	"request_map_touch": [],
 	"request_map_page": [TYPE_STRING, TYPE_INT],
 	"request_map_name": [TYPE_STRING, TYPE_STRING],
-	"request_map_sign": [TYPE_STRING, TYPE_INT, TYPE_FLOAT, TYPE_FLOAT, TYPE_STRING, TYPE_STRING],
+	"request_map_sign": [TYPE_STRING, TYPE_INT, TYPE_FLOAT, TYPE_FLOAT, TYPE_STRING, TYPE_STRING, TYPE_BOOL],
 	"request_map_unsign": [TYPE_STRING, TYPE_INT],
 	"request_quick_move": [TYPE_STRING, TYPE_DICTIONARY],
+	"request_bag_first": [TYPE_BOOL],
+	"request_bag_item": [TYPE_STRING, TYPE_BOOL],
 	"request_store_close": [],
 	"request_store_take_up": [],
 	"request_hitch": [],
@@ -62,6 +65,7 @@ const FORWARDED := {
 	"request_paddle": [TYPE_BOOL],
 	"request_cut_loose": [],
 	"request_craft_choose": [TYPE_INT, TYPE_STRING],
+	"request_craft_again": [TYPE_DICTIONARY],
 	"request_craft_orient": [TYPE_INT, TYPE_STRING],
 	"request_craft_strike": [TYPE_INT, TYPE_INT],
 	"request_craft_weave": [TYPE_INT, TYPE_INT, TYPE_BOOL],
@@ -83,6 +87,8 @@ const FORWARDED := {
 	"debug_set_block_prank": [TYPE_BOOL],   # PRANK: remove before release (Kyle, 2026-12-24); any player can flip it, the last change wins (Kyle, 2026-12-24)
 	"debug_set_god": [TYPE_BOOL],
 	"debug_strand_whale": [],
+	"debug_bandits": [],
+	"debug_bandit_camp": [],
 	"debug_spawn_crab": [],
 }
 
@@ -91,6 +97,7 @@ var forward: Callable
 ## Where the local player is, sent to the host by NetSession every net tick.
 var local_pos := Vector3.ZERO
 var local_yaw := 0.0
+var local_pitch := 0.0
 ## True once this game has joined a host and holds its world (NetSession):
 ## from then on the land ahead of the player is made in the background.
 var land_ahead := false
@@ -213,10 +220,11 @@ func update_player_position(id: int, pos: Vector3) -> void:
 	local_pos = pos
 
 
-func update_player_facing(id: int, yaw: float) -> void:
+func update_player_facing(id: int, yaw: float, pitch := 0.0) -> void:
 	if players.has(id):
 		players[id]["yaw"] = yaw
 	local_yaw = yaw
+	local_pitch = pitch
 
 
 func request_sneak(_pid: int, on: bool) -> Dictionary:
@@ -310,6 +318,10 @@ func request_move(pid: int, from: String, to: String, count := -1, selection := 
 	return _send("request_move", [from, to, count, chosen])
 
 
+func request_join_parts(_pid: int, from: String, to: String) -> Dictionary:
+	return _send("request_join_parts", [from, to])
+
+
 func request_select(pid: int, index: int) -> Dictionary:
 	# Show the new slot at once; the host's answer confirms it.
 	if players.has(pid):
@@ -363,8 +375,8 @@ func request_map_name(_pid: int, addr: String, text: String) -> Dictionary:
 	return _send("request_map_name", [addr, text])
 
 
-func request_map_sign(_pid: int, addr: String, idx: int, x: float, z: float, icon: String, label: String) -> Dictionary:
-	return _send("request_map_sign", [addr, idx, x, z, icon, label])
+func request_map_sign(_pid: int, addr: String, idx: int, x: float, z: float, icon: String, label: String, show := false) -> Dictionary:
+	return _send("request_map_sign", [addr, idx, x, z, icon, label, show])
 
 
 func request_map_unsign(_pid: int, addr: String, idx: int) -> Dictionary:
@@ -374,6 +386,14 @@ func request_map_unsign(_pid: int, addr: String, idx: int) -> Dictionary:
 func request_quick_move(pid: int, addr: String, selection := {}) -> Dictionary:
 	var chosen := Storage.move_selection(self, pid, addr) if selection.is_empty() else selection
 	return _send("request_quick_move", [addr, chosen])
+
+
+func request_bag_first(_pid: int, on: bool) -> Dictionary:
+	return _send("request_bag_first", [on])
+
+
+func request_bag_item(_pid: int, item_id: String, on: bool) -> Dictionary:
+	return _send("request_bag_item", [item_id, on])
 
 
 func request_store_close(_pid: int) -> Dictionary:
@@ -459,6 +479,10 @@ func request_mend(_pid: int, addr := "") -> Dictionary:
 	return _send("request_mend", [addr])
 
 
+func request_craft_again(_pid: int, target: Dictionary) -> Dictionary:
+	return _send("request_craft_again", [target])
+
+
 func request_craft_orient(_pid: int, id: int, op: String) -> Dictionary:
 	return _send("request_craft_orient", [id, op])
 
@@ -529,6 +553,14 @@ func debug_set_god(_pid: int, on: bool) -> void:
 
 func debug_strand_whale(_pid: int) -> void:
 	_send("debug_strand_whale", [])
+
+
+func debug_bandits(_pid: int) -> void:
+	_send("debug_bandits", [])
+
+
+func debug_bandit_camp(_pid: int) -> void:
+	_send("debug_bandit_camp", [])
 
 
 func debug_spawn_crab(_pid: int) -> void:

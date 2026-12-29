@@ -10,6 +10,7 @@
 // The pixels are worked out before the turn, so they stay on the part.
 shader_type spatial;
 #include "res://scripts/entities/fade_dither.gdshaderinc"
+#include "res://scripts/world/dreary.gdshaderinc"
 
 uniform vec4 albedo : source_color = vec4(0.7, 0.6, 0.5, 1.0);
 uniform float texel = 0.02;      // size of one pixel, metres
@@ -81,5 +82,6 @@ void fragment() {
 	float h2 = hash3(vec3(floor(cell * 0.5), face + 7.0));
 	float k = 1.0 + amount * (h * 2.0 - 1.0) + amount * 0.5 * (h2 * 2.0 - 1.0);
 	ALBEDO = albedo.rgb * COLOR.rgb * k;   // vertex colours: white when a mesh has none
+	ALBEDO = dreary_look(ALBEDO);
 	ROUGHNESS = 1.0;
 }

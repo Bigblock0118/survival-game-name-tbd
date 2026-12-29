@@ -2,15 +2,16 @@
 
 Asked for by Block, 2026-12-28 ("Keys can't be changed. This is a bigger job."); first draft on main (pull request 1059).
 
-- `KeyBinds` (`scripts/core/key_binds.gd`) holds every action a key does in play (`ACTIONS`: walking, hands, looking, hotbar slots 1 to 9 and the rest) with the key the game always had as its default.
+- `KeyBinds` (`scripts/core/key_binds.gd`) holds every action a key does in play (`ACTIONS`: walking, hands, looking, the hotbar slots there are (1 to 8) and the rest) with the key the game always had as its default.
   Game code asks for the action, never the key: `KeyBinds.held("use")` for a held key, `KeyBinds.is_press(event)` with `KeyBinds.action(event)` or `KeyBinds.hit(event, "use")` for a press, `KeyBinds.hotbar_slot(event)` for a number.
   `tests/smoke_key_binds.gd` fails when `main.gd`, `player.gd`, `spectator.gd`, the emote wheel or the trade and woodpile panels read a key directly.
 - A new action is one row in `ACTIONS` with a default key no other action has.
 - What stays fixed: left and right click and the wheel, Esc, Enter, the arrow keys in menus, F1 to F10, the field guide's search keys, the map's page keys, the numbers on the emote wheel, and Shift or Ctrl held with a click or another key (Shift+E, Ctrl+Q).
+- Left and right click are to become changeable too (Block, question 105902, 2026-12-29); not built yet.
   Those last are read as `event.shift_pressed` or `Input.is_key_pressed(KEY_SHIFT)`, as before.
   Because Shift and Ctrl change what other keys do, only the walking actions can sit on them: Ctrl on "set down" would set down everything each time.
 - The wheel button and the two side buttons of a mouse can take an action too (a code below zero is minus the mouse button's number).
-- A key already in use swaps places with the one it replaces, so no action loses its key (question 105901).
+- A key already in use swaps places with the one it replaces, so no action loses its key (Block, question 105901, 2026-12-29).
 - The keys are the player's own setting, in `user://settings.cfg` under `[keys]`, only the changed ones, by name.
   They are never in the save and never sent in co-op.
   A line that makes no sense leaves the default; a key named twice stays with the player's choice, and the other action shows "not set".

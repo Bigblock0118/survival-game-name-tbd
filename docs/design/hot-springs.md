@@ -10,6 +10,7 @@ When a branch changes this system, it updates this file in the same pull request
   A group is a `PackedFloat32Array`: pool x, z, radius, water level, water degrees, then x, z, radius and ground height for each vent.
 - The pool lies on the field's flank, `POOL_DEPTH` (0.12 to 0.38) of the way in from its edge to its vent, so the soil is whole and the rise is under a metre there.
   It is the first of `ATTEMPTS` hashed spots that is level enough, off bare rock and outcrops, clear of mountains and `CHANNEL_CLEAR` from any river, stream or lake.
+  Pool and vents keep `Basins.SEA_COAST` (160 m) from the sea's shore (Kyle, 2026-12-28: one stood on a pillar out at sea).
   About three fields in four get a group; every volcanic field in the first map did on the eight seeds tried.
 - The pool is 2.8 to 4.2 m in radius and 38 to 42 degrees all year.
   `WorldGenerator._ponds_of` adds it as a pond, so the generator carves it like any other (3 m deep in the middle) and other ponds keep clear of it.
@@ -28,7 +29,7 @@ When a branch changes this system, it updates this file in the same pull request
   Out of it you are wet and chill as always.
   The soak adds to the body-heat load (`soak_heat_c`) and takes back the cooling wetness gives, so a long soak on a hot summer's day overheats you (`SummerHeat`).
 - **No ice, no snow:** `Ice.thick_cm` is 0 at the pool and `Snow.lying_cm` within `WARM_M` (6 m) of its edge (`HotSprings.warm_at`); the snow view's cover map leaves those columns open (`SnowView.cover_at`) and the flow map marks the pool's water with alpha 254, which the water shader draws unfrozen (`ChunkRenderer`, `water.gdshader`).
-- **No drinking or carrying** (Block, question 98303 recommended (a)): E on the pool and filling a container are refused (`PlayerSurvival.drink`, `WaterContainers.fill`), the target box says "Hot spring".
+- **No drinking or carrying** (Block, 2026-12-29, question 98303): E on the pool and filling a container are refused (`PlayerSurvival.drink`, `WaterContainers.fill`), the target box says "Hot spring".
 - **Vents burn** (Block, question 98301 (a)): standing on a vent patch's inner part (`BURN_SHARE`, 0.8 of its radius) costs `data/fire.json` burns `vent_per_hour` health a game hour (`HotSprings.hurt_players`, stepped with `FireBurns.hurt_players` from `Fires.step_all`), throws you back (`Knockback`), wakes you and dies as "burns".
 - **Steam** (`SteamViews`, `scripts/world/steam_views.gd`, one in `WorldStart.surroundings`): a broad white cloud over each pool and a thin plume over each vent, for the nearest `max_shown` sources within `show_m` (500 m), leaning downwind; denser the colder the air (steam condenses), thin in summer.
   Its puffs fade out where they meet the ground (`proximity_fade`), and are dimmed and cooled toward night (`night_tint`) since they are drawn unlit.

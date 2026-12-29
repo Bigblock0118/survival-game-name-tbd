@@ -1,5 +1,7 @@
 # Questions 107901 to 107903: arsenical copper
 
+Nothing here waits on an answer; issue #1207 is closed.
+
 Raised by building arsenical copper (question 332, Block: "soon"; [plan](../roadmap/arsenical-copper.md)).
 See "Open questions" in `ROADMAP.md` for the rules.
 
@@ -13,7 +15,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
      (c) No illness, the garlic smell only.
 107903. **Does arsenical copper count as bronze where iron needs bronze** (question 107101, pull request 1071)?
      Built as (a), no: iron ore and blooms still take tin bronze, so the tin trip stays a real step.
-     This is the project coordinator's reading of Block's answer to "Should players need bronze before they can work iron?" (yes, 2026-12-28), not an answer of its own; Block can change it.
+     **Answered by Block (2026-12-29, on a card): (a), no, only tin bronze.**
      (b) would be: an arsenical copper pick and hammer work iron too.
 107904. **Should the village smith mend and cast arsenical copper?** **Answered by Block on a card, 2026-12-28: (a).**
      Before this, the smith (question 107002, pull request 1113) worked plain copper only, so an arsenical copper tool was turned away.
