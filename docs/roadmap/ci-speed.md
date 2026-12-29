@@ -126,3 +126,12 @@ Block asked for a test tier that runs in under a minute before a push and on dra
 - **Quicker setup.** Only shard 1 and a whole run make the test world a second time on one thread, to show the generator is deterministic, and shard 1 reuses it as its first fixture world.
   Setup in the same container takes about 40 s without it and 100 s with it.
 - **Left out.** Saving the world to disk between runs (at most about 35 s more, and tests would check a loaded copy) and the boot test in the fast tier (about 5 minutes).
+
+## First draft on main: fewer merges of main into branches (asked for by Block, 2026-12-29)
+
+Block: "Merge `main` in only when there's a conflict or just before merging. The rule already exists, but the history shows it isn't being followed."
+Counted on 2026-12-29 over pull requests merged since 12-27 or still open: 444 merges of `main` into branches, 160 of them for a conflict.
+Of the 284 that merged cleanly, 167 were followed by another one on the same branch.
+Three texts asked for more merges than that rule: "Test what will merge" (before every look), `AGENTS.md` (at the start of every session) and the overlap report (whenever a branch was 15 pull requests behind).
+All three now say the same as the rule, and the older step of merging `main` in before a look (Block, 2026-12-24) is dropped.
+No check fails a branch for it: from the history alone a needless merge looks the same as the last one before merging.
