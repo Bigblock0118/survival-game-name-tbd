@@ -772,6 +772,7 @@ func tick(delta: float) -> void:
 	t = FrameTimes.lap("tick: animals", t)
 	if people:
 		Settlements.step(self, delta)   # the bands' people near players (settlements, first test version)
+		Fighters.step(self, delta)   # people in a fight, and the ash-marked bandits (Kyle, 2026-12-28)
 	_cure_accum += delta
 	if _cure_accum >= Gathering.CURE_INTERVAL:
 		_cure_accum = 0.0
@@ -1447,6 +1448,18 @@ func debug_set_god(pid: int, on: bool) -> void:
 ## nearest the player, as a storm would (Strandings).
 func debug_strand_whale(pid: int) -> void:
 	Strandings.debug_strand(self, pid)
+
+
+## Debug (F6, asked for by Kyle, 2026-12-28): bring a group of the
+## ash-marked to the player now (Bandits).
+func debug_bandits(pid: int) -> void:
+	Bandits.debug_come(self, pid)
+
+
+## Debug (F6, asked for by Kyle, 2026-12-28): lay out a camp of the
+## ash-marked near the player now (BanditCamps).
+func debug_bandit_camp(pid: int) -> void:
+	BanditCamps.debug_make(self, pid)
 
 
 ## Debug (F6, asked for by Kyle, 2026-12-28, testing crabs): an edible crab
