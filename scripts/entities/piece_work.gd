@@ -15,6 +15,9 @@ static func apply(field: Dictionary, plan: Dictionary, did: Array, loose: Array,
 	var op := str(plan["op"])
 	var lk: Dictionary = plan["lk"]
 	var n := (plan["pts"] as Array).size()
+	if MetalWork.OPS.has(op):
+		MetalWork.apply(field, plan, did, loose, now)
+		return
 	if op in ["strike", "lay"]:
 		_work_parts(field, plan, did, n)
 		return
@@ -162,4 +165,4 @@ static func chips(verts: PackedVector3Array, norms: PackedVector3Array, cols: Pa
 			var x := p.x + (PieceMoveModels._rand(q, stage + 31) - 0.5) * 0.12
 			var z := side * (half.z + 0.01 + 0.05 * PieceMoveModels._rand(q, stage + 33))
 			var s := 0.006 + 0.009 * PieceMoveModels._rand(q, stage + 35)
-			HandMoveModels._put(verts, norms, cols, x - s, x + s, 0.0, 0.007, z - s * 0.7, z + s * 0.7, HideMoveModels._col(PieceMoveModels._fresh(plan["src"], q)))
+			HandMoveModels._put(verts, norms, cols, x - s, x + s, 0.0, 0.007, z - s * 0.7, z + s * 0.7, HideMoveModels._col(PieceMoveModels._fresh(PieceMoveModels._base(plan["lk"], plan["src"]), q)))

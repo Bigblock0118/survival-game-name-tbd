@@ -1,6 +1,6 @@
 # Hand moves: working a piece place by place
 
-First draft on main (slice 1: pull request 1091; slice 2, hides and clothes: pull request 1127; slice 3, clay: pull request 1133; slice 4, stone and bone: pull request NNNN), part of [the plan](../roadmap/hands-on-crafting.md) (asked for by Block, 2026-12-28; questions 109101 to 109104).
+First draft on main (slice 1: pull request 1091; slice 2, hides and clothes: pull request 1127; slice 3, clay: pull request 1133; slice 4, stone, bone and metal: pull request NNNN), part of [the plan](../roadmap/hands-on-crafting.md) (asked for by Block, 2026-12-28; questions 109101 to 109104).
 This is an early draft that may change; a branch that changes it updates this file.
 
 ## What the player does
@@ -25,6 +25,7 @@ This is an early draft that may change; a branch that changes it updates this fi
 `data/hand_moves/hides.json` (slice 2): 106 hide, leather and cloth crafts: scraping, dehairing, brain-tanning, cutting thongs, and the cloaks, wraps, mitts, hats, tunics, leggings, moccasins, waterskin, belt, pouches, sack, bedroll, liners and blanket.
 `data/hand_moves/clay.json` (slice 3): 37 clay crafts ([clay forming](clay-forming.md)).
 `data/hand_moves/stone.json` (slice 4, first half): 71 stone, bone, antler, shell and tusk crafts ([stone and bone](stone-and-bone.md)).
+`data/hand_moves/metal.json` (slice 4, second half): 37 copper and bronze crafts ([copper by hand](copper-by-hand.md)).
 Coil pots were aimed at already and stay as they are ([pottery](pottery.md)); the framed walls' daub waits for the carpentry slice.
 The leather drive belt and the bellows are left to the slice for machines.
 Every other steps recipe still counts held swings.

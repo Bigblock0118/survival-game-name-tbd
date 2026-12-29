@@ -590,7 +590,7 @@ static func moving_piece(a: GameAuthority, pid: int) -> Dictionary:
 		"spots": HandMoves.done(j if mine else {}, here, n), "tool": str((cur["tool"] as Dictionary).get("item", ""))}
 	var rough := int(j.get("rough", 0)) if mine else 0
 	var pa := _piece_addr(a, pid)
-	var worked := []
+	var worked := range(hands_from(GameData.recipe(rid)) if staged(GameData.recipe(rid)) else 0)   # done on the ground
 	var taken := {}
 	if pa != "":
 		var wp: Dictionary = Inventory.get_slot(inv, pa)["piece"]["wp"]

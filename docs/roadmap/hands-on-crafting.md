@@ -26,10 +26,11 @@ It carries on an older plan of Block's: crafting was to move from patterns to ac
   Shown a video and test build 11 with that in it, Block answered "that looks good" (2026-12-28).
 - **Decided (Block, 2026-12-28, on a card):** stone, bone and metal are built as the short plan below says ("Build it as planned"): stone and bone first, then copper and bronze, each with a video and a test build before it is asked to merge.
 - **Partly built:** the first half of slice 4, 71 stone, bone, antler, shell and tusk crafts, is a first draft on main (pull request NNNN): [design](../design/stone-and-bone.md), [report](../report/2026-12-28-stone-moves.md).
+- **Partly built:** the second half of slice 4, 37 copper and bronze crafts, is a first draft on main (pull request NNNN): [design](../design/copper-by-hand.md), [report](../report/2026-12-29-metal-moves.md).
 - The rest under "Proposed" is not decided.
 - The questions behind these answers, 109101 to 109104, are in [`docs/questions/q109100-hands-on-crafting.md`](../questions/q109100-hands-on-crafting.md).
 - Tuning numbers built for slice 1 are questions 109105 to 109107, for slice 2 questions 112701 and 112702 ([`q112700-hide-moves.md`](../questions/q112700-hide-moves.md)), for clay questions 113301 and 113302 ([`q113300-clay-forming.md`](../questions/q113300-clay-forming.md)), and for pitch and paint questions 117301 and 117302 ([`q117300-pitch-and-paint.md`](../questions/q117300-pitch-and-paint.md)), and for stone and bone questions NNNN01 and NNNN02 ([`qNNNN00-stone-moves.md`](../questions/qNNNN00-stone-moves.md)), as built until a playtest.
-- Next step: the second half of slice 4, copper and bronze (37 crafts: casting's grinding and hafting, cold-worked copper, re-edging), as planned below.
+- Next step: a short plan for slice 5, big things put up part by part, for Block to approve before it is built.
 - Open: cob, mortar, plaster and limewash (slice 3's clay, on main) have no quality either, so rough work on them costs nothing although the game says it does; a poor batch could cover them too.
   What Block finds when playing slices 2 and 3 from main is fixed alongside it.
 - The thread adding machines waits for slice 5 with its big water mill, so it is told when slice 5's design starts.

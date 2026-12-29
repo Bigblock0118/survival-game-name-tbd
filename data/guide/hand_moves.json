@@ -19,6 +19,7 @@
 						"[b]Bark boxes, tubs and pails.[/b] Hold the left mouse button and go from mark to mark: fold the sides up, pierce and stitch round the rim, then run pitch down each corner. {item:arrow|Arrows}, darts, the {recipe:sickle} and the tooth chisel are put together in your hands.",
 						"[b]Stone.[/b] A {recipe:saddle_quern|quern}, an anvil or a stone mould is struck first and rubbed after. High spots stand up from the face: strike each one down and leave it, for striking a flat place again dents it. For a {recipe:axe_mould|mould}, chip along the dark outline from the gold mark and the hollow opens behind you. Then rub it from the gold mark on until it is even. Flakes and points are struck down to their outline, and their edge is worked in turn from one end to the other. The {recipe:grind_axe_head|ground axe} is rubbed all over and then along its edge, so keep the button held and go slowly from mark to mark.",
 						"[b]Bone, antler, shell and tusk.[/b] The dark part is what has to go: cut it away at the marks, in any order, until only the {recipe:bone_awl|awl}, needle or barbed point is left. Then rub its point sharp in turn. [b]Blunt stone tools[/b] get their edge back the same way, and a place you skip leaves the edge uneven.",
+						"[b]Copper and bronze.[/b] Hammer along the dark edge of a casting from the gold mark to the other end, then rub it bright. A place you skip stays blunt. A bar or a lump of copper grows longer or flatter under each blow, until it is {recipe:copper_nails|nails}, {recipe:copper_wire|wire} or a {recipe:copper_blade|blade}. When a head is ready to haft, hold it in your off hand and the haft in the other, then hold R: cut the slot, push the haft home, dab warm pitch along the joint if you have some, and wind the cordage on. A worn copper edge is hammered thin again the same way. Every blow still hardens the copper, so {entry:cold_hammering|anneal} it before it turns brittle.",
 						"[b]Mistakes.[/b] A loose, dented or uneven place lowers the quality a little. It never costs you the piece. The box under the crosshair lists loose and thin places with the other things that move the quality.",
 						"[b]Practice.[/b] As your {entry:skill|skill} grows, one stroke covers two places and later three, so a tenth stake goes much faster than the first."
 					]
@@ -30,6 +31,7 @@
 		"hand moves": ["working a piece", "marks"],
 		"loose wrap": ["loose place", "winding"],
 		"dent": ["strike", "stone"],
+		"hafting": ["bind", "slot"],
 		"scorched": ["pitch", "resin"]
 	}
 }

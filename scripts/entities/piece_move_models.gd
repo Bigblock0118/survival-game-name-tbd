@@ -16,10 +16,13 @@ extends RefCounted
 const LOOKS := {"knock": "knock", "peck": "peck", "chip_hollow": "hollow", "chip_dish": "dish", "rub": "rub", "polish": "rub",
 	"strike_shape": "trim", "whittle": "trim", "snap_off": "trim", "grind_shape": "trim", "flake_edge": "edge", "grind_edge": "edge",
 	"score": "groove", "break_open": "part", "split_layers": "layers", "drill": "bore", "strike_blades": "strike", "prise": "strike",
-	"lay_on": "lay", "twist_on": "lay"}
+	"lay_on": "lay", "twist_on": "lay",
+	"hammer_out": "reshape", "roll_out": "reshape", "cut_to": "reshape", "bend_to": "reshape", "break_out": "reshape", "set_in": "reshape",
+	"hammer_edge": "thin", "hammer_true": "bright", "shine": "bright", "pitch_on": "coat", "punch": "holes", "wind": "wind"}
 ## What a stage must name for each.
 const NEEDS := {"hollow": ["form"], "dish": ["form"], "trim": ["form"], "edge": ["at"], "groove": ["at"], "part": ["at"],
-	"bore": ["at"], "strike": ["at", "form"], "lay": ["form"]}
+	"bore": ["at"], "strike": ["at", "form"], "lay": ["form"],
+	"reshape": ["at"], "thin": ["at"], "bright": ["at"], "coat": ["at", "of"], "holes": ["at", "holes"], "wind": ["form"]}
 const META := "survival_piece_moves"
 const PLANS_MAX := 64
 const V_CM := 1.25         # a column's side, unless the craft says another ("v")
@@ -52,8 +55,9 @@ static func _plan(e: Dictionary, i: int, n: int) -> Dictionary:
 	if not Engine.has_meta(META):
 		Engine.set_meta(META, {})
 	var plans: Dictionary = Engine.get_meta(META)
-	var src := _tone(EntityViews.item_color(e["src"]))
-	var key := "%s:%d:%d:%s" % [e["recipe"], i, n, src.to_html(false)]
+	var src := _tone(MetalWork.src_color(e["src"]))
+	var left_out := range(i).filter(func(k: int) -> bool: return not HandMoveModels._worked(e, k) and k < int(e.get("stage", 0)))
+	var key := "%s:%d:%d:%s:%s" % [e["recipe"], i, n, src.to_html(false), left_out]
 	if plans.has(key):
 		return plans[key]
 	if plans.size() >= PLANS_MAX:
@@ -66,7 +70,8 @@ static func _plan(e: Dictionary, i: int, n: int) -> Dictionary:
 		var ss := Crafting.stages(Crafting.recipe_of(e))
 		var was := _plan(e, i - 1, int(ss[i - 1]["hits"]))
 		field = (was["start"] as Dictionary).duplicate()
-		PieceWork.apply(field, was, range((was["pts"] as Array).size()), [], [], false)
+		if not left_out.has(i - 1):   # an optional step can be left out
+			PieceWork.apply(field, was, range((was["pts"] as Array).size()), [], [], false)
 	_parts_of_stage(field, str(HandMoves.craft(str(e["recipe"]))["piece"]), i, out)
 	out["start"] = field
 	_lay_out(out, n)
@@ -200,6 +205,10 @@ static func _lay_out(out: Dictionary, n: int) -> void:
 			out["holes"] = at.size()
 		"strike", "lay":
 			_lay_out_parts(out, pts, own, n)
+		_:
+			var got := MetalWork.lay_out(out, n)
+			pts = got[0]
+			own = got[1]
 	var up := PackedVector3Array()
 	for p: Vector2 in pts:
 		up.append(Vector3(p.x, _top_at(start, p, v), p.y))
@@ -370,5 +379,5 @@ static func build(verts: PackedVector3Array, norms: PackedVector3Array, cols: Pa
 	var ss := Crafting.stages(Crafting.recipe_of(e))
 	for i in mini(now + 1, ss.size()):
 		var pl := plan if i == now else _plan(e, i, int(ss[i]["hits"]))
-		if str((pl["lk"] as Dictionary)["move"]) in ["strike", "cut"]:
+		if str((pl["lk"] as Dictionary)["move"]) in ["strike", "cut"] and not MetalWork.OPS.has(pl["op"]):
 			PieceWork.chips(verts, norms, cols, pl, did if i == now else range((pl["pts"] as Array).size()), size(e), i)
