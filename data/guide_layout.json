@@ -105,6 +105,7 @@
 			"pages": [
 				"workpieces",
 				"hand_moves",
+				"soft_things",
 				"big_things",
 				"pattern_work",
 				"timed_jobs",
@@ -587,6 +588,7 @@
 		"stews": "Several foods boiled together in a clay pot into filling stew.",
 		"fire_hardening": "Hardening a digging stick's point in the fire so it lasts longer.",
 		"workpieces": "Crafting starts by laying a material down on a rock, stump, log or the ground.",
+		"soft_things": "Baskets, nets, lines, thatch, bark and layered clothes made place by place.",
 		"hand_moves": "Crafts worked by sweeping from mark to mark on the piece, on the ground or in your hands.",
 		"big_things": "Racks, frames, boats, sledges and the loom, put up part by part where they will stand.",
 		"pattern_work": "Knapping stone and carving wood cell by cell to an outline, and what a mistake costs.",
