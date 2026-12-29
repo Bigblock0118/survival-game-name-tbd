@@ -180,15 +180,7 @@ static func plan(a: GameAuthority, pid: int, item: String, target: Dictionary, w
 			out["why"] = "%s needs level ground under its whole length." % ItemDefs.item_name(item)
 			return out
 	if not supported(world, b, s):
-		if world.get_block(b.x, b.y - 1, b.z) == VoxelDefs.AIR:
-			# Nothing below at all: a gap in a wall top or a roof. Say what spans it.
-			var reach := hang_reach(s)
-			if reach > 0:
-				out["why"] = "%s reaches only %s past a wall or post. To roof a wider gap, lay a hewn beam across it first." % [ItemDefs.item_name(item), Units.length(float(reach), 0)]
-			else:
-				out["why"] = "%s needs a wall, a post or solid ground under it. To roof a gap, lay a hewn beam across it first." % ItemDefs.item_name(item)
-		else:
-			out["why"] = "%s needs solid ground or a post under it." % ItemDefs.item_name(item)
+		out["why"] = unsupported_why(world, b, s, item)
 		return out
 	var drive := str(GameData.item(item).get("drive_in", ""))
 	if drive != "" and a.count_item(pid, drive) <= 0:
@@ -480,6 +472,18 @@ static func take_down(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 	if a.give_stack(pid, st) == 0:
 		res["item_entity"] = _drop(a, b, st)
 	return res
+
+
+## Why a block `s` of `item` cannot be set at b with nothing to hold it.
+static func unsupported_why(world: VoxelWorld, b: Vector3i, s: int, item: String) -> String:
+	var name := ItemDefs.item_name(item)
+	if world.get_block(b.x, b.y - 1, b.z) == VoxelDefs.AIR:
+		# Nothing below at all: a gap in a wall top or a roof. Say what spans it.
+		var reach := hang_reach(s)
+		if reach > 0:
+			return "%s reaches only %s past a wall or post. To roof a wider gap, lay a hewn beam across it first." % [name, Units.length(float(reach), 0)]
+		return "%s needs a wall, a post or solid ground under it. To roof a gap, lay a hewn beam across it first." % name
+	return "%s needs solid ground or a post under it." % name
 
 
 ## Does the block at b have something under it that holds a shape up? `s`
