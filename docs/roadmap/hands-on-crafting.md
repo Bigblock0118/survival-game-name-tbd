@@ -30,14 +30,15 @@ It carries on an older plan of Block's: crafting was to move from patterns to ac
   Shown videos and test build 13 with both halves in it, Block answered "this looks right" (2026-12-28, evening).
 - **Decided (Block, 2026-12-28, evening, on a card):** slice 5, big things put up part by part, is built as planned ("Build it as planned"): racks and boats first (13), then machines (33), each with a video and a test build before it is asked to merge.
 - **Partly built:** the first half of slice 5, 13 racks and boats, is a first draft on main (pull request 1282): [design](../design/building-big-things.md).
-  The machines (33) come next.
+- **Partly built:** the second half of slice 5, machines and mills, is a first draft on main (pull request PRNUM), same design file.
+  It is 40 rather than the plan's 33: the bucket elevator, threshing drum, rope walk jack, sorting gate, bin trip, copper clutch and pulley block are the same kind of thing and had been missed in the count.
 - The rest under "Proposed" is not decided.
 - The questions behind these answers, 109101 to 109104, are in [`docs/questions/q109100-hands-on-crafting.md`](../questions/q109100-hands-on-crafting.md).
 - Tuning numbers built for slice 1 are questions 109105 to 109107, for slice 2 questions 112701 and 112702 ([`q112700-hide-moves.md`](../questions/q112700-hide-moves.md)), for clay questions 113301 and 113302 ([`q113300-clay-forming.md`](../questions/q113300-clay-forming.md)), and for pitch and paint questions 117301 and 117302 ([`q117300-pitch-and-paint.md`](../questions/q117300-pitch-and-paint.md)), and for stone and bone questions 119601 and 119602 ([`q119600-stone-moves.md`](../questions/q119600-stone-moves.md)), and for racks and boats questions 128201 to 128203 ([`q128200-build-sites.md`](../questions/q128200-build-sites.md)), as built until a playtest.
-- Next step: slice 5's machines (33), on their own pull request.
+- Next step: about 130 small crafts still made by holding the button (listed at the end of slice 5's plan below).
 - Open: cob, mortar, plaster and limewash (slice 3's clay, on main) have no quality either, so rough work on them costs nothing although the game says it does; a poor batch could cover them too.
   What Block finds when playing slices 2 and 3 from main is fixed alongside it.
-- Slice 5's machines include the big water mill: an outline over several blocks with a flume whose length depends on the site, the head of water checked at the first right click, and a facing side for the drive.
+- Still to come with the big water mill, which is not on main yet: an outline over several blocks with a flume whose length depends on the site, the head of water checked at the first right click, and a facing side for the drive.
 
 ## Where crafting stands (counted on main at cc6a5987, 2026-12-28)
 
