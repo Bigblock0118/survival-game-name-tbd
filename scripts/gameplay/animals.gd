@@ -358,6 +358,8 @@ static func in_waters(a: GameAuthority, species: String, x: float, z: float) -> 
 	var at_sea := Sea.at(a.world, floori(x), floori(z))
 	if not at_sea and SeaPlaces.in_lagoon(a.world, x, z):
 		return ws == "lagoon" or bool(spec(species).get("lagoon", false))   # a lagoon has its own (SeaPlaces; Kyle, 2026-12-28)
+	if ws == "lagoon":
+		return false   # nowhere else, no river or lake either
 	var pools := ShoreLife.pools(species)
 	if not at_sea and ShoreLife.in_pool(a.world, floori(x), floori(z)):
 		return pools != ""   # tide pools hold their own small life, no lake or river fish (Kyle, 2026-12-28)
@@ -919,6 +921,10 @@ static func flee_goal(a: GameAuthority, e: Dictionary, threat: Vector3) -> Vecto
 		if best_score > -INF and absf(float(ang)) > 2.3:
 			break   # cornered only: then even back past the threat
 		var dir := away.rotated(Vector3.UP, ang)
+		# Even a clear run this way couldn't beat the best so far: don't walk
+		# it (a whole shoal or herd bolts in one frame).
+		if dir.dot(away) + 0.25 + (dir.dot(was) * 0.4 if was != Vector3.ZERO else 0.0) + (0.35 if forest else 0.0) <= best_score:
+			continue
 		# Walk the way out in small steps (as _move will), so a cliff, a
 		# bank or a wall partway along isn't taken for open ground.
 		var end = path_end(a, e, pos, dir * step_m)

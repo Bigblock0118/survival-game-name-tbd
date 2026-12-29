@@ -163,6 +163,16 @@ static func _lagoon(t, a: GameAuthority, w: VoxelWorld, lag: Vector4) -> void:
 		and Animals.in_waters(a, "flounder", mid.x, mid.y), "swans, young mullet, eels and flounder live in a lagoon")
 	t.check(not Animals.in_waters(a, "trout", mid.x, mid.y) and not Animals.in_waters(a, "cod", mid.x, mid.y) and not Animals.in_waters(a, "harbour_porpoise", mid.x, mid.y),
 		"trout, cod and porpoises don't")
+	# The start map's lakes and river: fresh water, no lagoon (dry spots count
+	# as fresh for `in_waters`, which only tells one water from another).
+	var fresh := 0
+	var strays := 0
+	for fz in range(0, 512, 8):
+		for fx in range(0, 512, 8):
+			if not SeaPlaces.in_lagoon(w, fx, fz):
+				fresh += 1
+				strays += int(Animals.in_waters(a, "mute_swan", fx, fz)) + int(Animals.in_waters(a, "young_mullet", fx, fz))
+	t.check(fresh > 20 and strays == 0, "swans and young mullet keep to the lagoons, off lakes and rivers (%d spots, %d strays)" % [fresh, strays])
 	var out := SeaPlaces.nearest_named(w, "lagoon", Vector2(lag.x, lag.y))
 	t.check(SeaPlaces.on_bar(PackedVector4Array([lag]), out.x, out.y, Basins.sea_dist_at(out.x, out.y, seed), seed), "the F6 jump lands on the pebble bar")
 	var got := _gather(t, a, Vector3(out.x, w.ground_height_at(out.x, out.y, 200.0), out.y), ["mute_swan", "young_mullet"], 60)
