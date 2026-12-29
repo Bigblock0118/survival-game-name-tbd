@@ -3,7 +3,7 @@
 Nothing here waits on an answer; issue #1220 is closed.
 
 Raised while planning the first winter as the big goal (`docs/roadmap/first-winter.md`, asked for by Block, 2026-12-28).
-Nothing is built.
+The autumn nut harvest, the first of the winter steps, is built.
 See "Open questions" in `ROADMAP.md` for the rules.
 
 116501. **How soon should the first winter come?**
