@@ -39,3 +39,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       A store room pulls its air toward the day's mean by 0.8 times its insulation; sunk into the ground it leans toward the deep ground's temperature by 0.8 of a cellar's share at the depth over 5 m; raiders get into it or a cellar 0.15 as often (`data/survival.json` "shelter" "store_room").
       Options: (a) keep them until a playtest; (b) change them now.
       Recommended: (a).
+      **As built until a playtest (Block's rule, 2026-12-24).**

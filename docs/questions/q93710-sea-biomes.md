@@ -14,6 +14,7 @@ Claimed by the sea biomes branch (Claude Code, 2026-12-24).
 - **93714. How many kelp stands (open, Kyle).** A coast now holds about seven times the kelp it did, all in the forests.
   Options: a) keep it, watch frame times on his graphics card; b) halve it.
   Recommendation: a).
+  **As built until a playtest (Block's rule, 2026-12-24).**
 - **93715. Kelp in deeper water with the deep sea (open, Kyle).** Kelp grows to 24 m deep; real kelp in the murky North Atlantic stops at about 20 to 30 m, so with the deep sea (pull request 663) the far reefs are bare.
   Options: a) keep 24 m; b) reefs past 24 m grow sea fans and sponges instead (later).
   Recommendation: a).

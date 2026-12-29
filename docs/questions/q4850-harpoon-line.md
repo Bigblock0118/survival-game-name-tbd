@@ -12,6 +12,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Keep them until a playtest (recommended).
       (b) Change some now (say which).
+      **As built until a playtest (Block's rule, 2026-12-24).**
 4851. **Should a line take a float?**
       Real seal hunters often tied the line to an inflated bladder, so a big animal could be let go and followed until it tired.
       Options:

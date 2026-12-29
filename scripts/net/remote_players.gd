@@ -118,6 +118,7 @@ func _refresh_body(s: Dictionary, pid: int, p: Dictionary, inv: Dictionary, body
 	else:
 		s = {"pid": pid, "slot": _free_slot()}
 	s["node"] = _build(pid, p, inv, body, look)
+	s["female"] = body == "female"
 	s["key"] = key
 	s.erase("held")
 	var root: Node3D = s["node"]
@@ -158,6 +159,9 @@ const REMOTE_S := 0.6
 const LEGS := ["hip_l", "hip_r", "knee_l", "knee_r", "hips_pos"]
 ## A raised throw whose spear has been gone this long was lost on the way.
 const RAISED_LOST_S := 1.0
+## A looping motion goes round while its job's strokes keep coming this close.
+const HELD_S := 1.2
+const WRAP_S := 0.12   # the blend from a loop's end back to its start
 
 
 ## The lowest LightViews holder slot (1 to 3) no shown player has: their
@@ -258,13 +262,35 @@ func act(pid: int, method: String, res: Dictionary = {}) -> float:
 	if kind == "throw":
 		kind = "shoot" if Hunting.can_shoot(held) else "throw"
 	var motion := ActionMotions.pick(held if held != "" else "hands", kind, str(res.get("action", "")))
-	_begin_motion(s, motion)
-	if method in ["request_craft_strike", "request_craft_weave"]:
+	var work := WorkPose.look(res)
+	motion = str(work.get("motion", motion))
+	if method in ["request_craft_strike", "request_craft_weave"] or not work.is_empty():
 		if not s.has("rig"):
 			s["rig"] = PlayerRig.new_state()
-		(s["rig"] as Dictionary)["worked_s"] = 0.0   # working a workpiece: crouch
+		var rig: Dictionary = s["rig"]
+		rig["worked_s"] = 0.0   # at work: down to it
+		_fit(s, rig, work, motion, res)
+	var loops := ActionMotions.loop_of(motion) != Vector2.ZERO
+	s["held_s"] = HELD_S if loops else 0.0
+	if loops and str(s.get("motion", "")) == motion:
+		return 0.0   # the job goes on: no starting over (ActionMotions.loop_of)
+	_begin_motion(s, motion)
 	s["motion_len"] = ActionMotions.duration(motion, REMOTE_S)
 	return float(s["motion_len"]) * ActionMotions.impact(motion)
+
+
+## Their stance and reach for this blow, down to the height of what they work
+## on (WorkFit).
+func _fit(s: Dictionary, rig: Dictionary, work: Dictionary, motion: String, res: Dictionary) -> void:
+	var base := {}
+	if not work.is_empty() and res.has(WorkPose.TOP):
+		var height := clampf(float(res[WorkPose.TOP]) - (s["node"] as Node3D).position.y, -0.2, 1.4)
+		var fit := WorkFit.solve(work, motion, height, bool(s.get("female", false)))
+		base = fit["base"]
+		s["work_add"] = fit["add"]
+	if base != rig.get("work", {}):
+		rig["refit"] = true
+	rig["work"] = base
 
 
 ## Their arm, drawn back or about to be, throws: on from the wait, or from
@@ -301,6 +327,7 @@ func _begin_motion(s: Dictionary, motion: String) -> void:
 		s.erase("motion_from")
 	s["motion"] = motion
 	s["motion_t"] = 0.0
+	s.erase("blend_left")
 
 
 ## An emote (Emotes): its motion on their body for its own time, and what
@@ -377,6 +404,12 @@ func _step_motion(s: Dictionary, delta: float, at: Vector3, asleep := false) -> 
 			s["raised"] = 0.0 if Hunting.can_throw(held_now) or Hunting.can_shoot(held_now) else float(s["raised"]) + delta
 			if float(s["raised"]) > RAISED_LOST_S:
 				_lower(s)
+		var loop := ActionMotions.loop_of(motion)
+		s["held_s"] = float(s.get("held_s", 0.0)) - delta
+		if loop != Vector2.ZERO and float(s["held_s"]) > 0.0 and t >= loop.y:
+			s["motion_from"] = ActionMotions.capture_pose(model)
+			s["blend_left"] = WRAP_S
+			t = loop.x + fmod(t - loop.y, loop.y - loop.x)
 		s["motion_t"] = t
 		if t >= 1.0 or str(s.get("motion", "")) == "":
 			s["motion"] = ""
@@ -384,9 +417,29 @@ func _step_motion(s: Dictionary, delta: float, at: Vector3, asleep := false) -> 
 			_show_hand(s)
 		elif motion == "throw" and s.has("rig") and float((s["rig"] as Dictionary).get("speed", 0.0)) > 0.4:
 			leave = LEGS   # walking with the spear raised
+	if str((s.get("rig", {}) as Dictionary).get("stance", "")) == "work":
+		leave = LEGS   # at work the fitted stance has the legs (WorkFit)
 	var length := float(s.get("motion_len", 0.5))
 	var w := ActionMotions.transition_weight(float(s.get("motion_t", 0.0)) * length, length) if motion != "" else 1.0
-	ActionMotions.pose(model, motion, float(s.get("motion_t", 0.0)), base, s.get("motion_from", {}), w, leave)
+	if s.has("blend_left"):
+		s["blend_left"] = float(s["blend_left"]) - delta
+		w = clampf(1.0 - float(s["blend_left"]) / WRAP_S, 0.0, 1.0)
+		if w >= 1.0:
+			s.erase("blend_left")
+	# Head and back toward where they look, not while lying, climbing or swimming.
+	var still := not asleep and tilt <= 0.01 and str((s["rig"] as Dictionary).get("stance", "")) != "climb"
+	var want := LookPitch.of(authority, int(s.get("pid", -1))) if still and authority != null else 0.0
+	s["pitch"] = lerpf(float(s.get("pitch", 0.0)), want, clampf(delta * float((GameData.motions().get("look_lean", {}) as Dictionary).get("ease", 8.0)), 0.0, 1.0))
+	var at_work := 1.0 if not asleep and str((s["rig"] as Dictionary).get("stance", "")) == "work" else 0.0
+	var worked := move_toward(float(s.get("work_w", 0.0)), at_work, delta / maxf(0.01, float(PlayerRig.cfg().get("transition_s", 0.24))))
+	s["work_w"] = worked
+	var add := LookPitch.lean(float(s["pitch"]))
+	var turns: Dictionary = s.get("work_add", {})
+	for j in turns:
+		add[j] = (add.get(j, Vector3.ZERO) as Vector3) + (turns[j] as Vector3) * worked
+	ActionMotions.pose(model, motion, float(s.get("motion_t", 0.0)), base, s.get("motion_from", {}), w, leave, add)
+	if worked > 0.0:
+		WorkFit.plant(model, worked)
 	if w >= 1.0:
 		s.erase("motion_from")
 	return tilt

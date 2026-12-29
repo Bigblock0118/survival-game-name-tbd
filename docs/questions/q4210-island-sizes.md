@@ -1,6 +1,6 @@
 # Questions 4210 to 4219: the mix of island sizes
 
-Unanswered questions here are open as issue #1248: answer there.
+Nothing here waits on an answer; issue #1248 is closed.
 
 Raised by Block's answer to question 3511 (2026-12-24: "we need more larger and smaller islands"); the plan is in `docs/roadmap/ocean-and-coasts.md` and the design in `docs/design/sea.md`.
 Answered questions stay, marked answered, so their numbers are never reused.
@@ -14,3 +14,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 4211. **Is the mix right?** First draft: a large island (300 to 400 m across) in about half the sea basins, none to two medium ones (100 to 280 m) and none to four small ones (60 to 100 m), about three a basin, against 1.4 a basin before.
       Options: (a) **keep it until a playtest** (recommended); (b) fewer small ones; (c) more large ones.
       Open.
+      **As built until a playtest (Block's rule, 2026-12-24).**

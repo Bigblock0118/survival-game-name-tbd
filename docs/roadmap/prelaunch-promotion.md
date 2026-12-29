@@ -14,6 +14,8 @@ The review-only media, narration notes and five additional direction briefs are 
 The five added rough cuts are development-preview drafts built from stills, not gameplay; the review (pull request 616) found the mechanics in their scripts match main.
 The videos are kept in git by Block's choice (2026-12-24, after the review noted they add about 18 MB to every clone for good).
 Next: replace the stills with footage from the capture tool on main (pull request 614, `docs/design/capture-tool.md`), record the voices and get the team's approval before anything is posted.
+
+Decided by Block (on cards, 2026-12-24, questions 3494 to 3496): a showcase or fresh-seed livestream when Block approves a date; Block and Kyle review footage, wording and ideas first; and the playtest goal is met before any decision to sell.
 Questions [3490 to 3499](../questions/q3490-prelaunch-promotion.md) are reserved for decisions.
 
 ## Repository comparison and handoff
