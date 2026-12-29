@@ -686,7 +686,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if hud.death.visible or CharacterCreator.is_open(self):   # only the death screen's or the character creator's buttons while up
 		return
-	if KeyBinds.hit(event, "inventory") and not _menu_open:
+	if KeyBinds.hit(event, "inventory") and not _menu_open and not spectator.active:   # out of a one-life world there is no pack to open
 		if get_viewport().gui_get_focus_owner() is LineEdit:
 			return
 		_toggle_panel(inv_panel)
@@ -932,7 +932,9 @@ func _jump_far(at: Vector3, title: String, on_ground := false) -> void:
 
 ## M: read the map in hand (or in the map slot) full-screen (Maps).
 func _toggle_map() -> void:
-	if _menu_open or map_panel.visible:
+	if _menu_open:
+		return   # closing panels would hand the player their legs back behind the menu
+	if map_panel.visible:
 		_close_panels()
 		return
 	_close_panels()

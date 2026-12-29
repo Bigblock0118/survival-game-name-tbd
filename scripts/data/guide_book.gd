@@ -1882,7 +1882,7 @@ static func _item_text(iid: String, full := true) -> String:
 	if Clothing.is_treatment(iid):
 		lines.append("[b]Treating fur:[/b] select it and right-click into the open air (not at the ground or anything) to rub one into the first untreated fur garment you wear or carry: wet, it keeps %d%% of its warmth instead of less." % roundi(100.0 * Clothing.tuning("treated_keep")))
 	if Survival.is_food(iid):
-		lines.append("[b]One portion:[/b] %s. Select it on the hotbar and right-click to eat. See %s." % [_portion(iid), link("entry:food")])
+		lines.append("[b]One portion:[/b] %s. Select it on the hotbar and hold right click to eat. See %s." % [_portion(iid), link("entry:food")])
 		var cooks: String = d.get("cooks_into", "")
 		if cooks != "":
 			lines.append("[b]Cooked:[/b] becomes %s, %d kcal. Right-click it onto a burning %s to cook it." % [link("item:" + cooks), int(Survival.food_of(cooks).get("kcal", 0)), link("entry:fire_keeping", "fire")])
@@ -1947,7 +1947,7 @@ static func purpose(iid: String, st: Dictionary = {}) -> String:
 	var d := GameData.item(iid)
 	if Survival.is_food(iid):
 		var kcal := float(Survival.food_of(iid).get("kcal", 0)) if st.is_empty() else Salting.kcal_of(st)
-		return "Food: right-click to eat one (%d kcal)" % int(kcal)
+		return "Food: hold right click to eat one (%d kcal)" % int(kcal)
 	var how := PackedStringArray()
 	for a in ToolDefs.tool_data(iid):
 		if HUD_HOW.has(a):

@@ -1,7 +1,7 @@
 class_name ItemHints
 extends RefCounted
 ## Target box lines for things lying on the ground, and the right-click lines for
-## eating, easing with a remedy and placing the held item.
+## eating, easing with a remedy (both held), burnishing and placing the held item.
 
 
 static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
@@ -19,24 +19,41 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		b.acts.append(["Hold LMB", "Splitting into firewood needs an axe", false])
 	elif Firewood.kindles(st["item"]):
 		b.acts.append(["Hold LMB", "Kindling needs an axe or a sharp flake", false])
+	# E when right click works on it with what is in hand (RightClick.works_on).
+	var take_key := "E" if RightClick.works_on(c.authority, c.pid, c.held(), c.target) else "RMB"
 	if int(st["count"]) > 1:   # one at a time; hold E takes the pile (Block, 2026-12-20)
-		b.acts.append(["RMB", "Pick up one (%s)" % Units.mass(Inventory.unit_weight(str(st["item"]))), true])
+		b.acts.append([take_key, "Pick up one (%s)" % Units.mass(Inventory.unit_weight(str(st["item"]))), true])
 		var per_stack := mini(int(st["count"]), Inventory.stack_limit(str(st["item"])))
 		if per_stack > 1:   # Shift+E: one inventory stack's worth (Block, question 1160)
 			b.acts.append(["Shift+E", "Pick up a stack (%d, %s)" % [per_stack, Units.mass(Inventory.unit_weight(str(st["item"])) * per_stack)], true])
 	else:
-		b.acts.append(["RMB", "Pick up (%s)" % Units.mass(Inventory.stack_weight(st)), true])
+		b.acts.append([take_key, "Pick up (%s)" % Units.mass(Inventory.stack_weight(st)), true])
 
 
-## Eat the held food, or use a remedy. Null when it is neither.
-static func rmb_eat(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
-	if Remedies.is_remedy(item) and not Survival.is_food(item) and Remedies.wants(c.authority.vitals(c.pid), item):
-		var rwhy := Remedies.refusal(c.authority.vitals(c.pid), item)
-		return ["RMB", "Use the %s" % name if rwhy == "" else rwhy, rwhy == ""]
+## Hold right click: eat the held food, or use a remedy (EatHold; Block,
+## 2026-12-28). [] when it is neither.
+static func eat_row(c: HintCtx, st: Dictionary) -> Array:
+	if not EatHold.edible(c.authority, c.pid, st):
+		return []
+	var item := str(st["item"])
+	var name := ItemDefs.item_name(item).to_lower()
 	if Survival.is_food(item):
 		var why := Survival.refuse_eat(c.authority.vitals(c.pid), item)
-		return ["RMB", "Eat the %s (%d kcal)" % [name, int(Salting.meal(st, Survival.food_of(item)).get("kcal", 0))] if why == "" else why, why == ""]
-	return null
+		return ["Hold RMB", "Eat the %s (%d kcal)" % [name, int(Salting.meal(st, Survival.food_of(item)).get("kcal", 0))] if why == "" else why, why == ""]
+	var rwhy := Remedies.refusal(c.authority.vitals(c.pid), item)
+	return ["Hold RMB", "Use the %s" % name if rwhy == "" else rwhy, rwhy == ""]
+
+
+## The food or remedy in hand: a tap lays it down where it can be crafted
+## with, otherwise holding eats it. Null when it is neither.
+static func rmb_eat(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
+	var row := eat_row(c, st)
+	if row.is_empty():
+		return null
+	var lay: Variant = WorkpieceHints.rmb(c, t, st, item, name)
+	if lay is Array and not (lay as Array).is_empty() and bool(lay[2]):
+		return lay
+	return row
 
 
 ## Throw the held spear, harpoon or throwing stick wherever it is aimed (Kyle,
