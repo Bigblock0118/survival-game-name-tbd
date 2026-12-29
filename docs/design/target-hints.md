@@ -41,6 +41,12 @@ Block asked for the split on 2026-12-21 (bug-check ranking): same strings, same 
 | `liquid_hints.gd` | | weirs, water paint, scraping, tinting, melting fat |
 | `voxel_hints.gd` | the ground, beds, tilled soil | dry stone, quenching hot rock |
 
+## Loose stock in the live target box
+
+`InteractionHints.with_context` names the single portion Q sets down for sticks, raw timber, kindling, birch bark, nettle stalks, raw clay, storage baskets and firewood.
+At a workpiece or storage box the Q line says it sets the portion down in front of the player.
+The targeted action keeps its own line, and a crowded drop still shows the authority's ground-spot refusal.
+
 ## Eating, and a click that picks up
 
 With food or a working remedy in hand the box ends with a "Hold RMB" line, whatever a tap would do there (`ItemHints.eat_row`, added in `TargetHints.info`; Block, 2026-12-28), and `RmbHints` gives the tap's own line: laying it down to craft with, putting it in or on.
