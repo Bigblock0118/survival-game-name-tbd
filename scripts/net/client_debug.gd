@@ -28,6 +28,8 @@ static func set_allowed(a: Object, on: bool) -> void:
 
 ## "" when the host runs `method` for a joined player, else why not.
 static func refusal(a: Object, method: String) -> String:
+	if (METHODS.has(method) or method.begins_with("debug_")) and not Cheats.is_on(a):
+		return Cheats.HOST_OFF   # the world's switch comes first (Block, 2026-12-28)
 	if METHODS.has(method) and not allowed(a):
 		return REFUSED
 	return ""

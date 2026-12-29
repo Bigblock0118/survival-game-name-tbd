@@ -1920,7 +1920,7 @@
 						"Lines show beside the hotbar with who said them, and fade after a few seconds. While the chat line is open, the last hundred lines show on a plate: Page Up and Page Down or the mouse wheel scroll back through them. Players joining and leaving show there too.",
 						"[b]Limits.[/b] A line holds up to 200 letters. Send a few lines in a row too fast, or the same line again straight away, and it isn't sent: the chat says why.",
 						"[b]Muting.[/b] Type /mute and a player's name to hide their lines on your own screen until you leave the game; /unmute and the name shows them again. /help says how the chat works. Nothing anyone says is saved with the world.",
-						"Playing alone, T says it opens the chat in a co-op game. Shift+T skips an hour on the debug keys."
+						"Playing alone, T says it opens the chat in a co-op game. In a world with Allow debug / cheats on, Shift+T skips an hour."
 					]
 				}
 			]
