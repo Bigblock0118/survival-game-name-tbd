@@ -739,7 +739,7 @@
    "type": "blend",
    "parameters": {
     "blend_type": 0,
-    "amount": 0.51
+    "amount": 0.255
    },
    "node_position": {
     "x": 3200,

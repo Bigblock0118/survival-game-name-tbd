@@ -12,6 +12,8 @@ import zlib
 import numpy as np
 
 LUM = np.array((0.3, 0.6, 0.1))
+# White coats take less: at full strength they read as marble, not as a used wall.
+STRENGTH = {"limewash": 0.35, "lime_plaster": 0.4, "brick_wall_limewashed": 0.5}
 
 
 def noise(cells, seed, cells_y=None):
@@ -52,13 +54,16 @@ def wear(face, name):
     lum = rgb @ LUM
     clean = lum.mean()
     dark = np.clip((lum.mean() - lum) / 35.0, 0, 1)    # joints drawn in colour, where the height says nothing
-    crevice = np.maximum(deep, dark)
+    # Dirt stays off a light packing or mortar that stands a little deep: it has to keep reading.
+    crevice = np.maximum(deep, dark) * np.clip(1.0 - (lum - clean) / 12.0, 0.25, 1.0)
     rgb = mix(rgb, (54, 44, 38), crevice * 0.34)                                 # dirt in the joints
     rgb = mix(rgb, (84, 68, 50), np.clip((grime - 0.5) * 4, 0, 1) * 0.24)        # stains
     rgb = mix(rgb, (36, 30, 27), np.clip((fleck - 0.74) * 8, 0, 1) * 0.3)        # specks and pits
     rgb = mix(rgb, (48, 40, 34), np.clip((streak - 0.64) * 5, 0, 1) * 0.2)       # runs and scratches
     scuff = np.clip((noise(24, seed + 4) - 0.74) * 6, 0, 1) * (1 - crevice)
     rgb = mix(rgb, (214, 200, 172), scuff * 0.22)                                # rubbed pale spots
+    k = STRENGTH.get(name, 1.0)
+    rgb = face[..., :3] * (1 - k) + rgb * k
     now = (rgb @ LUM).mean()
     rgb = rgb * (np.clip(now, clean * 0.93, clean * 1.03) / now)
     return np.clip(rgb, 12, 243)
