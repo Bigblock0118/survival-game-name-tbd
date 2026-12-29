@@ -1,6 +1,6 @@
 extends RefCounted
 ## The smaller popups (Block, 2026-12-28): the crosshair prompt, messages and
-## warnings, pickups, thoughts, the card bottom right and calm meters.
+## warnings, pickups, thoughts, the card bottom right and the meters.
 
 
 static func run(t) -> void:
@@ -114,17 +114,9 @@ static func _meters(t) -> void:
 	hud.set_vitals(v, 15.0, 15.0, {})
 	var m: HudMeters = hud._vitals_panel
 	var row := func(k: String) -> Control: return m.rows[k][3] as Control
-	t.check(not row.call("Water").visible and (m._pips["Water"] as Control).visible, "a calm meter is its small picture")
+	for k in ["Health", "Food", "Water"]:
+		t.check(row.call(k).visible and (m.rows[k][2] as Label).text != "", "the %s bar shows with its number when all is well" % k.to_lower())
 	t.check(not (m.rows["Body"][1] as Label).visible, "a calm sign is its picture alone")
-	v["water"] = float(v["water"]) - 10.0
-	hud.set_vitals(v, 15.0, 15.0, {})
-	t.check(row.call("Water").visible and (m.rows["Water"][2] as Label).text.ends_with("%"), "a jump brings the bar back with its number")
-	m._until["Water"] = 0
-	v["water"] = 5.0
-	hud.set_vitals(v, 15.0, 15.0, {})
-	m._until["Water"] = 0
-	hud.set_vitals(v, 15.0, 15.0, {})
-	t.check(row.call("Water").visible, "a meter at a stage stays up")
 	hud.queue_free()
 
 

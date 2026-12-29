@@ -2,11 +2,10 @@ class_name HudMeters
 extends PanelContainer
 ## The meters, top left (Block, 2026-12-28): bars with their numbers for
 ## health, food and water, a small sign each for body heat, exhaustion and wet
-## clothes, and chips only for urgent things nothing else here shows. A meter
-## that needs no attention shrinks to its small picture, and a sign to its
-## picture without the word; a bar comes back with its number when it reaches a
-## stage or jumps (a hurt, a meal, a drink). The exact figures (temperatures,
-## hours, kcal, diet) are on the inventory screen.
+## clothes, and chips only for urgent things nothing else here shows. The bars
+## always show (Block, 2026-12-29); a sign that needs no attention shrinks to
+## its picture without the word. The exact figures (temperatures, hours, kcal,
+## diet) are on the inventory screen.
 
 const GOOD := Color(0.45, 0.8, 0.45)
 const WARN := Color(0.95, 0.75, 0.3)
@@ -15,19 +14,12 @@ const COLD := Color(0.5, 0.72, 1.0)
 const BAR_W := 200.0
 const FINE_BAR_A := 0.85
 const FINE_SIGN_A := 0.45
-const PIP := 20
-const PIPPED: Array[String] = ["Health", "Food", "Water"]
-const JUMP := 0.01            # a change this big between looks is something that happened
-const JUMP_SHOW_MS := 6000    # how long the bar stays after it
 ## Chips shown here whatever their colour; every other chip must be urgent
 ## (red) to be shown. Tab still lists them all (HudStatus.explained).
 const ALWAYS_SHOWN: Array[String] = ["Losing heat", "Heating up"]
 
 ## key -> [ProgressBar or null, word Label, number Label, row Control]
 var rows := {}
-var _pips := {}    # key -> the small picture standing in for a calm bar
-var _last := {}    # key -> the bar's fill at the last look
-var _until := {}   # key -> show the bar until this time (msec)
 var chips: HFlowContainer
 var _chips_key := ""
 
@@ -46,11 +38,6 @@ func _init() -> void:
 	signs.add_theme_constant_override("separation", 10)
 	signs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(signs)
-	for key in PIPPED:
-		var pip := _picture(signs, UiStyle.icon(str(UiStyle.METER_ART[key])), PIP)
-		pip.modulate.a = FINE_SIGN_A
-		pip.visible = false
-		_pips[key] = pip
 	for spec in [["Body", "body"], ["Clothes", "clothes"], ["Exhaustion", "rest"]]:
 		_add_sign(signs, spec[0], UiStyle.icon(spec[1]))
 	chips = HFlowContainer.new()
@@ -164,15 +151,6 @@ func _set_bar(key: String, frac: float, number: String, word: String, col: Color
 	(r[0] as ProgressBar).value = clampf(frac, 0.0, 1.0)
 	(r[2] as Label).text = number
 	_set_word(key, word, col, fine, FINE_BAR_A)
-	if not _pips.has(key):
-		return
-	var now := Time.get_ticks_msec()
-	if _last.has(key) and absf(frac - float(_last[key])) >= JUMP:
-		_until[key] = now + JUMP_SHOW_MS
-	_last[key] = frac
-	var calm := fine and now >= int(_until.get(key, 0))
-	(r[3] as Control).visible = not calm
-	(_pips[key] as Control).visible = calm
 
 
 ## Everything on the meters from the player's vitals.
