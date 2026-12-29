@@ -2,7 +2,11 @@
 
 Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
 
-- A right click on a thing lying on the ground picks it up (`RightClick.picks_up`, Block, 2026-12-26: "right click should be the pickup item key bind"); Shift+right click is the old right click, which eats, throws, lays or places.
+- A right click on a thing lying on the ground picks it up (`RightClick.picks_up`, Block, 2026-12-26: "right click should be the pickup item key bind"); Shift+right click is the old right click, which throws, lays or places.
+  When what is in hand works on that very thing (`RightClick.works_on`: a hammerstone on leather-hard clay, lime putty on a hide, paint on a tool of another colour, ears on a hide to thresh), a plain right click does that instead, and E picks it up; the target box shows which (Block, 2026-12-28).
+- **Eating is held (Block, 2026-12-28).** Right click held for `eat_hold_s` with food in hand, or with a remedy that has something to do, eats one, wherever it is aimed; the hand starts for the mouth at `eat_cue_s`, and held on it eats another every `eat_next_s` until the stomach is full (`EatHold`, `scripts/player/eat_hold.gd`; numbers in `data/survival.json` "nutrition").
+  Let go sooner it was a tap, and `Player.tap_right_click` does what a right click does with anything else in hand: food is put in, hung or cooked where it is aimed, or laid down for the recipes that start from it, without Shift.
+  A tap never eats, also not through `request_place`.
   E still picks up as before (question 92802).
 - Picking up set-down things (asked for by Block after the 2026-12-19 playtest; Block chose hold E on a card): **hold E** (`TakeUp.HOLD_S`, 0.4 s) on a placed thing picks it up whole with what is in or on it (`request_take_up`, `TakeUp`).
   It works on piles of things on the ground (more than one thing), laid workpieces, unlit fires (their tinder and wood), woodpiles, placed storage, drying racks, tubs, mortars, compost bins, traps, empty hives, sluices and set-down lights.
@@ -73,6 +77,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     A full storage basket, plank box or storage jar lifted whole in both hands (Shift+E, `Lifting`; see [storage](storage.md)) counts in the carried weight too, slows you further by its own weight and stops sprinting.
     The HUD's load bar shows the exact weight against the heaviest load (`HUD.load_text`; Block, Q2).
 - The Tab screen (Block, 2026-12-28, kept in its own style and polished; `InventoryPanel`):
+  - Dragging one part of a two-handed join onto the other puts one in each hand and closes the screen ([craft cues](craft-cues.md)).
   - The title and the how-to line stay put, and everything under them is in a `FitScroll` (`scripts/ui/fit_scroll.gd`), which is as large as its content until the window runs out and scrolls after that, so nothing is cut off.
     A pad's D-pad scrolls the slot it moves to into view.
     In a window too small for it, the whole panel is first drawn smaller, down to three quarters size (`PanelFit`, `scripts/ui/panel_fit.gd`), so a 1280×720 window shows the hotbar without scrolling; it was cut off before.

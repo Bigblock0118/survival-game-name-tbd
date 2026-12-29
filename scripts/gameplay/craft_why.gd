@@ -50,6 +50,8 @@ static func hands(a: GameAuthority, pid: int) -> String:
 static func right_click(a: GameAuthority, pid: int, st: Variant) -> String:
 	if st == null:
 		return GENERIC
+	if EatHold.edible(a, pid, st):
+		return EatHold.how(str(st["item"]))
 	var name := _name(st)
 	var ways := _ways(a, pid, str(st["item"]))
 	if not ways.is_empty():

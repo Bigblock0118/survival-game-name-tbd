@@ -1,5 +1,7 @@
 # Questions 116201 to 116299
 
+Unanswered questions here are open as issue #1219: answer there.
+
 Raised by making dams and trenches work however they are built (asked for by Block, 2026-12-28; pull request 1162, `docs/design/water-power-and-dams.md`).
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.

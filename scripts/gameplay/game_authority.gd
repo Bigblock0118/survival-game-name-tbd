@@ -394,9 +394,18 @@ static func entity_stack(e: Dictionary) -> Dictionary:
 	return st
 
 
+## True while `feedback` carries a refusal, so it can be shown as a warning.
+var refusing := false
+## In front of a refusal a co-op host sends a client (NetSession.host_feedback);
+## `HUD.message` takes it off.
+const WARN_MARK := "\u2063"
+
+
 func _fail(pid: int, text: String) -> Dictionary:
 	if text != "":
+		refusing = true
 		feedback.emit(pid, text)
+		refusing = false
 	return {"ok": false, "reason": text}
 
 
@@ -627,6 +636,9 @@ func request_throw(pid: int, dir: Vector3) -> Dictionary:
 ## Hold right click with a harpoon's line out: haul the animal on it in a
 ## beat (HarpoonLines; Kyle, 2026-12-24).
 func request_haul_line(pid: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	return HarpoonLines.haul(self, pid)
@@ -923,6 +935,9 @@ func request_take_up(pid: int, target: Dictionary) -> Dictionary:
 ## The woodpile list: take `count` pieces (-1: all that fit) of the chosen
 ## wood off pile `id` (Woodpiles).
 func request_woodpile_take(pid: int, id: int, index: int, selection: String, count: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	return Woodpiles.take_chosen(self, pid, id, index, selection, count)
 
 
@@ -1016,6 +1031,11 @@ func request_move(pid: int, from: String, to: String, count := -1, selection := 
 	return {"ok": true, "action": "move"}
 
 
+## One part dragged onto another in the inventory: one to each hand.
+func request_join_parts(pid: int, from: String, to: String) -> Dictionary:
+	return JoinPartner.join(self, pid, from, to)
+
+
 ## Keys 1-8 / mouse wheel: choose the hotbar slot you hold.
 func request_select(pid: int, index: int) -> Dictionary:
 	var inv := inventory(pid)
@@ -1034,11 +1054,17 @@ func request_snuff(pid: int) -> Dictionary:
 
 ## F: swap the held hotbar item with the off-hand (Hands).
 func request_offhand_swap(pid: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	return Hands.swap(self, pid)
 
 
 ## X: draw the next tool hanging on the belt into your hand (Belt; Block, Q42).
 func request_quick_draw(pid: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	var why := Belt.quick_draw(inventory(pid))
@@ -1050,6 +1076,9 @@ func request_quick_draw(pid: int) -> Dictionary:
 
 ## Hold R: one stroke of marking the map in hand (Maps).
 func request_map_stroke(pid: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	return Maps.stroke(self, pid)
@@ -1057,6 +1086,9 @@ func request_map_stroke(pid: int) -> Dictionary:
 
 ## Hold right click with a drop spindle: one turn of spinning thread (Spinning).
 func request_spin(pid: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	return Spinning.stroke(self, pid)
@@ -1065,6 +1097,9 @@ func request_spin(pid: int) -> Dictionary:
 ## Hold right click at a great wheel with an empty hand: one turn of it
 ## (SpinningWheels; Block, question 1490).
 func request_wheel_spin(pid: int, id: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	return SpinningWheels.turn(self, pid, id)
@@ -1087,6 +1122,9 @@ func request_hold_e(pid: int, target: Dictionary) -> Dictionary:
 
 ## One stroke of touching up the worn map in hand (hold Shift+R; Maps).
 func request_map_touch(pid: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	return Maps.touch_stroke(self, pid)
@@ -1227,6 +1265,9 @@ func request_tread(pid: int, on: bool) -> Dictionary:
 ## Hold right click on grindstone `id` with a worn tool selected: one stroke
 ## of grinding its edge (Grindstones; Block, question 101917).
 func request_grind(pid: int, id: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	return Grindstones.grind(self, pid, id)
@@ -1250,6 +1291,9 @@ func request_cut_loose(pid: int) -> Dictionary:
 
 ## Pick the open storage back up (with its contents if it is small enough).
 func request_store_take_up(pid: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	var r := Storage.take_up(self, pid)
 	if r.get("ok", false):
 		inventory_changed.emit(pid)
@@ -1281,11 +1325,17 @@ func request_craft_strike(pid: int, id: int, cell: int) -> Dictionary:
 
 ## Weaving: pass the weft over (true) or under (false) one crossing.
 func request_craft_weave(pid: int, id: int, cell: int, over: bool) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	return Workpieces.weave(self, pid, id, cell, over)
 
 
 ## Take an untouched workpiece back, or abandon a started one.
 func request_craft_take_back(pid: int, id: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	return Workpieces.take_back(self, pid, id)
 
 
@@ -1293,16 +1343,25 @@ func request_craft_take_back(pid: int, id: int) -> Dictionary:
 ## recipe that joins them, worked in the hands (HandAssembly). `spot`: the
 ## place on the joint it was aimed at (HandMoves), -1 for the next one.
 func request_hand_work(pid: int, spot := -1) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	return HandAssembly.work(self, pid, spot)
 
 
 func request_hand_take_apart(pid: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	return HandAssembly.take_apart(self, pid)
 
 
 ## Mend a worn or carried garment with an awl, thread and matching patch (Mending).
 ## Empty `addr` picks the most worn mendable garment.
 func request_mend(pid: int, addr := "") -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	return Mending.mend(self, pid, addr)
 
 

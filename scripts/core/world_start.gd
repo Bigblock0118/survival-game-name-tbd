@@ -87,7 +87,7 @@ static func world(m: Node, launch: Dictionary) -> void:
 	authority.far_entities = launch["mode"] != "join"   # a client keeps its own copy of everything (FarEntities)
 	authority.feedback.connect(func(pid, text):
 		if pid == m.local_pid:
-			m.hud.message(text, 6.0))
+			m.hud.message(text, 6.0, authority.refusing))
 	authority.player_respawned.connect(m._on_respawned)
 	authority.player_died.connect(m._on_died)
 	# Loading: the save brings every player's own spawn point with it
@@ -119,6 +119,7 @@ static func world(m: Node, launch: Dictionary) -> void:
 	else:
 		m.startup_mesh_stats = renderer.build_all_now()
 	views.focus_node = player
+	player.feedback.stance.find_piece = views.node_of   # a struck piece jolts
 	LoadProgress.stage("models")
 	EntityViews.prewarm_models()
 	CraftOrder.warm()   # the pick list's order, worked out once from the data (~30 ms)

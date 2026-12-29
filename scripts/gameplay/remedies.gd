@@ -174,6 +174,6 @@ static func describe(item_id: String) -> PackedStringArray:
 		lines.append("Also a drink: water +%d" % roundi(float(r["water"])))
 	if float(r.get("settles_h", 0.0)) > 0.0:
 		lines.append("Remedy: settles an upset stomach within %d game hour%s" % [roundi(float(r["settles_h"])), "" if roundi(float(r["settles_h"])) == 1 else "s"])
-	lines.append("Right-click it on the hotbar to use one" if float(r.get("heal", 0.0)) > 0.0 or float(r.get("eases_h", 0.0)) > 0.0
-		else "Right-click it on the hotbar to swallow some while your stomach is upset")
+	lines.append("Hold right click with it in hand to use one" if float(r.get("heal", 0.0)) > 0.0 or float(r.get("eases_h", 0.0)) > 0.0
+		else "Hold right click with it in hand to swallow some while your stomach is upset")
 	return lines
