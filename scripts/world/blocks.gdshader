@@ -334,7 +334,7 @@ void fragment() {
 	// Under a roof stays dry: the cover map says what stands over the column a
 	// face looks into (a wall's face looks into the one beside it).
 	float open = 1.0;
-	if (rain_wet > PUDDLE_WET) {
+	if (rain_wet > PUDDLE_WET || frost_look > 0.01) {
 		vec2 cuv = (world_pos.xz + n.xz * 0.05 - (cover_origin - world_origin.xz)) / cover_size;
 		bool in_map = cuv.x >= 0.0 && cuv.y >= 0.0 && cuv.x < 1.0 && cuv.y < 1.0;
 		vec2 cv = textureLod(cover, cuv, 0.0).rg;
@@ -371,6 +371,14 @@ void fragment() {
 	float damp = shore > 0.3 ? smoothstep(0.0, 0.22, shore - 0.7 + (snow_noise((world_pos.xz + world_origin.xz + world_pos.y) * 2.3) - 0.5) * 0.3) : 0.0;
 	ALBEDO = tex * clamp(tone, vec3(0.5), vec3(1.5)) * srgb_to_linear(shade.rgb) * (1.0 - max(0.45 * wet, 0.62 * damp)) * (1.0 - 0.35 * pool);
 	ALBEDO = dreary_look(ALBEDO);   // before the snow, which stays white
+	// Frost on tops open to the sky, thickest on what stands proud of the
+	// picture, in patches, with a few bright crystals near by.
+	if (frost_look > 0.01 && n.y > 0.5 && open > 0.5) {
+		vec2 at = world_pos.xz + world_origin.xz;
+		float patches = snow_noise(at * 1.7) * 0.6 + snow_noise(at * 6.3) * 0.4;
+		float rime = smoothstep(0.3, 0.9, texel.a * 0.6 + patches * 0.5) * 0.34 + step(0.8, snow_noise(at * 31.0)) * 0.2 * shown;
+		ALBEDO = mix(ALBEDO, FROST_COLOUR, frost_look * rime * shade.a);
+	}
 	wet = max(wet, damp);
 	ROUGHNESS = mix(mix(0.96, 0.72, stone * smoothstep(0.45, 0.9, texel.a)) - 0.5 * wet - 0.12 * damp, 0.05, pool);
 	SPECULAR = mix(mix(0.3, 0.55, wet), 0.7, pool);

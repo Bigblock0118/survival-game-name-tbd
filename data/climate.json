@@ -163,6 +163,22 @@
 		"bonus_full_below_c": 14.0,
 		"bonus_none_above_c": 24.0
 	},
+	"winter_signs": {
+		"_about": "The signs that winter is coming (WinterSigns; Block, 2026-12-28; first-draft numbers). frost: the ground is white below full_c, not at all above at_c, and never while rain heavier than dry_below falls. geese: a skein flies south over the player on the first `days` days of late autumn, once about each hour in passes_h (up to an hour late), taking pass_h game hours, birds [fewest, most], height_m above the watcher; a sign only, grey geese stay on the shores (Block, 2026-12-29). sky and talk: the line for early, mid and late autumn, looking at the sky and from camp people; no day count (question 116503).",
+		"frost": {"at_c": 2.0, "full_c": -1.0, "dry_below": 0.05},
+		"geese": {"days": 4.0, "passes_h": [8.0, 16.0], "pass_h": 0.5, "birds": [9, 15], "height_m": 45.0},
+		"sky": [
+			"The sun rides a little lower each noon. Autumn is here: time to think of what I'll eat when nothing grows.",
+			"The noon sun is low now, and the nights bite. Winter is coming.",
+			"The sun barely climbs. The cold is nearly on me."
+		],
+		"talk": [
+			"\"The nuts are falling. Gather them before the year turns.\"",
+			"\"Dry your meat and stack your wood. The cold comes early to those who wait.\"",
+			"\"The geese are going. When they're gone, the snow isn't far behind.\""
+		]
+	},
+
 	"season_look": {
 		"_about": "The season's look (Block, question 202, first draft; SeasonLook, scripts/world/season.gdshaderinc). Leaves of the deciduous species turn their autumn colour (linear 0-1 RGB) from turn[0] to turn[1] of the autumn and fall from turn[2] to turn[3] (birch first, oak holding its brown leaves longest); bare through the winter, they come out again over the first leaf_out of the spring. Grass dries to straw: dry.late_summer at the end of summer, up to dry.winter in winter, green again by dry.green_by of the spring. The north is lat_days_per_deg days a degree earlier in autumn and later in spring. code numbers each species for built trees' crowns (entity_textured.gdshader).",
 		"lat_days_per_deg": 0.4,

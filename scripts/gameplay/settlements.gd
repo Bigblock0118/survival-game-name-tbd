@@ -539,7 +539,7 @@ static func may_chase(a: GameAuthority, e: Dictionary, foe_pos: Vector3) -> bool
 ## News of the land goes here too.
 static func says(a: GameAuthority, rec: Dictionary) -> String:
 	var lines := PackedStringArray()
-	for line in [Traders.news(a, str(rec["sid"])), Smithies.news(a, str(rec["sid"])), BronzeTrade.wish(rec)]:
+	for line in [Traders.news(a, str(rec["sid"])), Smithies.news(a, str(rec["sid"])), BronzeTrade.wish(rec), WinterSigns.camp_talk(a.clock.hours)]:
 		if line != "":
 			lines.append(line)
 	return " ".join(lines)
