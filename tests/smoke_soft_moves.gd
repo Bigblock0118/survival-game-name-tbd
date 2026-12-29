@@ -4,8 +4,9 @@ extends RefCounted
 ## 2026-12-29): each of the 71 can be made place by place, one skipped place
 ## costs a little quality where the thing has any and is never asked for in
 ## order where it hasn't, all of it can be reached held in the hands, and badly
-## mixed cob, mortar, plaster and limewash go less far. How every place looks
-## and is aimed at on the ground: tests/smoke_hand_moves.gd. A found step.
+## mixed cob, mortar, plaster and limewash go on slower and use up no more. How
+## every place looks and is aimed at on the ground: tests/smoke_hand_moves.gd.
+## A found step.
 
 const H := preload("res://tests/smoke_hand_moves.gd")
 const FURS := ["fur_cloak_wolverine", "fur_cloak_marten", "foot_wraps_wolverine", "foot_wraps_marten", "foot_wraps_squirrel",
@@ -148,8 +149,8 @@ static func _in_hand(t) -> void:
 	t.check(wide > 0.3 and wide < 0.5, "and a hide or a net is held at a size that fits the view (%.2f m)" % wide)
 
 
-## Badly mixed cob, mortar, plaster and limewash: a poor batch that now and
-## then takes one more, never when there is no more, and never lays more.
+## Badly mixed cob, mortar, plaster and limewash: a poor batch goes on slower,
+## and never uses up more than a good one (question 109103).
 static func _poor(t, a: GameAuthority) -> void:
 	var marked := PackedStringArray()
 	for rid in ["cob", "cob_subsoil", "lime_mortar", "lime_plaster", "limewash_chalk"]:
@@ -158,44 +159,43 @@ static func _poor(t, a: GameAuthority) -> void:
 		if PoorBatch.lost(st) <= 0.0:
 			marked.append(rid)
 	t.check(marked.is_empty(), "badly mixed, each is a poor batch (%s)" % ", ".join(marked))
-	var poor := Quality.make_stack("cob", 1)
-	poor[PoorBatch.KEY] = 0.2
-	var used := [0, 0]
-	for kind in 2:
-		for i in 400:
-			t._clear_inv()
-			var st: Dictionary = poor.duplicate(true)
-			if kind == 1:
-				st.erase(PoorBatch.KEY)
-			st["count"] = 9
-			a.inventory(1)["hotbar"][0] = st
-			var laid := Inventory.remove(a.inventory(1), "hotbar:0", 1)
-			PoorBatch.spend_more(a.inventory(1), laid, Vector3i(i, 3, i * 7))
-			used[kind] += 9 - Inventory.count_item(a.inventory(1), "cob")
-	t.check(used[1] == 400 and used[0] > 440 and used[0] < 520, "poor cob goes about a fifth less far, good cob all the way (%s for 400 places)" % str(used))
-	t._clear_inv()
-	t.check(PoorBatch.spend_more(a.inventory(1), poor, Vector3i(0, 3, 0)) == "", "with none left the last one still holds")
-	# Laid for real: one cell each time, whatever it took.
+	# Laid for real, one cell each time: 24 of each, the clock moved on by hand.
+	var clock: Callable = a.now_ms
+	var ms := [int(clock.call()) + 60000]
+	a.now_ms = func() -> int: return ms[0]
 	var b := Vector3i((a.players[1]["pos"] as Vector3).floor()) + Vector3i(2, 0, 0)
 	var was := []
 	for y in 3:
 		was.append(a.world.get_block(b.x, b.y - 1 + y, b.z))
 	a.world.set_block(b.x, b.y - 1, b.z, VoxelDefs.LIMESTONE)
-	var spent := 0
-	var laid_n := 0
-	for i in 24:
-		a.world.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
-		a.world.set_block(b.x, b.y + 1, b.z, VoxelDefs.AIR)
-		t._clear_inv()
-		var st: Dictionary = poor.duplicate(true)
-		st["count"] = 20 + i
-		a.inventory(1)["hotbar"][0] = st
-		var r := Digging.place_cell(a, 1, "hotbar:0", "cob", {"kind": "voxel", "micro": b * 2 + Vector3i(0, -1, 0), "normal": Vector3i.UP})
-		laid_n += int(r.get("ok", false))
-		var took := 20 + i - Inventory.count_item(a.inventory(1), "cob")
-		if took < 1 or took > 2:
-			spent = -999
-		spent += took
-	t.check(laid_n == 24 and spent > 24 and spent < 40, "laid in a wall, poor cob crumbles in some of the places (%d cob for %d cells)" % [spent, laid_n])
+	var spent := [0, 0]
+	var laid := [0, 0]
+	var at_once := [0, 0]
+	for kind in 2:
+		for i in 24:
+			ms[0] += 5000
+			t._clear_inv()
+			var st := Quality.make_stack("cob", 9)
+			if kind == 1:
+				st[PoorBatch.KEY] = 0.2
+			a.inventory(1)["hotbar"][0] = st
+			for again in 2:
+				a.world.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+				a.world.set_block(b.x, b.y + 1, b.z, VoxelDefs.AIR)
+				ms[0] += 100
+				var ok := bool(Digging.place_cell(a, 1, "hotbar:0", "cob", {"kind": "voxel", "micro": b * 2 + Vector3i(0, -1, 0), "normal": Vector3i.UP}).get("ok", false))
+				laid[kind] += int(ok)
+				at_once[kind] += int(ok and again == 1)
+			spent[kind] += 9 - Inventory.count_item(a.inventory(1), "cob")
+	t.check(spent == laid and laid[1] >= 24, "poor cob uses up just what is laid, as good cob does (%s used for %s cells)" % [str(spent), str(laid)])
+	t.check(at_once == [24, 0], "good cob goes on as fast as you place it, poor cob needs working in first (%s)" % str(at_once))
+	var poor := Quality.make_stack("lime_mortar", 1)
+	poor[PoorBatch.KEY] = 0.1
+	t._clear_inv()
+	a.inventory(1)["hotbar"][3] = poor
+	t.check(PoorBatch.next_lay_s(a.inventory(1), "lime_mortar") > 0.3 and PoorBatch.next_lay_s(a.inventory(1), "cob") == 0.0, "a brick in lumpy mortar takes longer to lay")
+	t._clear_inv()
+	a.now_ms = clock
+	a.players[1]["last_swing"] = int(clock.call()) - 60000
 	for y in 3:
 		a.world.set_block(b.x, b.y - 1 + y, b.z, was[y])

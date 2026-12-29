@@ -80,16 +80,13 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 	var mortar := mortar_of(item)
 	if mortar != "" and Inventory.count_item(a.inventory(pid), mortar) < 1:
 		return a._fail(pid, "Each brick is laid in %s: carry some." % ItemDefs.item_name(mortar).to_lower())
-	if not a._rate_ok(pid, fit_s()):
+	if not a._rate_ok(pid, fit_s() + PoorBatch.next_lay_s(a.inventory(pid), mortar)):   # lumpy mortar takes longer
 		return {"ok": false, "reason": "rate"}
 	if not world.set_micro(c.x, c.y, c.z, state_for(item)):
 		return a._fail(pid, Shapes.WRITE_REFUSAL)
 	Inventory.remove(a.inventory(pid), addr, 1)
 	if mortar != "":
-		for laid in Inventory.take_item(a.inventory(pid), mortar, 1):
-			var crumbled := PoorBatch.spend_more(a.inventory(pid), laid, c)
-			if crumbled != "":
-				a.feedback.emit(pid, crumbled)
+		Inventory.take_item(a.inventory(pid), mortar, 1)
 	a.inventory_changed.emit(pid)
 	a.disturb(c)
 	return {"ok": true, "action": "place", "cell": c, "position": center}

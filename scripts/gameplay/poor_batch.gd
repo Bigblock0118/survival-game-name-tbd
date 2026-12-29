@@ -10,9 +10,9 @@ extends RefCounted
 ## data/hand_moves/pitch.json, on the crafts whose group says "batch".
 ##
 ## Cob, mortar, plaster and limewash (Block's card pick 2026-12-29, "Build it
-## as planned") go less far: a poor one crumbles now and then as it is laid, and
-## a second goes into the same place (spend_more). How it is paid is Claude's
-## reading; Block can change it.
+## as planned"): a poor one is lumpy and goes on slower, and uses up no more
+## than a good one, since bad work never costs material (question 109103). That
+## it is paid in time is Claude's reading; Block can change it.
 
 const KEY := "poor"
 
@@ -58,20 +58,28 @@ static func cover(st: Dictionary) -> float:
 	return clampf(1.0 - lost(st) * float(cfg()["paint_fade"]), 0.1, 1.0)
 
 
-## A poor building mix crumbles in the share of places it lost: takes `per` more
-## of it from the same player's things, poor ones only, and never when none are
-## left. Returns the words for it, or "". `laid` is the stack just laid at `at`.
-static func spend_more(inv: Dictionary, laid: Dictionary, at: Vector3i, per := 1) -> String:
-	var item := str(laid.get("item", ""))
-	var share := lost(laid)
-	if share <= 0.0 or absi(hash([at, Inventory.count_item(inv, item)])) % 100 >= roundi(share * 100.0):
-		return ""
-	for addr in Inventory.addresses(inv):
+## How long the lumps in `st` take to work in where it is laid, 0 for a good mix.
+static func lay_s(st: Dictionary) -> float:
+	return lost(st) * float(cfg()["lay_s"])
+
+
+## The same for the stack that Inventory.take_item takes `item` from next.
+static func next_lay_s(inv: Dictionary, item: String) -> float:
+	var addrs := Inventory.addresses(inv)
+	addrs.reverse()
+	for addr in addrs:
 		var st = Inventory.get_slot(inv, addr)
-		if st != null and str(st["item"]) == item and lost(st) > 0.0:
-			Inventory.remove(inv, addr, per)
-			return "The poor %s crumbles, and more goes in to fill the gap." % ItemDefs.item_name(item).to_lower()
-	return ""
+		if st != null and str(st["item"]) == item and not StackState.filled(st):
+			return lay_s(st)
+	return 0.0
+
+
+## Asked before `st` is laid: {} when it can go on, else the refusal, as the
+## last of it is still being worked in. Nothing is used up by asking.
+static func hold_up(a: GameAuthority, pid: int, st: Dictionary) -> Dictionary:
+	if lost(st) <= 0.0 or a._rate_ok(pid, lay_s(st)):
+		return {}
+	return a._fail(pid, "The poor %s is lumpy: work it in before more goes on." % ItemDefs.item_name(str(st["item"])).to_lower())
 
 
 static func tag(st: Dictionary) -> String:

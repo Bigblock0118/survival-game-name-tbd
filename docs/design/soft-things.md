@@ -34,10 +34,10 @@ Each craft keeps its stages, strokes, uses and time.
 
 These have no quality, so rough mixing cost nothing although the game said it did.
 They now make a poor batch, as pitch and paint do ([pitch and paint](pitch-and-paint.md)): the same marks and the same 10% or 20%.
-In that share of the places it is laid it crumbles, and one more of the poor batch goes in (`PoorBatch.spend_more`).
-It never blocks the work: with none left the last one holds.
-The wall itself is as good as any other.
-That it is paid this way is Claude's reading of the plan; Block can change it.
+It is lumpy, so each piece of it takes 0.5 or 1 second to work in before the next goes on (`PoorBatch.hold_up`; `lay_s` in `data/hand_moves/pitch.json`); bricks take that much longer each.
+A good mix goes on as fast as before.
+A poor one uses up no more than a good one, and the wall is as good as any other: bad work never costs material (Block, question 109103).
+That it is paid in time is Claude's reading; Block can change it.
 
 ## Tests
 
