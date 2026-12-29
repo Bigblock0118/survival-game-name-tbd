@@ -2,6 +2,7 @@
 	"_about": "First-time tip for the quickest first house (FirstTips; form in data/tips.json). It brings up the guide page in data/guide/earth_house.json (Block, 2026-12-28, round 3 of simpler building).",
 	"tips": {
 		"earth_house": {"page": "earth_house", "when": {"have": ["sod_block", "dirt_block", "rough_log_block"]}, "text": "Stack blocks two high round you and roof them: a wooden spade cuts sod and dirt blocks."},
+		"flat_boughs": {"page": "earth_house", "when": {"have": ["boughs"]}, "text": "Boughs roof a sod wall: press C with boughs in hand to lay them flat, then right-click the wall tops."},
 		"wood_blocks": {"page": "earth_house", "when": {"have": ["log_block", "plank_block", "plank_floor", "wooden_stairs"]}, "text": "Logs, planks and stairs show the wood they are made of: oak is dark, birch and spruce are pale."}
 	}
 }

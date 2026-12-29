@@ -37,7 +37,7 @@ const PITCHES: Array[String] = ["1_1", "1_2", "2_1"]
 const RISE := {"1_2": 0.5, "1_1": 1.0, "2_1": 2.0}
 ## A pitch as the player reads it: which is steep, and its rise to run
 ## (Block, question 2704).
-const PITCH_WORDS := {"1_2": "low (1:2)", "1_1": "even (1:1)", "2_1": "steep (2:1)"}
+const PITCH_WORDS := {"1_2": "low (1:2)", "1_1": "even (1:1)", "2_1": "steep (2:1)", "flat": "flat"}
 const LEVELS: Array[String] = ["low", "middle", "high"]
 
 
