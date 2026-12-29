@@ -84,6 +84,43 @@
 				[0.85, {"torso": [12, 0, 0], "neck": [0, 0, 0], "shoulder_r": [-90, 0, 0], "elbow_r": [-10, 0, 0], "shoulder_l": [-85, 0, 0], "elbow_l": [-20, 0, 0]}]
 			]
 		},
+		"cast": {
+			"impact": 0.56, "min_s": 0.6, "max_s": 0.9,
+			"fp": [
+				[0.45, [0.03, 0.14, 0.2], [58, 0, -8]],
+				[0.58, [-0.05, 0.03, -0.2], [-34, 0, 5]],
+				[0.78, [-0.03, -0.01, -0.12], [-16, 0, 3]]
+			],
+			"tp": [
+				[0.45, {"torso": [-8, 20, 0], "shoulder_r": [-150, 0, 10], "elbow_r": [-60, 0, 0], "shoulder_l": [-135, 0, -14], "elbow_l": [-60, 0, 0], "held": [20, 0, 0]}],
+				[0.58, {"torso": [14, -10, 0], "shoulder_r": [-75, 0, 0], "elbow_r": [-8, 0, 0], "shoulder_l": [-70, 0, -14], "elbow_l": [-15, 0, 0], "held": [70, 0, 0]}],
+				[0.78, {"torso": [8, -6, 0], "shoulder_r": [-65, 0, 0], "elbow_r": [-20, 0, 0], "shoulder_l": [-60, 0, -14], "elbow_l": [-25, 0, 0], "held": [60, 0, 0]}]
+			]
+		},
+		"fish_strike": {
+			"impact": 0.35, "min_s": 0.35, "max_s": 0.6,
+			"fp": [
+				[0.3, [0.01, 0.12, 0.08], [34, 0, -4]],
+				[0.6, [0.01, 0.1, 0.06], [28, 0, -3]]
+			],
+			"tp": [
+				[0.3, {"torso": [-12, 0, 0], "shoulder_r": [-85, 0, 0], "elbow_r": [-85, 0, 0], "shoulder_l": [-80, 0, -10], "elbow_l": [-80, 0, 0]}],
+				[0.6, {"torso": [-8, 0, 0], "shoulder_r": [-75, 0, 0], "elbow_r": [-75, 0, 0], "shoulder_l": [-70, 0, -10], "elbow_l": [-70, 0, 0]}]
+			]
+		},
+		"fish_pull": {
+			"impact": 0.5, "min_s": 0.7, "max_s": 1.1,
+			"fp": [
+				[0.15, [0, 0.05, 0.02], [14, 0, -1]],
+				[0.5, [0.01, 0.11, 0.08], [34, 0, -4]],
+				[0.85, [0, 0.05, 0.02], [14, 0, -1]]
+			],
+			"tp": [
+				[0.15, {"torso": [4, 0, 0], "shoulder_r": [-70, 0, 0], "elbow_r": [-45, 0, 0], "shoulder_l": [-65, 0, -10], "elbow_l": [-45, 0, 0]}],
+				[0.5, {"torso": [-14, 0, 0], "shoulder_r": [-80, 0, 0], "elbow_r": [-90, 0, 0], "shoulder_l": [-75, 0, -10], "elbow_l": [-85, 0, 0]}],
+				[0.85, {"torso": [4, 0, 0], "shoulder_r": [-70, 0, 0], "elbow_r": [-45, 0, 0], "shoulder_l": [-65, 0, -10], "elbow_l": [-45, 0, 0]}]
+			]
+		},
 		"lift": {
 			"impact": 0.5, "min_s": 0.4, "max_s": 1.0,
 			"fp": [
@@ -484,10 +521,10 @@
 		"scoop": {"stop_ms": 0, "dip_deg": 0.0, "roll_deg": 0.0},
 		"hand_scoop": {"stop_ms": 0, "dip_deg": 0.0, "roll_deg": 0.0}
 	},
-	"by_action": {"loosen": "", "break": "", "scoop": "scoop", "chop": "chop", "strip": "cut", "cut": "", "gather": "gather", "harvest": "gather", "pickup": "gather", "pick_up": "gather", "take": "gather", "take_catch": "gather", "drink": "drink", "light": "", "map_stroke": "map", "map_touch_stroke": "map", "till": "till", "throw": "throw", "strike": "", "strike_stone": "knap", "thrust": "stab", "scrape": "cut", "draw": "gather"},
+	"by_action": {"loosen": "", "break": "", "scoop": "scoop", "chop": "chop", "strip": "cut", "cut": "", "gather": "gather", "harvest": "gather", "pickup": "gather", "pick_up": "gather", "take": "gather", "take_catch": "gather", "drink": "drink", "light": "", "map_stroke": "map", "map_touch_stroke": "map", "till": "till", "throw": "throw", "strike": "", "strike_stone": "knap", "thrust": "stab", "scrape": "cut", "draw": "gather", "throw_line": "cast", "hooked": "fish_strike", "too_soon": "fish_strike", "nothing": "fish_strike", "pull": "fish_pull"},
 	"by_item": {"digging_stick_improvised": "dig", "digging_stick_basic": "dig", "digging_stick_refined": "dig", "wooden_spade": "scoop", "iron_shod_spade": "scoop", "wooden_hoe": "till", "hammerstone": "knap", "antler_hammer": "knap", "pressure_flaker": "knap", "pyrite": "knap", "hafted_stone_axe": "chop", "stone_hand_axe": "chop", "wooden_mallet": "chop", "club": "strike", "war_club": "strike", "copper_spear": "stab", "copper_dagger": "stab", "bronze_sword": "strike", "copper_halberd": "chop", "sling": "throw", "flail": "strike", "throwing_stick": "strike", "wooden_spear": "stab", "stone_tipped_spear": "stab", "leister": "stab", "harpoon": "stab", "harpoon_line": "stab", "fire_drill": "drill", "bow_drill": "saw", "bow": "shoot", "hands": "gather", "spear_thrower": "throw", "winnowing_basket": "toss"},
 	"by_form": {"flake": "cut", "scraper": "cut", "knife": "cut", "chisel": "cut", "awl": "cut", "burin": "cut", "needle": "cut", "flaker": "knap", "hand_axe": "chop", "axe": "chop", "axe_head": "chop", "point": "stab", "arrowhead": "cut"},
-	"loops": {"grind": [0.15, 0.85], "rub": [0.15, 0.85], "scrape": [0.15, 0.85], "turn": [0.1, 0.9], "haul": [0.15, 0.85], "spin": [0.05, 0.95], "saw": [0.12, 0.84], "drill": [0.362, 0.69], "eat": [0.31, 0.6]},
+	"loops": {"grind": [0.15, 0.85], "rub": [0.15, 0.85], "scrape": [0.15, 0.85], "turn": [0.1, 0.9], "haul": [0.15, 0.85], "fish_pull": [0.15, 0.85], "spin": [0.05, 0.95], "saw": [0.12, 0.84], "drill": [0.362, 0.69], "eat": [0.31, 0.6]},
 	"by_kind": {"swing": "strike", "scoop": "hand_scoop", "place": "place", "throw": "throw", "shoot": "shoot", "eat": "eat", "drink": "drink", "map": "map", "spin": "spin", "gather": "gather", "join": "join", "grind": "grind", "turn": "turn", "haul": "haul"},
 	"default": "strike",
 	"_about_emotes": "emotes: gestures for co-op (Emotes; asked for by Block, 2026-12-18). Hold B for the emote wheel, point at one and let go (or press its number). Each has an id, the name on the wheel, what others read under your name while it plays (says, after your name: 'Kyle waves') and its motion (an emote_* motion above, played for its max_s seconds). Listed clockwise from the top of the wheel.",

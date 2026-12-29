@@ -76,7 +76,7 @@ static func has_model(tool_id: String) -> bool:
 		"wooden_mallet", "club", "flail", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
 		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "antler_awl", "antler_needle", "pressure_flaker",
 		"chert_flake", "mussel_shell", "pyrite", "antler_hammer", "harpoon", "harpoon_line", "tusk_scraper", "incisor_chisel",
-		"bark_torch", "pitch_torch", "tallow_torch", "mullein_torch", "fat_lamp", "clay_lamp", "panning_dish", "drop_spindle", "iron_shod_spade", "winnowing_basket"]
+		"bark_torch", "pitch_torch", "tallow_torch", "mullein_torch", "fat_lamp", "clay_lamp", "panning_dish", "drop_spindle", "iron_shod_spade", "winnowing_basket", "fishing_pole"]
 
 
 ## The model for tool_id, or null when it has none.
@@ -396,6 +396,8 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 				_slab(t, Vector3(x, 0.025, 0.0), Vector3(0.024, 0.06, 0.42), mat.call(dark))
 			_slab(t, Vector3(-0.27, 0.03, 0.2), Vector3(0.5, 0.07, 0.024), mat.call(dark))
 			_slab(t, Vector3(-0.27, 0.015, -0.2), Vector3(0.5, 0.035, 0.024), mat.call(dark))
+		"fishing_pole":
+			FishingPole.build(t, mat)   # jointed, so it bends to the fish
 		"drop_spindle":
 			# A thin peeled shaft hanging from the hand by its thread, the clay
 			# whorl near the foot and spun thread wound in a cone above it

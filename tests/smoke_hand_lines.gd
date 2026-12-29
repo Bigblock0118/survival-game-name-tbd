@@ -1,18 +1,13 @@
 extends RefCounted
-## Smoke checks for hand lines from a canoe (HandLines; Block, question 3565
-## (b); Kyle, question 4955): the hook lines are hand lines and the gorge
-## isn't; on foot a hook line is still set as a trap; in a canoe it is let
-## down, baited from what you carry; refusals without bait and in shallow
-## water; which fish take it by depth (a bed fish only when the hook reaches
-## the bed); a tug, hauling the fish in as a carcass by the seat, a fish lost
-## when it isn't hauled in, the bait coming back when the line is pulled up
-## empty or the canoe moves off. Digs its own pond in the flat site and puts
-## the ground back after. Own file; run from smoke_test.gd with `t` = the
-## smoke test.
+## Smoke checks for fishing with a line (LineFishing, HandLines; Block,
+## 2026-12-29, questions 3565 and 4955): thrown from the bank, the strike, the
+## fight and the ways to lose a fish, the pole, the boxes, and let down from a
+## canoe. Digs its own pond in the flat site and puts the ground back after. Own
+## file; run from smoke_test.gd with `t` = the smoke test.
 
 
 static func run(t, site: Vector3i) -> void:
-	print("-- hand lines from a canoe (questions 3565, 4955)")
+	print("-- fishing with a line")
 	var a: GameAuthority = t.authority
 	var ents: EntityManager = t.entities
 	t.check(HandLines.is_hand_line("bone_hook_line") and HandLines.is_hand_line("copper_hook_line") and not HandLines.is_hand_line("gorge_line"),
@@ -33,7 +28,13 @@ static func run(t, site: Vector3i) -> void:
 	a.give_stack(1, Quality.make_stack("bone_hook_line"))
 	a.give_stack(1, Quality.make_stack("fish_raw", 3))
 	t._select("bone_hook_line")
-	t.check(not HandLines.wants(a, 1, "bone_hook_line", {}), "on foot a hook line isn't a hand line")
+	t.check(not LineFishing.wants(a, 1, "bone_hook_line"), "on foot a right-click with a hook line still sets it as a trap")
+	_bank(t, a, ents, site)
+	_pole(t, a, site)
+	_boxes(t, a)
+	t._clear_inv()
+	a.give_stack(1, Quality.make_stack("bone_hook_line"))
+	a.give_stack(1, Quality.make_stack("fish_raw", 3))
 	var cid := _canoe(a, ents, mid)
 	t._stand(mid)
 	Storage.open(a, 1, cid, ents.get_entity(cid))
@@ -44,61 +45,181 @@ static func run(t, site: Vector3i) -> void:
 		return
 	t._select("bone_hook_line")
 	_depths(t, a)
-	# No bait: refused.
-	var bait_have := a.count_item(1, "fish_raw")
-	_take_all(a, "fish_raw")
+	# From a canoe the line goes straight down, by either button.
 	var r := a.request_place(1, "", {})
-	t.check(not r.get("ok", true) and str(r.get("reason", "")).contains("Bait"), "with no bait the hook can't go down (%s)" % str(r.get("reason", "")))
-	a.give_stack(1, Quality.make_stack("fish_raw", bait_have))
-	# Let down: one bait used, the line kept in hand.
-	r = a.request_place(1, "", {})
-	var ln := HandLines.line_of(a, 1)
-	t.check(r.get("ok", false) and str(r.get("action", "")) == "let_down_line" and not ln.is_empty(), "in the canoe a right-click lets the line down (%s)" % str(r.get("reason", "")))
-	t.check(a.count_item(1, "fish_raw") == bait_have - 1 and a.count_item(1, "bone_hook_line") == 1,
-		"one bait goes on the hook and the line stays in your hand")
+	var ln := LineFishing.line_of(a, 1)
+	t.check(r.get("ok", false) and str(r.get("action", "")) == "throw_line" and not ln.is_empty(), "in the canoe a right-click lets the line down (%s)" % str(r.get("reason", "")))
+	t.check(a.count_item(1, "fish_raw") == 2 and a.count_item(1, "bone_hook_line") == 1, "one bait goes on the hook and the line stays in your hand")
 	t.check(absf(float(ln.get("depth", 0.0)) - 3.0) < 0.3, "the line goes down to the bed, 3 m (%s)" % str(ln.get("depth", 0.0)))
-	t.check(not (r.get("odds", {}) as Dictionary).is_empty() and float(ln.get("bite_h", -1.0)) > a.clock.hours and str(ln.get("species", "")) != "",
-		"a pond fish will take it before long (%s)" % str(r.get("odds", {})))
-	# Pulled up before a bite: the bait comes back.
 	r = a.request_place(1, "", {})
-	t.check(r.get("ok", false) and str(r.get("action", "")) == "pull_line" and a.count_item(1, "fish_raw") == bait_have and HandLines.line_of(a, 1).is_empty(),
-		"pulled up empty, the bait comes back with it")
-	# A bite, hauled in.
-	a.request_place(1, "", {})
-	ln = HandLines.line_of(a, 1)
-	var sp := str(ln.get("species", ""))
-	ln["bite_h"] = a.clock.hours
-	HandLines.step(a, 1)
-	t.check(float(ln.get("hooked_h", -1.0)) >= 0.0 and (ln.get("bait", {}) as Dictionary).is_empty(), "when its time comes a fish takes the bait")
-	var before := ents.typed("carcass").size()
-	r = a.request_place(1, "", {})
-	var carcass := ents.get_entity(int(r.get("carcass", -1)))
-	t.check(r.get("ok", false) and str(r.get("action", "")) == "haul_line" and str(carcass.get("species", "")) == sp and ents.typed("carcass").size() == before + 1,
-		"right-click hauls the %s in, a carcass by the seat" % sp)
-	t.check(a.count_item(1, "fish_raw") == bait_have - 1, "the bait was eaten")
-	if not carcass.is_empty():
-		ents.remove(int(r["carcass"]))
-	# A bite not hauled in: lost with the bait.
-	a.request_place(1, "", {})
-	ln = HandLines.line_of(a, 1)
-	ln["bite_h"] = a.clock.hours
-	HandLines.step(a, 1)
-	ln["hooked_h"] = a.clock.hours - float(HandLines.cfg()["hold_h"]) - 0.01
-	HandLines.step(a, 1)
-	t.check(HandLines.line_of(a, 1).is_empty() and a.count_item(1, "fish_raw") == bait_have - 2, "a fish not hauled in throws the hook and takes the bait")
+	t.check(r.get("ok", false) and str(r.get("action", "")) == "line_in" and a.count_item(1, "fish_raw") == 3 and LineFishing.line_of(a, 1).is_empty(),
+		"a second right-click brings it in with the bait")
+	a.request_fish(1, "throw", Vector3.FORWARD, 0.0)
+	var got := _catch(a, ents)
+	t.check(str(got.get("species", "")) != "" and (got["pos"] as Vector3).distance_to(Canoes.riding(a, 1)["pos"]) < 1.5, "a fish fought in from the canoe lies by the seat")
+	if not got.is_empty():
+		ents.remove(int(got["id"]))
 	# The canoe moves off: the line comes in with its bait.
-	a.request_place(1, "", {})
-	ln = HandLines.line_of(a, 1)
-	ln["at"] = (ln["at"] as Vector3) + Vector3(float(HandLines.cfg()["drift_m"]) + 1.0, 0, 0)
-	HandLines.step(a, 1)
-	t.check(HandLines.line_of(a, 1).is_empty() and a.count_item(1, "fish_raw") == bait_have - 2, "moving off pulls the line in with the bait still on")
+	a.request_fish(1, "throw", Vector3.FORWARD, 0.0)
+	var baits := a.count_item(1, "fish_raw")
+	ln = LineFishing.line_of(a, 1)
+	ln["from"] = (ln["from"] as Vector3) + Vector3(float(HandLines.cfg()["drift_m"]) + 1.0, 0, 0)
+	LineFishing.step(a, 1, 0.1)
+	t.check(LineFishing.line_of(a, 1).is_empty() and a.count_item(1, "fish_raw") == baits + 1, "moving off pulls the line in with the bait still on")
+	_undo(t, a, ents, cid, dug, saved_pos)
+
+
+## Thrown from the bank: how far, what is refused, the strike and the ways to
+## lose a fish.
+static func _bank(t, a: GameAuthority, ents: EntityManager, site: Vector3i) -> void:
+	var out := Vector3(1, 0, 0)
+	_take_all(a, "fish_raw")
+	var r := a.request_fish(1, "throw", out, 0.6)
+	t.check(not r.get("ok", true) and str(r.get("reason", "")).contains("Bait"), "with no bait the line isn't thrown (%s)" % str(r.get("reason", "")))
+	a.give_stack(1, Quality.make_stack("fish_raw", 5))
+	r = a.request_fish(1, "throw", -out, 0.6)
+	t.check(not r.get("ok", true) and str(r.get("reason", "")).contains("dry ground") and a.count_item(1, "fish_raw") == 5, "thrown over land it is refused, bait and all (%s)" % str(r.get("reason", "")))
+	r = a.request_fish(1, "throw", out, 0.6)
+	var ln := LineFishing.line_of(a, 1)
+	t.check(r.get("ok", false) and not ln.is_empty() and a.count_item(1, "fish_raw") == 4, "drawn back and let go over the pond, the line is out with one bait on it (%s)" % str(r.get("reason", "")))
+	if ln.is_empty():
+		return
+	var at: Vector3 = ln["at"]
+	t.check(absf(at.x - (site.x - 1.5) - LineFishing.throw_m("bone_hook_line", 0.6)) < 0.1 and absf(at.y - (site.y + 1)) < 0.6,
+		"it lands as far out as it was drawn back, on the water (%.1f m)" % (at.x - site.x + 1.5))
+	t.check(LineFishing.shown(a, 1).get("ph", "") == LineFishing.WAIT, "everyone's game is told where the float is")
+	t.check(not (ln["odds"] as Dictionary).is_empty() and float(ln["bite_h"]) > a.clock.hours and not (ln["dips"] as Array).is_empty(), "a fish will come to it, after a nibble or more")
+	# Dips before the bite; a strike at one frightens it off.
+	var deep := float((ln["dips"] as Array).max())
+	ln["bite_h"] = a.clock.hours + (deep - 0.05) / LineFishing._hour_s()
+	LineFishing.step(a, 1, 0.05)
+	t.check(str(ln["ph"]) == LineFishing.NIBBLE, "the float dips when it nibbles")
+	r = a.request_fish(1, "strike", Vector3.ZERO, 0.0)
+	t.check(str(r.get("action", "")) == "too_soon" and str(ln["ph"]) == LineFishing.WAIT and float(ln["bite_h"]) > a.clock.hours, "a strike at a nibble is too soon: it goes, and the bait stays out")
+	# Under, and nobody strikes.
+	_bite(a)
+	t.check(str(ln["ph"]) == LineFishing.UNDER, "when its time comes the float goes under")
+	LineFishing.step(a, 1, 60.0)
+	t.check(LineFishing.line_of(a, 1).is_empty() and LineFishing.shown(a, 1).is_empty() and a.count_item(1, "fish_raw") == 4 and a.count_item(1, "bone_hook_line") == 1,
+		"left too long the bait is gone, the line kept")
+	# Struck and fought in.
+	a.request_fish(1, "throw", out, 0.6)
+	var before := ents.typed("carcass").size()
+	var got := _catch(a, ents)
+	t.check(not got.is_empty() and ents.typed("carcass").size() == before + 1 and a.count_item(1, "fish_raw") == 3 and a.count_item(1, "bone_hook_line") == 1,
+		"struck in time and pulled between its runs, the %s is landed, the bait eaten" % str(got.get("species", "")))
+	if not got.is_empty():
+		ents.remove(int(got["id"]))
+	# Slack: it throws the hook, the line is kept.
+	a.request_fish(1, "throw", out, 0.6)
+	_bite(a)
+	a.request_fish(1, "strike", Vector3.ZERO, 0.0)
+	for i in 600:
+		LineFishing.step(a, 1, 0.1)
+		if LineFishing.line_of(a, 1).is_empty():
+			break
+	t.check(LineFishing.line_of(a, 1).is_empty() and a.count_item(1, "bone_hook_line") == 1 and ents.typed("carcass").size() == before, "never pulled, it throws the hook but you keep the line")
+	# Snapped: the hook line is lost.
+	a.request_fish(1, "throw", out, 0.6)
+	_bite(a)
+	LineFishing.line_of(a, 1)["species"] = "sturgeon"
+	a.request_fish(1, "strike", Vector3.ZERO, 0.0)
+	a.request_fish(1, "pull", Vector3.ZERO, 0.0)
+	for i in 600:
+		LineFishing.step(a, 1, 0.1)
+		if LineFishing.line_of(a, 1).is_empty():
+			break
+	t.check(a.count_item(1, "bone_hook_line") == 0 and ents.typed("carcass").size() == before, "hauled on without letting go, a sturgeon snaps the cord and takes the hook line")
 	# Another thing in hand: the line comes in.
-	a.request_place(1, "", {})
+	a.give_stack(1, Quality.make_stack("bone_hook_line"))
+	t._select("bone_hook_line")
+	a.request_fish(1, "throw", out, 0.6)
 	a.give_stack(1, Quality.make_stack("stick"))
 	t._select("stick")
-	HandLines.step(a, 1)
-	t.check(HandLines.line_of(a, 1).is_empty(), "taking another thing in hand pulls the line in")
-	_undo(t, a, ents, cid, dug, saved_pos)
+	LineFishing.step(a, 1, 0.1)
+	t.check(LineFishing.line_of(a, 1).is_empty(), "taking another thing in hand pulls the line in")
+
+
+## A fishing pole throws a carried hook line further and holds more.
+static func _pole(t, a: GameAuthority, _site: Vector3i) -> void:
+	t.check(str(GameData.recipe("fishing_pole").get("output", "")) == "fishing_pole" and HeldModels.has_model("fishing_pole") and VoxelItems.is_voxelized("fishing_pole"),
+		"a fishing pole is made from a pole and has its model")
+	t._clear_inv()
+	a.give_stack(1, Quality.make_stack("fishing_pole"))
+	a.give_stack(1, Quality.make_stack("fish_raw", 2))
+	t._select("fishing_pole")
+	var r := a.request_fish(1, "throw", Vector3(1, 0, 0), 0.3)
+	t.check(not r.get("ok", true) and str(r.get("reason", "")).contains("hook line"), "a pole needs a hook line carried")
+	a.give_stack(1, Quality.make_stack("shell_hook_line"))
+	a.give_stack(1, Quality.make_stack("copper_hook_line"))
+	r = a.request_fish(1, "throw", Vector3(1, 0, 0), 0.3)
+	t.check(r.get("ok", false) and str(LineFishing.line_of(a, 1).get("kind", "")) == "copper_hook_line", "with a pole in hand the best hook line carried is fished (%s)" % str(r.get("reason", "")))
+	t.check(LineFishing.throw_m("fishing_pole", 1.0) > LineFishing.throw_m("bone_hook_line", 1.0) * 1.5 and LineFishing.hold(a, 1, "fishing_pole") > LineFishing.hold(a, 1, "bone_hook_line"),
+		"the pole throws further, and bends so the cord takes more")
+	a.request_fish(1, "in", Vector3.ZERO, 0.0)
+	var model := HeldModels.build("fishing_pole", PlayerModel.material)
+	var tip := FishingPole.tip_of(model)
+	var up := _tip_at(model, tip)
+	FishingPole.bend(tip, 1.0)
+	var down := _tip_at(model, tip)
+	t.check(up.y > 1.9 and down.y < up.y - 0.1, "the held pole bends at its thin end (%.2f to %.2f m)" % [up.y, down.y])
+	model.free()
+
+
+static func _tip_at(root: Node3D, tip: Node3D) -> Vector3:
+	var p := Vector3.ZERO
+	var n := tip
+	while n != root:
+		p = n.transform * p
+		n = n.get_parent() as Node3D
+	return p
+
+
+## What the box says: what is missing, throwing, a line that is out, a fish on.
+static func _boxes(t, a: GameAuthority) -> void:
+	var hc := HintCtx.new()
+	hc.authority = a
+	hc.entities = a.entities
+	hc.pid = 1
+	var rows := FishingHints.rows(hc)
+	t.check(rows.size() == 1 and str(rows[0][0]) == "Hold LMB" and bool(rows[0][2]), "with pole, line and bait the box says how to throw")
+	_take_all(a, "fish_raw")
+	rows = FishingHints.rows(hc)
+	t.check(not bool(rows[0][2]) and str(rows[0][1]).contains("bait"), "without bait it says so")
+	var cue := FishCue.new()
+	cue.step(a, 1, 0.5, 0.1)
+	t.check(cue.on() and is_equal_approx(cue.progress, 0.5) and cue.title == "", "drawing back fills the bar")
+	a.players[1]["fishing"] = {"at": [0, 0, 0], "ph": LineFishing.FIGHT, "strain": 0.9, "run": true, "spent": false, "pole": true}
+	cue.step(a, 1, -1.0, 9.0)
+	t.check(cue.danger and cue.mark > 0.0 and cue.words.contains("let go"), "a fish running hard turns the bar red and says let go")
+	a.players[1].erase("fishing")
+	cue.step(a, 1, -1.0, 0.1)
+	t.check(not cue.on(), "with no line out the box is the target's again")
+
+
+## The fish that will come takes the bait now.
+static func _bite(a: GameAuthority) -> void:
+	LineFishing.line_of(a, 1)["bite_h"] = a.clock.hours
+	LineFishing.step(a, 1, 0.01)
+
+
+## Strike the next bite and fight it as a careful player does. The carcass, or {}.
+static func _catch(a: GameAuthority, ents: EntityManager) -> Dictionary:
+	var had := {}
+	for e: Dictionary in ents.typed("carcass"):
+		had[int(e["id"])] = true
+	_bite(a)
+	a.request_fish(1, "strike", Vector3.ZERO, 0.0)
+	for i in 900:
+		var ln := LineFishing.line_of(a, 1)
+		if ln.is_empty():
+			break
+		a.request_fish(1, "give" if (ln["fight"] as Dictionary)["run"] else "pull", Vector3.ZERO, 0.0)
+		LineFishing.step(a, 1, 0.1)
+	for e: Dictionary in ents.typed("carcass"):
+		if not had.has(int(e["id"])):
+			return e
+	return {}
 
 
 ## Which fish take the hook by its depth: none in water shallower than they

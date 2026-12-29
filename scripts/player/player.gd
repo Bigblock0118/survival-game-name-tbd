@@ -87,6 +87,7 @@ var held_stop := HeldStop.new()
 var holds := HoldToggle.new()   # "Toggle hold actions": presses that stay down until pressed again
 var _applying := Vector2i(-1, -1)   # the workpiece and stage right click is held on (_apply_optional)
 var throw_windup := ThrowWindup.new()   # the spear drawn back while right click is held
+var fishing := FishingHands.new()   # what left click does with a hook line or fishing pole
 var eat_hold := EatHold.new()   # food eaten while right click is held, or a tap that lays it down (Block, 2026-12-28)
 var climbing := false   # holding on to a rope ladder (Climbing; Block, question 1560)
 var _let_go_t := 0.0     # just let go of a ladder: don't take hold again at once
@@ -1144,6 +1145,7 @@ func _process_step(delta: float) -> void:
 	if _lmb_down() or _rmb_down():
 		feedback.keep_motion()   # a held job's motion runs on (MotionFlow)
 	_step_guard()
+	var angling := fishing.step(self, _lmb_down(), delta)   # left click is the fishing line's (FishingHands)
 	throw_windup.step(self, Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT), delta)
 	eat_hold.step(self, Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT), delta)
 	_step_e_hold(delta)
@@ -1224,6 +1226,8 @@ func _process_step(delta: float) -> void:
 			return
 	if HeldWork.rmb(self, held):
 		return   # held right click: wheel, grindstone, harpoon line, spindle
+	if angling:
+		return
 	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
 			and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and _lmb_down() and not holds.latched(HoldToggle.LMB) \
 			and not _use_down() and not target.has("cell") and _wants_line_strike() \

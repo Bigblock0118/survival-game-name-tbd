@@ -22,7 +22,7 @@ Lines marked (Block) are what the card said; the ideas under them are Claude's, 
    - The card named the mortar, quern, threshing floor and spindle; the crushing stone and both spinning wheels went with them (Claude's reading).
 3. **Line fishing from the bank and the canoe, with a fight (Block):** bait, throw, time the strike, then give and pull line or the cord snaps.
    - This widens question 3565 (b), where Block had the hand line used only from a canoe (`HandLines`).
-   - Ideas: a hand line first, then a pole; a float to watch; the fish that bite still depend on water, depth, hour and season.
+   - Built as a first draft in pull request FPRNUM: [fishing with a line](../design/line-fishing.md), with a float to watch and a fishing pole; numbers in questions FPRNUM01 to FPRNUM04.
 4. **Farm and herd work by hand, after crop raiding (Block):** deer and boar raiding fields comes first, as already agreed ([farming and husbandry](farming-and-husbandry.md); questions 129301 to 129306 are open), then sowing, binding sheaves, milking and plucking wool by hand.
    - Ideas: seed cast along the row, where a clumsy cast leaves gaps; sheaves stood to dry before threshing; a nervous animal steps away.
 5. **Camp people do more than trade, without quests (Block):** learn by watching them work, hear what they need, earn a place at their fire, and have them come to you.

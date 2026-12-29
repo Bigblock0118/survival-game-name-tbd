@@ -1203,8 +1203,10 @@ func _action_row(key: String, text: String, possible: bool) -> HBoxContainer:
 	return row
 
 
-## `mark`: a line across the bar (0-1, -1 none), green once `lit` (SpinCue).
-func set_progress(value: float, mark := -1.0, lit := false) -> void:
+## `mark`: a line across the bar (0-1, -1 none), green once `lit` (SpinCue);
+## `danger` turns the bar red (FishCue).
+func set_progress(value: float, mark := -1.0, lit := false, danger := false) -> void:
+	_progress.self_modulate = Color(1.0, 0.42, 0.34) if danger else Color.WHITE
 	_progress_mark.visible = mark >= 0.0
 	_progress_mark.position.x = _progress.size.x * mark - 1.5
 	_progress_mark.color = Color(0.55, 0.95, 0.45) if lit else Color(1, 1, 1)

@@ -1,0 +1,22 @@
+{
+	"_about": "Field guide page for fishing with a line. Keep it in step with docs/design/line-fishing.md, LineFishing and LineFight.",
+	"chapters": [
+		{
+			"id": "hunting_chapter",
+			"entries": [
+				{
+					"id": "line_fishing",
+					"title": "Fishing with a line",
+					"text": [
+						"A shell, bone or copper hook line can be thrown from the bank as well as set. Carry {entry:fishing|bait}, stand by the water with the line in hand, hold the left mouse button to draw back and let go to throw: the longer you draw, the further it goes. One piece of bait goes on the hook with each throw.",
+						"[b]The float.[/b] A bark float shows where the hook is. Small dips are a fish nibbling: leave it. When the float goes right under and stays there, click the left mouse button to strike. Strike at a nibble and the fish lets go; wait too long and the bait is gone.",
+						"[b]The fight.[/b] A fish runs and rests by turns. Hold the left mouse button to pull while it rests, and let go while it runs. The bar shows how hard the cord is pulled: past the mark it turns red and is about to snap, and a snapped cord takes the hook with it. Give it slack for too long and it throws the hook, but you keep the line. A tired fish can be pulled straight in. Perch and trout come in easily; pike, salmon and sturgeon take patience, and a better made line holds more.",
+						"[b]Fishing pole.[/b] Shave one end of a {item:pole} thin and lash a cord to its tip ({recipe:fishing_pole|fishing pole}). Hold it with a hook line in your pack to throw about twice as far. The pole bends with the fish, so the cord takes a harder pull.",
+						"[b]From a canoe.[/b] Out on deep water, sit in a {item:dugout_canoe} or other boat and click with a hook line or pole in hand to let the line straight down, to the bed or as far as the line goes. Fish that keep to that depth take it far sooner than from the bank. Paddling off brings the line in.",
+						"Right-click brings the line in with the bait still on. On foot with no line out, right-click with a hook line sets it as a {entry:fishing|trap} instead, to come back to later. Where and when fish feed is the same for both: dawn and dusk are best for most, and a place fished hard runs thin."
+					]
+				}
+			]
+		}
+	]
+}
