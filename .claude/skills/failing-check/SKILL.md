@@ -63,7 +63,7 @@ Run only what failed, on the pull request's head with `origin/main` merged in (s
 ```
 godot --headless --path . --import
 godot --headless --path . -s res://tests/smoke_test.gd -- --only=<step>
-godot --headless --path . -s res://tests/smoke_test.gd -- --shard=<I>/4
+godot --headless --path . -s res://tests/smoke_test.gd -- --shard=<I>/5
 ```
 
 - Passes alone but fails in its shard: an earlier step of that shard left something behind (the clock, a thing on the test site, the player's inventory). Run the shard and read what ran before it.

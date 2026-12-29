@@ -276,5 +276,5 @@ What a probe of main found (2026-12-28, not committed):
   Now a sod or dirt block set over open air needs a block that stands within two blocks along its row (`hang_reach` `cut_sod` and `cut_dirt` in `data/survival.json`, checked in `Digging.place_block`): a gap up to four blocks clear roofs with earth alone from both walls, a wider one needs a hewn beam or post.
   Only the placing is checked, so an earth roof already in a saved world and ground dug out from under earth never fall, and nothing is checked on natural ground, a wall top or over water (dam walls).
   Like log blocks, the outer lid blocks of a one block overhang that no standing block holds along their row are refused now.
-  Not built: the see-through preview still shows green for a refused earth block until it is placed (question 130802).
+  Draft pull request 1314 (the coordinator's pick, not Block's or Kyle's; question 130802): holding earth and aiming at an empty cell over open air shows the cell in the see-through preview, green, or red with the reach line in the right-click line (`PlaceGhost._earth`); earth aimed at ground, a wall, a block or water still shows nothing, as before.
   Checks: `tests/smoke_earth_span.gd`, `tests/smoke_house_varied.gd`.

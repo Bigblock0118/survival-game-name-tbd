@@ -1,0 +1,47 @@
+{
+	"_about": "Field guide pages for fighting people and the ash-marked bandits (asked for by Kyle, 2026-12-28; lore approved by Kyle; Fighters, Bandits, BandRaids, docs/design/fighting-and-bandits.md). Keep in step with data/fighting.json.",
+	"chapters": [
+		{
+			"id": "start",
+			"entries": [
+				{
+					"id": "ash_marked",
+					"title": "The ash-marked (bandits)",
+					"text": [
+						"[i]What a band's elder tells you, by the fire:[/i] \"We have few hard rules. Kill your kin, steal from the winter store, or hoard while others starve, and the band casts you out. The elder smears your face with cold ash from the hearth you are losing, and from then on no band's fire will take you in. Most of the cast-out die alone in their first winter.\"",
+						"\"The ones who live find each other. They go in twos and threes, keep the ash on their faces, and live on what other people make: food from stores, tools from camps, furs off a stranger's back. They light only small hidden fires, so no smoke gives them away. They will not come near a camp like ours; there are too many of us. It is the lone traveller they want.\"",
+						"[b]When they come.[/b] Not in your first days. After that, now and then, a group of these bandits comes for a player out in the wilds, and more often in winter, when they are hungriest. They never come within a good walk of a band's camp.",
+						"[b]The warning.[/b] First they follow: figures at the edge of sight, keeping their distance. That is your time to ready a weapon or make for a band's camp, where they won't follow. After a while there is a whistle in the trees and they come at you.",
+						"[b]What they want.[/b] Your goods, not your life. Once they have beaten you down they take the most valuable things you carry, food and tools first, and melt away. Strike one of them again after that and they fight to kill. Badly hurt, one of them breaks off and runs.",
+						"[b]Fighting back.[/b] Strike, thrust, throw or shoot at them as at an animal: a spear reaches further than their clubs. Kill one and it drops its weapon, its own things and whatever it took from you, so catching them before they get away gets your goods back.",
+						"[b]Their camps.[/b] Rarely, out in the wilds, you come on one of their camps: a cold fire pit with a stash beside it, and two or three of them keeping watch. Some keep watch over the narrow places where a river can be waded, so a river is a quick road but not a safe one. Walk close and they all come at you, though they won't chase you far from their fire. What they take from you goes back into the stash. Kill or drive off every one and the camp is yours, and so is the stash: always food and other useful things, often a good tool, weapon or fur, and now and then something rare, even copper."
+					]
+				},
+				{
+					"id": "band_quarrels",
+					"title": "Quarrels with a band",
+					"text": [
+						"A band's people can be hurt, and they fight back. Strike one and the band holds it against you, and every one of its people about the camp comes at you with clubs, spears and throwing sticks, about as strong as you are. They chase you only a little way from their fire, and once you are beaten down they let you be, unless you strike again. Kill one and they stay dead, and the band thinks as badly of you as it can.",
+						"[b]Raids.[/b] A band that holds a theft or a blow against you, or one going hungry in winter while your stores nearby are full, may come for your stores. They warn you first: a broken spear stuck in the ground by your stores. A gift or a fair trade that mends things, or the end of their hunger, turns them aside. They come at most once a season, and only while you are near your stores (they wake you if you sleep there), never while you are away.",
+						"Raiders go for the stores and take what they value most. They fight anyone who stands in the way to drive them off, killing only someone who keeps fighting, and go home with what they took, where it joins the band's own goods. Hurt one badly and it runs home empty-handed."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"outlaw": [
+			"bandit"
+		],
+		"robber": [
+			"bandit"
+		],
+		"enemy": [
+			"bandit"
+		],
+		"thief": [
+			"ash",
+			"marked"
+		]
+	}
+}

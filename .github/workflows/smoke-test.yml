@@ -19,9 +19,9 @@ name: Smoke test
 # A newer push to the same pull request cancels its older run still going.
 # On main only the newest push is tested: a run that has started finishes, and a
 # newer push replaces the one still waiting behind it (Block, 2026-12-24).
-# Where jobs run: on GitHub's runners, except that shards 1 and 3 (the short
-# ones) run on Block's PC while the repository variables PC_RUNNER and
-# PC_SHARDS are both "on".
+# Where jobs run: on GitHub's runners, except that shards 1 and 3 run on
+# Block's PC while the repository variables PC_RUNNER and PC_SHARDS are both
+# "on".
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -258,9 +258,11 @@ jobs:
             pc: true
           - shard: 4
             pc: false
+          - shard: 5
+            pc: false
     env:
       GODOT_VERSION: "4.8-stable"
-      SHARDS: 4
+      SHARDS: 5
     steps:
       - name: Docs-only change, nothing for Godot to test
         if: needs.changes.outputs.code != 'true'
