@@ -59,6 +59,14 @@ Numbers are in `data/fighting.json`, read and checked by `Fighters` (`Fighters.v
 - A guard killed, or fled out of sight, is one fewer; when none are left the camp is cleared for good and says so (`BanditCamps.lost_guard`; question 103408 is open on whether they come back).
 - F6 has "Make a bandit camp near me" (`BanditCamps.debug_make`, about `debug_m` off) and "To the nearest bandit camp" (Kyle, 2026-12-28; `BanditCamps.nearest_target`, `lay_now`, `lookout`): a jump to the nearest camp still kept, laid out or not, landing on land beyond `guard_m`; host only.
 
+## Keeping pace with the player (`BanditPace`, `scripts/gameplay/bandit_pace.gd`)
+
+- `step_of(a, pid)`: the highest `data/fighting.json` "pace" step whose `made_any` holds an item `TechTree.made` says the player made; `highest_near(a, p, m)` for the players within `m`.
+- `kit(rng, step)` rolls one bandit's gear: the step, or one below by `below_chance`; a weapon from the step's list, armour from its `[item, chance]` pairs, quality `fight.weapon_q + q_per_step * step`. `dress(e, kit)` puts it on the entity (`weapon`, `q`, `step`, `armour`), the armour also in its `wear` slot of `worn` so `PeopleViews` draws it.
+- `Fighters.struck` takes `armour_share(e)` off a player's blow (capped by `guard.armour_most`, as a player's); `_try_strike` and `_dies` use `weapon_q(e)`; a killed bandit drops its armour too.
+- `Bandits.come` dresses a group at the step of the player it comes for; `BanditCamps.lay_out` saves the camp's `step` (the highest near it); `_guards_out` first calls `BanditCamps.grow(a, r, step)`, which sets out one `camp_store` of the step's `camp_goods` for each step climbed (ids kept in the record's `grown`) and raises `step`, so each step's goods come once.
+- Saved: `step` and `grown` in the camp record (in `settlements`, saved whole) and the new keys on bandit entities; old saves read them with defaults (no version bump).
+
 ## Band raids (`BandRaids`, `scripts/gameplay/band_raids.gd`)
 
 - Every `check_s` (10 s) each band with a record looks for a cause (question 2270): a player whose standing with it is at or below `standing_below_h` (-10), or a hungry season (`hungry_seasons`, winter, with under `hungry_food_h` hours of food in its stores) while a player's stores within `reach_m` (400 m) of its fire hold `plenty_food` (12) portions.

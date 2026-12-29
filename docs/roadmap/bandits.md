@@ -54,7 +54,15 @@ Next: Kyle's preview of the bandits' look (the ash on their faces), then a co-op
 - Every blow a fighter (a band's person or a bandit) lands on a player goes through `Guard.take(a, pid, dmg, from)`, so a raised shield and worn armour count, and the message says when the shield took it.
 - A player's blow on a fighter is multiplied by `Weapons.edge_mult` like any strike; a heavy weapon does not stagger a person yet (`Weapons.stagger` is for animals, keyed by species).
 - Kyle said the bandit fight is "okay for now" until weapons are in; tuning it again waits for Kyle's word.
-- Whether bandits carry the new weapons is question 108401, open for Kyle or Block: not built here.
+- Whether bandits carry the new weapons (question 108401): Kyle answered on 2026-12-29, below.
+
+## Keeping pace with the player (asked for by Kyle, 2026-12-29)
+
+- Kyle, 2026-12-29: "We want the enemy's to progress at the same speed as you", then "Both" to the bandits' gear rising as the player's does and their camps growing as the player builds.
+- How progress is measured is the coordinator's default (2026-12-29), which Kyle can change (question 133001): the best gear the player has made, in steps stone, better stone, copper and bronze.
+- Roaming bandits take the step of the player they come for, each at that step or one below, never ahead: that step's weapons, armour (worn and drawn, softening the player's blows) and weapon quality.
+- A camp keeps the step it was laid out at and grows when it wakes with a higher-step player near (co-op: the highest step near it, question 133002): one more basket of that step's goods by the fire for each step it climbs, set out once, and its guards come out at the new step.
+- Status: partly built on branch claude/project-thread-0youec (pull request 1330), with `tests/smoke_bandit_pace.gd`; next step: its review and merge. Numbers are question 133003.
 
 ## Not built yet
 
