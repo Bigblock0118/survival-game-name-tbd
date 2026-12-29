@@ -95,6 +95,7 @@ var forward: Callable
 ## Where the local player is, sent to the host by NetSession every net tick.
 var local_pos := Vector3.ZERO
 var local_yaw := 0.0
+var local_pitch := 0.0
 ## True once this game has joined a host and holds its world (NetSession):
 ## from then on the land ahead of the player is made in the background.
 var land_ahead := false
@@ -217,10 +218,11 @@ func update_player_position(id: int, pos: Vector3) -> void:
 	local_pos = pos
 
 
-func update_player_facing(id: int, yaw: float) -> void:
+func update_player_facing(id: int, yaw: float, pitch := 0.0) -> void:
 	if players.has(id):
 		players[id]["yaw"] = yaw
 	local_yaw = yaw
+	local_pitch = pitch
 
 
 func request_sneak(_pid: int, on: bool) -> Dictionary:

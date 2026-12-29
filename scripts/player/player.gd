@@ -602,7 +602,7 @@ func _apply_look() -> void:
 	rotation = Vector3(0, yaw, 0)
 	_aim_camera()
 	if authority != null:
-		authority.update_player_facing(player_id, yaw)
+		authority.update_player_facing(player_id, yaw, pitch)
 
 
 ## Set the dizzy sway (DizzyView) and aim the camera with it.

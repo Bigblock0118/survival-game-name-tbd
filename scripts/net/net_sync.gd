@@ -436,7 +436,7 @@ func fast(pid: int = -1) -> Array:
 	var moves := {}
 	for p_id in authority.players:
 		var p: Dictionary = authority.players[p_id]
-		moves[p_id] = [p["pos"], float(p.get("yaw", 0.0))]
+		moves[p_id] = [p["pos"], float(p.get("yaw", 0.0)), LookPitch.of(authority, p_id)]
 	var near: Vector3 = authority.players[pid]["pos"] if authority.players.has(pid) else Vector3.INF
 	var ids := PackedInt64Array()
 	var pos := PackedFloat32Array()
@@ -586,6 +586,7 @@ static func apply_fast(d: Dictionary, entities: EntityManager, authority: GameAu
 			continue
 		authority.players[pid]["pos"] = moves[pid][0]
 		authority.players[pid]["yaw"] = moves[pid][1]
+		LookPitch.keep(authority, pid, moves[pid][2])
 	var ids: PackedInt64Array = d.get("a_id", PackedInt64Array())
 	var pos: PackedFloat32Array = d.get("a_pos", PackedFloat32Array())
 	for i in mini(ids.size(), pos.size() / 4):
