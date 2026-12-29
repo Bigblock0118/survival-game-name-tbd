@@ -128,3 +128,5 @@ static func step_holds(p: Player, delta: float, inv: Dictionary) -> void:
 		p.holds.release(HoldToggle.LMB)   # nothing left to do with it (HeldStop)
 	if p.held_stop.blocks(HeldStop.E):
 		p.holds.release(HoldToggle.USE)
+	if p.held_stop.blocks(HeldStop.R):
+		p.holds.release(HoldToggle.WORK)

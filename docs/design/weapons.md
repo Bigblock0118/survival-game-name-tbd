@@ -9,7 +9,7 @@ The plan is in `docs/roadmap/weapons.md`; open numbers and questions are in `doc
 - `Guard` (`scripts/gameplay/guard.gd`): the raised shield and worn armour.
 - The padded tunic and hide armour on the body are layers of the rigged people (`tunic_padded` and `armour_hide` in `tools/players/rig/people_shapes.py`, their looks in `PeopleClothes`; [character-look](character-look.md)).
 - `Hunting` and `Thrust` still do the striking, throwing and shooting.
-- Items are in `data/items/weapons.json`, icons and held models in `data/textures/weapons.json`, strikes in `data/tool_forms.json`, recipes in `data/recipes.json`, guide pages in `data/guide/weapons.json`, first-time tips in `data/tips/weapons.json`.
+- Items are in `data/items/weapons.json`, icons and held models in `data/textures/weapons.json`, strikes in `data/tool_forms.json`, recipes in `data/recipes/`, guide pages in `data/guide/weapons.json`, first-time tips in `data/tips/weapons.json`.
 - Art is drawn by `tools/items/weapons_art.py`.
 - Checks: `tests/smoke_weapons.gd`.
 

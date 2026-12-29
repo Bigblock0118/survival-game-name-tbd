@@ -45,7 +45,7 @@ Block chose "Real smithing moves" on a card after the first forge playtest: aim 
   `data/smithing.json` has each stock's shape and, under `recipes`, the shape each hot-forged recipe is worked to.
   `from` and `to` are the recipe's stages the shaping stands for; what those use is taken when the shape is right, and later stages (setting a rivet, coiling wire) are worked as before.
   `bend` 1 is a bend at the end of the goal's last part (a hoe's tang, a sickle's tip), whichever way round the piece lies; 2 is both ends (`SmithShape.bent_ends`).
-  The recipes themselves are unchanged in `data/recipes.json`.
+  The recipes themselves are unchanged in `data/recipes/`.
 - **The moves** (`SmithShape.strike`), each `blows` on the same place (the iron anvil and smith's tongs carried each take one off, never below one):
 
   | Held as | Struck | Move |
@@ -94,6 +94,7 @@ Block chose "Real smithing moves" on a card after the first forge playtest: aim 
 
 - The wooden fan (`fan_blower`: a snail-shaped plank case on a trestle, leather, stakes and a fireclay spout) and the iron fan (`iron_fan`, asked for by Block, 2026-12-27: a snail-shaped iron case forged at the anvil, a gear case and long crank, a three-legged stand, drawn after old smith's hand blowers) are machines of kind `fan`, set with their spout to a fire like the mill bellows.
 - Belted to a mill shaft (`min_w` to `max_w`), while a fire burns in front of it, a fan keeps it blasting `keep_h` ahead and as hot as pot bellows (`hot_until`).
+  Each of the two times is kept on its own (`Machines._keep_blown`), so a fan heats a fire that mill bellows blow into as well.
 - Hold E cranks it by hand (`Machines.crank`, the `hold_e` hook), each turn keeping it `hand_keep_h` ahead (about 20 seconds of play, so one player can crank, lift and hammer: Block, 2026-12-28); a fan with a fire burning in front of it isn't picked up by hold E (`take_up_if`).
 - Its crank and belt pulley are parts of their own that turn while it is cranked (`cranked` on the machine, until `CRANK_COAST_S` after the last turn) or belted (`DriveViews.machine_rate`; `assets/models/power_models_fans.json`, from the same cells as the item).
 - The iron fan also sets `fan_until`, and `Smelting.target_c` adds `iron_c` while it blows (`Machines.iron_fan_blowing`).

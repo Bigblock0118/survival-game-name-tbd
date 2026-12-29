@@ -193,7 +193,7 @@ static func _person(sk: Skeleton3D, sex: String, look: Dictionary, hatted: bool,
 	var beard := str(look.get("beard", "none"))
 	var jaw := str(look.get("jaw", "average"))
 	var paint := str(Classes.spec(Classes.sanitize(look.get("class", Classes.DEFAULT))).get("paint", ""))
-	var face := PlayerFace.head_material(skin, PlayerLook.eye_look(look), PlayerLook.stubble_look(look), beard, paint)
+	var face := PlayerFace.head_material(skin, PlayerLook.eye_look(look), PlayerLook.stubble_look(look), beard, paint, sex)
 	PeopleRig.wear(sk, sex, "head_" + jaw, {"face": face}, PlayerFace.HEAD_NODE)
 	PeopleRig.wear(sk, sex, "nose_" + str(look.get("nose", "straight")), {"skin": skin}, "nose")
 	PeopleRig.wear(sk, sex, "brow_" + str(look.get("brow", "straight")), {"hair": hair}, "brow")
@@ -291,14 +291,30 @@ static func _surface(look: Array, layer: int, pages: Array, rigged := false) -> 
 	m.set_shader_parameter("tint", look[2])
 	m.set_shader_parameter("tiles", 1.0 if String(look[0]).begins_with("surface.player_") else 2.5)
 	m.set_shader_parameter("rough", roughness_of(look))
+	m.set_shader_parameter("grim", float(GRIM.get(String(look[0]), 0.45)))
+	m.set_shader_parameter("rim_light", float(RIM.get(String(look[0]), 0.3)))
+	m.set_shader_parameter("tile_share", float(TILE_SHARE.get(String(look[0]), 1.0)))
 	m.set_shader_parameter("rigged", rigged)
 	m.set_shader_parameter("sheet", load(PlayerMesh.SHEET))
 	return m
 
 
+## How much of a tile shows over its plain colour, where not all of it: a face
+## and hair are plain squares of the painted sheet (Block, 2026-12-28).
+const TILE_SHARE := {"surface.player_skin": 0.5, "surface.player_hair": 0.3}
+
 ## How rough a look's surface is, so skin, leather and bone catch a little
 ## light and fibre and fur don't (the numbers are Block's, 2026-12-28).
-const ROUGH := {"surface.player_skin": 0.65, "surface.player_hide": 0.72, "surface.player_hair": 0.8}
+const ROUGH := {"surface.player_skin": 0.88, "surface.player_hide": 0.72, "surface.player_hair": 0.8}
+
+
+## How much light the edges catch: skin hardly any, or a head's corners look
+## like frosted plastic (Block, 2026-12-28).
+const RIM := {"surface.player_skin": 0.1}
+
+## How far a look is drained of colour (0 as painted): clothes the most, skin
+## less, so faces stay warm (Block's reference sheet, 2026-12-28).
+const GRIM := {"surface.player_skin": 0.18}
 
 
 static func roughness_of(look: Array) -> float:

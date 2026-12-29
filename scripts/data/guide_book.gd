@@ -1575,7 +1575,7 @@ static func _recipe_text(rid: String, full := true) -> String:
 			if bool(sg.get("fire", false)):
 				sl[sl.size() - 1] += " Needs a burning fire or embers beside the workpiece."
 			if bool(sg.get("optional", false)):
-				sl[sl.size() - 1] += " Optional: skipped if you have none%s." % (", and it raises the quality (to %s)" % Percent.of(float(sg["glue"])) if sg.has("glue") else "")
+				sl[sl.size() - 1] += " Optional%s: the work stops here and asks, right click does it, holding the left mouse button leaves it out." % (", and it raises the quality (to %s)" % Percent.of(float(sg["glue"])) if sg.has("glue") else "")
 		if StoneStriking.is_struck(rid):
 			lines.append("[b]Method:[/b] hold the cobble in your hand, aim at solid rock or a boulder and hold the left mouse button: %d blows of about %.1f s each. Nothing is laid down and there is no list to choose from. A soft cobble crumbles instead." % [
 				int(ss[0]["hits"]), float(ss[0]["seconds"])])
@@ -1911,7 +1911,10 @@ static func _item_text(iid: String, full := true) -> String:
 	var extra := DataLookups.using(iid)
 	if not extra.is_empty():
 		lines.append("[b]Also needed for:[/b] %s." % link_list(extra, full))
-	var tool_for := DataLookups.needing_tool(ToolDefs.tool_data(iid))
+	var tool_for: Array[String] = []
+	for rid: String in DataLookups.needing_tool(ToolDefs.tool_data(iid)):
+		if Crafting.uses_tool(GameData.recipe(rid), iid):
+			tool_for.append(rid)
 	if not tool_for.is_empty():
 		lines.append("[b]The tool for:[/b] %s." % link_list(tool_for, full))
 	var world := WorldUses.sentence(iid)

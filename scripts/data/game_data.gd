@@ -125,6 +125,8 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	var it := _read(ITEMS_PATH, errors)
 	DataParts.merge_items(it, errors)   # data/items/*.json (Block, 2026-12-24)
 	var rc := _read(RECIPES_PATH, errors)
+	DataParts.merge_recipes(rc, errors)   # data/recipes/*.json (Block, 2026-12-28)
+	DataParts.order_recipes(rc, errors)
 	var gd := _read(GUIDE_PATH, errors)
 	DataParts.merge_guide(gd, errors)   # data/guide/*.json
 	Mods.merge_data(it, rc, gd, mods, skipped)   # mods: items, recipes, guide pages (Block, 2026-12-24)
@@ -211,6 +213,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	_validate_lighting(db, errors)
 	_validate_discovery(db, errors)
 	_validate_metal(db, errors)
+	SectionChecks.validate(db, GroundSpots.config(), errors)
 	Smithing.validate(sg, db["recipes"], db["items"], errors)
 	_validate_climate(db, errors)
 	TipData.validate(db, errors)
@@ -1913,10 +1916,13 @@ static func _validate_choices(db: Dictionary, errors: Array[String]) -> void:
 	var ch: Dictionary = db["choices"]
 	var groups: Array = ch.get("groups", [])
 	if groups.is_empty():
-		errors.append("recipes.json: choices needs 'groups' (the headings, in order)")
-	for k in ["group_min", "filter_min"]:
+		errors.append("recipes.json: choices needs 'groups' (the goals, in order)")
+	for k in ["goal_min", "filter_min"]:
 		if int(ch.get(k, 0)) < 1:
 			errors.append("recipes.json: choices needs '%s' of at least 1" % k)
+	for k in ["near_piles_m", "again_h", "again_m"]:
+		if float(ch.get(k, 0.0)) <= 0.0:
+			errors.append("recipes.json: choices needs '%s' above 0" % k)
 	var over: Dictionary = ch.get("group_of", {})
 	for rid in over:
 		if not (db["recipes"] as Dictionary).has(rid):
@@ -2425,6 +2431,7 @@ const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
 
 static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
 	var cl: Dictionary = db["climate"]
+	var before := errors.size()
 	for sec in CLIMATE_KEYS:
 		if not cl.has(sec):
 			errors.append("climate.json: missing section '%s'" % sec)
@@ -2432,8 +2439,8 @@ static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
 		for k in CLIMATE_KEYS[sec]:
 			if not (cl[sec] as Dictionary).has(k):
 				errors.append("climate.json %s: missing '%s'" % [sec, k])
-	if not errors.is_empty():
-		return
+	if errors.size() > before:
+		return   # the checks below read these keys; a mistake in another file doesn't stop them
 	for pick in cl["flotsam"]["picks"]:   # what a gale throws up (Flotsam, question 4950)
 		if not (pick is Dictionary) or not db["items"].has(str((pick as Dictionary).get("item", ""))):
 			errors.append("climate.json flotsam: pick names an unknown item: %s" % str(pick))

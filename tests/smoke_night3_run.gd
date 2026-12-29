@@ -538,6 +538,14 @@ static func _work(c: Dictionary, wid: int, n := 80) -> Dictionary:
 		var e := a.entities.get_entity(wid)
 		if e.is_empty():
 			return r
+		if Workpieces.asks(a, PID, e):   # an optional step: done when it can be, else left out by the same held click
+			_spend(c, HAND_S)
+			if not a.request_craft_orient(PID, wid, Workpieces.APPLY).get("ok", false):
+				r = _swing(c, wid, Workpieces.SKIP_S)
+				if r.get("completed", false) or not r.get("ok", false):
+					return r
+				continue
+			e = a.entities.get_entity(wid)
 		var need := str(Crafting.current_stage(e).get("tool", ""))
 		if need != "":
 			var held := ""

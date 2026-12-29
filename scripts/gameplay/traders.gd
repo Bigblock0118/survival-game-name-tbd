@@ -131,7 +131,8 @@ static func record(a: GameAuthority, tid: String) -> Dictionary:
 static func catch_up(a: GameAuthority, rec: Dictionary) -> bool:
 	var n := round_no(a.world.world_seed, str(rec["sid"]), a.clock.hours)
 	if int(rec.get("season", -1)) == n:
-		return false
+		return TradeWorth.age(a, rec)
+	TradeWorth.restart(a, rec)
 	rec["season"] = n   # a trader's rounds stand where a band's seasons do
 	rec["stores"] = Settlements.goods_from(cfg().get("goods", []), hash([a.world.world_seed, str(rec["sid"]), n, SALT + 1]), Calendar.season(a.clock.hours))
 	rec["brought"] = {}

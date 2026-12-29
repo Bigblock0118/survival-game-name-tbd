@@ -123,6 +123,13 @@ From Block's audit of the agent workflow the same day.
 - **"Looks good" from Block means ready to merge** once checks pass, unless Block adds more; anything risky or changing one of Kyle's decisions is still asked (Block, 2026-12-28).
 - Block chose to move handoffs and open questions to GitHub issues, on a card; that is its own pull request.
 
+## The visual sheet (asked for by Block, 2026-12-28)
+
+From Block's audit of the workflow: fixed pictures of the real game on every UI, art or shader pull request, looked at before it merges.
+Block asked for six; there are seven, since the hint box and the craft list are two screens.
+First draft on main: `tools/bench/visual_sheet.gd` and `.github/workflows/visual-sheet.yml` (how it runs is in `.claude/rules/ci.md`).
+The job is not a required check.
+
 ## Not chosen yet
 
 - Uploading playtest builds to itch.io with `butler` for testers outside the team: Block left it for later on the second card and again on the third.

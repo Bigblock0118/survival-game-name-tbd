@@ -537,6 +537,8 @@ func work_progress(pid: int, target: Dictionary) -> float:
 				return 0.0
 			if Tamping.wants(self, pid, mc):
 				return Tamping.progress(self, mc)
+			if StoneStriking.wants(self, pid, target):
+				return StoneStriking.progress(self, pid)
 			var b := block_of(mc)
 			if ToolDefs.can_cut(tool_id, world.get_block(b.x, b.y, b.z)):
 				return float(work.get(work_key("cut", b), 0)) / ToolDefs.cut_swings(tool_id, world.get_block(b.x, b.y, b.z))
@@ -1313,6 +1315,14 @@ func request_craft_choose(pid: int, id: int, recipe_id: String) -> Dictionary:
 ## "down"), turn or flip ("flip", "flip_v") the outline on the stock.
 func request_craft_orient(pid: int, id: int, op: String) -> Dictionary:
 	return Workpieces.orient(self, pid, id, op)
+
+
+## R where a piece was just finished: the same stock and recipe again (CraftAgain).
+func request_craft_again(pid: int, target: Dictionary) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty() or _asleep(pid):
+		return full if not full.is_empty() else _fail(pid, "")
+	return CraftAgain.start(self, pid, target)
 
 
 ## Pattern workpiece: strike/carve away grid cell `cell` with the held tool.
