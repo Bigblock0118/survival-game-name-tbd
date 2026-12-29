@@ -29,13 +29,15 @@ const DARK := Color8(30, 24, 22)
 const GLOW := [Color8(255, 236, 170), Color8(255, 214, 120), Color8(255, 190, 90)]
 
 
-## The look's parts for this fire: [courses, tuyere, fired, front, hot];
-## front is 0 never broken, 1 broken open, 2 daubed shut after a smelt.
+## The look's parts for this fire: [courses, tuyere, fired, front, hot, ruin];
+## front is 0 never broken, 1 broken open, 2 daubed shut after a smelt; ruin
+## is an old site's stump, baked and broken off unevenly.
 static func parts(e: Dictionary) -> Array:
 	var b := Bloomery.of(e)
-	var fired := int(b.get("smelts", 0)) > 0 or b.has("baked")
+	var ruin := b.has("ruin")
+	var fired := ruin or int(b.get("smelts", 0)) > 0 or b.has("baked")
 	var front := 1 if Bloomery.is_open(e) else (2 if int(b.get("smelts", 0)) > 0 else 0)
-	return [clampi(Bloomery.courses(e), 1, 4), int(bool(b.get("tuyere", false))), int(fired), front, int(float(b.get("t", 0.0)) > 900.0)]
+	return [clampi(Bloomery.courses(e), 1, 4), int(bool(b.get("tuyere", false))), int(fired), front, int(float(b.get("t", 0.0)) > 900.0), int(ruin)]
 
 
 ## The cache key of this fire's bloomery look ("" with none).
@@ -43,7 +45,7 @@ static func key(e: Dictionary) -> String:
 	if not Bloomery.built(e) or Bloomery.courses(e) <= 0:
 		return ""
 	var p := parts(e)
-	return "bloomery.%d.%d.%d.%d.%d" % [p[0], p[1], p[2], p[3], p[4]]
+	return "bloomery.%d.%d.%d.%d.%d.%d" % [p[0], p[1], p[2], p[3], p[4], p[5]]
 
 
 ## The bloomery's look for this fire, or null when no course is laid.
@@ -52,7 +54,7 @@ static func node(e: Dictionary) -> MeshInstance3D:
 	if k == "":
 		return null
 	var p := parts(e)
-	return VoxelShapes.cached_node(k, build.bind(int(p[0]), bool(p[1]), bool(p[2]), int(p[3]), bool(p[4])))
+	return VoxelShapes.cached_node(k, build.bind(int(p[0]), bool(p[1]), bool(p[2]), int(p[3]), bool(p[4]), bool(p[5])))
 
 
 static func _radius(y: float) -> float:
@@ -69,7 +71,7 @@ static func _clay_col(k: Vector3i, fired: bool) -> Color:
 
 ## Builds the look: n courses, the tuyere set, baked by a smelt, the front
 ## (0 whole, 1 broken open, 2 daubed shut) and hot.
-static func build(n: int, tuyere: bool, fired: bool, front: int, hot: bool) -> Mesh:
+static func build(n: int, tuyere: bool, fired: bool, front: int, hot: bool, ruin := false) -> Mesh:
 	var g := VoxelShapes.new(CELL)
 	var col := _clay_col.bind(fired)
 	var top := COURSE_H * float(n)
@@ -99,6 +101,13 @@ static func build(n: int, tuyere: bool, fired: bool, front: int, hot: bool) -> M
 			var hh := float(absi((k.x * 73856093) ^ (k.z * 83492791)) % 1000) / 1000.0
 			if p.y > top - 0.12 - 0.2 * hh:
 				g.put(k, SOOT)
+	# An old stump's top is broken off unevenly, lower toward one side.
+	if ruin:
+		for k: Vector3i in g.cells.keys():
+			var p := g.centre(k)
+			var hh := float(absi((k.x * 19349663) ^ (k.z * 73856093)) % 1000) / 1000.0
+			if p.y > top - COURSE_H * (0.15 + 0.9 * clampf(p.x / R + 0.3, 0.0, 1.0)) - 0.08 * hh:
+				g.cells.erase(k)
 	# A glow in its mouth while hot.
 	if hot:
 		var ri := _radius(top) - WALL - 0.01
