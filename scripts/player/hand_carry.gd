@@ -82,6 +82,7 @@ func _process(delta: float) -> void:
 func step(delta: float) -> void:
 	_clock += delta
 	_still = move_toward(_still, 1.0 if steady else 0.0, delta * 6.0)
+	var motion := motion_scale * GameSettings.camera_motion()   # Options → Accessibility
 	_lag *= exp(-_n("sway_follow", 9.0) * delta)
 	_walk = move_toward(_walk, clampf(_speed / WALK_SPEED, 0.0, 1.4), delta * 6.0)
 	_run = move_toward(_run, 1.0 if _sprinting else 0.0, delta * 5.0)
@@ -91,15 +92,15 @@ func step(delta: float) -> void:
 	var bob := Vector3(
 		sin(_stride) * _n("bob_side_m", 0.012),
 		-absf(sin(_stride)) * _n("bob_down_m", 0.014),
-		0.0) * walk * motion_scale
+		0.0) * walk * motion
 	var breath := sin(_clock / maxf(0.5, _n("breath_s", 4.0)) * TAU) * (1.0 - minf(1.0, _walk))
 	bob.y += breath * _n("breath_m", 0.004)
 	var keep := 1.0 - _still
 	position = bob * keep
 	rotation = Vector3(
-		_lag.y * motion_scale + deg_to_rad(_n("breath_deg", 0.3)) * breath,
-		_lag.x * motion_scale,
-		deg_to_rad(_n("bob_roll_deg", 0.8)) * sin(_stride) * walk * motion_scale) * keep
+		_lag.y * motion + deg_to_rad(_n("breath_deg", 0.3)) * breath,
+		_lag.x * motion,
+		deg_to_rad(_n("bob_roll_deg", 0.8)) * sin(_stride) * walk * motion) * keep
 	if _raise_t < 1.0:
 		_raise_t = minf(1.0, _raise_t + delta / maxf(0.01, _n("raise_s", 0.18)))
 	_pose_raise()
