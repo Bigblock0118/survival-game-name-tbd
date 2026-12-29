@@ -31,7 +31,7 @@ Where the first draft had to pick something to be built at all, it took the reco
 3435. **Should reed beds grow round the oxbows?**
       Built: cattails come up in their shallows like any pond's; reeds and rushes grow only round the listed ponds and lakes.
       Options: (a) reeds and rushes round oxbows too (recommended); (b) leave it.
-      **Answered by Block (2026-12-26, on a card): (a), reeds and rushes grow round oxbows too, as well as the listed ponds and lakes. First draft on main (Codex's pull request 967, carried as pull request CARRYPR).**
+      **Answered by Block (2026-12-26, on a card): (a), reeds and rushes grow round oxbows too, as well as the listed ponds and lakes. First draft on main (Codex's pull request 967, carried as pull request 1328).**
       **Answered by Block (2026-12-24, on a card): (a), reeds and rushes grow round oxbows too.**
 3436. **Should meadowsweet flavour mead?**
       Not built: it is only a remedy now, milder than willow bark.

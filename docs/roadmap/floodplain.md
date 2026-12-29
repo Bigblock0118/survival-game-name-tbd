@@ -20,7 +20,7 @@ How it works: `docs/design/floodplain.md`.
 
 ## Decisions so far
 
-- Reed beds round oxbows (Block, 3435) have a first draft on main (pull request 967).
+- Reed beds round oxbows (Block, 3435) have a first draft on main (Codex's pull request 967, carried as pull request 1328).
 
 - Alder and oak stakes and weirs wear more slowly in water (Block, 2026-12-24, question 3434 (a)): first draft on main (pull request 795) (`Weirs.wood_mult`, `docs/roadmap/m5-building.md`).
 
