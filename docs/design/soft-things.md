@@ -1,6 +1,6 @@
 # Baskets, nets, cords and other soft things by hand
 
-First draft (pull request 1312), the soft half of the last small crafts in [hands-on crafting](../roadmap/hands-on-crafting.md).
+First draft on main (pull request 1312), the soft half of the last small crafts in [hands-on crafting](../roadmap/hands-on-crafting.md).
 Block picked "Build it as planned" on a card (2026-12-29).
 
 ## What the player does

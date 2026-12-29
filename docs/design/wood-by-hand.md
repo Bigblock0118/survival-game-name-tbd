@@ -1,6 +1,6 @@
 # Wood and tools by hand
 
-First draft (pull request PRNUM), the second half of the last small crafts in [hands-on crafting](../roadmap/hands-on-crafting.md).
+First draft on main (pull request PRNUM), the second half of the last small crafts in [hands-on crafting](../roadmap/hands-on-crafting.md).
 Block picked "Build it as planned" on a card (2026-12-29).
 
 ## What the player does
