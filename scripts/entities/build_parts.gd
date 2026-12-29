@@ -2,7 +2,7 @@ class_name BuildParts
 extends RefCounted
 ## Where the parts and work spots of a big thing put up piece by piece lie
 ## (BuildSites; Block, question 109104 and the plan of 2026-12-29). Read from
-## data/hand_moves/big.json, in the finished model's own space: metres, y up
+## data/hand_moves/big.json and machines.json, in the finished model's own space: metres, y up
 ## from the ground, the middle at the origin.
 ##
 ## A stage's "set" lists what is set into place in it, each {"item", "n", and
@@ -12,7 +12,8 @@ extends RefCounted
 ## [n, x, y, z, x, y, z] for n of them along a line; as many as the stage has hits.
 ## No game state is changed here.
 
-const LOOKS := ["stand", "lash", "peg", "fork_tops", "lay_across", "weave_in", "drive", "hang_on", "bend_in", "sew_over", "rub_in", "hew_true"]
+const LOOKS := ["stand", "lash", "peg", "fork_tops", "lay_across", "weave_in", "drive", "hang_on", "bend_in", "sew_over", "rub_in", "hew_true",
+	"hew_round", "carve_in", "slice_off", "saw_round", "smooth_down", "pour", "beat_true", "chip_round", "strap", "rivet", "stitch_on", "stretch_over", "fit_in", "fit_lever", "paste_on"]
 const GOLD := Color(1.0, 0.82, 0.3)
 const MARK_M := 0.028
 const SNAP_M := 0.2          # how near a mark the look line has to pass
@@ -21,11 +22,51 @@ const LOOK_M := 8.0
 const BURIED_M := 0.35
 const JOINT_M := 0.26        # marks this close bind the same joint
 const PALE := Color(1.0, 0.93, 0.72, 0.6)
+const SHAPES := "survival_build_shapes"
 const FIXED_BY := 1.6        # m: a mark further than this from every part waits for all of them
 
 
+## The layout of parts site `e` has: its recipe's name, or for a mill whose wheel
+## hangs further out or lower down, "RECIPE|DOWN,OUT" (Mills.plan_at's hub).
+## Everything here takes one of these.
+static func key(e: Dictionary) -> String:
+	return str(e.get("layout", e["recipe"]))
+
+
+## The parts and marks of layout `k`: as written, or with what hangs on the
+## wheel's hub ("hub") moved to where this one's is. Kept once made.
+static func craft(k: String) -> Dictionary:
+	if not k.contains("|"):
+		return HandMoves.craft(k)
+	if not Engine.has_meta(SHAPES):
+		Engine.set_meta(SHAPES, {})
+	var kept: Dictionary = Engine.get_meta(SHAPES)
+	if kept.has(k):
+		return kept[k]
+	var c: Dictionary = HandMoves.craft(k.get_slice("|", 0)).duplicate(true)
+	var at := k.get_slice("|", 1).split_floats(",")
+	var hub: Array = c["site"]["hub"]
+	var by := [0.0, at[0] - float(hub[1]), at[1] - float(hub[2])]
+	for sg: Dictionary in c["stages"]:
+		for p: Dictionary in (sg.get("set", []) as Array) + (sg.get("ties", []) as Array):
+			if bool(p.get("hub", false)):
+				for s: Array in (p.get("rods", []) as Array) + (p.get("boxes", []) as Array):
+					for w in 6:
+						s[w] = float(s[w]) + by[w % 3]
+		if bool(sg.get("hub", false)):
+			for m: Array in sg["marks"]:
+				for w in m.size() - m.size() % 3:
+					m[w + m.size() % 3] = float(m[w + m.size() % 3]) + by[w % 3]
+	var b: Array = c["site"]["size"]
+	for w in 3:
+		b[w] = minf(float(b[w]), float(b[w]) + by[w])
+		b[w + 3] = maxf(float(b[w + 3]), float(b[w + 3]) + by[w])
+	kept[k] = c
+	return c
+
+
 static func stage(rid: String, i: int) -> Dictionary:
-	var ss: Array = HandMoves.craft(rid).get("stages", [])
+	var ss: Array = craft(rid).get("stages", [])
 	return ss[i] if i >= 0 and i < ss.size() else {}
 
 
@@ -116,7 +157,7 @@ static func holds(rid: String, i: int, k: int) -> Array:
 
 ## The box round the whole finished thing.
 static func bounds(rid: String) -> AABB:
-	var s: Dictionary = HandMoves.craft(rid).get("site", {})
+	var s: Dictionary = craft(rid).get("site", {})
 	var b: Array = s.get("size", [-0.5, 0, -0.5, 0.5, 1, 0.5])
 	return AABB(Vector3(b[0], b[1], b[2]), Vector3(b[3] - b[0], b[4] - b[1], b[5] - b[2]))
 
@@ -126,13 +167,13 @@ static func place(e: Dictionary) -> Transform3D:
 
 
 static func aabb(e: Dictionary) -> AABB:
-	return place(e) * worked_box(str(e["recipe"]))
+	return place(e) * worked_box(key(e))
 
 
 ## The box round it and every place it is worked at (a sledge's cord trails out in front).
 static func worked_box(rid: String) -> AABB:
 	var out := bounds(rid)
-	for i in Crafting.stages(GameData.recipe(rid)).size():
+	for i in (craft(rid)["stages"] as Array).size():
 		for p in marks(rid, i):
 			out = out.expand(p)
 	return out
@@ -140,7 +181,7 @@ static func worked_box(rid: String) -> AABB:
 
 ## The open spot of site `e` a look line works: {"spot", "pos"} or {}.
 static func aim(e: Dictionary, origin: Vector3, dir: Vector3) -> Dictionary:
-	var pts := marks(str(e["recipe"]), int(e.get("stage", 0)))
+	var pts := marks(key(e), int(e.get("stage", 0)))
 	var xf := place(e)
 	var best := {}
 	var best_d := SNAP_M
@@ -149,7 +190,7 @@ static func aim(e: Dictionary, origin: Vector3, dir: Vector3) -> Dictionary:
 		var along := (p - origin).dot(dir)
 		if along <= 0.0:
 			continue
-		var d := (origin + dir * along).distance_to(p)
+		var d := (origin + dir * along).distance_to(p) + along * 0.01   # of two in one line, the nearer
 		if d < best_d:
 			best_d = d
 			best = {"spot": k, "pos": p}
@@ -163,7 +204,7 @@ static func ray_hit(e: Dictionary, origin: Vector3, dir: Vector3) -> Variant:
 	var inv := xf.affine_inverse()
 	var o := inv * origin
 	var d := (inv.basis * dir).normalized()
-	var box := worked_box(str(e["recipe"])).grow(SNAP_M)
+	var box := worked_box(key(e)).grow(SNAP_M)
 	if not box.has_point(o) and box.intersects_ray(o, d) == null:
 		return null
 	var got := aim(e, origin, dir)
@@ -171,8 +212,8 @@ static func ray_hit(e: Dictionary, origin: Vector3, dir: Vector3) -> Variant:
 		return (got["pos"] as Vector3) - dir.normalized() * BURIED_M   # before a tuft or a bump of ground it is sunk in
 	var far := o + d * LOOK_M
 	var best := INF
-	for i in Crafting.stages(Crafting.recipe_of(e)).size():
-		for p: Dictionary in sets(str(e["recipe"]), i):
+	for i in (craft(key(e))["stages"] as Array).size():
+		for p: Dictionary in sets(key(e), i):
 			for r: Array in p.get("rods", []):
 				var q := Geometry3D.get_closest_points_between_segments(o, far, Vector3(r[0], r[1], r[2]), Vector3(r[3], r[4], r[5]))
 				if q[0].distance_to(q[1]) < float(r[6]) + PAD_M:
@@ -191,7 +232,7 @@ static func draw_marks(im: ImmediateMesh, e: Dictionary, aimed: int) -> void:
 	var open := BuildSites.open_marks(e)
 	if open.is_empty():
 		return
-	var pts := marks(str(e["recipe"]), int(e.get("stage", 0)))
+	var pts := marks(key(e), int(e.get("stage", 0)))
 	var xf := place(e)
 	var tidy := BuildSites.tidy_marks(e, open, HandMoves.done(e, int(e.get("hits", 0)), pts.size()))
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -212,35 +253,35 @@ static func _diamond(im: ImmediateMesh, p: Vector3, r: float, c: Color) -> void:
 				im.surface_add_vertex(p + v)
 
 
-## data/hand_moves/big.json: a mark for each hit, known items in the right
+## data/hand_moves/big.json and machines.json: a mark for each hit, known items in the right
 ## amounts, and every part with a shape.
 static func validate(rid: String, c: Dictionary, r: Dictionary, looks: Dictionary, errors: Array[String]) -> void:
 	var ss := Crafting.stages(r)
 	if ((c["site"] as Dictionary).get("size", []) as Array).size() != 6:
-		errors.append("big.json: %s needs a site size of six numbers" % rid)
+		errors.append("build site: %s needs a site size of six numbers" % rid)
 	var first := 0
 	for i in ss.size():
 		var sg: Dictionary = c["stages"][i]
 		if not looks.has(str(sg.get("look", ""))) or not LOOKS.has(str(sg.get("look", ""))):
-			errors.append("big.json: %s stage %d has unknown look '%s'" % [rid, i, sg.get("look", "")])
+			errors.append("build site: %s stage %d has unknown look '%s'" % [rid, i, sg.get("look", "")])
 		var n := 0
 		for m: Array in sg.get("marks", []):
 			n += 1 if m.size() == 3 else int(m[0])
 		if n != int(ss[i]["hits"]):
-			errors.append("big.json: %s stage %d has %d marks for %d hits" % [rid, i, n, int(ss[i]["hits"])])
+			errors.append("build site: %s stage %d has %d marks for %d hits" % [rid, i, n, int(ss[i]["hits"])])
 		var uses: Dictionary = ss[i].get("uses", {})
 		var got := {}
 		for p: Dictionary in sg.get("set", []):
 			if not (p.get("rods", []) as Array).all(func(q: Array) -> bool: return q.size() == 7) or not (p.get("boxes", []) as Array).all(func(q: Array) -> bool: return q.size() == 6):
-				errors.append("big.json: %s stage %d has a rod without 7 numbers or a box without 6" % [rid, i])
+				errors.append("build site: %s stage %d has a rod without 7 numbers or a box without 6" % [rid, i])
 			if (p.get("rods", []) as Array).is_empty() and (p.get("boxes", []) as Array).is_empty():
-				errors.append("big.json: %s stage %d has a part with no shape" % [rid, i])
+				errors.append("build site: %s stage %d has a part with no shape" % [rid, i])
 			if bool(p.get("first", false)):
 				first += 1
 			else:
 				got[str(p["item"])] = int(got.get(str(p["item"]), 0)) + int(p.get("n", 1))
 		for k in got:
 			if int(got[k]) != int(uses.get(k, 0)):
-				errors.append("big.json: %s stage %d sets %d %s, its recipe uses %d" % [rid, i, got[k], k, int(uses.get(k, 0))])
+				errors.append("build site: %s stage %d sets %d %s, its recipe uses %d" % [rid, i, got[k], k, int(uses.get(k, 0))])
 	if first != 1:
-		errors.append("big.json: %s needs one part marked first, the one it is started with" % rid)
+		errors.append("build site: %s needs one part marked first, the one it is started with" % rid)

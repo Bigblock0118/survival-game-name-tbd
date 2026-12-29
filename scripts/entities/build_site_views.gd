@@ -16,13 +16,28 @@ const RIB_M := 0.02      # cells of what is drawn here
 const SMALL_M := 0.09    # a face this small is not split between two parts
 const POLE := [Color8(118, 88, 60), Color8(98, 72, 50), Color8(140, 106, 72)]
 const WITHY := [Color8(150, 118, 72), Color8(128, 98, 58)]
+const TONES := {"poles": POLE, "withies": WITHY, "stone": [Color8(186, 178, 162), Color8(170, 162, 148), Color8(200, 192, 176)],
+	"copper": [Color8(196, 122, 70), Color8(182, 108, 60)], "leather": [Color8(134, 92, 60), Color8(120, 80, 52)]}   # "draw" in the data
 const FAINT := Color(1.0, 1.0, 1.0, 0.1)      # what comes later
 const NEXT := Color(1.0, 0.8, 0.3, 0.42)      # what goes in now
 
 
-## The finished thing as EntityViews draws it, its foot at the origin.
-static func finished(ev: EntityViews, item: String) -> Node3D:
+## The finished thing of layout `key` (BuildParts.key) as EntityViews draws it,
+## its foot at the origin.
+static func finished(ev: EntityViews, key: String) -> Node3D:
+	var item := str(GameData.recipe(key.get_slice("|", 0))["output"])
+	var site: Dictionary = BuildParts.craft(key)["site"]
 	var root := Node3D.new()
+	if bool(site.get("bench", false)):
+		for at: Array in site.get("copies", [[0, 0, 0]]):
+			var one := MeshInstance3D.new()
+			one.mesh = VoxelItems.mesh(item)
+			one.position = Vector3(at[0], at[1], at[2])
+			root.add_child(one)
+		return root
+	if site.has("as"):
+		_machine(ev, key, site, Quality.make_stack(item), root)
+		return root
 	var mi := MeshInstance3D.new()
 	var mat := StandardMaterial3D.new()
 	var st := Quality.make_stack(item)
@@ -43,9 +58,29 @@ static func finished(ev: EntityViews, item: String) -> Node3D:
 	return root
 
 
+## A machine or mill, drawn by its own system at yaw 0 and standing still.
+static func _machine(ev: EntityViews, key: String, site: Dictionary, st: Dictionary, root: Node3D) -> void:
+	var e := {"id": FAKE_ID, "pos": Vector3.ZERO, "yaw": 0.0, "axis": "x", "side": [1, 0], "w": 0.0, "load": {}, "mid": {}, "done": [], "stack": st}
+	e.merge(site["as"], true)
+	if site.has("hub"):
+		var at := key.get_slice("|", 1).split_floats(",") if key.contains("|") else PackedFloat64Array([site["hub"][1], site["hub"][2]])
+		e["hub"] = Vector3(0, at[0], at[1])
+	var mi := MeshInstance3D.new()
+	var got := Systems.mesh(ev, e, root, mi, StandardMaterial3D.new())
+	if mi.mesh != null:
+		mi.material_override = got
+		root.add_child(mi)
+	else:
+		mi.free()
+	for s in Systems.view_scripts():
+		var v = ev.system_view(s)
+		if v.has_method("forget"):
+			v.forget(FAKE_ID)
+
+
 # --- the cut ----------------------------------------------------------------------
 
-## The pieces of recipe `rid`'s thing: {key: Mesh}. A key is "p:STAGE:PART" for
+## The pieces of layout `rid` (BuildParts.key): {key: Mesh}. A key is "p:STAGE:PART" for
 ## what is set into place and "m:STAGE:MARK" for what shows once that mark is
 ## worked. All at once, for tests and pictures; play asks `ready` first.
 static func pieces(ev: EntityViews, rid: String) -> Dictionary:
@@ -68,7 +103,7 @@ static func _cache() -> Dictionary:
 static func ready(ev: EntityViews, rid: String) -> bool:
 	var all := _cache()
 	if not all.has(rid):
-		var whole := finished(ev, str(GameData.recipe(rid)["output"]))
+		var whole := finished(ev, rid)
 		var mats := []
 		var work := []
 		_gather(whole, Transform3D.IDENTITY, owners(rid), work, mats)
@@ -121,7 +156,7 @@ static func _mesh(groups: Array, mats: Array) -> ArrayMesh:
 ## it), "part", "box", "rest", "of"}.
 static func owners(rid: String) -> Array:
 	var out := []
-	for i in (HandMoves.craft(rid)["stages"] as Array).size():
+	for i in (BuildParts.craft(rid)["stages"] as Array).size():
 		var sg := BuildParts.stage(rid, i)
 		var ps: Array = sg.get("set", [])
 		for j in ps.size():
@@ -185,6 +220,8 @@ static func _gather(n: Node, up: Transform3D, own: Array, work: Array, mats: Arr
 			mine = own.filter(func(o: Dictionary) -> bool: return (o["of"] as Array).is_empty())
 		for s in mi.mesh.get_surface_count():
 			var mat: Material = mi.material_override if mi.material_override != null else mi.get_active_material(s)
+			if mi.mesh.has_meta(SpinParts.STILL):
+				mat = mi.mesh.get_meta(SpinParts.STILL)   # a wheel stands still while it is built
 			work.append([mi.mesh.surface_get_arrays(s), xf, _mat(mats, mat), mine if not mine.is_empty() else own])
 	for c in n.get_children():
 		_gather(c, xf, own, work, mats)
@@ -268,8 +305,12 @@ static func _share(tri: Array, mat: int, own: Array, at: Dictionary, bins: Dicti
 
 ## Parts the finished model hides (a hide boat's ribs and keel), drawn as
 ## plain rods until the thing is done.
+## So are the rough stands under a piece worked before what will carry it is
+## there ("props"): their key says until which stage they stand.
 static func _drawn(rid: String, work: Array, mats: Array) -> void:
-	for i in (HandMoves.craft(rid)["stages"] as Array).size():
+	for p: Dictionary in BuildParts.craft(rid)["site"].get("props", []):
+		_draw(p, "x:%d:0" % int(p["until"]), work, mats)
+	for i in (BuildParts.craft(rid)["stages"] as Array).size():
 		var sg := BuildParts.stage(rid, i)
 		var pts := BuildParts.marks(rid, i)
 		var ps: Array = sg.get("set", [])
@@ -291,8 +332,8 @@ static func _drawn(rid: String, work: Array, mats: Array) -> void:
 static func _draw(p: Dictionary, key: String, work: Array, mats: Array) -> void:
 	var one := VoxelShapes.new(RIB_M)
 	one.put(Vector3i.ZERO, POLE)
-	var tones: Array = WITHY if str(p["draw"]) == "withies" else POLE
-	work.append([(p.get("rods", []) as Array).duplicate(true), tones.duplicate(), _shape_mat(mats, one), [_owner(p, key, 0, PackedVector3Array())]])
+	var tones: Array = TONES.get(str(p.get("draw", "poles")), POLE)
+	work.append([((p.get("rods", []) as Array) + (p.get("boxes", []) as Array)).duplicate(true), tones.duplicate(), _shape_mat(mats, one), [_owner(p, key, 0, PackedVector3Array())]])
 
 
 static func _shape_mat(mats: Array, one: VoxelShapes) -> int:
@@ -303,6 +344,9 @@ static func _shape_mat(mats: Array, one: VoxelShapes) -> int:
 static func _rod_arrays(rods: Array, tones: Array) -> Array:
 	var g := VoxelShapes.new(RIB_M)
 	for r: Array in rods:
+		if r.size() == 6:
+			g.box(Vector3(r[0], r[1], r[2]), Vector3(r[3], r[4], r[5]), tones)
+			continue
 		g.rod(Vector3(r[0], r[1], r[2]), Vector3(r[3], r[4], r[5]), float(r[6]), tones)
 	var seen := {}
 	for k: Vector3i in g.cells:
@@ -323,6 +367,12 @@ static func shown(e: Dictionary, keys: Array) -> Dictionary:
 		if w.size() < 3:
 			continue
 		var i := int(w[1])
+		if w[0] == "x":
+			if now <= i:
+				out["done"].append(k)
+			continue
+		if w[0] == "p" and now > int((BuildParts.sets(BuildParts.key(e), i)[int(w[2])] as Dictionary).get("until", now)):
+			continue   # it is in its real place by now
 		var on := i < now or (i == now and (here if w[0] == "p" else did).has(int(w[2])))
 		out["done" if on else ("next" if i == now else "later")].append(k)
 	return out
@@ -331,13 +381,13 @@ static func shown(e: Dictionary, keys: Array) -> Dictionary:
 ## Site `e` as it stands now, turned the way it faces, into `root`: a node for
 ## each piece, all sharing the recipe's meshes, so a stroke only makes nodes.
 static func draw(ev: EntityViews, e: Dictionary, root: Node3D) -> void:
-	if not ready(ev, str(e["recipe"])):
+	if not ready(ev, BuildParts.key(e)):
 		var w := Later.new()
 		w.views = ev
 		w.site = e
 		root.add_child(w)
 		return
-	var ps := pieces(ev, str(e["recipe"]))
+	var ps := pieces(ev, BuildParts.key(e))
 	var look := shown(e, ps.keys())
 	var turn := Basis(Vector3.UP, float(e.get("yaw", 0.0)))
 	for made: Array in [["done", Color(0, 0, 0, 0)], ["next", NEXT], ["later", FAINT]]:
@@ -361,7 +411,7 @@ class Later extends Node3D:
 	var site: Dictionary
 
 	func _process(_dt: float) -> void:
-		if BuildSiteViews.ready(views, str(site["recipe"])):
+		if BuildSiteViews.ready(views, BuildParts.key(site)):
 			set_process(false)
 			BuildSiteViews.draw(views, site, self)
 

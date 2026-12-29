@@ -24,7 +24,7 @@ static func put_up(t, a: GameAuthority, id: int, tools: Dictionary) -> Dictionar
 		t.tick(5000)
 		var j := BuildSites.next_part(e)
 		if j >= 0:
-			t._select(str(BuildParts.sets(str(e["recipe"]), int(e["stage"]))[j]["item"]))
+			t._select(str(BuildParts.sets(BuildParts.key(e), int(e["stage"]))[j]["item"]))
 			r = a.request_place(1, "", {"kind": "entity", "id": id})
 		else:
 			var tool := str(Crafting.current_stage(e).get("tool", ""))

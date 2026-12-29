@@ -72,7 +72,7 @@ static func _site(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 	p["state"] = p["yaw"]
 	var text := "Start the %s here (Shift+right click: lay it down for something else)" % BuildSites.thing(str(p["recipe"])) if p["ok"] else str(p["why"])
 	var out := _done("site", p, [], text)
-	out.merge({"recipe": p["recipe"], "pos": p["pos"], "yaw": p["yaw"]})
+	out.merge({"recipe": p["recipe"], "layout": p["layout"], "pos": p["pos"], "yaw": p["yaw"]})
 	return out
 
 

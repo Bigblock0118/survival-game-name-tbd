@@ -10,6 +10,10 @@ extends RefCounted
 ##   "set"  which parts of this stage are in place (indexes into the "set"
 ##          list of data/hand_moves/big.json)
 ##   "log"  what each of them was made of, so the last one can come out again
+## A machine stands where its own system says it can (Systems.plan_item): its
+## site also keeps "from", where it was started from, and "layout", where a
+## mill's wheel hangs (BuildParts.key). A small one ("bench") is worked where the
+## piece was laid down, and goes to the hands when it is done.
 ## GameAuthority forwards here; BuildParts knows where things lie.
 
 const PLAN := "build_plan"       # on the player: the big thing they chose, until it is started
@@ -21,6 +25,11 @@ const RISE_LIMIT := 0.3          # m it may rise
 
 static func is_big(rid: String) -> bool:
 	return HandMoves.craft(rid).has("site")
+
+
+## Is it worked where its first piece was laid, and carried away when done?
+static func on_bench(rid: String) -> bool:
+	return bool((HandMoves.craft(rid).get("site", {}) as Dictionary).get("bench", false))
 
 
 static func is_site(e: Dictionary) -> bool:
@@ -49,6 +58,15 @@ static func plan(a: GameAuthority, pid: int, id: int, e: Dictionary, rid: String
 	return {"ok": true, "action": "plan", "recipe": rid}
 
 
+## A small thing was chosen for the piece lying there: it is worked where it lies,
+## facing whoever chose it.
+static func open_bench(a: GameAuthority, pid: int, e: Dictionary) -> void:
+	var to: Vector3 = (a.players[pid]["pos"] as Vector3) - (e["pos"] as Vector3)
+	e["site"] = true
+	e["yaw"] = snappedf(atan2(to.x, to.z), PI / 12.0)
+	_open_stage(e)
+
+
 ## Does a right click with `item` start the big thing the player chose?
 static func starts(a: GameAuthority, pid: int, item: String, target: Dictionary) -> bool:
 	var rid := plan_of(a, pid)
@@ -56,25 +74,38 @@ static func starts(a: GameAuthority, pid: int, item: String, target: Dictionary)
 		and str(GameData.recipe(rid).get("input", "")) == item
 
 
-## Where the chosen thing would stand: {"ok", "why", "pos", "yaw", "recipe"}.
+## Where the chosen thing would stand: {"ok", "why", "pos", "yaw", "recipe",
+## "layout"}.
 static func spot(a: GameAuthority, pid: int, rid: String, target: Dictionary) -> Dictionary:
-	var out := {"ok": false, "why": "", "recipe": rid, "pos": Vector3.ZERO, "yaw": 0.0}
+	var out := {"ok": false, "why": "", "recipe": rid, "layout": rid, "pos": Vector3.ZERO, "yaw": 0.0}
+	var item := str(GameData.recipe(rid)["output"])
 	var mc: Vector3i = target["micro"]
 	var c := GameAuthority.micro_center(mc)
 	var pos := Vector3(c.x, (mc.y + 1) * VoxelDefs.MICRO_SIZE, c.z)
 	var eye := a._eye(pid)
 	out["pos"] = pos
 	out["yaw"] = snappedf(atan2(eye.x - pos.x, eye.z - pos.z), PI / 12.0) + deg_to_rad(float((HandMoves.craft(rid)["site"] as Dictionary).get("turn", 0.0)))
-	if target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
+	if Systems.plans(item):
+		var p := Systems.plan_item(a, pid, item, target)
+		out["why"] = str(p["why"])
+		if p.has("e"):
+			out["pos"] = p["e"]["pos"]
+			out["yaw"] = float(p["turn"])
+			if p.has("hub"):
+				out["layout"] = "%s|%.2f,%.2f" % [rid, p["hub"].y, p["hub"].z]
+		else:
+			out["pos"] = Vector3((mc.x >> 1) + 0.5, pos.y, (mc.z >> 1) + 0.5)
+			out["yaw"] = snappedf(float(out["yaw"]), PI * 0.5)
+	elif target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
 		out["why"] = "Aim at the top of the ground."
 	elif not a._in_reach(pid, pos):
 		out["why"] = "Too far away."
-	elif TallGrass.placing_blocked(a, str(GameData.recipe(rid)["output"]), target):
-		out["why"] = "Tall grass grows here: pull or cut it first."
-	elif SoftGround.placing_blocked(a, str(GameData.recipe(rid)["output"]), target):
-		out["why"] = "The ground is too soft to build on (bog or mud)."
 	else:
 		out["why"] = _ground_refusal(a, rid, pos, float(out["yaw"]))
+	if TallGrass.placing_blocked(a, item, target):
+		out["why"] = "Tall grass grows here: pull or cut it first."
+	elif SoftGround.placing_blocked(a, item, target):
+		out["why"] = "The ground is too soft to build on (bog or mud)."
 	out["ok"] = out["why"] == ""
 	return out
 
@@ -118,6 +149,10 @@ static func start(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	wp["by"] = pid
 	wp["site"] = true
 	wp["yaw"] = at["yaw"]
+	if Systems.plans(str(GameData.recipe(rid)["output"])):
+		wp["from"] = a.players[pid]["pos"]
+		if str(at["layout"]) != rid:
+			wp["layout"] = at["layout"]
 	_open_stage(wp)
 	a.players[pid].erase(PLAN)
 	CraftChoices.remember(a, pid, str(wp["src"]["item"]), rid)
@@ -131,7 +166,7 @@ static func start(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 static func _open_stage(e: Dictionary) -> void:
 	e["set"] = []
 	e["log"] = []
-	var ps := BuildParts.sets(str(e["recipe"]), int(e.get("stage", 0)))
+	var ps := BuildParts.sets(BuildParts.key(e), int(e.get("stage", 0)))
 	for j in ps.size():
 		if bool(ps[j].get("first", false)):
 			(e["set"] as Array).append(j)
@@ -142,7 +177,7 @@ static func _open_stage(e: Dictionary) -> void:
 
 ## The next part of this stage not in place yet, or -1.
 static func next_part(e: Dictionary) -> int:
-	var ps := BuildParts.sets(str(e["recipe"]), int(e.get("stage", 0)))
+	var ps := BuildParts.sets(BuildParts.key(e), int(e.get("stage", 0)))
 	for j in ps.size():
 		if not (e.get("set", []) as Array).has(j):
 			return j
@@ -153,7 +188,7 @@ static func next_part(e: Dictionary) -> int:
 static func part_for(e: Dictionary, item: String) -> int:
 	if not is_site(e):
 		return -1
-	var ps := BuildParts.sets(str(e["recipe"]), int(e.get("stage", 0)))
+	var ps := BuildParts.sets(BuildParts.key(e), int(e.get("stage", 0)))
 	for j in ps.size():
 		if not (e.get("set", []) as Array).has(j) and str(ps[j].get("item", "")) == item:
 			return j
@@ -172,7 +207,7 @@ static func set_part(a: GameAuthority, pid: int, item: String, target: Dictionar
 	var j := part_for(e, item)
 	if j < 0:
 		return a._fail(pid, next_words(e))
-	var part: Dictionary = BuildParts.sets(str(e["recipe"]), int(e.get("stage", 0)))[j]
+	var part: Dictionary = BuildParts.sets(BuildParts.key(e), int(e.get("stage", 0)))[j]
 	var n := int(part.get("n", 1))
 	if a.count_item(pid, item) < n:
 		return a._fail(pid, "You need %d %s for that place." % [n, ItemDefs.item_name(item).to_lower()])
@@ -208,7 +243,7 @@ static func rest(e: Dictionary, sg: Dictionary) -> Dictionary:
 	if not is_site(e) or (sg.get("uses", {}) as Dictionary).is_empty():
 		return sg
 	var left: Dictionary = (sg["uses"] as Dictionary).duplicate()
-	for p: Dictionary in BuildParts.sets(str(e["recipe"]), int(e.get("stage", 0))):
+	for p: Dictionary in BuildParts.sets(BuildParts.key(e), int(e.get("stage", 0))):
 		if not bool(p.get("first", false)):
 			left.erase(str(p["item"]))
 	var out := sg.duplicate()
@@ -220,7 +255,7 @@ static func rest(e: Dictionary, sg: Dictionary) -> Dictionary:
 
 ## The places that can be worked now: not done, and the parts they hold set.
 static func open_marks(e: Dictionary) -> Array:
-	var rid := str(e["recipe"])
+	var rid := BuildParts.key(e)
 	var i := int(e.get("stage", 0))
 	var n := int(Crafting.current_stage(e).get("hits", 0))
 	var did := HandMoves.done(e, int(e.get("hits", 0)), n)
@@ -244,7 +279,7 @@ static func stroke_refusal(e: Dictionary, mark: int) -> String:
 ## of a joint already begun, or along a seam or weave the places next to what is
 ## done. Any of them when nothing is begun.
 static func tidy_marks(e: Dictionary, open: Array, did: Array) -> Array:
-	var rid := str(e["recipe"])
+	var rid := BuildParts.key(e)
 	var i := int(e.get("stage", 0))
 	var out := []
 	if SEAMS.has(str(BuildParts.stage(rid, i).get("look", ""))):
@@ -281,7 +316,7 @@ static func next_words(e: Dictionary) -> String:
 	var sg := Crafting.current_stage(e)
 	var j := next_part(e)
 	if j >= 0:
-		var p: Dictionary = BuildParts.sets(str(e["recipe"]), int(e.get("stage", 0)))[j]
+		var p: Dictionary = BuildParts.sets(BuildParts.key(e), int(e.get("stage", 0)))[j]
 		var n := int(p.get("n", 1))
 		return "Next: hold %s and right click to set %s in the gold place." % [_some(str(p["item"]), n), "it" if n == 1 else "them"]
 	return "Next: hold left click on the gold marks: %s." % str(sg["verb"]).to_lower()
@@ -369,7 +404,9 @@ static func next_stage(e: Dictionary, used: Array) -> void:
 
 
 ## Finished: it stands where it was built, set down as the item would be, and
-## turned the way its outline was. If that can't be, it lies there to pick up.
+## turned the way its outline was. A machine is set down as if from where it was
+## started, so its own system turns it the same way again. If that can't be, it
+## lies there to pick up.
 static func stand(a: GameAuthority, pid: int, e: Dictionary, st: Dictionary) -> Dictionary:
 	var pos: Vector3 = e["pos"]
 	var inv := a.inventory(pid)
@@ -378,13 +415,18 @@ static func stand(a: GameAuthority, pid: int, e: Dictionary, st: Dictionary) -> 
 	Inventory._put(inv, addr, st)
 	var mc := Vector3i(floori(pos.x * 2.0), roundi(pos.y * 2.0) - 1, floori(pos.z * 2.0))
 	var was: Vector3 = a.players[pid]["pos"]
-	a.players[pid]["pos"] = pos + Basis(Vector3.UP, float(e["yaw"])) * Vector3(0, 0, 1.2)   # it is set down from its own front, wherever the builder stands
+	a.players[pid]["pos"] = e["from"] if e.has("from") else pos + Basis(Vector3.UP, float(e["yaw"])) * Vector3(0, 0, 1.2)   # it is set down from its own front, wherever the builder stands
 	var got := PlaceUses.route(a, pid, addr, st, {"kind": "voxel", "micro": mc, "normal": Vector3i(0, 1, 0), "position": pos})
 	a.players[pid]["pos"] = was
 	var stood := bool(got.get("ok", false)) and got.has("id")
 	Inventory._put(inv, addr, held)
 	if stood:
 		var t := a.entities.get_entity(int(got["id"]))
+		if e.has("from"):
+			if str(t.get("kind", "")) == "wind":
+				t["yaw"] = float(e["yaw"])   # it swings round to the wind from here
+				a.entities.changed(int(got["id"]))
+			return got
 		t["pos"] = pos
 		if t.has("yaw") or float(e["yaw"]) != 0.0:
 			t["yaw"] = float(e["yaw"])

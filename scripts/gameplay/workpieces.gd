@@ -109,7 +109,9 @@ static func offer(a: GameAuthority, pid: int, id: int, piece: Dictionary, spot: 
 	# run of spear shafts takes one choice (Block, 2026-12-19; CraftChoices).
 	# Nothing is started, so E still changes it.
 	var last := CraftChoices.last_pick(a, pid, str(piece["item"]))
-	if choices.size() > 1 and choices.has(last) and not BuildSites.is_big(last) and Crafting.choose(a.entities.get_entity(id), last) == "":
+	if choices.size() > 1 and choices.has(last) and (BuildSites.on_bench(last) or not BuildSites.is_big(last)) and Crafting.choose(a.entities.get_entity(id), last) == "":
+		if BuildSites.on_bench(last):
+			BuildSites.open_bench(a, pid, a.entities.get_entity(id))
 		a.entities.changed(id)
 		a.feedback.emit(pid, again_text(piece["item"], spot.get("where", "down"), last, nm))
 		return {"ok": true, "action": "workpiece", "id": id, "position": pos, "surface": spot["surface"], "recipe": last}
@@ -244,7 +246,9 @@ static func choose(a: GameAuthority, pid: int, id: int, rid: String) -> Dictiona
 	if why != "":
 		return a._fail(pid, why)
 	if BuildSites.is_big(rid) and not BuildSites.is_site(e) and not Crafting.started(e):
-		return BuildSites.plan(a, pid, id, e, rid)
+		if not BuildSites.on_bench(rid):
+			return BuildSites.plan(a, pid, id, e, rid)
+		BuildSites.open_bench(a, pid, e)
 	ClayForm.face_fire(a, e)
 	e.erase("opt")
 	a.entities.changed(id)
@@ -992,7 +996,7 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 	CraftAgain.note(a, pid, e)
 	out["completed"] = true
 	out["output"] = st
-	var stood := BuildSites.stand(a, pid, e, st.duplicate(true)) if BuildSites.is_site(e) else {}   # it stays where it was put up
+	var stood := BuildSites.stand(a, pid, e, st.duplicate(true)) if BuildSites.is_site(e) and not BuildSites.on_bench(str(e["recipe"])) else {}   # it stays where it was put up
 	var dropped := int(stood.get("item_entity", -1)) if not stood.is_empty() else _give_or_drop(a, pid, st, e["pos"])
 	if dropped >= 0:
 		out["item_entity"] = dropped
