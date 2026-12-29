@@ -675,7 +675,7 @@ static func label(st: Variant) -> String:
 		s = s.replace(" (fresh)", "")
 	if int(st["count"]) > 1:
 		s += " x%d" % int(st["count"])
-	s += FishFrames.tag(st) + Spoilage.tag(st) + Paint.tint_tag(st) + Dyes.tag(st) + Domestication.tag(st)
+	s += FishFrames.tag(st) + Spoilage.tag(st) + Paint.tint_tag(st) + Dyes.tag(st) + Domestication.tag(st) + PoorBatch.tag(st)
 	if float(st["q"]) >= 0.0:
 		s += " (%s %d)" % [Quality.tier(st["q"]), roundi(st["q"])]
 	if bool(st.get("hardened", false)):

@@ -569,7 +569,7 @@ static func use_remedy(a: GameAuthority, pid: int, addr: String, st: Dictionary)
 	var why := Remedies.refusal(v, item)
 	if why != "":
 		return a._fail(pid, why)
-	var msg := Remedies.use(v, item, float(st.get("quality", 50.0)))
+	var msg := Remedies.use(v, item, float(st.get("quality", 50.0)), PoorBatch.worth(st))
 	Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
 	a.feedback.emit(pid, msg)
