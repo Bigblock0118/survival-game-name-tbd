@@ -473,7 +473,7 @@ func _do_work_cell(id: int, cell: int, first: bool) -> void:
 	_cooldown = secs if went else 0.3
 	if went:
 		feedback.craft_stroke(move, secs, target.get("position", e["pos"]), id)
-		feedback.play("place", e["pos"], -16.0)
+		ProcessSounds.play(feedback, res, e["pos"])   # a client's comes with the host's answer (main)
 		acted.emit("request_craft_weave", res, {})
 	_last_hl_key = ""
 
@@ -485,6 +485,7 @@ func _tap_e(stack := false) -> void:
 		t = t.merged({"stack": true})   # Shift+E on a pile: one inventory stack's worth (Interactions.take_count)
 	var r := authority.request_interact(player_id, t)
 	MaterialCues.after(feedback, r, t.get("position", position))   # a fired pot rings or thuds
+	ProcessSounds.acted(feedback, r, ProcessSounds.place_of(r, t, eye_position() + look_dir() * 0.5))
 	if r.get("action", "") == "workpiece":
 		workpiece_opened.emit(int(r["id"]))
 	elif r.get("action", "") == "open_storage":
@@ -1209,6 +1210,7 @@ func _process_step(delta: float) -> void:
 					hand_join.refresh()
 				else:
 					feedback.play_motion(ActionMotions.pick("hands", "join"), _cooldown)
+					ProcessSounds.play(feedback, hw, eye_position() + look_dir() * 0.5)
 				acted.emit("request_hand_work", hw, {})
 			return
 	if HeldWork.rmb(self, held):
@@ -1887,7 +1889,8 @@ func tap_right_click() -> void:
 	if res.get("ok", false):
 		# Not every right-click use says where it happened (storing, treating,
 		# smoking bees...): the sound then comes from what was aimed at.
-		feedback.play("place", place_sound_at(res, pt, position), -4.0)
+		if not ProcessSounds.handles(res):   # a hand job (pouring, mixing) sounds as itself
+			feedback.play("place", place_sound_at(res, pt, position), -4.0)
 		MaterialCues.after(feedback, res, place_sound_at(res, pt, position))   # wood snaps or hisses
 		feedback.play_motion("place", 0.3)
 		acted.emit("request_place", res, pt)

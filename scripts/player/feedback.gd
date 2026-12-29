@@ -909,21 +909,12 @@ func effects(res: Dictionary, target: Dictionary) -> void:
 			burst(at, Vector3.UP, res.get("color", Color(0.7, 0.6, 0.5)), 6 if stony else 4)
 		"drill", "drill_light":   # smoke from a fire or torch drill
 			MaterialCues.drilled(self, res, at)
-		"craft", "hand_craft":   # a place on a piece worked by hand moves (HandMoves)
+			ProcessSounds.play(self, res, at)
+		"craft", "hand_craft":   # a stroke on a piece worked by hand (HandMoves)
 			MaterialCues.worked(self, res, at)
-			match str(res.get("move", "")):
-				"cut":
-					play("chop", at, -3.0 if ToolDefs.can_chop(_tool_id) else -11.0)   # an axe hewing, or a blade carving
-					if res["action"] == "craft":   # chips would fill the view close up in the hands
-						stance.shave(at, WorkpieceModels.FRESH_WOOD[0])
-				"tie", "mix":
-					play("place", at, -14.0)
-				"slice":   # a blade through skin or cloth
-					play("whiff", at, -14.0)
-				"rub":
-					play("whiff", at, -20.0)
-				"fit":
-					play("thud", at, -10.0)
+			ProcessSounds.play(self, res, at, ToolDefs.can_chop(_tool_id))
+			if res["action"] == "craft" and str(res.get("move", "")) == "cut" and str(res.get("of", "")) in ["wood", "brush", ""]:
+				stance.shave(at, WorkpieceModels.FRESH_WOOD[0])   # (chips would fill the view close up in the hands)
 		"chop", "buck", "split", "kindle":   # wood struck: a standing tree, a felled log, raw timber on the ground
 			var action := str(res["action"])
 			play("chop", at, -9.0 if action == "kindle" else -3.0)
@@ -936,3 +927,5 @@ func effects(res: Dictionary, target: Dictionary) -> void:
 						play("thud", at, -2.0)   # the cut length drops free
 					"split":
 						play("wood_snap", at, 0.0)   # the timber parts
+		_:   # every other hand job that works a material
+			ProcessSounds.play(self, res, at)
