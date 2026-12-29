@@ -19,7 +19,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Block OK'd the look of the first set (2026-12-28).
   The natural ground faces (grass, litter, heath, moss, peat, sand, clay, mud, loose heaps, tilled soil and trails) are redrawn too (pull request 1278; Block OK'd the in-game pictures, 2026-12-28).
   The rock and ore faces (sandstone, shale, slate, basalt, obsidian, chalk, flint, chert, weathered limestone, coal, the ores, the crusts and the rubble) are redrawn too (pull request 1295; Block OK'd the in-game pictures, 2026-12-29).
-  Next step: the wood and plant faces, then the built faces; before drawing made things, ask Block how worn they should look.
+  Partly built on branch `claude/project-thread-lao9da`: the wood, plant and built faces. Nearly all are made things, so next is asking Block how worn they should look, with sample pictures.
 - **Art mood: dreary industrial (asked for by Block, 2026-12-28; first draft of the guide on main (pull request 1200)):** soot, wear and muted colours from the first day, two looks (clear days, and darker drained overcast fall and winter days), with fire and things you need to spot keeping their colour ([art_mood.md](../art_mood.md), questions 120001 to 120006).
   Redrawn textures keep about today's colours and made things get soot and wear; only dreary weather drains the colour (decided by Block, question 120005).
   The light and weather part is a first draft on main ([dreary-days.md](../design/dreary-days.md)); next come textures, models and menus.
