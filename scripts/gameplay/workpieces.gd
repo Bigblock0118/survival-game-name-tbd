@@ -47,6 +47,7 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	var why := lay_refusal(a, pid, st, spot)
 	if why != "":
 		return a._fail(pid, why)
+	a.players[pid].erase(BuildSites.PLAN)   # laid down for something else than the big thing chosen
 	var pos: Vector3 = spot["pos"]
 	# From a bundle of sticks, the one best for carving is laid (Bundles).
 	var best := Bundles.best_for_crafting(st)
@@ -83,12 +84,14 @@ static func offer(a: GameAuthority, pid: int, id: int, piece: Dictionary, spot: 
 	# run of spear shafts takes one choice (Block, 2026-12-19; CraftChoices).
 	# Nothing is started, so E still changes it.
 	var last := CraftChoices.last_pick(a, pid, str(piece["item"]))
-	if choices.size() > 1 and choices.has(last) and Crafting.choose(a.entities.get_entity(id), last) == "":
+	if choices.size() > 1 and choices.has(last) and not BuildSites.is_big(last) and Crafting.choose(a.entities.get_entity(id), last) == "":
 		a.entities.changed(id)
 		a.feedback.emit(pid, again_text(piece["item"], spot.get("where", "down"), last, nm))
 		return {"ok": true, "action": "workpiece", "id": id, "position": pos, "surface": spot["surface"], "recipe": last}
 	if choices.size() == 1:
-		choose(a, pid, id, choices[0])
+		var only := choose(a, pid, id, choices[0])
+		if str(only.get("action", "")) == "plan":
+			return only   # a big thing: it goes where its outline is set (BuildSites)
 	a.feedback.emit(pid, next_step_text(piece["item"], spot.get("where", "down"), choices, nm))
 	return {"ok": true, "action": "workpiece", "id": id, "position": pos, "surface": spot["surface"]}
 
@@ -195,7 +198,7 @@ static func _reach_wp(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	var e := a.entities.get_entity(id)
 	if e.get("type", "") != "workpiece":
 		return {}
-	if not a._in_reach(pid, e["pos"]):
+	if not a._in_reach(pid, a._closest_on(pid, BuildParts.aabb(e)) if BuildSites.is_site(e) else e["pos"] as Vector3):
 		a._fail(pid, "Too far away.")
 		return {}
 	return e
@@ -208,6 +211,8 @@ static func choose(a: GameAuthority, pid: int, id: int, rid: String) -> Dictiona
 	var why := Crafting.choose(e, rid) if not e.has("in_fire") else "Lift it out of the coals and lay it on an anvil to choose what to make."
 	if why != "":
 		return a._fail(pid, why)
+	if BuildSites.is_big(rid) and not BuildSites.is_site(e) and not Crafting.started(e):
+		return BuildSites.plan(a, pid, id, e, rid)
 	ClayForm.face_fire(a, e)
 	a.entities.changed(id)
 	CraftChoices.remember(a, pid, str(e["src"]["item"]), rid)
@@ -443,8 +448,11 @@ static func swing(a: GameAuthority, pid: int, id: int, spot := -1, over := false
 	if HandAssembly.staged(r) and HandAssembly.hands_from(r) > 0 and int(e.get("stage", 0)) == HandAssembly.hands_from(r) and int(e["hits"]) == 0:
 		return HandAssembly.prepare(a, pid, id, e, {"ok": true, "action": "craft"})   # a trip hammer did the ground stages (Machines)
 	_skip_optional(a, pid, id, e)
-	var sg := stage_variant(a, pid, Crafting.current_stage(e))
+	var sg := BuildSites.rest(e, stage_variant(a, pid, Crafting.current_stage(e)))
 	var ht := a.held_tool(pid)
+	var unset := BuildSites.stroke_refusal(e, spot) if BuildSites.is_site(e) else ""
+	if unset != "":
+		return a._fail(pid, unset)
 	var busy := Hands.craft_reason(a, pid, ht[0], str(sg.get("tool", "")))
 	if busy != "":
 		return a._fail(pid, busy)
@@ -486,7 +494,10 @@ static func swing(a: GameAuthority, pid: int, id: int, spot := -1, over := false
 		elif spot >= 0:
 			step = mini(maxi(step, HandMoves.pace(a.skill_level(pid, Skills.kind_of(sg)))), int(sg["hits"]) - int(e["hits"]))
 		worked = maxi(1, step)
-		var loose := HandMoves.stroke(did, int(sg["hits"]), spot, worked, bool(look.get("order", false)))
+		if BuildSites.is_site(e):
+			step = BuildSites.stroke(e, did, spot, worked)
+			worked = step
+		var loose := 0 if BuildSites.is_site(e) else HandMoves.stroke(did, int(sg["hits"]), spot, worked, bool(look.get("order", false)))
 		untidy = loose > 0
 		e["spots"] = did
 		e.erase("over")
@@ -509,12 +520,14 @@ static func swing(a: GameAuthority, pid: int, id: int, spot := -1, over := false
 		return out
 	# The stage is done: take what it uses, then move on or finish.
 	var taken: Dictionary = e.get("taken", {})
+	var used := []
 	for k in uses:
 		var got: Array = taken.get(k, [])
 		var now: Array = _take(a, pid, k, int(uses[k]), dry)
 		got.append_array(now)
 		taken[k] = got
 		note_taken_by(e, k, pid, now.size())
+		used.append([k, now.size()])
 	e["taken"] = taken
 	if not uses.is_empty():
 		a.inventory_changed.emit(pid)
@@ -550,6 +563,12 @@ static func swing(a: GameAuthority, pid: int, id: int, spot := -1, over := false
 	e.erase("thin")
 	e.erase("over")
 	ClayForm.clear(e)
+	if BuildSites.is_site(e):
+		BuildSites.next_stage(e, used)
+		a.feedback.emit(pid, "Done: %s. %s" % [str(sg["verb"]).to_lower(), BuildSites.next_words(e)])
+		out["stage_done"] = true
+		a.entities.changed(id)
+		return out
 	if HandAssembly.staged(r) and int(e["stage"]) == HandAssembly.hands_from(r):
 		return HandAssembly.prepare(a, pid, id, e, out)   # the rest is hafted in the hands (Block, 2026-12-26)
 	var nxt: Dictionary = ss[int(e["stage"])]
@@ -648,7 +667,7 @@ static func take_back(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	var e := _reach_wp(a, pid, id)
 	if e.is_empty():
 		return a._fail(pid, "")
-	if Crafting.started(e):
+	if Crafting.started(e) or BuildSites.is_site(e):
 		return _abandon(a, pid, id, e)
 	if a.give_stack(pid, e["src"]) == 0:
 		return a._fail(pid, a._room_for(pid, e["src"]["item"]))
@@ -833,7 +852,8 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 	_practice(a, pid, kind, float(Skills.cfg()["xp_per_finish"]))
 	out["completed"] = true
 	out["output"] = st
-	var dropped := _give_or_drop(a, pid, st, e["pos"])
+	var stood := BuildSites.stand(a, pid, e, st) if BuildSites.is_site(e) else {}   # it stays where it was put up
+	var dropped := int(stood.get("item_entity", -1)) if not stood.is_empty() else _give_or_drop(a, pid, st, e["pos"])
 	if dropped >= 0:
 		out["item_entity"] = dropped
 	# What else the work gives (the marrow out of a cracked bone, sawdust from sawing).

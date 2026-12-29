@@ -10,6 +10,9 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var wl := Crafting.describe(e)
 	var r := Crafting.recipe_of(e)
 	b.title = wl[0]
+	if BuildSites.is_site(e):
+		b.early = SiteHints.site(c, e)   # a big thing going up piece by piece
+		return
 	if e.has("in_fire"):
 		b.title = str(wl[0]).trim_suffix(" on fire") + " in the coals"
 	if Smithing.lifts(e):
@@ -106,6 +109,8 @@ static func _forging(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 
 ## Laying the held item down to craft with it (or placing it). Null when it has no recipe to start.
 static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
+	if BuildSites.wants(c.authority, item, t):
+		return []   # SiteHints says it
 	if Smithing.is_piece(item):
 		var at := Workpieces.surface_at(c.authority, t)
 		if at.has("error"):

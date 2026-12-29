@@ -63,8 +63,11 @@ static func look_of(rid: String, i: int) -> Dictionary:
 	return out
 
 
-## The look of a workpiece's current stage, or {}.
+## The look of a workpiece's current stage, or {}. A big thing laid down before
+## it was put up piece by piece (BuildSites) goes on as counted hits.
 static func stage_look(e: Dictionary) -> Dictionary:
+	if craft(str(e.get("recipe", ""))).has("site") and not BuildSites.is_site(e):
+		return {}
 	return look_of(str(e.get("recipe", "")), int(e.get("stage", 0)))
 
 
@@ -195,7 +198,7 @@ static func validate(hm: Dictionary, recipes: Dictionary, errors: Array[String])
 		if str(looks[k].get("hint", "")) == "":
 			errors.append("hand_moves.json: look '%s' needs a hint" % k)
 		if not HandMoveModels.LOOKS.has(k) and not HideMoveModels.LOOKS.has(k) and not ClayMoveModels.LOOKS.has(k) \
-				and not VesselMoveModels.LOOKS.has(k) and not HaftMoveModels.LOOKS.has(k) and not PieceMoveModels.LOOKS.has(k):
+				and not VesselMoveModels.LOOKS.has(k) and not HaftMoveModels.LOOKS.has(k) and not PieceMoveModels.LOOKS.has(k) and not BuildParts.LOOKS.has(k):
 			errors.append("hand_moves.json: nothing draws look '%s'" % k)
 	for k in ["pace", "rough_loss", "rough_floor"]:
 		if not hm.has(k):
@@ -211,6 +214,9 @@ static func validate(hm: Dictionary, recipes: Dictionary, errors: Array[String])
 		var rods: Array = c.get("rods", [])
 		if ss.is_empty() or ls.size() != ss.size():
 			errors.append("hand_moves.json: %s needs a look for each of its %d stages" % [rid, ss.size()])
+			continue
+		if c.has("site"):
+			BuildParts.validate(rid, c, recipes[rid], looks, errors)
 			continue
 		if c.has("clay"):
 			_validate_clay(hm, rid, c, ss, errors)

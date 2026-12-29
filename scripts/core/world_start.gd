@@ -152,6 +152,9 @@ static func surroundings(m: Node) -> void:
 	m.add_child(m.leak_markers)
 	m.load_markers = LoadMarkers.new()   # how loaded the beam you aim at, or every beam near you while you hold one, is
 	m.add_child(m.load_markers)
+	var preview := BuildPreview.new()   # the big thing chosen, see-through where it would be started
+	preview.setup(m.views, player)
+	m.add_child(preview)
 	m.step_guide = StepGuide.new()   # outlines what the start step needs near the player, and says where when stuck
 	m.step_guide.setup(authority, m.views, player)
 	pausable(m, m.step_guide)

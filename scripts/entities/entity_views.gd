@@ -2479,6 +2479,9 @@ func marks_material(on_bark := false) -> StandardMaterial3D:
 func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	var col := item_color(e["src"])
 	mat.albedo_color = col
+	if BuildSites.is_site(e):
+		BuildSiteViews.draw(self, e, root)
+		return
 	var r := Crafting.recipe_of(e)
 	GlueBead.add(root, e, Transform3D(HandMoveModels.place(e).basis if HandMoves.applies(e) else Basis.IDENTITY, Vector3.ZERO), _glue_mats)
 	if HandWorkModels.handles(e):

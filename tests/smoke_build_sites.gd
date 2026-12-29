@@ -1,0 +1,219 @@
+extends RefCounted
+## Smoke checks for big things put up piece by piece where they will stand
+## (BuildSites, BuildParts; Block, question 109104 and the plan of
+## 2026-12-29): every one of them is started from its outline, set, worked
+## and left standing the way it faces; taking parts back gives exactly what
+## went in; half-built ones are saved and reach co-op players. A found step.
+
+const H := preload("res://tests/smoke_hand_moves.gd")
+const F := preload("res://tests/smoke_no_free_items.gd")
+const THINGS := ["drying_rack", "clothes_rack", "tool_rack", "fish_frame_small", "fish_frame", "fish_frame_tall", "raised_cache", "compost_bin",
+	"warp_loom", "hide_boat", "travois", "plank_sledge", "cart_bed"]
+const TOOLS := {"carve": "chert_flake", "hew": "copper_adze"}
+
+
+static func run(t) -> void:
+	print("-- Big things piece by piece")
+	var a: GameAuthority = t.authority
+	var site: Vector3i = t._find_flat_site(150, 390)
+	t.check(site != Vector3i(-1, -1, -1), "found a flat site for the racks and boats")
+	if site == Vector3i(-1, -1, -1):
+		return
+	var pos: Vector3 = a.players[1]["pos"]
+	var skills: Dictionary = a.players[1].get("skills", {}).duplicate(true)
+	a.survival_frozen = true
+	a.players[1]["skills"] = {}
+	F._kept = {}
+	for id in a.entities.entities:
+		F._kept[id] = true
+	var listed := (HandMoves.cfg()["recipes"] as Dictionary).keys().filter(func(rid: String) -> bool: return BuildSites.is_big(rid))
+	t.check(listed.size() == THINGS.size(), "all %d are put up piece by piece (%d)" % [THINGS.size(), listed.size()])
+	for rid: String in THINGS:
+		_whole(t, a, site, rid)
+	_back(t, a, site)
+	_refusals(t, a, site)
+	_kept(t, a, site)
+	_clear(t, a, site)
+	t._clear_inv()
+	a.players[1]["skills"] = skills
+	a.survival_frozen = false
+	a.update_player_position(1, pos)
+
+
+## The ground cleared and flat again, with nothing of these checks on it.
+static func _clear(t, a: GameAuthority, site: Vector3i) -> void:
+	for id in a.entities.entities.keys():
+		if not F._kept.has(id) and (a.entities.get_entity(id)["pos"] as Vector3).distance_to(_ground(site)) < F.NEAR_M:
+			a.entities.remove(id)
+	F._clear_site(t, a, site)
+
+
+static func _hand(a: GameAuthority, item: String, n := 1) -> void:
+	var inv := a.inventory(1)
+	inv["sel"] = 0
+	var st := H._stack(item)
+	st["count"] = n
+	inv["hotbar"][0] = st
+
+
+static func _ground(site: Vector3i) -> Vector3:
+	return Vector3(site) + Vector3(2.25, 1.0, 0.75)
+
+
+static func _aim(site: Vector3i) -> Dictionary:
+	return {"kind": "voxel", "micro": Vector3i(site.x * 2 + 4, site.y * 2 + 1, site.z * 2 + 1), "normal": Vector3i(0, 1, 0)}
+
+
+## Lays the first piece down, picks the thing, and starts it: the site's id.
+static func _start(t, a: GameAuthority, site: Vector3i, rid: String) -> int:
+	_clear(t, a, site)
+	t._clear_inv()
+	t._stand(_ground(site) + Vector3(0.0, 0.0, 1.9))
+	var r := GameData.recipe(rid)
+	_hand(a, str(r["input"]))
+	t.tick(1000)
+	var laid := a.request_place(1, "", _aim(site))
+	if str(laid.get("action", "")) == "workpiece":
+		t.tick(1000)
+		laid = a.request_craft_choose(1, int(laid["id"]), rid)
+	t.check(str(laid.get("action", "")) == "plan" and BuildSites.plan_of(a, 1) == rid and a.count_item(1, str(r["input"])) == 1,
+		"%s: choosing it gives the %s back to start it with (%s)" % [rid, r["input"], str(laid)])
+	_hand(a, str(r["input"]))
+	t.tick(1000)
+	var got := a.request_place(1, "", _aim(site))
+	t.check(str(got.get("action", "")) == "site" and a.count_item(1, str(r["input"])) == 0, "%s: started where its outline stood (%s)" % [rid, str(got)])
+	return int(got.get("id", -1))
+
+
+## Sets every part of the stage: false when one was refused.
+static func _set_all(t, a: GameAuthority, id: int) -> bool:
+	var e := a.entities.get_entity(id)
+	for k in 40:
+		var j := BuildSites.next_part(e)
+		if j < 0:
+			return true
+		var p: Dictionary = BuildParts.sets(str(e["recipe"]), int(e["stage"]))[j]
+		_hand(a, str(p["item"]), int(p.get("n", 1)))
+		t.tick(1000)
+		var r := a.request_place(1, "", {"kind": "entity", "id": id})
+		if str(r.get("action", "")) != "set_part" or Inventory.held(a.inventory(1)) != null:
+			t.check(false, "%s: part %d of stage %d goes in (%s)" % [e["recipe"], j, int(e["stage"]), str(r)])
+			return false
+	return false
+
+
+## Works the stage's places one by one, with its lashings in the pack.
+static func _work(t, a: GameAuthority, id: int, most := 99) -> Dictionary:
+	var e := a.entities.get_entity(id)
+	var sg := BuildSites.rest(e, Crafting.current_stage(e))
+	t._clear_inv()
+	var tool: String = TOOLS.get(str(sg.get("tool", "")), "")
+	if tool != "":
+		_hand(a, tool)
+	a.inventory(1)["sel"] = 0
+	for it: String in sg.get("uses", {}):
+		a.give(1, it, int(sg["uses"][it]))
+	var r := {}
+	for k in mini(most, int(sg["hits"])):
+		var open := BuildSites.open_marks(e)
+		r = H._swing(t, a, id, int(open[-1]) if not open.is_empty() else 0)
+		if not r.get("ok", false) or r.get("completed", false) or r.get("stage_done", false):
+			break
+	return r
+
+
+static func _whole(t, a: GameAuthority, site: Vector3i, rid: String) -> void:
+	var id := _start(t, a, site, rid)
+	if id < 0:
+		return
+	var e := a.entities.get_entity(id)
+	var yaw := float(e["yaw"])
+	var stages := Crafting.stages(GameData.recipe(rid))
+	var r := {}
+	for i in stages.size():
+		if BuildSites.next_part(e) >= 0:
+			_hand(a, "chert_flake")
+			var last := H._swing(t, a, id, int(stages[i]["hits"]) - 1)
+			t.check(not last.get("ok", false), "%s stage %d: its last place can't be worked before its parts are set" % [rid, i])
+		if not _set_all(t, a, id):
+			return
+		t.check(BuildSites.open_marks(e).size() == int(stages[i]["hits"]), "%s stage %d: then all %d places are open (%d)" % [rid, i, int(stages[i]["hits"]), BuildSites.open_marks(e).size()])
+		r = _work(t, a, id)
+		if not (r.get("stage_done", false) or r.get("completed", false)):
+			t.check(false, "%s stage %d is worked (%s)" % [rid, i, str(r)])
+			return
+		t.check(a.inventory(1)["hotbar"].all(func(s: Variant) -> bool: return s == null or TOOLS.values().has(str(s["item"]))), "%s stage %d uses up just what it needs" % [rid, i])
+	t.check(r.get("completed", false) and a.entities.get_entity(id).is_empty(), "%s is finished (%s)" % [rid, str(r.get("reason", ""))])
+	var stood := {}
+	for n: Dictionary in a.entities.entities.values():
+		if not F._kept.has(int(n["id"])) and (n["pos"] as Vector3).distance_to(_ground(site)) < 1.5:
+			stood = n
+	t.check(not stood.is_empty() and str(stood.get("type", "")) != "item" and (stood["pos"] as Vector3).distance_to(_ground(site)) < 0.3 and absf(angle_difference(float(stood.get("yaw", 0.0)), yaw)) < 0.01,
+		"%s stands where it was put up, facing the same way (%s)" % [rid, str({"type": stood.get("type"), "item": stood.get("item"), "pos": stood.get("pos"), "yaw": stood.get("yaw"), "want": yaw})])
+
+
+## Parts come out one by one, exactly as they went in, down to the first.
+static func _back(t, a: GameAuthority, site: Vector3i) -> void:
+	for rid: String in ["warp_loom", "plank_sledge", "hide_boat"]:
+		_clear(t, a, site)
+		t._clear_inv()
+		var put := F.ledger(a, _ground(site))
+		var lay := put.duplicate()
+		var id := _start(t, a, site, rid)
+		var e := a.entities.get_entity(id)
+		if e.is_empty():
+			continue
+		put[str(GameData.recipe(rid)["input"])] = int(put.get(str(GameData.recipe(rid)["input"]), 0)) + 1
+		for i in 2:
+			for p in BuildParts.sets(rid, i):
+				if not bool(p.get("first", false)):
+					put[str(p["item"])] = int(put.get(str(p["item"]), 0)) + int(p.get("n", 1))
+			_set_all(t, a, id)
+			if i == 0:
+				var uses: Dictionary = BuildSites.rest(e, Crafting.current_stage(e)).get("uses", {})
+				for k: String in uses:
+					put[k] = int(put.get(k, 0)) + int(uses[k])
+				_work(t, a, id)
+		t._clear_inv()
+		t.check(F.ledger(a, _ground(site)) == lay, "%s: nothing else lies about" % rid)
+		var steps := 0
+		while not a.entities.get_entity(id).is_empty() and steps < 60:
+			t.tick(1000)
+			if not a.request_interact(1, {"kind": "entity", "id": id}).get("ok", false):
+				break
+			steps += 1
+		var got := F.ledger(a, _ground(site))
+		t.check(a.entities.get_entity(id).is_empty() and got == put, "%s: E gives every part back, one at a time (%d presses, %s of %s)" % [rid, steps, str(got), str(put)])
+
+
+static func _refusals(t, a: GameAuthority, site: Vector3i) -> void:
+	var id := _start(t, a, site, "drying_rack")
+	_hand(a, "plank")
+	t.check(not a.request_place(1, "", {"kind": "entity", "id": id}).get("ok", false) and a.count_item(1, "plank") == 1, "a part that doesn't belong stays in the hand")
+	a.players[1][BuildSites.PLAN] = "clothes_rack"
+	_hand(a, "stake")
+	t.tick(1000)
+	t.check(not a.request_place(1, "", _aim(site)).get("ok", false) and a.count_item(1, "stake") == 1, "nothing can be started where something is going up")
+	var lay := _aim(site)
+	a.players[1].erase(BuildSites.PLAN)
+	t.tick(1000)
+	t.check(not BuildSites.starts(a, 1, "stake", lay), "with nothing chosen a right click starts nothing")
+
+
+## A half-built one keeps its parts through a save, and a joined player sees it.
+static func _kept(t, a: GameAuthority, site: Vector3i) -> void:
+	var id := _start(t, a, site, "fish_frame")
+	_set_all(t, a, id)
+	_work(t, a, id)
+	var e := a.entities.get_entity(id)
+	_hand(a, "pole")
+	t.tick(1000)
+	a.request_place(1, "", {"kind": "entity", "id": id})
+	var saved: Dictionary = bytes_to_var(var_to_bytes(a.entities.to_save()))
+	var again := {}
+	for n: Dictionary in saved["list"]:
+		if int(n["id"]) == id:
+			again = n
+	t.check(not again.is_empty() and again["set"] == e["set"] and again["logs"] == e["logs"] and BuildSites.next_words(again) == BuildSites.next_words(e), "a half-built frame is saved with every part")
+	var look := BuildSiteViews.shown(again, [])
+	t.check(look.has("done"), "and drawn from what was saved")

@@ -42,6 +42,8 @@ static func _did(e: Dictionary) -> Array:
 
 ## The turn (radians) the piece lies at, as its stock did on the ground.
 static func place(e: Dictionary) -> Transform3D:
+	if BuildSites.is_site(e):
+		return BuildParts.place(e)
 	return Transform3D(Basis(Vector3.UP, GroundLook.turn(int(e.get("id", 0)))), e.get("pos", Vector3.ZERO))
 
 
@@ -155,6 +157,8 @@ static func _most(e: Dictionary) -> float:
 ## enough; {"spot": -1, "over", "pos"} on a patch that is done and wears.
 ## The next spot in order wins over others about as near.
 static func aim(e: Dictionary, xf: Transform3D, origin: Vector3, dir: Vector3) -> Dictionary:
+	if BuildSites.is_site(e):
+		return BuildParts.aim(e, origin, dir)
 	var pts := spots(e)
 	var did := _did(e)
 	var nxt := HandMoves.next_spot(did, pts.size())
@@ -191,6 +195,8 @@ static func near(e: Dictionary, origin: Vector3, dir: Vector3) -> bool:
 
 ## What a look line can hit of the piece where it lies.
 static func aabb(e: Dictionary) -> AABB:
+	if BuildSites.is_site(e):
+		return BuildParts.aabb(e)
 	var h := HideMoveModels.half(e) if HideMoveModels.handles(e) else Vector2(0.2, 0.1)
 	var tall := 0.14
 	if ClayMoveModels.handles(e) or VesselMoveModels.handles(e) or PieceMoveModels.handles(e):
@@ -215,6 +221,9 @@ static func aabb(e: Dictionary) -> AABB:
 ## them the way the work goes, the spot aimed at larger and white. In the
 ## hands (`hand`, before the camera) the cord being wound runs to the hand.
 static func draw_marks(im: ImmediateMesh, e: Dictionary, xf: Transform3D, aimed: int, hand := Vector3.INF) -> void:
+	if BuildSites.is_site(e):
+		BuildParts.draw_marks(im, e, aimed)
+		return
 	var pts := spots(e)
 	var did := _did(e)
 	var nxt := HandMoves.next_spot(did, pts.size())
