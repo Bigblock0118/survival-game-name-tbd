@@ -130,16 +130,17 @@ static func come(a: GameAuthority, pid: int) -> Array:
 	var at: Vector3 = spot
 	var gid := int(a.clock.hours * 3600.0) % 1000000
 	var ids: Array = []
-	var weapons: Array = c.get("weapons", ["club"])
+	var step := BanditPace.step_of(a, pid)   # they keep pace with the player they come for (Kyle, 2026-12-29)
 	for i in n:
 		var off := Vector3(rng.randf_range(-1.5, 1.5), 0, rng.randf_range(-1.5, 1.5))
 		var g2 = Animals.land_spot(a, at.x + off.x, at.z + off.z, at.y)
 		var pos: Vector3 = g2 if g2 != null else at
 		var e := {"type": TYPE, "group": gid, "n": i, "body": "female" if rng.randf() < 0.3 else "male",
-			"look": _look(rng), "worn": _wear(), "weapon": str(weapons[rng.randi() % weapons.size()]),
+			"look": _look(rng), "worn": _wear(),
 			"loot": _loot(rng), "taken": [],
 			"pos": pos, "to": pos, "t0": a.clock.hours, "t1": a.clock.hours, "yaw": 0.0, "face": 0.0,
 			"fight": "follow", "foe": pid, "since_h": a.clock.hours, "seen_h": a.clock.hours}
+		BanditPace.dress(e, BanditPace.kit(rng, step))
 		ids.append(a.entities.add(e))
 	a.feedback.emit(pid, "Figures are following you through the trees, faces grey with ash: the ash-marked. Ready a weapon, or make for a band's camp.")
 	return ids

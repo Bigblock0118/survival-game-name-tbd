@@ -55,6 +55,43 @@
       "mats": {"shirt": "boar_hide", "pants": "boar_hide", "shoes": "boar_hide", "jacket": "wolf_hide"}
     }
   },
+  "pace": {
+    "_doc": "The ash-marked keep pace with you (Kyle, 2026-12-29; BanditPace). steps: a player's gear step is the highest one whose made_any lists an item they have made themselves (step 0 needs nothing). A bandit is at the step of the player they come for, or one below by below_chance, never ahead; a step gives their weapons (one each), armour ([item, chance], worn and drawn, softens the player's blows like a player's armour) and weapon quality (fight.weapon_q + q_per_step a step). A camp keeps the step it was laid at and, when it wakes with a player of a higher step near, grows: one more camp_store set out by the fire for each step it climbs, holding that step's camp_goods (rolled like the camp's other loot), once each. Measured by the gear made: the coordinator's default, Kyle can change it. All numbers as built until a playtest.",
+    "below_chance": 0.4,
+    "q_per_step": 8.0,
+    "steps": [
+      {"name": "stone", "made_any": [],
+        "weapons": ["club", "club", "wooden_spear", "throwing_stick"], "armour": []},
+      {"name": "better stone", "made_any": ["war_club", "sling", "hide_shield", "padded_tunic"],
+        "weapons": ["war_club", "club", "stone_tipped_spear", "wooden_spear"], "armour": [["padded_tunic", 0.4]],
+        "camp_store": "storage_basket", "camp_goods": [
+          {"tier": "better stone", "chance": 1.0, "picks": [2, 3], "goods": [
+            {"item": "war_club", "count": [1, 1]},
+            {"item": "padded_tunic", "count": [1, 1]},
+            {"item": "hide_shield", "count": [1, 1]},
+            {"item": "stone_tipped_spear", "count": [1, 1]},
+            {"item": "sling", "count": [1, 1]},
+            {"item": "sling_stone", "count": [6, 12]}]}]},
+      {"name": "copper", "made_any": ["copper_knife", "copper_awl", "copper_axe", "copper_chisel", "copper_adze", "copper_hoe", "copper_pick", "copper_hammer", "copper_spear", "copper_dagger", "copper_halberd"],
+        "weapons": ["copper_spear", "copper_dagger", "war_club", "stone_tipped_spear"], "armour": [["padded_tunic", 0.4], ["hide_armour", 0.3]],
+        "camp_store": "storage_basket", "camp_goods": [
+          {"tier": "copper", "chance": 1.0, "picks": [2, 3], "goods": [
+            {"item": "copper_spear", "count": [1, 1]},
+            {"item": "copper_dagger", "count": [1, 1]},
+            {"item": "copper_knife", "count": [1, 1]},
+            {"item": "hide_armour", "count": [1, 1]},
+            {"item": "wooden_shield", "count": [1, 1]},
+            {"item": "copper_cake", "count": [1, 2]}]}]},
+      {"name": "bronze", "made_any": ["bronze_sword", "bronze_sickle", "bronze_saw"],
+        "weapons": ["bronze_sword", "copper_halberd", "copper_spear", "copper_dagger"], "armour": [["hide_armour", 0.6], ["padded_tunic", 0.3]],
+        "camp_store": "storage_basket", "camp_goods": [
+          {"tier": "bronze", "chance": 1.0, "picks": [1, 2], "goods": [
+            {"item": "bronze_sword", "count": [1, 1]},
+            {"item": "copper_halberd", "count": [1, 1]},
+            {"item": "hide_armour", "count": [1, 1]},
+            {"item": "bronze_sickle", "count": [1, 1]}]}]}
+    ]
+  },
   "camps": {
     "_doc": "Rare hidden camps of the ash-marked (Kyle, 2026-12-28; BanditCamps): each cell_m square may hold one (chance), laid out once a player is within lay_m, never within bandits.band_keep_m of a band camp nor within keep_from_start [x, z, m] of the start; guards (from [lo, hi]) come out while a player is within wake_m and set on anyone within guard_m; kill or drive off every guard and the camp is cleared for good. The stash rolls each tier in turn: its chance, then picks (from [lo, hi]) of its goods without repeats; good and rare tiers are Kyle's 'potentially good loot'. All numbers as built until a playtest (question 103407).",
     "check_s": 4.0,

@@ -238,7 +238,8 @@ static func lay_out(a: GameAuthority, k: String, at: Vector3) -> Dictionary:
 	var stash := a.entities.add({"type": "storage", "pos": spos, "item": item, "bandit_camp": k})
 	var gr: Array = c.get("guards", [2, 3])
 	var rec := {"cell": k, "pos": at, "fire": fire, "stash": stash, "guards": rng.randi_range(int(gr[0]), int(gr[1])),
-		"group": 2000000 + absi(hash(k)) % 1000000, "out": false, "cleared": false}
+		"group": 2000000 + absi(hash(k)) % 1000000, "out": false, "cleared": false,
+		"step": BanditPace.highest_near(a, at, float(c.get("lay_m", 180.0)))}
 	_build(a, rec, rng)
 	return rec
 
@@ -489,7 +490,8 @@ static func _guards_out(a: GameAuthority, r: Dictionary) -> void:
 	var at: Vector3 = r["pos"]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([a.world.world_seed, str(r["cell"]), int(a.clock.hours)])
-	var weapons: Array = Bandits.cfg().get("weapons", ["club"])
+	grow(a, r, BanditPace.highest_near(a, at, float(cfg().get("wake_m", 90.0))))
+	var step := int(r.get("step", 0))
 	var n := int(r["guards"])
 	for i in n:
 		var ang := TAU * float(i) / float(maxi(1, n)) + 0.4
@@ -499,7 +501,7 @@ static func _guards_out(a: GameAuthority, r: Dictionary) -> void:
 			pos = r["post"]   # the lookout, out past the gap in the fence
 		var e := {"type": Bandits.TYPE, "group": int(r["group"]), "n": i, "camp": str(r["cell"]),
 			"body": "female" if rng.randf() < 0.3 else "male",
-			"look": Bandits._look(rng), "worn": Bandits._wear(), "weapon": str(weapons[rng.randi() % weapons.size()]),
+			"look": Bandits._look(rng), "worn": Bandits._wear(),
 			"loot": [], "taken": [],
 			"pos": pos, "to": pos, "t0": a.clock.hours, "t1": a.clock.hours, "yaw": ang + PI, "face": ang + PI,
 			"fight": "guard", "foe": -1, "since_h": a.clock.hours, "seen_h": a.clock.hours}
@@ -508,8 +510,36 @@ static func _guards_out(a: GameAuthority, r: Dictionary) -> void:
 			var to: Vector3 = (r["pos"] as Vector3) - pos
 			e["yaw"] = atan2(-to.x, -to.z)   # facing out, away from the fire
 			e["face"] = e["yaw"]
+		BanditPace.dress(e, BanditPace.kit(rng, step))
 		a.entities.add(e)
 	r["out"] = true
+
+
+## Camp `r` grows to gear step `to` when that is above its own (Kyle,
+## 2026-12-29: camps grow as you build): for each step it climbs it sets out
+## one more store, holding that step's goods (data/fighting.json "pace"
+## camp_goods), and its guards come out at the new step. Each step's goods
+## are set out once, so a looted camp never fills again with what was taken.
+static func grow(a: GameAuthority, r: Dictionary, to: int) -> void:
+	var from := int(r.get("step", 0))
+	if to <= from or not r.has("pos"):
+		return
+	var at: Vector3 = r["pos"]
+	var b0 := Vector3i(floori(at.x), floori(at.y + 0.5), floori(at.z))
+	var rng := RandomNumberGenerator.new()
+	for s in range(from + 1, to + 1):
+		rng.seed = hash([a.world.world_seed, str(r["cell"]), s, SALT])
+		var sc := BanditPace.step_cfg(s)
+		var goods := _tier_loot(rng, sc.get("camp_goods", []))
+		if not goods.is_empty():
+			var ang := float(s) * 1.9 + 0.7
+			var b := b0 + Vector3i(roundi(cos(ang) * 3.0), 0, roundi(sin(ang) * 3.0))
+			var id := _put_store(a, r, b, str(sc.get("camp_store", "storage_basket")), goods, Vector3i(0, 0, 1))
+			if id >= 0:
+				var grown: Array = r.get("grown", [])
+				grown.append(id)
+				r["grown"] = grown
+	r["step"] = to
 
 
 ## The guards of camp `r` that are about.
