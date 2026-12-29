@@ -158,10 +158,12 @@ func update_player_position(id: int, pos: Vector3) -> void:
 
 
 ## Which way the player faces (radians about +Y, the camera yaw), for the
-## position arrow on maps.
-func update_player_facing(id: int, yaw: float) -> void:
+## position arrow on maps; pitch is how far up they look, for their body on
+## other screens (LookPitch).
+func update_player_facing(id: int, yaw: float, pitch := 0.0) -> void:
 	if players.has(id):
 		players[id]["yaw"] = yaw
+		LookPitch.keep(self, id, pitch)
 
 
 func vitals(id: int) -> Dictionary:
@@ -588,7 +590,8 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 			var busy := Hands.swing_reason(self, pid, ht[0], entities.get_entity(int(target["id"])))
 			if busy != "":
 				return _fail(pid, busy)
-			return _swing_entity(pid, ht[0], ht[1], int(target["id"]), HandMoves.spot_of(target), HandMoves.over_of(target))
+			var work := WorkPose.ask(self, int(target["id"]))
+			return WorkPose.tag(_swing_entity(pid, ht[0], ht[1], int(target["id"]), HandMoves.spot_of(target), HandMoves.over_of(target)), work)
 		"voxel":
 			var busy_v := Hands.busy_reason(self, pid, ht[0])
 			if busy_v != "":
@@ -769,6 +772,7 @@ func tick(delta: float) -> void:
 	t = FrameTimes.lap("tick: animals", t)
 	if people:
 		Settlements.step(self, delta)   # the bands' people near players (settlements, first test version)
+		Fighters.step(self, delta)   # people in a fight, and the ash-marked bandits (Kyle, 2026-12-28)
 	_cure_accum += delta
 	if _cure_accum >= Gathering.CURE_INTERVAL:
 		_cure_accum = 0.0
@@ -1331,7 +1335,8 @@ func request_craft_strike(pid: int, id: int, cell: int) -> Dictionary:
 	var full := _hands_full(pid)
 	if not full.is_empty():
 		return full
-	return Workpieces.strike(self, pid, id, cell)
+	var work := WorkPose.ask(self, id)
+	return WorkPose.tag(Workpieces.strike(self, pid, id, cell), work)
 
 
 ## Weaving: pass the weft over (true) or under (false) one crossing.
@@ -1339,7 +1344,8 @@ func request_craft_weave(pid: int, id: int, cell: int, over: bool) -> Dictionary
 	var full := _hands_full(pid)
 	if not full.is_empty():
 		return full
-	return Workpieces.weave(self, pid, id, cell, over)
+	var work := WorkPose.ask(self, id)
+	return WorkPose.tag(Workpieces.weave(self, pid, id, cell, over), work)
 
 
 ## Take an untouched workpiece back, or abandon a started one.
@@ -1442,6 +1448,18 @@ func debug_set_god(pid: int, on: bool) -> void:
 ## nearest the player, as a storm would (Strandings).
 func debug_strand_whale(pid: int) -> void:
 	Strandings.debug_strand(self, pid)
+
+
+## Debug (F6, asked for by Kyle, 2026-12-28): bring a group of the
+## ash-marked to the player now (Bandits).
+func debug_bandits(pid: int) -> void:
+	Bandits.debug_come(self, pid)
+
+
+## Debug (F6, asked for by Kyle, 2026-12-28): lay out a camp of the
+## ash-marked near the player now (BanditCamps).
+func debug_bandit_camp(pid: int) -> void:
+	BanditCamps.debug_make(self, pid)
 
 
 ## Debug (F6, asked for by Kyle, 2026-12-28, testing crabs): an edible crab

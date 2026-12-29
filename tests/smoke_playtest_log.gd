@@ -6,6 +6,7 @@ extends RefCounted
 ## don't collide in smoke_test.gd; run from there with `t` = the smoke test.
 
 const DIR := "user://smoke_playtest_logs"
+const DIR_ALT := "user://smoke_playtest_logs_alt"
 
 
 static func run(t) -> void:
@@ -16,6 +17,8 @@ static func run(t) -> void:
 	_writing(t)
 	_watching(t)
 	_death(t)
+	_size_cap(t)
+	_root_switch(t)
 	_pruning(t)
 	_clear()
 	Engine.remove_meta(PlaytestLog.ROOT_META)
@@ -45,17 +48,23 @@ static func _writing(t) -> void:
 	var file := PlaytestLog.begin({"role": "alone", "seed": 77})
 	t.check(file.begins_with(DIR + "/playtest-") and FileAccess.file_exists(file), "a log file is made in the logs folder: " + file)
 	PlaytestLog.event("hint", {"id": "x", "text": "Mail someone@example.com from 203.0.113.5 in " + OS.get_user_data_dir()})
+	PlaytestLog.event("tip", {"text": "second line while open"})
+	var while_open := _lines(file)
+	t.check(PlaytestLog.active() and while_open.size() == 3 and while_open[1]["kind"] == "hint" and while_open[2]["kind"] == "tip",
+		"two back-to-back events reach the file while the log stays open (%d lines)" % while_open.size())
 	PlaytestLog.end()
 	t.check(not PlaytestLog.active(), "ending a log closes it")
 	var lines := _lines(file)
-	t.check(lines.size() == 3 and lines[0]["kind"] == "start" and lines[2]["kind"] == "end", "start, the event and end are three lines: %d" % lines.size())
+	t.check(lines.size() == 4 and lines[0]["kind"] == "start" and lines[3]["kind"] == "end" and lines.all(func(l: Dictionary) -> bool: return not l.has("bad")),
+		"start, the events and end are four valid lines: %d" % lines.size())
 	var h: Dictionary = lines[0]
 	t.check(int(h["save_version"]) == SaveSystem.VERSION and h.has("commit") and h.has("godot") and h.has("gpu") and int(h["seed"]) == 77,
 		"the first line has the build, the machine and the world's seed")
 	var raw := FileAccess.get_file_as_string(file)
 	t.check(not raw.contains("someone@") and not raw.contains("203.0.113.5") and not raw.contains(OS.get_user_data_dir()),
 		"text in the log is scrubbed of emails, addresses and folders")
-	t.check((lines[2]["counts"] as Dictionary).get("hint", 0) == 1, "the last line counts each kind")
+	var counts: Dictionary = lines[3]["counts"]
+	t.check(int(counts.get("hint", 0)) == 1 and int(counts.get("tip", 0)) == 1, "the last line counts each kind")
 	var second := PlaytestLog.begin()
 	PlaytestLog.end()
 	t.check(second != file, "a second play gets its own file")
@@ -123,6 +132,41 @@ static func _death(t) -> void:
 		"a death is written with its cause and place: %s" % str(d))
 
 
+static func _size_cap(t) -> void:
+	var file := PlaytestLog.begin()
+	var big := "a".repeat(250_000)
+	for i in 12:
+		PlaytestLog.event("tip", {"text": big, "i": i})
+	var capped := _lines(file)
+	PlaytestLog.event("tip", {"text": "after cap"})
+	PlaytestLog.end()
+	var after := _lines(file)
+	t.check(after.size() == capped.size() and after.size() >= 2 and after.all(func(l: Dictionary) -> bool: return not l.has("bad")),
+		"a capped log stops growing and every line stays valid JSON (%d lines)" % after.size())
+	var last: Dictionary = after[after.size() - 1]
+	t.check(last.get("kind", "") == "end" and last.get("note", "") == "log full",
+		"hitting MAX_BYTES writes the log-full end line once")
+
+
+static func _root_switch(t) -> void:
+	_clear_dir(DIR_ALT)
+	var file1 := PlaytestLog.begin()
+	PlaytestLog.event("tip", {"text": "before switch"})
+	Engine.set_meta(PlaytestLog.ROOT_META, DIR_ALT)
+	var file2 := PlaytestLog.begin()
+	PlaytestLog.event("tip", {"text": "in alt root"})
+	var removed1 := DirAccess.remove_absolute(ProjectSettings.globalize_path(file1))
+	t.check(file2.begins_with(DIR_ALT + "/playtest-") and removed1 == OK,
+		"switching ROOT_META and starting a new log closes the old file handle cleanly")
+	Engine.set_meta(PlaytestLog.ROOT_META, DIR)
+	PlaytestLog.event("tip", {"text": "after mid-run switch"})
+	var removed2 := DirAccess.remove_absolute(ProjectSettings.globalize_path(file2))
+	t.check(not PlaytestLog.active() and removed2 == OK,
+		"switching ROOT_META mid-run closes the stale handle before writing")
+	PlaytestLog.end()
+	_clear_dir(DIR_ALT)
+
+
 static func _pruning(t) -> void:
 	_clear()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
@@ -138,5 +182,13 @@ static func _pruning(t) -> void:
 
 
 static func _clear() -> void:
-	for f in DirAccess.get_files_at(DIR):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR + "/" + f))
+	_clear_dir(DIR)
+	_clear_dir(DIR_ALT)
+
+
+static func _clear_dir(dir: String) -> void:
+	var gdir := ProjectSettings.globalize_path(dir)
+	if not DirAccess.dir_exists_absolute(gdir):
+		return
+	for f in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(dir + "/" + f))

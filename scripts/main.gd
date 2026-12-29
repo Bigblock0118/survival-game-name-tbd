@@ -891,6 +891,8 @@ func _debug_action(what: String) -> void:
 				player.velocity = Vector3.ZERO
 				authority.update_player_position(local_pid, at)
 				hud.message("In the taiga, flying (V to land). Elk, lynx and capercaillie live here.", 8.0)
+		"to_bandit_camp":
+			_to_bandit_camp()   # F6 (Kyle, 2026-12-28)
 		"to_spawn":
 			player.position = _spawn_point
 			player.velocity = Vector3.ZERO
@@ -959,6 +961,36 @@ func _jump_far(at: Vector3, title: String, on_ground := false) -> void:
 	LoadProgress.stage("views")
 	views.build_near_now()
 	loading.finish()
+
+
+## F6: jump to the nearest camp of the ash-marked, landing outside its
+## guards' watch (asked for by Kyle, 2026-12-28; BanditCamps). Host only.
+func _to_bandit_camp() -> void:
+	if authority is ReplicaAuthority:
+		hud.message("Only the host can jump to a bandit camp.")
+		return
+	var tried := {}
+	for i in 4:   # a camp whose spots all turn out wet is passed over
+		var tg := BanditCamps.nearest_target(authority, player.position, 8, tried)
+		if tg.is_empty():
+			hud.message("No camp of the ash-marked within a few kilometres of here.")
+			return
+		var at: Vector3 = tg["pos"]
+		var near := Vector2(at.x - player.position.x, at.z - player.position.z).length() < 150.0
+		if not near:
+			_jump_far(Vector3(at.x, 0.0, at.z), "Crossing to a camp of the ash-marked", true)
+		var rec := BanditCamps.lay_now(authority, tg, player.position)
+		if rec.is_empty():
+			tried[str(tg["key"])] = true
+			continue
+		var look := BanditCamps.lookout(authority, rec) + Vector3(0, 0.1, 0)
+		player.position = look
+		player.velocity = Vector3.ZERO
+		authority.update_player_position(local_pid, look)
+		hud.message("A camp of the ash-marked is %s off, %d of them keeping it. Come within %s and they come at you." % [
+			Units.length(look.distance_to(rec["pos"]), 0), int(rec["guards"]), Units.length(float(BanditCamps.cfg().get("guard_m", 22.0)), 0)], 8.0)
+		return
+	hud.message("The camps near here had no room on land. Try again from somewhere else.")
 
 
 ## M: read the map in hand (or in the map slot) full-screen (Maps).
@@ -1391,6 +1423,8 @@ func _update_hud(slow := true) -> void:
 	var info := _target_info()
 	var awp := _aimed_workpiece()
 	hud.target_low = awp >= 0 and str(Crafting.recipe_of(entities.get_entity(awp)).get("kind", "")) in ["pattern", "weave", "coil"]
+	if not hud.target_low and player.target.get("kind", "") == "entity":
+		hud.target_low = Fighters.box_low(entities.get_entity(int(player.target["id"])), WorldOrigin.world_of(player))
 	hud.target_bottom = player.target.has("spot") or player.target.has("clay") or player.hand_join.working() or (awp >= 0 and Smithing.on_show(entities.get_entity(awp)))
 	if player.hand_join.working():
 		info = HandMoveHints.hands(player.hand_join.piece)

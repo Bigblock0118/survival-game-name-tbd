@@ -87,6 +87,8 @@ const FORWARDED := {
 	"debug_set_block_prank": [TYPE_BOOL],   # PRANK: remove before release (Kyle, 2026-12-24); any player can flip it, the last change wins (Kyle, 2026-12-24)
 	"debug_set_god": [TYPE_BOOL],
 	"debug_strand_whale": [],
+	"debug_bandits": [],
+	"debug_bandit_camp": [],
 	"debug_spawn_crab": [],
 }
 
@@ -95,6 +97,7 @@ var forward: Callable
 ## Where the local player is, sent to the host by NetSession every net tick.
 var local_pos := Vector3.ZERO
 var local_yaw := 0.0
+var local_pitch := 0.0
 ## True once this game has joined a host and holds its world (NetSession):
 ## from then on the land ahead of the player is made in the background.
 var land_ahead := false
@@ -217,10 +220,11 @@ func update_player_position(id: int, pos: Vector3) -> void:
 	local_pos = pos
 
 
-func update_player_facing(id: int, yaw: float) -> void:
+func update_player_facing(id: int, yaw: float, pitch := 0.0) -> void:
 	if players.has(id):
 		players[id]["yaw"] = yaw
 	local_yaw = yaw
+	local_pitch = pitch
 
 
 func request_sneak(_pid: int, on: bool) -> Dictionary:
@@ -549,6 +553,14 @@ func debug_set_god(_pid: int, on: bool) -> void:
 
 func debug_strand_whale(_pid: int) -> void:
 	_send("debug_strand_whale", [])
+
+
+func debug_bandits(_pid: int) -> void:
+	_send("debug_bandits", [])
+
+
+func debug_bandit_camp(_pid: int) -> void:
+	_send("debug_bandit_camp", [])
 
 
 func debug_spawn_crab(_pid: int) -> void:

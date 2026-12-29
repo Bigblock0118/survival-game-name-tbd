@@ -343,12 +343,14 @@
 			"id": "people",
 			"title": "Other people",
 			"tab": "mechanics",
-			"about": "The bands you meet and trade with, and playing with friends.",
+			"about": "The bands you meet and trade with, the ash-marked bandits, and playing with friends.",
 			"takes": [
 				"coop_chapter"
 			],
 			"pages": [
 				"people",
+				"band_quarrels",
+				"ash_marked",
 				"traders",
 				"copper_smith",
 				"settlement_growth",
@@ -732,6 +734,8 @@
 		"copper_smith": "The smith at a band camp who casts and mends copper tools, and what the work costs.",
 		"traders": "The walking traders who bring copper and salt, and when to meet them.",
 		"people": "Hunter-gatherer bands, their camps, what they trade and how to stay on good terms.",
+		"band_quarrels": "Fighting a band's people, what it costs, and raids on your stores.",
+		"ash_marked": "The ash-marked bandits: who they are, when they come, the warning, fighting them and their rare camps.",
 		"settlement_growth": "How supplied bands grow with specialists and extra shelters, and how neglected camps shrink or move away.",
 		"coop": "Hosting and joining a co-op game, others' things, and teaching each other.",
 		"pvp": "Whether players can hurt each other, the host's switch, and what happens when they do.",
