@@ -20,11 +20,16 @@ It carries on an older plan of Block's: crafting was to move from patterns to ac
 - **Partly built:** slice 3 starts with clay (asked for by Block, 2026-12-28: "Then begin the clay systems"): 37 crafts mixed, pressed, cut and built from clay, a first draft on main (pull request 1133): [design](../design/clay-forming.md), [report](../report/2026-12-28-clay-moves.md).
 - **Decided (Block, 2026-12-28):** clay forming works like the coil pots, laid piece by piece and smoothed in, not swept over from mark to mark: "The coil cost system worked well, can we do something similar with other clay forming, it's hard to tell from pictures but this looks a bit confusing."
   Shown the coil-style version as a video and a test build, Block answered "That looks good" (2026-12-28).
+- **Decided (Block, 2026-12-28, on a card):** paint, pitch and glue are built as the short plan below says ("Build it as planned"), scorching included.
+- **Partly built:** the rest of slice 3, those 18 crafts, is a first draft on main (pull request 1173): [design](../design/pitch-and-paint.md), [report](../report/2026-12-28-pitch-moves.md).
+  Pitch, tar, salve and paint had no quality to lower, so bad work gives a poor batch that works less well: picked by the project's coordinator (a Claude session); Block can change it.
+  Shown a video and test build 11 with that in it, Block answered "that looks good" (2026-12-28).
 - The rest under "Proposed" is not decided.
 - The questions behind these answers, 109101 to 109104, are in [`docs/questions/q109100-hands-on-crafting.md`](../questions/q109100-hands-on-crafting.md).
-- Tuning numbers built for slice 1 are questions 109105 to 109107, for slice 2 questions 112701 and 112702 ([`q112700-hide-moves.md`](../questions/q112700-hide-moves.md)), and for clay questions 113301 and 113302 ([`q113300-clay-forming.md`](../questions/q113300-clay-forming.md)), as built until a playtest.
-- Next step: the rest of slice 3, paint, pitch and glue.
-  What Block finds when playing slice 2 from main is fixed alongside it.
+- Tuning numbers built for slice 1 are questions 109105 to 109107, for slice 2 questions 112701 and 112702 ([`q112700-hide-moves.md`](../questions/q112700-hide-moves.md)), for clay questions 113301 and 113302 ([`q113300-clay-forming.md`](../questions/q113300-clay-forming.md)), and for pitch and paint questions 117301 and 117302 ([`q117300-pitch-and-paint.md`](../questions/q117300-pitch-and-paint.md)), as built until a playtest.
+- Next step: a short plan for slice 4, stone and grinding (with the metal tools' glue), for Block to approve before it is built.
+- Open: cob, mortar, plaster and limewash (slice 3's clay, on main) have no quality either, so rough work on them costs nothing although the game says it does; a poor batch could cover them too.
+  What Block finds when playing slices 2 and 3 from main is fixed alongside it.
 - The thread adding machines waits for slice 5 with its big water mill, so it is told when slice 5's design starts.
 
 ## Where crafting stands (counted on main at cc6a5987, 2026-12-28)
@@ -80,6 +85,26 @@ Block has said crafting in the world must not feel cumbersome (2026-12-26), so t
 - No precise clicking: a sweep near a spot counts, on a mouse and on a controller.
 - No timing bars or pop-up mini-games; everything is read from the piece itself.
 - Making the same thing again gets quicker: a practised stroke covers two or three places (question 109102).
+
+## Paint, pitch and glue (rest of slice 3; plan approved by Block, 2026-12-28)
+
+The short plan as Block approved it, before it was built (Block's rule, 2026-12-28: "approved short spec first").
+It covers 18 crafts, and follows clay: one gold place at a time, left click does it, right click finishes it where there is something to finish.
+
+| Crafts | What the player does | What can come out worse |
+|---|---|---|
+| Spruce, ochre and beeswax pitch, resin salve (4) | Push each resin lump to the fire's side of the stone, where it turns from dull to shining; then fold in the ash, ochre, wax or fat until it is one colour | Working a lump that already shines scorches it |
+| Birch tar (1) | Roll each bark roll up, then scrape the black tar off the stone, strip by strip | A strip skipped leaves tar behind |
+| White, red, green and black paint (4) | Grind the powder into the fat in rounds on a flat stone, and the colour spreads until no pale streaks are left | A streak left in |
+| Bark box, container, tub and bucket, log pail (5) | Fold each side up along its line, pierce and stitch from hole to hole, then run pitch down each seam in a dark, shining line | A skipped hole or a gap in the seam |
+| Arrow, dart, sickle, tooth chisel (4) | Scrape or carve, seat the point, dab warm pitch on the joint, then bind it over | A bare spot in the glue or a skipped wrap |
+
+- Worse work only lowers the quality, and nothing is lost (question 109103).
+- Nothing is timed: a lump scorches when it is worked again after it shines, not because a clock ran out.
+- Each craft takes the time it does now, and practice lets one click cover two or three places (question 109102).
+- Recipes, amounts and saves stay as they are.
+- Left for later: metal tools, whose glue step goes with their grinding in slice 4, and jam and honey bread, which are cooking.
+- It comes to Block as a short video and a test build before it is asked to merge.
 
 ## How it would be built
 

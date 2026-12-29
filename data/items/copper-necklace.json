@@ -1,0 +1,20 @@
+{
+  "items": {
+    "copper_bead_necklace": {
+      "name": "Copper bead necklace",
+      "category": "material",
+      "stage": "refined",
+      "weight": 0.062,
+      "stack": 1,
+      "wear": "neck",
+      "look": {
+        "shape": "box",
+        "color": [
+          0.76,
+          0.47,
+          0.27
+        ]
+      }
+    }
+  }
+}

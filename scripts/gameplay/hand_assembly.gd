@@ -833,7 +833,10 @@ static func _take_stages(a: GameAuthority, pid: int, r: Dictionary, p: Dictionar
 				got.append_array(Workpieces._take(a, pid, k, n, dry))
 			taken[k] = got
 		if sg.has("glue"):
-			wp["glued"] = float(sg["glue"])
+			var glued_by: Array = []
+			for k in uses:
+				glued_by.append_array(taken.get(k, []))
+			wp["glued"] = PoorBatch.glue(float(sg["glue"]), glued_by)
 			wp["glued_with"] = uses.keys()[0] if not uses.is_empty() else ""
 		if sg.has("bonus"):
 			var bs: Array = wp.get("bonuses", [])
