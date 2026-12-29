@@ -269,6 +269,6 @@ What a probe of main found (2026-12-28, not committed):
   A flat piece beside a flat piece lays the next one level; it hangs one block past a wall or post (`hang_reach` in `data/survival.json`, like any crafted floor), so a ring one block wide closes with no beam and a wider room still wants a hewn beam.
   A flat piece seals and covers (a sod ring with a doorway and a flat bough roof reads as a Solid shelter), burns like a bough roof, comes down in one swing and gives its three boughs back, and falls as boughs when its wall goes.
   Other coverings ignore "flat" and lay their sloped roof.
-  Open (questions 118101 onward): thatch and bark flat too, a sod layer over flat boughs, and what else "building mechanics need to mesh better" means (Block was asked; a short spec comes first for anything bigger).
+  Open (questions 129101 and 129102): thatch and bark flat too, a sod layer over flat boughs, and what else "building mechanics need to mesh better" means (Block was asked; a short spec comes first for anything bigger).
   Checks: `tests/smoke_flat_bough_roof.gd`.
 - Open: whether earth blocks should keep floating anywhere (question 105602).
