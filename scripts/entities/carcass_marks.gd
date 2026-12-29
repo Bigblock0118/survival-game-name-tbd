@@ -145,6 +145,9 @@ static func _strip(im: ImmediateMesh, a: Vector3, b: Vector3, up: Vector3, w: fl
 
 ## Dress the model of carcass `e` (AnimalModels.build) with the work done on it.
 static func dress(model: Node3D, e: Dictionary) -> void:
+	if WhaleCuts.has(e["species"]):
+		WhaleCuts.dress(model, e)
+		return
 	if not ButcheryCuts.applies(e):
 		return
 	var did := ButcheryCuts.done(e)

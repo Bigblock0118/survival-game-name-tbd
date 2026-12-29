@@ -20,6 +20,7 @@ static func run(t) -> void:
 	_old_save(t, a)
 	_together(t, a)
 	_looks(t)
+	_whales(t)
 	t._clear_inv()
 	a.players[1]["skills"] = saved
 	a.survival_frozen = false
@@ -198,7 +199,7 @@ static func _together(t, a: GameAuthority) -> void:
 static func _looks(t) -> void:
 	var bad := PackedStringArray()
 	var slow := 0.0
-	for sp in ["red_deer", "hare", "raven", "minke_whale", "walrus", "trout", "edible_crab", "pond_turtle"]:
+	for sp in ["red_deer", "hare", "raven", "walrus", "trout", "edible_crab", "pond_turtle"]:
 		for i in Butchery.steps(_carcass(sp)).size():
 			var e := _carcass(sp, i, 1)
 			if ButcheryCuts.total(e) < 2:
@@ -226,3 +227,47 @@ static func _looks(t) -> void:
 	t.check(moved >= 3, "with the neck and the shoulders cut the head and the front legs lie apart (%d parts)" % moved)
 	whole.free()
 	cut.free()
+
+
+## Whales and the basking shark (WhaleCuts): both flanks are cut, a step that
+## comes twice takes one half each, and the fins keep their skin.
+static func _whales(t) -> void:
+	var bad := PackedStringArray()
+	for sp: String in WhaleCuts.SPECIES:
+		var m := WhaleCuts.flanks(sp)
+		var ss := Butchery.steps(_carcass(sp))
+		for i in ss.size():
+			var e := _carcass(sp, i)
+			var lay := CarcassSpots.layout(e)
+			var sides := {}
+			for v: Vector3 in lay["norms"]:
+				sides[signf(v.x)] = true
+			if sides.size() < 2 and str(ss[i]["verb"]) != "Cut out the liver":
+				bad.append("%s step %d is cut on one side" % [sp, i])
+			var part := WhaleCuts._part(e, i)
+			var twice := ss.filter(func(s: Dictionary) -> bool: return s["verb"] == ss[i]["verb"]).size() > 1
+			if twice and int(part[1]) - int(part[0]) > (int(m["b"]) - int(m["a"])) * 0.6:
+				bad.append("%s step %d takes the whole body" % [sp, i])
+			var deep := PackedByteArray()
+			deep.resize(int(m["nz"]) * int(m["ny"]) * 2)
+			WhaleCuts._cut(deep, m, e, i, [0])
+			var cut := deep.size() - deep.count(0)
+			WhaleCuts._cut(deep, m, e, i, range(int(ss[i]["swings"])))
+			if cut == 0 or deep.size() - deep.count(0) <= cut:
+				bad.append("%s step %d shows no work" % [sp, i])
+		var fins := 0
+		var wide: PackedFloat32Array = m["wide"]
+		for z in int(m["nz"]):   # above the back: only the fin on it
+			fins += 1 if int(m["top"][z]) < int(m["ny"]) - 3 and wide[(int(m["ny"]) - 1) * int(m["nz"]) + z] == 0.0 else 0
+		if fins == 0:
+			bad.append("%s has no fin left out" % sp)
+	t.check(bad.is_empty(), "whales are cut down both flanks, half and half where a step comes twice, and keep their fins (%s)" % ", ".join(bad.slice(0, 5)))
+	var model := AnimalModels.build(_carcass("orca", 1), 4)
+	var e2 := _carcass("orca", 1)
+	e2["spots"] = [0, 1]
+	e2["work"] = 2
+	CarcassMarks.dress(model, e2)
+	var mi := model.get_node("Body/Body").get_child(0) as MeshInstance3D
+	t.check((mi.material_override as ShaderMaterial).shader.resource_path == WhaleCuts.SHADER and model.get_node_or_null("Body/Body/" + WhaleCuts.NODE) != null,
+		"a cut whale shows its flesh and ribs in its own voxels, the strip hanging where it is still fast")
+	model.free()

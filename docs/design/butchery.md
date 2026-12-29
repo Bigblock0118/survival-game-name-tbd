@@ -15,6 +15,7 @@ Each animal takes as long as it did, and gives as much meat, bone, sinew and fea
 | Gut, clean, cut out the liver | along the belly, each from where the last one ended | the belly opens |
 | Joint, take the bones | rows at the neck, shoulders, hips (or tail) and across the back | the head and legs come away and lie beside the body |
 | Blubber and meat of big sea animals | strips over the body, one beside the next | each strip comes off; the far side is cut from the far side |
+| Minke whale, orca, basking shark | strips down both flanks, from the back to the belly | the animal's own voxels, one layer deeper each step: skin, red flesh with a pale edge of blubber, ribs you can see through, then nothing; fins, head and tail stay |
 | Fish, crabs, small birds, the turtle's shell | one to six marks | a small cut |
 
 - **The skin's quality follows the cuts, and nothing else does.**
@@ -35,8 +36,11 @@ Left out, as the spec said: rolling the animal over, hanging it up, and meat spo
 - `CarcassShape` measures the drawn model once a species and step: a grid of heights over the body, without its fins, and where its limbs join.
   A new animal needs nothing here.
 - `CarcassSpots` lays the places out over that, `CarcassMarks` aims at them, draws the marks and dresses the model, and `CarcassCuts` builds the cuts as small blocks.
+- `WhaleCuts` does all of that for the two whales and the basking shark, which lie on their bellies (Block, 2026-12-29: "looks good for animals whales need improvement").
+  It measures the two flanks from the model's voxels, leaving out fins, and `whale_cuts.gdshader` colours or leaves out each voxel by how deep it is cut.
+  A step that comes twice takes the front half first, then the rear; the shark's liver is a slit low on one flank.
 - On an animal too tall to see over (1.2 m), places lie on its two flanks.
-  A place on the side turned away can't be aimed at until nothing else is left, so a whale against a cliff can still be finished.
+  A place on the side turned away can't be aimed at until nothing else is left, so an animal against a cliff can still be finished.
 - `SpotAim` is the player's sweep over marks, for pieces and carcasses (moved out of `player.gd`).
 - A carcass from an older save goes on where it was: its `work` counts from the first place, and the save format is unchanged.
 

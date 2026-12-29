@@ -16,6 +16,8 @@ static func layout(e: Dictionary) -> Dictionary:
 
 
 static func layout_as(e: Dictionary, lk: String, n: int) -> Dictionary:
+	if WhaleCuts.has(e["species"]):
+		return WhaleCuts.layout(e)
 	var key := "%s|%d|%s|%d" % [AnimalModels.look_key(e), int(e.get("step", 0)), lk, n]
 	var kept := CarcassShape.cache()
 	if not kept.has(key):

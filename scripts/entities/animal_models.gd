@@ -44,8 +44,8 @@ const SWIMMERS := ["trout", "pike", "perch", "eel", "cod", "herring", "flounder"
 	"harbour_porpoise", "white_beaked_dolphin", "basking_shark", "minke_whale",
 	"arctic_char", "chub", "dace", "minnow", "bullhead", "barbel", "rudd", "sturgeon", "young_mullet",
 	"sand_eel", "stickleback", "sand_goby", "hermit_crab"]
-## The stranded whale lies belly down on the beach, as they wash up.
-const LIE_FLAT := ["flounder", "edible_crab", "lobster", "minke_whale", "common_stingray", "curled_octopus", "sand_goby", "hermit_crab", "adder", "pond_turtle"]
+## Stranded whales and the basking shark lie belly down on the beach, as they wash up.
+const LIE_FLAT := ["flounder", "edible_crab", "lobster", "minke_whale", "orca", "basking_shark", "common_stingray", "curled_octopus", "sand_goby", "hermit_crab", "adder", "pond_turtle"]
 
 ## Per species: the size of one coat pixel in metres (bigger animals have
 ## bigger pixels, like the reference models), the flat colour shown when the
@@ -220,8 +220,8 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 	var step := int(e.get("step", 0)) if dead else 0
 	var ctx := {
 		"sp": sp,
-		"skinned": dead and step >= 1,
-		"gutted": dead and (step >= 2 or (steps_total > 0 and step >= steps_total)),
+		"skinned": dead and step >= 1 and not WhaleCuts.has(sp),   # those lose theirs strip by strip
+		"gutted": dead and not WhaleCuts.has(sp) and (step >= 2 or (steps_total > 0 and step >= steps_total)),
 		"mul": Color.WHITE,
 		# A young animal (Husbandry) has its own look, not a shrunk adult's:
 		# down on chicks, stripes on piglets, no horns or tusks, a big head.
