@@ -14,6 +14,9 @@ static func _light_mesh(ev: EntityViews, e: Dictionary, root: Node3D) -> void:
 		return
 	model.rotation = Vector3.ZERO
 	model.position.y = 0.16 if Lights.is_torch(str(st["item"])) else 0.022
+	# Keeping layer 1 as well would still let the flame shadow its own model.
+	for part in model.find_children("*", "MeshInstance3D", true, false):
+		(part as MeshInstance3D).layers = LightViews.PLACED_LAYER
 	root.add_child(model)
 	LightViews.set_lit(LightViews.anchor(model), Lights.glow_of(st))
 
