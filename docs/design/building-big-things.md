@@ -1,6 +1,6 @@
 # Big things put up piece by piece
 
-First draft on main (racks and boats in pull request 1282, machines and mills in pull request PRNUM), part of [hands-on crafting](../roadmap/hands-on-crafting.md).
+First draft on main (racks and boats in pull request 1282, machines and mills in pull request 1304), part of [hands-on crafting](../roadmap/hands-on-crafting.md).
 Block decided it on two cards: big things are "put up part by part on the spot" (question 109104, 2026-12-28) and "Build it as planned" (2026-12-28, evening).
 This is an early draft that may change; a branch that changes it updates this file.
 It covers 13 racks and boats: the drying, clothes and tool racks, three fish frames, the raised cache, the compost bin, the loom, the hide boat, the pole drag sled, the plank sledge and the cart.
