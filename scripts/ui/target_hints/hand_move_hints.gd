@@ -20,7 +20,9 @@ static func _clay(e: Dictionary, cell: int) -> Array:
 	var k := ClayForm.next(e)
 	var lay := ClayForm.refuse(e, cell, true)
 	var acts := []
-	if k < n:
+	if cell >= 0 and ClayForm.done_at(e, cell) >= 0:
+		acts.append(["LMB", str(lk["spoil"]), false])
+	elif k < n:
 		acts.append(["LMB", "%s (%d of %d)" % [str(lk["lay"]), k + 1, n], lay == "" and ClayForm.waiting(e) == 0])   # smoothing comes first: laid over, it leaves a seam
 	if not ClayForm.single(e):
 		acts.append(["RMB", str(lk["smooth"]), ClayForm.waiting(e) > 0])

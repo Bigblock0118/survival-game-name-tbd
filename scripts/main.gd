@@ -152,6 +152,9 @@ func _start_world() -> void:
 	WorldStart.surroundings(self)
 	WorldStart.panels(self)
 	_start_net(launch)
+	Cheats.set_on(authority, Cheats.for_world(world_id, launch["mode"] == "join"))
+	if not Cheats.is_on(authority):
+		Cheats.clear(authority)
 	var loaded := _open_launched_world(launch)
 	if launch["mode"] != "join":
 		CharacterCreator.open_if_needed(self)   # the look is chosen once per world (question 3201)
@@ -287,12 +290,17 @@ func _start_net(launch: Dictionary) -> void:
 		elif net.host(port, nm, open_port, coop_panel.password()) == OK:
 			NetSession.remember_name(nm))   # "Your name" starts with it next time (question 2431)
 	coop_panel.join_requested.connect(func(addr, port, nm):
+		# Joining leaves this world for the host's: save it first (Block, 2026-12-28).
+		if world_id != "" and not net.online() and not _save(SaveSlots.save_path(world_id), "Saved before joining"):
+			return
 		NetSession.set_launch({"mode": "join", "address": addr, "port": port, "name": nm, "password": coop_panel.password()})
 		get_tree().paused = false
 		get_tree().reload_current_scene())
 	coop_panel.leave_requested.connect(_leave_coop)
 	coop_panel.invite_status.connect(func(t): hud.message(t, 12.0))
 	net.status.connect(func(t): hud.message(t, 8.0))
+	net.put_back.connect(_on_put_back)
+	hud.cheats_toggled.connect(_set_cheats)
 	authority.feedback.connect(net.host_feedback)
 	authority.player_respawned.connect(net.host_respawned)
 	authority.player_died.connect(net.host_died)
@@ -379,7 +387,10 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 			var at = res.get("position", (args[1] as Dictionary).get("position") if args.size() > 1 and args[1] is Dictionary else null)
 			if res.get("ok", false) and at is Vector3:
 				player.feedback.play("place", at, -4.0)
+				MaterialCues.after(player.feedback, res, at)
 		"request_interact":
+			if args.size() > 1 and args[1] is Dictionary:
+				MaterialCues.after(player.feedback, res, (args[1] as Dictionary).get("position", player.position))
 			if res.get("action", "") == "workpiece":
 				_open_workpiece(int(res["id"]))
 			elif res.get("action", "") == "open_storage":
@@ -397,12 +408,14 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 ## they hit.
 func _on_net_acted(pid: int, method: String, res: Dictionary, target: Dictionary) -> void:
 	var lands := remote_players.act(pid, method, res)   # seconds till their tool gets there
+	WoundLook.after(authority.entities, res, lands)   # and the animal's flinch with it
 	if method == "request_throw":
 		thrown_views.show_throw(pid, res)
 	if method in ["request_swing", "request_scoop", "request_thrust"] and target.has("position"):
 		player.feedback.later(lands, res, target)
 	elif method == "request_place" and res.get("ok", false) and res.has("position"):
 		player.feedback.play("place", res["position"], -4.0)
+		MaterialCues.after(player.feedback, res, res["position"])
 
 
 ## The host paused or resumed the world for everyone (Block, question 88).
@@ -436,6 +449,31 @@ func _leave_coop() -> void:
 	net.stop()
 	hud.message("Stopped hosting. The others' characters stay in the save for when they rejoin.", 8.0)
 	_close_panels()
+
+
+## Esc → Allow debug / cheats: the world's switch, the host's in co-op.
+func _set_cheats(on: bool) -> void:
+	if net.is_client():
+		return
+	Cheats.switch(authority, on)
+	SaveSlots.set_cheats(world_id, on)
+
+
+## The world's cheats are off (switched off, or a save made while flying):
+## come down, and close the F6 menu.
+func _keep_cheats_off() -> void:
+	if Cheats.is_on(authority):
+		return
+	if player.flying:
+		Cheats.land(player)
+	if debug_menu.visible:
+		_close_panels()
+
+
+func _on_put_back(pos: Vector3) -> void:
+	player.position = pos
+	Cheats.land(player)
+	hud.message(Cheats.HOST_OFF)
 
 
 ## The authority moved the player back to their spawn point after death.
@@ -496,9 +534,15 @@ var _one_life_shown := false   # the end of a one-life world is on screen
 ## The world is saved once more first, with its end in it, so looking round
 ## it later shows it as it ended (question 1391); then no more saves.
 func _note_one_life_end(_pid: int, _cause: String, _at: Vector3) -> void:
-	if OneLife.is_over(authority) and not net.is_client() and world_id != "" and not SaveSlots.info(world_id)["ended"]:
-		_save(SaveSlots.save_path(world_id), "The world has ended. Last save", false, true)
-		SaveSlots.mark_ended(world_id, OneLife.ended(authority))
+	if OneLife.is_over(authority) and not net.is_client():
+		_save_the_end()
+
+
+## The ended world's last save and the closing of its folder, tried again by
+## each later save until the save works.
+func _save_the_end() -> bool:
+	return OneLife.close_world(authority, world_id,
+		_save.bind(SaveSlots.save_path(world_id), "The world has ended. Last save", false, true))
 
 
 ## Every frame: another player's death ended the one-life world we are in, so
@@ -676,7 +720,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				_open_guide(GuideTarget.page(player.target, entities, _target_info()[0]))
 		KEY_F6:
 			if not _menu_open:
-				_toggle_panel(debug_menu)
+				if Cheats.is_on(authority):
+					_toggle_panel(debug_menu)
+				else:
+					hud.message(Cheats.OFF)
 		"map":
 			_toggle_map()
 		"coords":
@@ -699,7 +746,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		"chat":
 			# T opens the co-op chat line (Block, question 3230); Shift+T
 			# is the debug hour skip that T used to be.
-			if event.shift_pressed:
+			if event.shift_pressed and Cheats.is_on(authority):
 				debug_menu.skip_hours(1.0)
 			else:
 				_open_chat()
@@ -718,7 +765,7 @@ func _open_chat() -> void:
 	if _menu_open:
 		return
 	if net == null or not net.online():
-		hud.message("T opens the chat in a co-op game (Esc → Co-op...). Shift+T skips an hour (debug).")
+		hud.message("T opens the chat in a co-op game (Esc → Co-op...)." + (" Shift+T skips an hour (debug)." if Cheats.is_on(authority) else ""))
 		return
 	if not chat_box.is_open():
 		_close_panels()
@@ -759,6 +806,9 @@ func bug_context() -> Dictionary:
 
 ## Debug and game actions shared by the hotkeys and the debug menu.
 func _debug_action(what: String) -> void:
+	if (what == "fly" or what.begins_with("to_")) and not Cheats.is_on(authority):
+		hud.message(Cheats.OFF)
+		return
 	if what.begins_with("to_"):
 		net.long_step_ahead()   # an F6 jump can make far land in one frame: co-op waits for it (NetSession)
 	match what:
@@ -967,7 +1017,7 @@ func _on_pick_chosen(id: int, rid: String) -> void:
 	elif Coiling.is_coil(r):
 		hud.tip("Build the pot from the base up. Aim beside it, at the next coil's height and as far out as the gold outline. Left-click to lay the coil, then right-click to smooth it into the one below.", 10.0)
 	elif ClayForm.forms(rid):
-		hud.tip("Form it piece by piece, like a coil pot. Left-click lays the next piece out to the gold line, then right-click smooths it in.", 10.0)
+		hud.tip(ClayForm.how_to(rid), 10.0)
 	elif r["kind"] == "pattern":
 		hud.tip("Left-click to strike away the material outside the gold outline, working in from the edge. Before your first strike, press R to turn the outline or right-click to move it.", 10.0)
 
@@ -1017,6 +1067,7 @@ func _set_paused(p: bool) -> void:
 	player.input_enabled = not p
 	_apply_pause()
 	hud.set_paused(p)
+	hud.show_cheats(Cheats.is_on(authority), net.is_client())
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if p else Input.MOUSE_MODE_CAPTURED)
 
 
@@ -1026,13 +1077,14 @@ func _player_view() -> Dictionary:
 
 
 ## `final`: the one save made as a one-life world ends (question 1391).
-func _save(path: String, label: String, quick := false, final := false) -> bool:
+## `before_swap`: SaveSystem.save_game's.
+func _save(path: String, label: String, quick := false, final := false, before_swap := Callable()) -> bool:
 	if net.is_client():
 		hud.message("Only the host saves the game.")
 		return false
 	if OneLife.is_over(authority) and not final:   # an ended one-life world keeps the save it ended with (question 1062)
-		return true
-	var r := SaveSystem.save_game(path, world, entities, authority, clock, _player_view(), quick)
+		return _save_the_end()
+	var r := SaveSystem.save_game(path, world, entities, authority, clock, _player_view(), quick, before_swap)
 	if r["ok"]:
 		hud.message("%s: %d edited chunks, %.1f KB, %.0f ms" % [label, r["chunks"], r["bytes"] / 1024.0, r["ms"]])
 		SaveSlots.note_saved(world_id, clock.hours, _played_s)
@@ -1180,11 +1232,12 @@ func _process(delta: float) -> void:
 		var every := GameSettings.autosave_s()
 		if every > 0.0 and _autosave_timer >= every and not net.is_client():
 			_autosave_timer = 0.0
-			SaveSlots.rotate_autosaves(world_id)   # keep the last few (Block, question 753)
-			_save(SaveSlots.autosave_path(world_id), "Autosaved", true)
+			# The last few are kept (Block, question 753), moved along once the new one is written.
+			_save(SaveSlots.autosave_path(world_id), "Autosaved", true, false, SaveSlots.rotate_autosaves.bind(world_id))
 			t = FrameTimes.lap("autosave", t)
 	elif CharacterCreator.is_open(self) and not net.online():
 		authority.step_background_land()
+	_keep_cheats_off()
 	# The floating origin (docs/design/world-origin.md): the drawn world stays
 	# centred on the camera; game state keeps world coordinates.
 	WorldOrigin.follow(self, player.camera)
@@ -1283,12 +1336,16 @@ func _update_hud(slow := true) -> void:
 		one_life_hud.set_state(OneLife.is_on(authority), OneLife.is_over(authority), spectator.status_text())
 		var badges := HudStatus.badges(v, felt, warmth, authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false)),
 			PlayerSurvival.cold_causes(authority, local_pid))
+		var friend := CoopSleep.badge(authority, local_pid)
+		if not friend.is_empty():
+			badges.append(friend)
 		_badges = badges.map(func(b): return str(b[0]))
 		if FoodPoisoning.is_ill(v):
 			_badges.append("ill")   # one name for every poisoning badge
+		if not friend.is_empty():
+			_badges.append(CoopSleep.STATUS)
 		hud.set_status(badges)
-	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs %.0f times as fast.  %s  Z to get up." % [
-		clock.label(), clock.time_scale, ("Rested; sleep on or get up." if float(v["awake"]) <= 0.0 else "%.0f h of exhaustion left." % float(v["awake"]))])
+	hud.set_sleeping(bool(v.get("asleep", false)), CoopSleep.sleep_text(authority, local_pid, clock, v))
 	hud.set_inventory(inv)
 	hud.set_load(authority.carry_kg(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), authority.heavy_kg())
 	var info := _target_info()
@@ -1319,8 +1376,14 @@ func _update_hud(slow := true) -> void:
 	if uline != "":
 		hud.tip(uline)
 	_playtest.hint(_hint_id, str(hint.get("text", "")))
-	hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), maxf(player.take_up_progress(), HandAssembly.progress(authority, local_pid))),
-		authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
+	var spin := -1.0
+	if player.input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not v.get("asleep", false):
+		spin = Spinning.held_progress(authority, local_pid, player.target)
+	if spin >= 0.0:
+		hud.set_progress(spin)
+	else:
+		hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), maxf(player.take_up_progress(), HandAssembly.progress(authority, local_pid))),
+			authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
 	hud.set_minimap(Maps.minimap_view(authority, local_pid))
 	hud.set_coords(authority.players[local_pid]["pos"], bool(GameSettings.get_value("gameplay", "coordinates")))
 	if hud.perf_visible():

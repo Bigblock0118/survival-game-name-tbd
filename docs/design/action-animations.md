@@ -65,6 +65,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   They breathe at rest, bob in a figure of eight with each pair of steps on the ground, and the tool drops lower at a sprint.
   They lag 1 to 3 degrees behind a turn of the head, more for a heavier item, and a new item in the main hand comes up from below in 0.18 s.
   While a piece is held up and worked place by place they stay still, so the hand stays on the piece.
+  Options → Accessibility → "Camera motion" turns down the walking bob and the lag, and the view's dip and roll on a blow ([comfort-options.md](comfort-options.md)).
   The camera itself does not bob, and other players don't see any of this.
 - Hands working a piece, first person (asked for by Block, 2026-12-28; first draft on main, pull request 1182; `CraftStance`, `scripts/player/craft_stance.gd`, numbers in `data/motions.json` "fp_craft").
   While a piece is worked, the working hand comes in from the side, both hands come up to it and a free left hand steadies it.

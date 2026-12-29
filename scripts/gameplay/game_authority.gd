@@ -113,10 +113,14 @@ func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	world.log_edits = true
 	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid) * Classes.mult(self, pid, "fire_warmth")
 	warmth_sources["shelter"] = func(pid: int) -> float: return Shelters.warmth_for(self, pid)
-	world.on_filled = func(cc: Vector2i) -> void: Trails.restamp(self, cc)
+	world.on_filled = _on_column_filled   # not a lambda: one reads as valid after its authority is freed
 	warmth_sources["wind"] = func(pid: int) -> float: return Weather.wind_chill_for(self, pid)
 	warmth_sources["cave"] = func(pid: int) -> float: return Caves.warmth_for(self, pid)
 	inventory_changed.connect(func(pid: int) -> void: Maps.fill_found(self, pid))   # old maps found at camps
+
+
+func _on_column_filled(cc: Vector2i) -> void:
+	Trails.restamp(self, cc)
 
 
 func add_player(id: int, pos: Vector3) -> void:
@@ -1128,6 +1132,26 @@ func request_quick_move(pid: int, addr: String, selection := {}) -> Dictionary:
 	return {"ok": true, "action": "move"}
 
 
+## The switch that fills a worn basket before the hotbar (BagRules).
+func request_bag_first(pid: int, on: bool) -> Dictionary:
+	if not players.has(pid):
+		return _fail(pid, "")
+	BagRules.set_first(inventory(pid), on)
+	inventory_changed.emit(pid)
+	return {"ok": true, "action": "bag"}
+
+
+## Keep a kind of item for the basket once its stacks are full, or stop.
+func request_bag_item(pid: int, item_id: String, on: bool) -> Dictionary:
+	if not players.has(pid):
+		return _fail(pid, "")
+	var why := BagRules.set_item(inventory(pid), item_id, on)
+	if why != "":
+		return _fail(pid, why)
+	inventory_changed.emit(pid)
+	return {"ok": true, "action": "bag"}
+
+
 ## The inventory as the inventory panel sees it: with the open storage's
 ## slots as "store:N" (see Storage.view). Read-only for callers.
 func inventory_view(pid: int) -> Dictionary:
@@ -1376,7 +1400,7 @@ func to_save() -> Dictionary:
 	var saved_players := GodMode.without(players.duplicate(true))   # god mode is never saved
 	return {"players": saved_players, "work": work.duplicate(), "cured_until": cured_until,
 		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow), "dams": Dams.to_save(dams), "dam_next": dam_next,
-		"flow_pending": WaterFlow.pending_to_save(self), "dam_checks": Dams.checks_to_save(dam_checks), "lightning": Lightning.to_save(self),
+		"flow_pending": WaterFlow.pending_to_save(self), "dam_checks": Dams.checks_to_save(self), "lightning": Lightning.to_save(self),
 		"floated_until": floated_until, "away": GodMode.without(away.duplicate(true)), "beams": beams.duplicate(true),
 		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self),
 		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self), "jimbo": Jimbo.to_save(self), "pvp": Pvp.to_save(self), "ice_holes": ice_holes.duplicate()}

@@ -99,6 +99,18 @@ Block chose "All of those and a rain run" from what the reviews and that night's
 - **A third night 3 run, in the rain.** A game test, so it has its own pull request and its plan lines are in [the Stone Age playtest plan](m6-stone-age-playtest.md).
   First draft on main (pull request 906).
 
+## Preview tools, a save and stack rule and two skills (asked for by Block, 2026-12-28)
+
+First draft on main (pull request 1153).
+
+- **See art without loading a world.** `tools/lookdev/lookdev.tscn` is a small stage under the game's own light, with dawn, noon, dusk, campfire, rain and snow.
+  `tools/pictures/tile_sheet.py` shows a block texture tiled at 1 m, 10 m and 40 m, and `tools/animation/motion_strip.gd` shows six frames of any motion.
+  All three are under `tools/`, which Godot ignores and the export leaves out, so none of it ships; Block's words named `scenes/lookdev.tscn`, and it is under `tools/` for that reason.
+- **A rule for stacks, saves and co-op.** `.claude/rules/state-and-saves.md` is a short checklist of the places a new stack key, saved state or request has to be wired.
+- **Two skills.** `add-recipe-or-craft` and `add-motion`.
+- **Art sources.** Block lets Material Maker graphs, Blockbench models and CC0 pictures reworked by a script be used beside the Python generators, with the usual provenance record, and wants a block texture shown tiled 4×4 (skill `art-preview`).
+- **The GDScript lint** Block's message asked about was already on main (pull request 435): it catches unused variables, not unreachable code.
+
 ## Not chosen yet
 
 - Uploading playtest builds to itch.io with `butler` for testers outside the team: Block left it for later on the second card and again on the third.

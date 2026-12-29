@@ -12,6 +12,12 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 - **Resolution (decided by Block):** 64×64 textures, one per 1 m block face. A 0.5 m cell shows its quarter of the texture.
 - **How they're drawn (decided by Block):** a texture array (one image per layer) sampled with world-position UVs, so cells and whole blocks line up seamlessly.
+- **Block faces redrawn from shapes (asked for by Block, 2026-12-28; first draft on main (pull request 1154)):** Block's three rules (macro shapes first, hue-shifted shadows, readable at 1, 10 and 40 m) are in `docs/texture_style.md`.
+  Every new picture carries height in its alpha channel.
+  Block picked Material Maker for every block face (decided by Block, 2026-12-28, question 115401); its sources go in `tools/materials/`.
+  The first set is redone in it (dirt, subsoil, gravel, granite, limestone, the dry stone walls and the planks), with plain edges so faces can still turn.
+  Block OK'd the look of the first set (2026-12-28).
+  Next step: the rest of the block faces, after Block OKs a short plan for them.
 - **One shade per material (asked for by Kyle, 2026-12-21; built):** neighbouring blocks of one textured material are drawn at the same brightness.
   The mesher used to give every block (and every 0.5 m cell) a random brightness tint of 0.93 to 1.05, which showed as a patchwork of light and dark squares on open grass and dirt.
   Textured faces now carry only the face shade; variety comes from the texture's look variants, which only rearrange detail.
