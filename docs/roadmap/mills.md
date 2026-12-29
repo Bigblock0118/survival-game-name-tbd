@@ -19,5 +19,29 @@ So the work first stayed on its own branch with a draft pull request, until Bloc
 - **First draft on main (pull request 609; Block, 2026-12-23, material-loss audit):** guard powered and hand grinding against stock that rots while loaded, preserve it for collection, and report the blocked load in the target box; next the playtest.
 - **First draft on main (pull request 1162; asked for by Block, 2026-12-28, after his playtest):** dams and trenches work however they are built: a dam closed on the dry bank fills, thin walls hold, dips fill first, a full pond spills at its dam so a wheel there gets a real share of the stream, trenches run down slopes and drain or refill a pond.
   How it works: `docs/design/water-power-and-dams.md`; numbers as built: `docs/questions/q116200-dams-and-trenches.md`.
-  A dug channel still has no current: question 116203 asks Block whether that comes next.
-- **Later (not decided):** overshot wheels fed by a dug race (needs a current in races), and the "kinetics and automation" line in `docs/roadmap/later-ages.md`.
+- **First draft on main (pull request 1201; decided by Block, question 116203, 2026-12-29):** water runs with a current along a channel the player digs; see "Channels with a current" below.
+- **Later (not decided):** overshot wheels fed by a dug race, and the "kinetics and automation" line in `docs/roadmap/later-ages.md`.
+
+## Channels with a current (Block, question 116203, 2026-12-29)
+
+**Decided (Block, on a card): "Yes, build it next".** A channel dug off a stream or pond to lower ground runs, so a wheel or sluice can stand beside it.
+**State:** first draft on main (pull request 1201).
+How it works: `docs/design/dug-channels.md`; numbers as built: `docs/questions/q120100-dug-channels.md`.
+**Next step:** the playtest, with a mill on a channel dug off a stream and one off a dam's pond.
+
+The plan (approved by Block on a card, 2026-12-29: "Build it as planned"):
+
+- **When a channel runs:** its water is joined to a stream, a pond or a dam's pool at one end, and its other end is lower: it joins lower water, or opens onto lower ground, where the water runs out and soaks away.
+  A channel with a closed end, or with both ends at the same level, fills and stands still, as now.
+- **How fast:** the more it falls for its length, the faster it runs, from a slow drift to about a river's pace, and it follows the seasons and rain like a stream.
+  A wide or deep channel carries more water at the same fall.
+- **Drops:** where the bed steps down a block or more, the water falls white there, and a waterwheel beside the drop takes the power of the fall, as it does below a dam.
+- **From a dam:** a channel cut into the pond's rim lower than the dam becomes the pond's way out: the pond settles to the channel's mouth and the stream's water goes down the channel instead of over the dam.
+- **Shutting it:** a block across the mouth stops the current within a few game minutes; digging it out starts it again.
+- **Channels dug before this:** they start running once a block in or beside them changes.
+- **What feels it:** everything that reads the current through `VoxelWorld.flow_at` or `WaterPower.sample`: the waterwheel mill, sluices, wading and swimming, canoes, floating things, fish, ice, how safe the water is to drink, the water's look and its sound.
+- **The stream itself:** it keeps its level and its current however many channels are cut from it, as every river and pond has endless water today.
+- **Not in it:** no new items, no sluice gate, no water running over ground nobody dug, and overshot wheels stay in the bronze age, fed from a dam's spill (questions 1474 and 101906).
+
+It comes with smoke checks (`tests/smoke_dug_channels.gd`), a field guide page ("Channels and mill races"), a first-time tip and the line under the crosshair.
+Speeds, the longest channel and the widest cut into a pond are tuning numbers, recorded as built until a playtest.

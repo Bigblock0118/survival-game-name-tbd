@@ -15,6 +15,7 @@ global uniform float wind_gust;
 #include "res://scripts/world/season.gdshaderinc"
 #include "res://scripts/entities/fade_dither.gdshaderinc"
 #include "res://scripts/world/snow_height.gdshaderinc"
+#include "res://scripts/world/ground_tone.gdshaderinc"
 
 // Snow over the grass (Kyle, 2026-12-28: "snow should not show the grass in
 // it"): as it deepens to grass_bury_cm it presses the blades down, and from
@@ -118,6 +119,7 @@ void vertex() {
 		float tip = fract(r.z * 5.31 + r.w * 2.9) * grass_vary_tint.y * clamp(t - 0.4, 0.0, 1.0);
 		grass_tint = mix(vec3(1.0 + warm * 0.6, 1.0, 1.0 - warm), vec3(1.25, 1.12, 0.7), tip);
 	}
+	grass_tint *= ground_tone(MODEL_MATRIX[3].xyz + world_origin);   // as the ground it stands on
 	if (snow_any > 0.05) {
 		vec3 foot = MODEL_MATRIX[3].xyz + world_origin;
 		ivec2 sc = ivec2(floor(foot.xz - cover_origin));

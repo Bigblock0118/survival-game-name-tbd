@@ -5,7 +5,8 @@ extends RefCounted
 ## (dirt, sod, stones, clay, logs laid as blocks) is a dam once it closes the
 ## channel from bank to bank: the water behind it rises a block at a time to
 ## the dam's lowest point (or a low bank), stands still as a pool, and spills
-## over there. The spill is white water (`VoxelWorld.spill_at`) and gives a
+## over there, unless a channel cut into its edge below that takes the water
+## first (DamMouths). The spill is white water (`VoxelWorld.spill_at`) and gives a
 ## waterwheel its head of fall (`VoxelWorld.spill_info`, read by
 ## `WaterPower.wheel_power_w`). Take a block out of the dam and the pool
 ## drains back a block at a time. Beaver dams will use the same pools.
@@ -203,7 +204,7 @@ static func _try_new(a: GameAuthority, c: Vector2i, need: Variant = null, keep :
 		return
 	if w.get_block(c.x, level, c.y) != VoxelDefs.WATER:
 		return
-	var f := flood(a, c, level + 1, {}, need)
+	var f := DamMouths.flood(a, c, level + 1, {}, need)
 	if f.has("need"):
 		return
 	if not f["ok"]:
@@ -353,7 +354,7 @@ static func _step_pool(a: GameAuthority, id: int, need: Variant = null) -> bool:
 	var was: float = float(d.get("due", INF))
 	d["due"] = INF
 	if level > int(d["base"]) and d.get("look", true):
-		var hold := flood(a, seed, level, cols, need)
+		var hold := DamMouths.flood(a, seed, level, cols, need)
 		if hold.has("need"):
 			d["due"] = was
 			return false
@@ -363,12 +364,13 @@ static func _step_pool(a: GameAuthority, id: int, need: Variant = null) -> bool:
 			_clear_spill(a, id)
 			d["due"] = was
 			return _step_pool(a, id, need)
-		d["held"] = _reach(hold["wet"], level)
+		d["held"] = _reach(hold.get("reach", hold["wet"]), level)
+		d["race"] = hold.has("race")
 		d["look"] = false
 		if need != null:
 			d["due"] = was   # the second look, for the next rise, next frame
 			return false
-	var up := flood(a, seed, level + 1, cols, need)
+	var up := DamMouths.flood(a, seed, level + 1, cols, need)
 	if up.has("need"):
 		d["due"] = was
 		return false
@@ -388,7 +390,7 @@ static func _step_pool(a: GameAuthority, id: int, need: Variant = null) -> bool:
 		a.dams.erase(id)
 		_keep_try(a, seed, level, up)
 		return true
-	_set_spill(a, id, up["leaks"])
+	_set_spill(a, id, [] if d.get("race", false) else up["leaks"])   # its water leaves down the channel
 	return true
 
 
@@ -446,8 +448,9 @@ static func _fill(a: GameAuthority, id: int, budget_us: int) -> bool:
 	d["level"] = y
 	# The water it stands in now, and any trench that joined it before.
 	var held: Dictionary = (d["held"]["wet"] as Dictionary).duplicate()
-	held.merge(wet)
+	held.merge(up.get("reach", wet))
 	d["held"] = _reach(held, y)
+	d["race"] = up.has("race")
 	_clear_spill(a, id)
 	if not blocks.is_empty():
 		var r := Rect2i(blocks[0], Vector2i.ONE)
@@ -524,6 +527,7 @@ static func _drain_top(a: GameAuthority, id: int, budget_us: int) -> bool:
 	w.edit_log.resize(logged)
 	if r.size != Vector2i.ZERO:
 		w.mark_flow_changed(r)
+		WaterRaces.note_rect(a, r)   # channels fed by it
 	if int(d["level"]) <= int(d["base"]):
 		for c in cols.keys():
 			var rec: Array = cols[c]
@@ -653,7 +657,11 @@ static func _pool_at(a: GameAuthority, c: Vector2i) -> int:
 ## column not filled yet: it adds every such column there and returns
 ## {"need": true}, reading none of them (filling one on this thread takes
 ## 5 to 20 ms, far longer where its region's workers are busy).
-static func flood(a: GameAuthority, seed: Vector2i, y: int, cols: Dictionary, need: Variant = null) -> Dictionary:
+## `walls` (a Dictionary: column -> true) are columns it doesn't enter; with
+## `mouths` (a Dictionary), nor does it enter ground the player dug: those
+## columns are added there instead (DamMouths).
+static func flood(a: GameAuthority, seed: Vector2i, y: int, cols: Dictionary, need: Variant = null,
+		walls: Variant = null, mouths: Variant = null) -> Dictionary:
 	var w := a.world
 	var cap := int(cfg().get("max_pool_blocks", 20000))
 	var out := {"ok": false, "blocks": [], "wet": {}, "hollows": [], "leaks": []}
@@ -733,6 +741,12 @@ static func flood(a: GameAuthority, seed: Vector2i, y: int, cols: Dictionary, ne
 						shut += 1
 						continue
 					chunk = cc
+				if (walls != null and walls.has(n)) or (mouths != null and DamMouths.dug(w, n, y)):
+					if mouths != null and not (walls != null and walls.has(n)):
+						mouths[n] = true
+					wet[n] = 0
+					shut += 1
+					continue
 				var b := w.get_block(n.x, y, n.y)
 				if b != VoxelDefs.AIR and not (b == VoxelDefs.WATER and cols.has(n)):
 					room = _open_cells(w, n, y, cols) if b == VoxelDefs.WATER or b == VoxelDefs.SUBDIV else 0

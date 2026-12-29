@@ -53,7 +53,14 @@
 		"shafts": 0.13,
 		"ease_s": 0.2
 	},
-	"exposure": 1.0,
+	"exposure": 1.1,
+	"_agx_about": "The AgX tone mapper (Block, 2026-12-28): bright colours fade toward white instead of clipping. white: how bright a light it takes to reach white; contrast: Godot's own default is 1.25; saturation: AgX also greys every colour by about a seventh, which this gives back, so sand and grass keep the colours they were drawn in.",
+	"agx": {"white": 16.29, "contrast": 1.25, "saturation": 1.18},
+	"_sky_share_about": "How much of the light in the shade comes from the sky itself (Block, 2026-12-28: about 0.6 to 0.8), cool from above and warm from the ground below, instead of one even colour; the shade's mean brightness stays the keys' ambient. bounce: how much of the light falling on the ground comes back up, red, green, blue.",
+	"sky_share": 0.7,
+	"bounce": [0.24, 0.19, 0.13],
+	"_ssao_about": "The Ambient occlusion option, on with Medium and High (Block, 2026-12-28: gentle, about 0.6 m): how far it reaches, how dark it gets and how sharply it falls off.",
+	"ssao": {"radius_m": 0.6, "intensity": 1.7, "power": 1.5},
 	"eyes": {"max_boost": 2.5, "full_light": 0.6, "dark_s": 20.0, "light_s": 2.0, "local_light": 0.5,
 		"open": {"none": 1.0, "covered": 0.7, "partial": 0.55, "shelter": 0.25, "solid_shelter": 0.15}},
 	"keys": [

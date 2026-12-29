@@ -7,7 +7,8 @@ extends Node
 ## Snow shows on the tops of blocks open to the sky. The block shader can't
 ## see what is overhead, so this builds a small cover map around the camera
 ## (`WIN` metres, one texel a metre, R = the height of the highest thing
-## that covers the column) a few columns a frame, and only while snow lies.
+## that covers the column) a few columns a frame, and only while snow lies or
+## the ground is wet enough for puddles, which keep out from under roofs too.
 ## A top face at or above its column's cover height gets the snow; beyond the
 ## map every top face counts as open. Sea water's cover moves with the tide
 ## (G = the share of the tide it takes, Sea.surface_shift): the flats the
@@ -35,6 +36,7 @@ extends Node
 const WIN := 96
 const STEP := 16                # the window moves in whole steps
 const BUDGET_US := 1500         # time spent building per frame
+const PUDDLE_WET := 0.15         # ground this wet has puddles (blocks.gdshader), which need the cover map too
 const UP := 24                  # blocks above the generated surface scanned
 const LAYER_MIN_CM := 2.0       # the raised layer shows from this depth (thinner snow is the block shader's white alone)
 const LAYER_FADE_M := 8.0       # the layer thins out over this before cover_far
@@ -59,6 +61,7 @@ var snow_cm := 0.0                    # at the camera
 var ice_cm := 0.0
 var _holes_shown := 0   # broken ice columns the water draws open (ThinIce)
 var snow_any := 0.0                   # the most at any height
+var ground_wet := 0.0                 # 0..1 after rain (WeatherView.wet, set by main)
 var layer: MeshInstance3D             # the raised snow layer near the camera
 var layer_mat: ShaderMaterial
 var trail_mat: ShaderMaterial         # the trails pressed into the layer (SnowTrailViews)
@@ -266,7 +269,7 @@ func update(hours: float, cam: Vector3) -> void:
 	block_mat.set_shader_parameter("tide_m", world.tide_m if world != null else 0.0)
 	_show_holes(hours, cam)
 	SeaWaves.to_shader(water_mat, world, cam, hours)
-	if snow_any < 0.05:
+	if snow_any < 0.05 and ground_wet < PUDDLE_WET:
 		_build_row = -1
 		return
 	var want := Vector2i(floori((cam.x - WIN * 0.5) / STEP) * STEP, floori((cam.z - WIN * 0.5) / STEP) * STEP)

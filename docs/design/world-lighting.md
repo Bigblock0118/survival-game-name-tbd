@@ -16,3 +16,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   The sun or moon draws its shadow pass only while it gives light (`WorldLighting.shadows_on`, the Shadows option, and the light's energy above 0): under the horizon, with the moon set or new, its energy is 0 and Godot would still draw every caster for nothing (half the graphics card's time on a moonless night on lavapipe; `docs/report/2026-12-23-snow-low-sun-gpu.md`).
   Below `sun.one_split_below_deg` in `data/lighting.json` (5°) the light casts its shadows in one split instead of two, since a grazing light about doubles the shadow pass's filling for the same triangles (Block, question 3310, 2026-12-23).
   The sky's uniforms are only set when the light has moved enough to see, since each change redraws its reflection map.
+- Light in the shade (asked for by Block, 2026-12-28): the ambient light comes partly from the sky (`sky_share` 0.7 in `data/lighting.json`), so tops in shadow are cooler and undersides warmer (`bounce`, the sunlit ground's light, in the sky shader's lower half for the ambient light only).
+  `WorldLighting._split_ambient` takes the sky's mean light off the even part, so the shade stays as bright as the keys say; the share goes down in caves, under water and at night, where the sky is brighter than the shade should be.
+  The tone mapper is AgX (`agx`: white, contrast, saturation), with `exposure` 1.1 so mid tones match the Filmic picture before it.
+  Ambient occlusion is short and gentle (`ssao`: 0.6 m) and on for Medium and High, off for Low; it darkens only the light in the shade.
+  Blocks' own corner shading is in [block-looks.md](block-looks.md).

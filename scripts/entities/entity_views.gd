@@ -112,6 +112,7 @@ const SHIMMER_SHADER := "res://scripts/entities/heat_shimmer.gdshader"
 const RAISED_CACHE_DECK := 0.8   # how far up Block's raised cache model its platform is
 var _built_far := false          # a camera is known: built trees take the near parts / far view split
 var _tree_near_mat: ShaderMaterial   # the parts of built trees near the camera, fading out toward BUILT_NEAR_M
+var _contact: ContactShade       # the dark ring on the ground round trunks and stones near the camera
 var _near_trees := {}            # part key -> MultiMeshInstance3D of the built trees within _built_near_m of the camera
 var _built_near_m := BUILT_NEAR_M   # where built trees hand over to their far view now (set_tree_distance)
 var _tree_model_m := TREE_MODEL_M   # where tree models hand over to their far view now (set_tree_distance)
@@ -228,6 +229,8 @@ func _init(e: EntityManager) -> void:
 	_batches = TileBatches.new(self)
 	_model_nodes = ModelNodes.new(self)
 	_log_batches = LogBatches.new(self, null, marks_material())
+	_contact = ContactShade.new()
+	add_child(_contact)
 	_batches.set_range(view_distance + TILE * 0.75)
 	for key in TREE_PARTS:
 		_batches.looks[key] = {"mesh": _part_mesh[key], "material": _material, "stride": 20,
@@ -1126,6 +1129,8 @@ func _rebuild_models() -> void:
 			_model_nodes.place_cells(mp, mi, xs)
 		else:
 			_model_nodes.place(mp, mi, xs)
+	if _focus.x != INF:
+		_contact.place(world, entities, _focus, MODEL_REFOCUS_M)
 	FrameBudget.spend(t0)
 	_rebuild_near_trees()
 
