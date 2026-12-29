@@ -17,6 +17,8 @@
     "people": [3, 5],
     "roles": ["hunter", "fisher", "gatherer", "toolmaker", "elder"],
     "role_names": {"hunter": "hunter", "fisher": "fisher", "gatherer": "gatherer", "toolmaker": "toolmaker", "elder": "elder", "potter": "potter", "weaver": "weaver", "smith": "smith"},
+    "_beards_doc": "How often a man of a band has each beard (PlayerLook.BEARDS), as weights: most have facial hair (Block, 2026-12-28).",
+    "beards": {"none": 8, "stubble": 12, "moustache": 8, "goatee": 10, "short": 24, "full": 24, "shaggy": 14},
     "goods": [
       {"item": "fish_dried", "count": [4, 10], "chance": 0.9},
       {"item": "meat_dried", "count": [3, 8], "chance": 0.8},

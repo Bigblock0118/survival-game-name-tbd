@@ -1,5 +1,7 @@
 # Open questions: small life of the beaches and tide pools
 
+Unanswered questions here are open as issue #1212: answer there.
+
 From pull request 1103 ([design](../design/shore-life.md)).
 
 110301. **Should a hermit crab be food?**

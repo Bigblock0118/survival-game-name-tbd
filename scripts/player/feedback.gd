@@ -577,6 +577,13 @@ func _end_throw() -> void:
 		_tool_id = "-"   # set_tool draws what is in the hand now
 
 
+## Take the hands back to rest from a motion that was let go of (EatHold).
+func stop_motion() -> void:
+	if _motion != "":
+		_hold_at = -1.0
+		_rewind = true
+
+
 ## The motion playing now ("" at rest).
 func current_motion() -> String:
 	return _motion

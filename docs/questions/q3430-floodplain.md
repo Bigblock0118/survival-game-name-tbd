@@ -1,5 +1,7 @@
 # Questions 3430 to 3419: river floodplains
 
+Unanswered questions here are open as issue #1229: answer there.
+
 Raised by building the floodplain (`docs/design/floodplain.md`, `docs/roadmap/floodplain.md`; Block's biome list number 6, started by Kyle on 2026-12-23).
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.

@@ -1,5 +1,7 @@
 # Questions 3630 to 3639: summer heat
 
+Unanswered questions here are open as issue #1236: answer there.
+
 Raised while building summer heat (Block, question 3533 (b), 2026-12-23; `docs/design/summer-heat.md`).
 These are suggestions, not decisions: each stays open until Block or Kyle answers it.
 Answered questions stay, marked answered, so their numbers are never reused.

@@ -1,5 +1,7 @@
 # Questions 4810 to 4819: storm surges
 
+Unanswered questions here are open as issue #1256: answer there.
+
 Asked for by Kyle (2026-12-24, pick 9 of the ocean ideas list: "storm surges that flood low shores and wreck camps built too close").
 Each was put to Kyle with a recommendation on 2026-12-24; the first draft is built to the recommendations until he answers, and any of them can change after a playtest.
 Cold water shock, picked with it, has its own block (4800, pull request 784).

@@ -149,15 +149,7 @@ static func _resettle(a: GameAuthority, rec: Dictionary, sn: int) -> void:
 	for i in want_p:
 		var role := "elder" if i == 0 else str(roles[rng.randi() % roles.size()])
 		var body := "female" if rng.randf() < 0.5 else "male"
-		var look := {
-			"skin": rng.randi_range(1, PlayerLook.SKIN_TONES.size() - 1),
-			"hair": rng.randi() % PlayerLook.HAIR_COLOURS.size(),
-			"style": str(PlayerLook.STYLES[rng.randi() % 6]),
-			"eyes": rng.randi() % PlayerLook.EYE_COLOURS.size(),
-			"beard": "none" if body == "female" else str(PlayerLook.BEARDS[rng.randi() % PlayerLook.BEARDS.size()]),
-			"height": rng.randi_range(1, 3),
-			"build": str(PlayerLook.BUILDS[rng.randi() % PlayerLook.BUILDS.size()]),
-		}
+		var look := BandLooks.pick(rng, body)
 		people.append({"name": Settlements._name(rng), "role": role, "body": body, "look": look,
 			"fur": str(furs[rng.randi() % furs.size()])})
 	rec["band_gen"] = gen
@@ -269,15 +261,7 @@ static func _new_person(world_seed: int, sid: String, sn: int, existing: Array, 
 		role = str(roles[rng.randi() % roles.size()])
 	var furs: Array = (band.get("wear", {}) as Dictionary).get("furs", ["wolf_hide"])
 	var body := "female" if rng.randf() < 0.5 else "male"
-	var look := {
-		"skin": rng.randi_range(1, PlayerLook.SKIN_TONES.size() - 1),
-		"hair": rng.randi() % PlayerLook.HAIR_COLOURS.size(),
-		"style": str(PlayerLook.STYLES[rng.randi() % 6]),
-		"eyes": rng.randi() % PlayerLook.EYE_COLOURS.size(),
-		"beard": "none" if body == "female" else str(PlayerLook.BEARDS[rng.randi() % PlayerLook.BEARDS.size()]),
-		"height": rng.randi_range(1, 3),
-		"build": str(PlayerLook.BUILDS[rng.randi() % PlayerLook.BUILDS.size()]),
-	}
+	var look := BandLooks.pick(rng, body)
 	return {"name": Settlements._name(rng), "role": role, "body": body, "look": look,
 		"fur": str(furs[rng.randi() % furs.size()])}
 

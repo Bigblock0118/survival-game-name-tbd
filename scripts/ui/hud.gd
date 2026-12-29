@@ -130,7 +130,8 @@ Fire        right mouse with a tinder bundle lays a fire on the ground;
             raw timber (fuel) the same way,
             then hold left mouse on it with a fire drill to light it
 Cook        right mouse with raw food at a lit fire; E takes it off
-Eat         right mouse with food selected (at a fire it cooks instead)
+Eat         hold right mouse with food selected (a quick click lays it down,
+            or puts it on the fire or in the basket you aim at)
 Drink       hold E while looking at water
 Container   right mouse with a bark water container: at water it fills,
             anywhere else you drink a sip from it

@@ -1,5 +1,7 @@
 # Questions 3100 to 3109: fen and bog
 
+Unanswered questions here are open as issue #1227: answer there.
+
 Raised by the fen and bog biome (started by Kyle, 2026-12-23; `docs/roadmap/fen-and-bog.md`).
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.

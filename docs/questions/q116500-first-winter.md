@@ -1,5 +1,7 @@
 # Questions 116501 to 116599: the first winter and landmarks
 
+Unanswered questions here are open as issue #1220: answer there.
+
 Raised while planning the first winter as the big goal (`docs/roadmap/first-winter.md`, asked for by Block, 2026-12-28).
 Nothing is built.
 See "Open questions" in `ROADMAP.md` for the rules.
