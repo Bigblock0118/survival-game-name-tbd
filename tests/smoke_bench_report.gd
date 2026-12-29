@@ -102,7 +102,7 @@ static func _people_lines(t) -> void:
 	t.authority.tick(0.016)
 	FrameTimes.next_frame()
 	var keys: Array = []
-	for p in FrameTimes.stop()["parts"]:
+	for p: Array in FrameTimes.stop()["parts"]:
 		keys.append(String(p[0]))
 	t.authority.people = was
 	t.check(keys.has("tick: people"), "a tick marks the people's line for F10 (%s)" % str(keys))
