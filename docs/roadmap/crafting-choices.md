@@ -25,7 +25,7 @@ Block asked how to make choosing what to craft less cumbersome and more intuitiv
     The picker keeps the mouse captured, so it has no typed filter (the crafting window's filter box went with the window, question 782).
 - **Visual and in making order (asked for by Block, 2026-12-25: "the crafting choices should be visual and in order of when it can be made"):** first draft on main (pull request 873).
   Both runs of the pick list (can make now, missing something) are ordered by making steps from bare hands (`CraftOrder`), each row shows the icon of what it makes, and the highlighted one shows what it takes as icons with carried counts.
-  Built with the two run headings until Block or Kyle answer question 87301.
+  It was built with two run headings; Block's order of 2026-12-28 (below) replaced them.
 - **Goal first, then a short list (chosen by Block on a card, 2026-12-26, option A "Pick a goal first"; asked for after his playtest: the pick list "needs a more user friendly way to pick what to craft", since one order only suits one point in progression):** first draft on main (pull request 916).
   A long pick list (a stick's 20-odd recipes) first shows goal tiles, one per group that has rows (Tools, Hunting and traps, Fire and light, Building, Containers, ...) with "N ready, M later", then a short list inside the chosen goal, earliest first.
   Every tile and row shows the game's own item picture, never letters (Block, 2026-12-26); a tile uses the picture of the earliest thing the goal can make.
@@ -39,7 +39,15 @@ Block asked how to make choosing what to craft less cumbersome and more intuitiv
   The stone-age hafted tools are never worked on the ground; a metal tool's cast head is hammered and ground on a workpiece, which then hands it back ready to haft.
   Decided by Block (2026-12-27, questions 92302 and 92303): arrows and darts are joined in the hands too, and holding R with the piece in the off hand and the main hand empty takes an unfinished piece apart with every part back. Both are a first draft on main (pull request 979). See question 97901 for hand order and stacks.
   Next step: Block's try in the game.
+- **Quick wins (asked for by Block, 2026-12-28, after the outside code review):** first draft on main (the pull request that added this line).
+  The goal tiles stay after the first craft, with a "Last: <recipe>" tile before them; a list of more than ten recipes has a search box; one list earliest first with a Ready badge; what the held tool starts comes to the top on a gold ground and nothing is hidden.
+  An optional step (glue, pitch, pressure flaking, stitching) stops and asks, on the ground and in the hands, and never passes by itself.
+  Holding R makes arrows and darts one after another.
+
 ## Decisions
+
+- **Decided (Block, 2026-12-28):** the four lines of "Quick wins" above.
+  They replace question 835's "Show N more (other tools)" row and question 836's headings and its filter threshold (12, now 11).
 
 - **Decided (Block, 2026-12-20, Q830):** laying the same stock again keeps last time's pick set straight away; E changes it before the first strike (as built).
 - **Decided (Block, 2026-12-20, Q831):** greyed recipes missing parts, a tool, dry wood or a surface stay choosable (as built).
@@ -54,5 +62,4 @@ Block asked how to make choosing what to craft less cumbersome and more intuitiv
 ## Open questions
 
 - Open questions 830 to 836 are in `docs/questions/q830-crafting-choices.md`.
-- Question 87301 (headings once the list runs in making order) is in `docs/questions/q87300-crafting-order.md`.
 - Question 91601 (when the goal tiles show) is in `docs/questions/q91600-craft-goals.md`.

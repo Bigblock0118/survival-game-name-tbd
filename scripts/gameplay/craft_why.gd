@@ -25,6 +25,10 @@ static func hands(a: GameAuthority, pid: int) -> String:
 			var r := GameData.recipe(str(pair[0]["piece"]["rid"]))
 			var wrong := "" if pair[1] == null else "The %s doesn't go on it. " % _name(pair[1])
 			return "%s%s: %s" % [wrong, HandAssembly.piece_name(pair[0]), HandAssembly.next_words(r, pair[0])]
+	for st in [off, main]:
+		var waits := HandAssembly.piece_for(a, pid, st)
+		if not waits.is_empty():
+			return "The %s goes on the %s you carry: take that in your other hand, then hold R." % [_name(st), HandAssembly.piece_name(waits).to_lower()]
 	# The hand that has something it joins with: the main hand first.
 	for pair in [[main, off], [off, main]]:
 		var st = pair[0]

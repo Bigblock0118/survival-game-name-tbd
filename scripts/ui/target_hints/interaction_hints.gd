@@ -9,6 +9,15 @@ static func with_context(c: HintCtx, box: Array, dir: Vector3) -> Array:
 	var st: Variant = c.held()
 	var off: Variant = Inventory.get_slot(c.authority.inventory(c.pid), Hands.OFFHAND)
 	var hand_line := ""
+	var sg := HandAssembly.asks(c.authority, c.pid) if st != null else {}
+	if not sg.is_empty():   # the job in the hands waits at an optional step (Block, 2026-12-28)
+		if box[0] == "":
+			box = ["In your hands", "", []]
+		var why := HandAssembly.ask_refusal(c.authority, c.pid, sg)
+		box[2].push_front(["Hold R", "Leave it out", true])
+		if why != "" or c.target.get("kind", "") != "entity":
+			box[2].push_front(["RMB", Workpieces.stage_words(sg) if why == "" else why, why == ""])
+		return box
 	if st == null and HandAssembly.is_piece(off):
 		hand_line = "Take the unfinished piece apart"
 	elif st != null and off != null:

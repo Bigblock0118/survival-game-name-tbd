@@ -57,6 +57,7 @@ The rules are "Engine and code" and "Workflow" in `CLAUDE.md`, `.claude/rules/re
    python3 tools/pictures/picture_diff.py before.png after.png --out diff.png
    ```
 5. Send the sheet to the person and wait for their word; the pull request stays a draft until then.
+6. A pull request that changes how the game is drawn also gets CI's visual sheet: open the run's `visual-sheet` artifact and say in the pull request what you saw (`.claude/rules/ci.md`).
 
 ## Record it
 

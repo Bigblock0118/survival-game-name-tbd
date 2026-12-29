@@ -65,6 +65,7 @@ const FORWARDED := {
 	"request_paddle": [TYPE_BOOL],
 	"request_cut_loose": [],
 	"request_craft_choose": [TYPE_INT, TYPE_STRING],
+	"request_craft_again": [TYPE_DICTIONARY],
 	"request_craft_orient": [TYPE_INT, TYPE_STRING],
 	"request_craft_strike": [TYPE_INT, TYPE_INT],
 	"request_craft_weave": [TYPE_INT, TYPE_INT, TYPE_BOOL],
@@ -472,6 +473,10 @@ func request_hand_take_apart(_pid: int) -> Dictionary:
 
 func request_mend(_pid: int, addr := "") -> Dictionary:
 	return _send("request_mend", [addr])
+
+
+func request_craft_again(_pid: int, target: Dictionary) -> Dictionary:
+	return _send("request_craft_again", [target])
 
 
 func request_craft_orient(_pid: int, id: int, op: String) -> Dictionary:

@@ -3434,7 +3434,7 @@ func _test_m2_crafting(site: Vector3i) -> void:
 	tick(5000)
 	check(not authority.request_swing(1, {"kind": "entity", "id": id}).get("ok", true), "striking flakes needs a hammerstone")
 	_hold_last("hammerstone")
-	for i in 4:
+	for i in 4 + Workpieces.SKIP_N:   # the last ones leave the optional pressure flaking out
 		tick(5000)
 		r = authority.request_swing(1, {"kind": "entity", "id": id})
 	check(r.get("completed", false) and authority.count_item(1, "chert_flake") == 3, "4 hammerstone strikes give 3 sharp flakes")
@@ -3739,7 +3739,7 @@ func _test_crafting_depth() -> void:
 	check(entities.get_entity(id).get("recipe", "") == "core_flakes", "a core has one recipe: chosen automatically")
 	_hold_last("hammerstone")
 	var flakes0 := authority.count_item(1, "chert_flake")
-	for i in 3:
+	for i in 3 + Workpieces.SKIP_N:   # the last ones leave the optional pressure flaking out
 		tick(5000)
 		r = authority.request_swing(1, {"kind": "entity", "id": id})
 	check(r.get("completed", false) and authority.count_item(1, "chert_flake") == flakes0 + 2, "3 strikes take 2 sharp flakes off the core")
@@ -5242,6 +5242,7 @@ func _work_until_done(wid: int, n := 30) -> Dictionary:
 	var r := {}
 	for i in n:
 		tick(5000)
+		authority.request_craft_orient(1, wid, Workpieces.APPLY)   # yes to an optional step it can do
 		r = authority.request_swing(1, _fire_at(wid))
 		if r.get("completed", false):
 			return r
@@ -6662,6 +6663,7 @@ func _work_steps(wid: int, n := 60) -> Dictionary:
 			return r
 		_hold_last(tools.get(str(Crafting.current_stage(e).get("tool", "")), "chert_flake"))
 		tick(5000)
+		authority.request_craft_orient(1, wid, Workpieces.APPLY)   # yes to an optional step it can do
 		r = authority.request_swing(1, _fire_at(wid))
 		if r.get("completed", false):
 			return r
@@ -6678,6 +6680,7 @@ func _work_any(wid: int, n := 80) -> Dictionary:
 			return r
 		_hold_last(tools.get(str(Crafting.current_stage(e).get("tool", "")), "chert_flake"))
 		tick(5000)
+		authority.request_craft_orient(1, wid, Workpieces.APPLY)   # yes to an optional step it can do
 		r = authority.request_swing(1, _fire_at(wid))
 		if r.get("completed", false):
 			return r
@@ -7052,7 +7055,7 @@ func _test_planks_and_frames(site: Vector3i) -> void:
 	r = make.call("billet", "oak", "seasoned", "wooden_mallet")
 	check(r.get("completed", false) and authority.count_item(1, "wooden_mallet") == 1, "raw timber carves into a wooden mallet")
 	check(ToolDefs.tool_data("wooden_mallet").has("drive"), "the mallet drives wedges")
-	# Without a mallet the split can't start.
+	# A stroke with anything else takes the mallet out first (Block, 2026-12-28).
 	_give_raw("billet", "oak", "seasoned", 1)
 	_select("billet")
 	var w := authority.request_place(1, "", top)
@@ -7061,7 +7064,8 @@ func _test_planks_and_frames(site: Vector3i) -> void:
 	_hold_last("chert_flake")
 	tick(5000)
 	var rs := authority.request_swing(1, _fire_at(wid))
-	check(not rs.get("ok", true), "driving the wedge needs a wooden mallet (%s)" % rs.get("reason", ""))
+	check(rs.get("action", "") == "draw" and authority.held_tool(1)[0] == "wooden_mallet" and int(entities.get_entity(wid).get("hits", 0)) == 0,
+		"driving the wedge needs a wooden mallet: the first stroke takes it out (%s)" % str(rs))
 	r = _work_steps(wid)
 	check(r.get("completed", false) and authority.count_item(1, "plank") == 2 and authority.count_item(1, "wooden_wedge") == 3,
 		"with a mallet the timber splits into 2 planks, using up a wedge")
@@ -8805,9 +8809,10 @@ func _work_with(wid: int, tools: Dictionary, n := 60) -> Dictionary:
 		var sg := Crafting.current_stage(e)
 		var t: String = tools.get(str(sg.get("tool", "")), "chert_flake")
 		if bool(sg.get("optional", false)) and authority.count_item(1, t) == 0:
-			t = "chert_flake"   # an optional step's tool must already be carried
+			t = ToolDefs.HAND   # an optional step's tool must already be carried: leave it out empty-handed
 		_hold_last(t)
 		tick(5000)
+		authority.request_craft_orient(1, wid, Workpieces.APPLY)   # yes to an optional step it can do; else held left click leaves it out
 		r = authority.request_swing(1, _fire_at(wid))
 		if r.get("completed", false):
 			return r
