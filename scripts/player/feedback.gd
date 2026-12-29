@@ -46,6 +46,7 @@ var _motion := ""          # ActionMotions motion playing on the held tool
 var _motion_t := 0.0
 var _motion_len := 0.5
 var _hold_at := -1.0      # a motion waiting here (the raised spear); -1 = runs on
+var _raised := "throw"   # the motion being held drawn (ThrowWindup)
 var _rewind := false      # a raised throw being lowered again
 var _loosed := false      # the thing thrown has left the hand: not drawn till the motion ends
 var _arms_aimed := false  # a baked motion has turned the FpHands forearms
@@ -459,19 +460,23 @@ func play_motion(motion: String, seconds: float) -> void:
 		_join_hold = _motion_len + float(FpHands.join_cfg().get("hold_s", 0.4))
 
 
-## Draw back to throw and wait there (ThrowWindup), until let_fly.
-func raise_throw() -> void:
-	play_motion("throw", 0.6)
-	_hold_at = float(ActionMotions.throw_windup()["hold"])
+## Draw back to throw, or draw a bow ("shoot"), and wait there (ThrowWindup)
+## until let_fly. `draw_s` is how long a bow takes to draw.
+func raise_throw(motion := "throw", draw_s := 0.0) -> void:
+	_raised = motion
+	play_motion(motion, draw_s if draw_s > 0.0 else 0.6)
+	_hold_at = float(ActionMotions.windup(motion)["hold"])
 
 
 ## The arm is all the way back.
 func throw_drawn() -> bool:
-	return _motion == "throw" and _motion_t >= _hold_at
+	return _motion == _raised and _motion_t >= _hold_at
 
 
 func let_fly() -> void:
 	_hold_at = -1.0
+	if _raised == "throw":   # a slow draw (the sling) still follows through at a throw's pace
+		_motion_len = ActionMotions.duration("throw", 0.6)
 
 
 ## Where the playing motion is, 0-1.
@@ -489,7 +494,7 @@ func loose() -> void:
 
 ## Lower a raised throw again (let go of, not thrown).
 func lower_throw() -> void:
-	if _motion == "throw":
+	if _motion == _raised:
 		_hold_at = -1.0
 		_rewind = true
 

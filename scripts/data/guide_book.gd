@@ -1861,7 +1861,7 @@ static func _item_text(iid: String, full := true) -> String:
 		lines.append("[b]What it does:[/b] %s." % does)
 	var shoot: Dictionary = ToolDefs.tool_data(iid).get("shoot", {})
 	if not shoot.is_empty():
-		lines.append("[b]What it does:[/b] shoots %s up to %s: select it and right-click where you aim. Each shot uses one %s you carry; it lands where it stops (pick it up with E) unless it breaks." % [
+		lines.append("[b]What it does:[/b] shoots %s up to %s: select it, hold the right button to draw and let go where you aim. Each shot uses one %s you carry; it lands where it stops (pick it up with E) unless it breaks." % [
 			link("item:" + str(shoot["ammo"]), ItemDefs.item_name(shoot["ammo"]).to_lower() + "s"), Units.length(float(shoot["range_m"])), ItemDefs.item_name(shoot["ammo"]).to_lower()])
 	if d.get("category", "") == "ammo":
 		var by := PackedStringArray()

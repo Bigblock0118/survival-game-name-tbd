@@ -697,6 +697,8 @@ func _process_step(delta: float) -> void:
 			for ch in n.get_children():
 				if ch is AnimalRig:
 					LandModels.pose(ch as AnimalRig, e)   # flying, or up a trunk
+		if str(e.get("type", "")) == "animal":
+			WoundLook.apply(entities, n, e)   # flinch and limp
 		var lie := str(e.get("state", "")) == "bed"
 		var tucked := ShoreLife.hidden(e)
 		if bool(n.get_meta("lie", false)) == lie and n.has_meta("lie") and bool(n.get_meta("tucked", false)) == tucked:

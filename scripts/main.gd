@@ -405,6 +405,7 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 ## they hit.
 func _on_net_acted(pid: int, method: String, res: Dictionary, target: Dictionary) -> void:
 	var lands := remote_players.act(pid, method, res)   # seconds till their tool gets there
+	WoundLook.after(authority.entities, res, lands)   # and the animal's flinch with it
 	if method == "request_throw":
 		thrown_views.show_throw(pid, res)
 	if method in ["request_swing", "request_scoop", "request_thrust"] and target.has("position"):
