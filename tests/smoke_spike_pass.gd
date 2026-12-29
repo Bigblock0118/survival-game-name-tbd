@@ -20,6 +20,7 @@ static func run(t, site: Vector3i) -> void:
 	_beaver_dams(t, w)
 	_coop(t, a, w, site)
 	_animals(t)
+	_slow_frame_animals(t, a, site)
 
 
 ## The highest block over min_height_m in each column, read block by block as
@@ -216,3 +217,44 @@ static func _animals(t) -> void:
 	t.check(int(p[0]["animal_m"]) < int(p[1]["animal_m"]) and int(p[1]["animal_m"]) < int(p[2]["animal_m"]),
 		"Low draws animals the shortest way, High the furthest")
 	t.check(Animals.FAR_BUDGET_US > 0, "far and calm animal steps keep to a frame budget")
+
+
+## A frame as long as a far step or longer (Animals.FAR_WILD_STEP_S): far
+## animals still step as far ones, within the frame budget, each the frame's
+## time or waiting with it banked. They stepped as near ones, all at once, so
+## the frame after a slow frame was slow too (the walk check, 2026-12-29).
+static func _slow_frame_animals(t, a: GameAuthority, site: Vector3i) -> void:
+	var saved_pos: Vector3 = a.players[1]["pos"]
+	var gy := a.world.ground_height_at(site.x + 0.5, site.z + 0.5, site.y + 3.0)
+	var start := Vector3(site.x + 0.5, gy, site.z + 0.5)
+	a.players[1]["pos"] = start + Vector3(Animals.FAR_WILD_M + 20.0, 0, 0)
+	if a.has_meta(Animals.FAR_META):
+		a.remove_meta(Animals.FAR_META)
+	var ids: Array[int] = []
+	for i in 40:
+		var at := start + Vector3(0, 0, float(i) * 0.5)
+		var e := Animals.make("red_deer", at)
+		e["state"] = "walk"
+		e["goal"] = at + Vector3(0, 0, 3.0)
+		e["until_h"] = a.clock.hours + 1.0
+		ids.append(a.entities.add(e))
+	var dt := Animals.FAR_WILD_STEP_S * 1.5
+	Animals.step_all(a, dt)
+	var fm: Dictionary = a.get_meta(Animals.FAR_META) if a.has_meta(Animals.FAR_META) else {}
+	var far := 0
+	var timed := 0
+	for id in ids:
+		if not fm.has(id):
+			continue
+		far += 1
+		var phase := fposmod(float(id) * 0.618, 1.0) * Animals.FAR_WILD_STEP_S
+		var left := float(fm[id])
+		if absf(left - phase) < 0.001 or absf(left - (phase + dt)) < 0.001:
+			timed += 1
+	t.check(far == ids.size(), "after a %.2f s frame every far animal still steps as a far one, within the frame budget (%d of %d)" % [dt, far, ids.size()])
+	t.check(timed == ids.size(), "each stepped the frame's time or waits with it banked (%d of %d)" % [timed, ids.size()])
+	for id in ids:
+		a.entities.remove(id)
+	if a.has_meta(Animals.FAR_META):
+		a.remove_meta(Animals.FAR_META)
+	a.players[1]["pos"] = saved_pos

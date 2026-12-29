@@ -622,9 +622,15 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		if a.entities.get_entity(id).is_empty():
 			continue   # bled out earlier this frame (a herd member's alarm can't revive it)
 		var kept := Husbandry.is_kept(e)
-		var step_s := FAR_STEP_S if kept else FAR_WILD_STEP_S
-		if step_s > dt and not e.has("line") and (far_from_players(a, e["pos"], FAR_KEPT_M if kept else FAR_WILD_M) or (not kept and calm_unseen(a, e))):
-			var acc: float = float(far.get(id, fposmod(float(id) * 0.618, 1.0) * step_s)) + dt
+		var base_s := FAR_STEP_S if kept else FAR_WILD_STEP_S
+		# A frame as long as a far step or longer makes every far and calm
+		# animal due at once: each steps the frame's whole time, within
+		# FAR_BUDGET_US like any far step. Stepped as near ones, unbudgeted,
+		# they cost 20 to 30 ms on a slow machine, so the frame after a slow
+		# frame was slow too (the walk check's runs of slow frames, 2026-12-29).
+		var step_s := maxf(base_s, dt)
+		if not e.has("line") and (far_from_players(a, e["pos"], FAR_KEPT_M if kept else FAR_WILD_M) or (not kept and calm_unseen(a, e))):
+			var acc: float = float(far.get(id, fposmod(float(id) * 0.618, 1.0) * base_s)) + dt
 			if acc < step_s or far_us >= FAR_BUDGET_US:
 				far[id] = minf(acc, step_s * 2.0)
 				continue
