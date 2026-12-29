@@ -20,6 +20,7 @@ static func run(t) -> void:
 	var all := _listed(t)
 	_made(t, a, all)
 	_skipped(t, a)
+	_in_hand(t, all)
 	t._clear_inv()
 	a.players[1]["skills"] = saved_skills
 	a.survival_frozen = false
@@ -131,3 +132,27 @@ static func _skipped(t, a: GameAuthority) -> void:
 		var q := float(good[0].get("output", {}).get("q", 0.0))
 		var p := float(slack[0].get("output", {}).get("q", 0.0))
 		t.check(int((slack[1] as Dictionary).get("rough", 0)) > 0 and p < q and p > q * 0.8, "%s with places skipped is a little poorer, never lost (%.1f, %.1f)" % [rid, q, p])
+
+
+## Held up with R: the hand reaches every place of those small enough to hold.
+static func _in_hand(t, all: PackedStringArray) -> void:
+	var v := HandJoinView.new()
+	var bad := PackedStringArray()
+	var held := 0
+	for rid in all:
+		var r := GameData.recipe(rid)
+		if not HandAssembly.suits(r):
+			continue
+		held += 1
+		var ss := Crafting.stages(r)
+		for i in ss.size():
+			for k in int(ss[i]["hits"]):
+				var e := Crafting.make_workpiece(H._stack(str(r["input"])), Vector3.ZERO, "ground")
+				e.merge({"type": "workpiece", "id": 0, "recipe": rid, "stage": i, "hits": k}, true)
+				v.piece = e
+				var xf := v.place()
+				v._point = v._over(k)
+				if int(HandMoveModels.aim(e, xf, Vector3.ZERO, v.hand_at().normalized()).get("spot", -1)) != k:
+					bad.append("%s stage %d place %d" % [rid, i, k])
+	v.free()
+	t.check(bad.is_empty() and held > 30, "held in the hands, every place can be reached (%d crafts; %s)" % [held, "; ".join(bad.slice(0, 6))])
