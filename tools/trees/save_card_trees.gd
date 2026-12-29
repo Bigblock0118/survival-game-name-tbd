@@ -112,6 +112,10 @@ func _mesh(species: String, local: Dictionary, height: float, radius: float, loo
 					var p1 := a.lerp(b, f1)
 					_cylinder(trunk, p0, p1, r * lerpf(1.0, top, f0) * _flare(foot_k, p0.y),
 						r * lerpf(1.0, top, f1) * _flare(foot_k, p1.y), sides[0], height, second)
+				# Where the stem forks into thinner limbs, close its end, or
+				# the sky shows through the ledge.
+				if not _goes_on(local, b, r * top):
+					_cap(trunk, a, b, r * top * _flare(foot_k, b.y), sides[0], height, second)
 			elif not (lighter and r < 0.045):
 				_cylinder(branch, a, b, r, r * top, sides[1], height, second)
 	_roots(branch, radius * ContactShade.foot_of(species), height, second, sides[1])
@@ -221,6 +225,47 @@ static func _cylinder(s: Dictionary, a: Vector3, b: Vector3, r0: float, r1: floa
 	for k in sides:
 		var i := from + k * 2
 		s["i"].append_array(PackedInt32Array([i, i + 1, i + 2, i + 2, i + 1, i + 3]))
+
+
+## Whether some segment carries on upward from `b` about as thick as `r`.
+static func _goes_on(local: Dictionary, b: Vector3, r: float) -> bool:
+	for list: String in ["trunks", "branches"]:
+		for part in local[list]:
+			var t: Transform3D = part[0]
+			var a := t * Vector3(0, -0.5, 0)
+			var end := t * Vector3(0, 0.5, 0)
+			var y := b.y + 0.02
+			if a.y > y or end.y <= y:
+				continue
+			var k := (y - a.y) / (end.y - a.y)
+			var at := a.lerp(end, k)
+			var thick := t.basis.x.length() * lerpf(1.0, 0.9 if list == "trunks" else 0.3, k)
+			if Vector2(at.x - b.x, at.z - b.z).length() < 0.15 and thick >= r * 0.97:
+				return true
+	return false
+
+
+## A blunt point over the end at `b` of a segment from `a`, `r` thick there,
+## with `_cylinder`'s own ring.
+static func _cap(s: Dictionary, a: Vector3, b: Vector3, r: float, sides: int, height: float, second: Dictionary) -> void:
+	var along := b - a
+	if along.length() < 0.01:
+		return
+	var y := along.normalized()
+	var x := y.cross(Vector3.FORWARD if absf(y.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()
+	var z := x.cross(y)
+	var around := maxf(1.0, roundf(TAU * r))
+	var from: int = s["v"].size()
+	for k in sides + 1:
+		var ang := TAU * float(k) / float(sides)
+		var out := x * cos(ang) + z * sin(ang)
+		var u := around * float(k) / float(sides)
+		# Lit like the sides, so the point doesn't show as a bright tip.
+		_point(s, b + out * r, out, Vector2(u, -b.y), _second(second, b.y / height))
+		_point(s, b + y * r * 0.8, out, Vector2(u, -b.y - r), _second(second, b.y / height))
+	for k in sides:
+		var i := from + k * 2
+		s["i"].append_array(PackedInt32Array([i, i + 1, i + 2]))
 
 
 ## Short buttresses running into the ground round a foot of radius `foot`.
