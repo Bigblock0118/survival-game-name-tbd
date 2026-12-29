@@ -2841,6 +2841,8 @@ func _animal_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 	# Jointed, textured model (AnimalModels) when the species has one.
 	var model := AnimalModels.build(e, Butchery.steps(e).size() if dead else 0)
 	if model != null:
+		if dead:
+			CarcassMarks.dress(model, e)
 		root.add_child(model)
 		return
 	var sp := Animals.spec(e["species"])
