@@ -113,9 +113,10 @@ func _mesh(species: String, local: Dictionary, height: float, radius: float, loo
 					_cylinder(trunk, p0, p1, r * lerpf(1.0, top, f0) * _flare(foot_k, p0.y),
 						r * lerpf(1.0, top, f1) * _flare(foot_k, p1.y), sides[0], height, second)
 				# Where the stem forks into thinner limbs, close its end, or
-				# the sky shows through the ledge.
+				# the sky shows through the ledge. With the limbs, since the
+				# trunk's points give its thickness (TreeBark.profile).
 				if not _goes_on(local, b, r * top):
-					_cap(trunk, a, b, r * top * _flare(foot_k, b.y), sides[0], height, second)
+					_cap(branch, a, b, r * top * _flare(foot_k, b.y), sides[0], height, second)
 			elif not (lighter and r < 0.045):
 				_cylinder(branch, a, b, r, r * top, sides[1], height, second)
 	_roots(branch, radius * ContactShade.foot_of(species), height, second, sides[1])
