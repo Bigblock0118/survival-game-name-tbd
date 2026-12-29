@@ -23,6 +23,7 @@ const FORWARDED := {
 	"request_throw_ready": [TYPE_BOOL],
 	"request_thrust": [TYPE_VECTOR3],
 	"request_haul_line": [],
+	"request_join_parts": [TYPE_STRING, TYPE_STRING],
 	"request_scoop": [TYPE_DICTIONARY],
 	"request_interact": [TYPE_DICTIONARY],
 	"request_take_up": [TYPE_DICTIONARY],
@@ -310,6 +311,10 @@ func request_drop(_pid: int, addr: String, count: int, at: Vector3) -> Dictionar
 func request_move(pid: int, from: String, to: String, count := -1, selection := {}) -> Dictionary:
 	var chosen := Storage.move_selection(self, pid, from, to) if selection.is_empty() else selection
 	return _send("request_move", [from, to, count, chosen])
+
+
+func request_join_parts(_pid: int, from: String, to: String) -> Dictionary:
+	return _send("request_join_parts", [from, to])
 
 
 func request_select(pid: int, index: int) -> Dictionary:
