@@ -71,3 +71,13 @@ Numbers are in `data/fighting.json`, read and checked by `Fighters` (`Fighters.v
 
 - No save format change: fighters are entities (their fight state in their own keys) and the bands' records keep `dead`, `raid` and `raided_sn` as new keys; a save from before loads as it was.
 - The host runs every fight, as it runs wolves (question 2275); clients see fighters through the entity updates and draw them with `PeopleViews`.
+
+## Fixes from the review of pull request 1034 (2026-12-29)
+
+- A player a band's person or a camp's guards beat down is remembered (`spared` on the person, `spared` on the camp record): the guards don't set on them again while they keep clear, and striking one again makes them fight to kill.
+- A killing blow turns the rest of the group (or the camp's guards) on the killer, as a wound does, so another player's shot in co-op draws them off.
+- A roaming group fighting a player gives up when the player reaches a band's camp, as it does while following.
+- What a guard brings home that the stash can't hold (full, or carried off) is dropped by the fire, never lost.
+- A warned band raid that finds nobody free to come waits instead of being spent; calm people out at the camp leave their work to come.
+- Strikes and shots meet a person where they are now, not anywhere along their walking leg; a camp of people draws its living members, past the dead and the raiders, up to the usual number.
+- The camp search takes the waiting cells near players in turn (by the game minute), so a cell that must wait never holds up the others; the ground under a camp's pieces is saved with them.

@@ -42,8 +42,10 @@ static func _clear(a: GameAuthority) -> void:
 				a.entities.remove(int(e["id"]))
 
 
+## Well away from `near` (the start): the camp's wall and pieces stay in the
+## world, and must not stand where later steps test (PvP's lines of strike).
 static func _spot(a: GameAuthority, near: Vector3) -> Vector3:
-	for r: float in [0.0, 60.0, 120.0, 200.0, 300.0]:
+	for r: float in [120.0, 160.0, 200.0, 260.0]:
 		for i in 8:
 			var ang := float(i) * TAU / 8.0
 			var x := near.x + cos(ang) * r
@@ -159,6 +161,29 @@ static func _camp(t, a: GameAuthority, home: Vector3) -> void:
 	BanditCamps.guard_step(a, g0)
 	t.check(str(g0["fight"]) == "guard", "back at the fire, a guard keeps watch again")
 	t.check(Storage.used(a.entities.get_entity(int(rec["stash"]))) == used + 1, "and what they took goes in the stash")
+	# A full stash: what doesn't fit is dropped by the fire, never lost (review of pull request 1034).
+	var stash_e := a.entities.get_entity(int(rec["stash"]))
+	var slots: Array = Storage.contents(stash_e)
+	var kept := slots.duplicate()
+	for i in slots.size():
+		if slots[i] == null:
+			slots[i] = Quality.make_stack("stick", 1)
+	var items_before := a.entities.typed("item").size()
+	g0["taken"] = [Quality.make_stack("meat_dried", 2)]
+	Fighters.start(a, g0, "leave", 1)
+	g0["t1"] = a.clock.hours - 0.001
+	BanditCamps.guard_step(a, g0)
+	t.check(a.entities.typed("item").size() == items_before + 1, "a full stash: what they took is dropped by the fire, not lost")
+	for i in slots.size():
+		slots[i] = kept[i]
+	# Robbed once, the guards leave that player be until struck again.
+	BanditCamps.spare(a, g0, 1)
+	t._stand(home + Vector3(0, 0, 8))
+	g0["t1"] = a.clock.hours - 0.001
+	BanditCamps.guard_step(a, g0)
+	t.check(str(g0["fight"]) == "guard", "the player they robbed isn't set on again while they keep away from the guards")
+	BanditCamps.unspare(a, g0, 1)
+	t._stand(home + Vector3(0, 0, 40))
 	# Kill them all and the camp is cleared for good.
 	var drops_before := a.entities.typed("item").size()
 	for e in BanditCamps.guards_of(a, rec):

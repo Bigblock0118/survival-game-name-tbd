@@ -102,6 +102,8 @@ static func weapon_of(e: Dictionary) -> String:
 
 # --- being struck -----------------------------------------------------------
 
+const LEG_SLACK_M := 12.0   # the longest walking leg a person or bandit is given, about
+
 ## The person a strike, throw or shot from `eye` along `d` meets first, before
 ## `stop` metres: {"e", "at", "distance"} or {}. One already fighting gets the
 ## aim slack an animal gets; anyone else only the look line itself, so a near
@@ -110,8 +112,10 @@ static func on_line(em: EntityManager, eye: Vector3, d: Vector3, stop: float, sl
 	var best := {}
 	var bd := stop
 	for t in TYPES:
-		for e: Dictionary in em.near(eye + d * (stop * 0.5), stop * 0.5 + 1.5 + slack, t):
-			var box := Settlements.aabb_of(e)
+		# Searched wide (a walker's stored pos can be a leg behind), then
+		# tested where they are now, not along their whole walking leg.
+		for e: Dictionary in em.near(eye + d * (stop * 0.5), stop * 0.5 + 1.5 + slack + LEG_SLACK_M, t):
+			var box := Settlements.body_box(Settlements.pos_at(e, em.clock.hours)) if em.clock != null else Settlements.aabb_of(e)
 			var hit = box.grow(slack if in_fight(e) or str(e.get("type", "")) == "bandit" else 0.0).intersects_ray(eye, d)
 			if hit == null:
 				continue
@@ -131,9 +135,12 @@ static func struck(a: GameAuthority, pid: int, id: int, e: Dictionary, dmg: floa
 	settle(a, e)
 	e["hp"] = hp(e) - dmg
 	var nm := name_of(e)
-	if int(e.get("foe", -1)) == pid and bool(e.get("yielded", false)):
+	if (int(e.get("foe", -1)) == pid and bool(e.get("yielded", false))) or int(e.get("spared", -1)) == pid:
 		e["kill"] = true   # you got up and struck again: now they fight to kill (question 2273)
+	if e.has("camp"):
+		BanditCamps.unspare(a, e, pid)   # strike a camp's guard and the camp sets on you again
 	if hp(e) <= 0.0:
+		_alert_group(a, e, pid)   # the others turn on the killer, even when the blow was from someone else
 		_dies(a, pid, id, e, res)
 		return
 	if str(e.get("type", "")) == "person":
@@ -145,16 +152,23 @@ static func struck(a: GameAuthority, pid: int, id: int, e: Dictionary, dmg: floa
 		if str(e.get("fight", "")) != "fight" or int(e.get("foe", -1)) != pid:
 			start(a, e, "fight", pid)
 		a.feedback.emit(pid, "You hit %s." % nm)
-	if str(e.get("type", "")) == "bandit":
-		# The whole group turns on whoever strikes one of them.
-		for o in Bandits.group_of(a, e):
-			if o == e or str(o.get("fight", "")) == "flee":
-				continue
-			if bool(e.get("kill", false)):
-				o["kill"] = true
-			if str(o.get("fight", "")) != "fight" or int(o.get("foe", -1)) != pid:
-				start(a, o, "fight", pid)
+	_alert_group(a, e, pid)
 	a.entities.changed(id)
+
+
+## The whole group of bandit `e` (a roaming group, or a camp's guards) turns
+## on whoever struck one of them.
+static func _alert_group(a: GameAuthority, e: Dictionary, pid: int) -> void:
+	if str(e.get("type", "")) != "bandit":
+		return
+	var others: Array = BanditCamps.guards_of(a, BanditCamps.record_of(a, e)) if e.has("camp") else Bandits.group_of(a, e)
+	for o in others:
+		if o == e or str(o.get("fight", "")) == "flee":
+			continue
+		if bool(e.get("kill", false)):
+			o["kill"] = true
+		if str(o.get("fight", "")) != "fight" or int(o.get("foe", -1)) != pid:
+			start(a, o, "fight", pid)
 
 
 static func _dies(a: GameAuthority, pid: int, id: int, e: Dictionary, res: Dictionary) -> void:
@@ -267,6 +281,9 @@ static func _step_one(a: GameAuthority, e: Dictionary) -> void:
 			return
 		if e.has("camp") and not BanditCamps.may_chase(a, e, fp):
 			_calm(a, e, foe)   # a camp's guards don't go far from their fire
+			return
+		if str(e.get("type", "")) == "bandit" and not e.has("camp") and Bandits.near_band(a, fp):
+			_calm(a, e, foe)   # you made it to a band's camp: the group goes (as while following)
 			return
 		var d := Vector2(fp.x - at.x, fp.z - at.z).length()
 		var reach := minf(Thrust.reach_m(weapon_of(e)), float(fc.get("max_reach_m", 2.6)))
@@ -394,6 +411,7 @@ static func _beaten(a: GameAuthority, e: Dictionary, pid: int) -> void:
 		Bandits.rob(a, e, pid)
 		return
 	e["yielded"] = true
+	e["spared"] = pid   # kept after they calm down: strike them again and they fight to kill
 	a.feedback.emit(pid, "%s lowers their %s: you've had enough. Leave them be." % [name_of(e), ItemDefs.item_name(weapon_of(e)).to_lower()])
 	_calm(a, e, pid)
 

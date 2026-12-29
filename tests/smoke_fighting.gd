@@ -212,6 +212,18 @@ static func _kill_and_drops(t, a: GameAuthority, home: Vector3) -> void:
 	for e in a.entities.typed("item"):
 		if (e["pos"] as Vector3).distance_to(home + Vector3(0, 0, 1.4)) < 3.0:
 			a.entities.remove(int(e["id"]))
+	# A killing blow from another player still turns the rest of the group on them.
+	var b1 := _bandit(a, home + Vector3(0, 0, 2.0), "follow")
+	var b2 := _bandit(a, home + Vector3(1.0, 0, 2.0), "follow")
+	b1["foe"] = 5   # following someone else (another player in co-op)
+	b2["foe"] = 5
+	b1["hp"] = 1.0
+	Fighters.struck(a, 1, int(b1["id"]), b1, 5.0, {})
+	t.check(str(b2["fight"]) == "fight" and int(b2["foe"]) == 1, "kill one and the rest turn on the killer")
+	a.entities.remove(int(b2["id"]))
+	for e in a.entities.typed("item"):
+		if (e["pos"] as Vector3).distance_to(home + Vector3(0, 0, 2.0)) < 3.0:
+			a.entities.remove(int(e["id"]))
 
 
 ## Badly hurt they run; far from everyone they're gone.

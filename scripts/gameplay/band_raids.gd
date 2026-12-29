@@ -117,7 +117,8 @@ static func _pending(a: GameAuthority, s: Dictionary, rec: Dictionary, sn: int) 
 			near = int(p)
 	if near < 0:
 		return   # nobody near the stores: no raid out of sight (question 2272)
-	launch(a, s, rec, store, near)
+	if launch(a, s, rec, store, near).is_empty():
+		return   # nobody free to come yet: the warned raid waits, and the season isn't spent
 	rec.erase("raid")
 	rec["raided_sn"] = sn
 
@@ -132,10 +133,14 @@ static func launch(a: GameAuthority, s: Dictionary, rec: Dictionary, store: Dict
 	var from := Vector2(sp.x, sp.z) + dir * float(cfg().get("come_m", 35.0))
 	var people: Array = rec.get("people", [])
 	var out: Array = []
-	var busy := {}
+	var busy := {}   # already raiding or fighting
+	var home_now := {}   # out at the camp, calm: they leave their work and come
 	for e in a.entities.typed(Settlements.TYPE):
 		if str(e.get("sid", "")) == str(s["id"]):
-			busy[int(e.get("n", -1))] = true
+			if e.has("raid") or Fighters.in_fight(e):
+				busy[int(e.get("n", -1))] = true
+			else:
+				home_now[int(e.get("n", -1))] = int(e["id"])
 	var cold := Calendar.season(a.clock.hours) in ["autumn", "winter"]
 	for i in people.size():
 		var pd: Dictionary = people[i]
@@ -143,6 +148,8 @@ static func launch(a: GameAuthority, s: Dictionary, rec: Dictionary, store: Dict
 			continue
 		if out.size() >= int(cfg().get("raiders", 3)):
 			break
+		if home_now.has(i):
+			a.entities.remove(int(home_now[i]))
 		var g = Animals.land_spot(a, from.x + float(out.size()) * 1.2, from.y, a.world.ground_height_at(from.x, from.y, sp.y + 20.0))
 		var at: Vector3 = g if g != null else sp + Vector3(dir.x, 0, dir.y) * 6.0
 		var e := {"type": Settlements.TYPE, "sid": str(s["id"]), "n": i, "name": str(pd["name"]), "role": str(pd["role"]),

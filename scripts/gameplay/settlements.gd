@@ -796,10 +796,12 @@ static func _come_out(a: GameAuthority, s: Dictionary, rec: Dictionary, room: in
 	for o in a.entities.typed(TYPE):
 		if o.has("raid") and str(o.get("sid", "")) == str(s["id"]):
 			raiding[int(o.get("n", -1))] = true
-	for i in mini(room, people.size()):
+	for i in people.size():
+		if out.size() >= room:
+			break
 		var pd: Dictionary = people[i]
 		if bool(pd.get("dead", false)) or raiding.has(i):
-			continue   # killed by a player, they stay dead; out raiding, they aren't home (Fighters, BandRaids)
+			continue   # killed by a player, they stay dead; out raiding, they aren't home (Fighters, BandRaids): the next one comes out instead
 		var sp: Vector3 = spots[i % spots.size()]
 		var g = Animals.land_spot(a, sp.x, sp.z, (s["pos"] as Vector3).y)
 		var at: Vector3 = g if g != null else s["pos"]

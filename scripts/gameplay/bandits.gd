@@ -239,7 +239,9 @@ static func rob(a: GameAuthority, e: Dictionary, pid: int) -> void:
 	for o in group_of(a, e):
 		Fighters.start(a, o, "leave", pid)
 		o["yielded"] = true   # struck again after this, they fight to kill (question 2273)
+		o["spared"] = pid
 	if e.has("camp"):
+		BanditCamps.spare(a, e, pid)   # the guards leave the one they robbed be, until struck again
 		if names.is_empty():
 			a.feedback.emit(pid, "The ash-marked search you, find nothing worth taking, and go back to their fire.")
 		else:

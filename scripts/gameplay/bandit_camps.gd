@@ -60,7 +60,7 @@ static func step(a: GameAuthority, delta: float) -> void:
 	var size := float(c.get("cell_m", 512.0))
 	var lay := float(c.get("lay_m", 180.0))
 	var recs := records(a)
-	var searched := 0   # one cell's site search per check at most, so no frame takes several
+	var waiting: Array = []   # [cell, k, player pos] of cells that may hold a camp, not yet decided
 	for pid in a.players:
 		var p: Vector3 = a.players[pid]["pos"]
 		var cc := _cell_of(p, size)
@@ -73,16 +73,20 @@ static func step(a: GameAuthority, delta: float) -> void:
 				if WorldGenerator.hash3(cell.x, cell.y, 1, a.world.world_seed + SALT) >= float(c.get("chance", 0.1)):
 					recs[k] = {"cell": k, "none": true}   # most cells: no camp, decided at once
 					continue
-				if searched > 0:
-					continue
-				searched += 1
-				var spot = _site(a, cell, p, lay)
-				if spot is String:   # "wait": not near enough, or its land isn't made yet
-					continue
-				if spot == null:
-					recs[k] = {"cell": k, "none": true}
-				else:
-					recs[k] = lay_out(a, k, spot)
+				waiting.append([cell, k, p])
+	if not waiting.is_empty():
+		# One cell's site search per check at most, so no frame takes several;
+		# taken in turn, so a cell that must wait never holds up the others,
+		# turned by the game minute, so nothing new is saved or sent for it.
+		var turn := int(a.clock.hours * 60.0)
+		var pick: Array = waiting[posmod(turn, waiting.size())]
+		var k: String = pick[1]
+		if not recs.has(k):
+			var spot = _site(a, pick[0], pick[2], lay)
+			if spot == null:
+				recs[k] = {"cell": k, "none": true}
+			elif not spot is String:   # "wait": not near enough, or its land isn't made yet
+				recs[k] = lay_out(a, k, spot)
 	for k in recs:
 		var r: Dictionary = recs[k]
 		if r.has("pos") and not bool(r.get("cleared", false)):
@@ -315,9 +319,13 @@ static func _build(a: GameAuthority, r: Dictionary, rng: RandomNumberGenerator) 
 			for pb in Shapes.stamp_generated(w, gb, "bracken_bedding", Vector3(rt)):
 				touched[pb] = true
 	for pb in touched:
-		var ch := w.chunk_at(Vector3i((pb as Vector3i).x >> 4, (pb as Vector3i).y >> 4, (pb as Vector3i).z >> 4))
-		if ch != null:
-			ch.modified = true   # laid after the land was made: saved like a player's edit
+		# The piece's own chunk and the one under it (the ground levelled for
+		# it can lie across a chunk's floor).
+		for under in [0, 1]:
+			var cb: Vector3i = (pb as Vector3i) - Vector3i(0, under, 0)
+			var ch := w.chunk_at(Vector3i(cb.x >> 4, cb.y >> 4, cb.z >> 4))
+			if ch != null:
+				ch.modified = true   # laid after the land was made: saved like a player's edit
 	# The raised cache holds the best of it; racks show off what they took.
 	r["cache"] = _put_store(a, r, b0 + rt * 4 + f, str(c.get("cache_item", "raised_cache")), _tier_loot(rng, c.get("cache", [])), f)
 	r["tool_rack"] = _put_store(a, r, b0 - rt * 4 + f, "tool_rack", _tier_loot(rng, c.get("tool_rack", [])), -rt)
@@ -507,6 +515,8 @@ static func _guards_out(a: GameAuthority, r: Dictionary) -> void:
 ## The guards of camp `r` that are about.
 static func guards_of(a: GameAuthority, r: Dictionary) -> Array:
 	var out: Array = []
+	if not r.has("cell"):
+		return out
 	for e in a.entities.typed(Bandits.TYPE):
 		if str(e.get("camp", "")) == str(r["cell"]):
 			out.append(e)
@@ -518,20 +528,47 @@ static func record_of(a: GameAuthority, e: Dictionary) -> Dictionary:
 	return records(a).get(k, {}) if k != "" else {}
 
 
+## The guards of bandit `e`'s camp leave player `pid` be after robbing them,
+## until `pid` strikes one of them again (unspare).
+static func spare(a: GameAuthority, e: Dictionary, pid: int) -> void:
+	var r := record_of(a, e)
+	if r.is_empty():
+		return
+	if not r.has("spared"):
+		r["spared"] = {}
+	(r["spared"] as Dictionary)[str(pid)] = true
+
+
+static func unspare(a: GameAuthority, e: Dictionary, pid: int) -> void:
+	var r := record_of(a, e)
+	if r.has("spared"):
+		(r["spared"] as Dictionary).erase(str(pid))
+
+
 ## A guard back at the fire: what they took goes into the stash.
 static func _home(a: GameAuthority, r: Dictionary, e: Dictionary) -> void:
 	var taken: Array = e.get("taken", [])
 	if taken.is_empty():
 		return
 	var stash := a.entities.get_entity(int(r.get("stash", -1)))
+	var left: Array = taken.duplicate()
 	if not stash.is_empty():
 		var slots: Array = Storage.contents(stash)
+		left = []
 		for st in taken:
+			var put := false
 			for i in slots.size():
 				if slots[i] == null:
 					slots[i] = st
+					put = true
 					break
+			if not put:
+				left.append(st)
 		a.entities.changed(int(r["stash"]))
+	# A full or carried-off stash: the rest is dropped by the fire, never lost.
+	var at: Vector3 = r["pos"]
+	for st in left:
+		a._spawn_item(st, at + Vector3(0.6, 0.3, 0.6))
 	e["taken"] = []
 
 
@@ -556,7 +593,7 @@ static func guard_step(a: GameAuthority, e: Dictionary) -> void:
 		e["foe"] = -1
 	var gm := float(cfg().get("lookout_m", 35.0)) if e.has("post") else float(cfg().get("guard_m", 22.0))
 	for pid in a.players:
-		if OneLife.is_out(a, int(pid)) or not Fighters._foe_ok(a, int(pid)):
+		if OneLife.is_out(a, int(pid)) or not Fighters._foe_ok(a, int(pid)) or (r.get("spared", {}) as Dictionary).has(str(pid)):
 			continue
 		var fp: Vector3 = a.players[pid]["pos"]
 		if Vector2(fp.x - home.x, fp.z - home.z).length() <= gm:
