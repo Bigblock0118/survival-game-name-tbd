@@ -6,18 +6,15 @@ extends RefCounted
 ## later). Own file so parallel branches don't collide in smoke_sea.gd;
 ## run from smoke_test.gd with `t` = the smoke test. Makes its own world.
 
+const SeaShore := preload("res://tests/sea_shore.gd")
 
 static func run(t) -> void:
 	print("-- sea waves: storm seas over deep water, read by swimming")
 	var seed: int = t.world.world_seed
-	var lk := Basins.lake(Basins._near_sea(seed), seed)
-	# From the sea's middle toward the start: the shore, then spots out from it.
-	var toward := (Vector2(512.0, 512.0) - Vector2(lk.x, lk.y)).normalized()
-	var shore := Vector2(lk.x, lk.y)
-	for i in 400:
-		shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
-		if Basins.sea_dist_at(shore.x, shore.y, seed, false) >= 0.0:   # the mainland, not an island on the way
-			break
+	# An open stretch of coast, then spots out from it.
+	var coast := SeaShore.open_shore(seed)
+	var shore := coast[0]
+	var toward := coast[1]
 	var mid := shore - toward * 150.0
 	var w := VoxelWorld.new()
 	w.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS + 2, WorldGenerator.SPAN_REGIONS + 2)
@@ -68,7 +65,7 @@ static func run(t) -> void:
 		if d * SeaWaves.share_at(w, q.x, q.y) > deep_d:
 			deep_d = d * SeaWaves.share_at(w, q.x, q.y)   # deep, and clear of the shallows
 			deep_at = q
-		if shallow_at == Vector2.ZERO and d > 0.2 and d <= float(c["deep_from_m"]):
+		if shallow_at == Vector2.ZERO and d > 1.7 and d <= float(c["deep_from_m"]):   # under water at low tide too
 			shallow_at = q
 	t.check(deep_d >= float(c["deep_full_m"]) - 0.01 and shallow_at != Vector2.ZERO,
 		"the sea shelves from shallows to deep water out from the shore (deepest read %.1f blocks)" % deep_d)

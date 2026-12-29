@@ -11,6 +11,7 @@ static func run(t) -> void:
 	_pick(t)
 	_subjects(t)
 	_repeat(t)
+	_bare(t)
 
 
 static func _data(t) -> void:
@@ -97,6 +98,23 @@ static func _subjects(t) -> void:
 	a.entities.remove(fid)
 	a.entities.remove(deer)
 	t._clear_inv()
+
+
+## Looking at a key thing empty-handed says something (Block, 2026-12-28: I is
+## for finding out, before the other parts are carried).
+static func _bare(t) -> void:
+	var silent := []
+	for s in ["item:clay", "block:clay", "item:copper_ore", "block:copper_ore", "item:limestone_rubble", "block:granite", "block:sandstone",
+			"block:sand", "block:dirt", "block:subsoil", "block:peat", "block:coal", "block:flint_band", "stone:granite", "stone:limestone",
+			"tree:birch", "plant:nettle", "plant:yarrow", "plant:wild_flax", "plant:gorse", "water"]:
+		if Thoughts.pick([s], {}).is_empty():
+			silent.append(s)
+	t.check(silent.is_empty(), "each key thing has a thought with nothing carried (%s)" % [silent])
+	t.check(Thoughts.item_subjects("chert_nodule", Quality.make_stack("chert_nodule", 1, [{"material": "granite"}])).has("item:chert_nodule")
+		and Thoughts.item_subjects("chert_nodule", Quality.make_stack("chert_nodule", 1, [{"material": "limestone"}])) == ["stone:limestone"],
+		"a knapping stone is remarked on by its rock, and a soft cobble never as one to flake")
+	t.check(Thoughts.base_block("loose_dirt") == "dirt" and Thoughts.base_block("granite_rubble") == "granite" and Thoughts.base_block("clay") == "clay",
+		"rubble and loose earth are remarked on as the rock or soil they are")
 
 
 static func _repeat(t) -> void:

@@ -129,9 +129,11 @@ Skill `start-work` has the commands.
 - The description says what changed, why and how it was tested; it and the git history are the build log, so write no per-change report file.
 - Keep the plan, design and `STATUS.md` lines current in the same branch (only Block or Kyle choose `STATUS.md`'s priorities).
 - **Split as you go (Block, 2026-12-28):** a feature added to a very large script (`entity_views`, `animal_models`, `world_generator`, `game_data`, `tall_grass_view`, `voxel_world`, `guide_book`, `player`) moves that slice into its own helper, under 400 lines, in the same pull request.
-- **Test what will merge:** merge `origin/main` in before asking for a look or marking ready, and name the commit tested.
+- **Merge `origin/main` into a branch only when it conflicts, when it needs a change that is on `main`, or as the last step before it merges (Block, 2026-12-29).**
+  Marking ready is that last step, since a ready pull request merges once green.
+  Never only because the branch is behind, another pull request merged, a session is starting or a look is coming.
+- **Test what will merge:** run the tests after that last merge and name the commit tested.
   A bug found in a combined test copy is fixed on the branch that caused it.
-- Don't merge `main` into a waiting pull request unless it conflicts, depends on a change there, or is about to merge.
 - Only conflict-free pull requests with green required checks merge; fix conflicts on the branch and read the overlap report after each push.
 - **Drafts are sorted by risk:** a tested gameplay or data draft is marked ready once green; only one that changes how the game is drawn waits for Block's or Kyle's look, in a shared test build.
 - **Look at the visual sheet before a UI or drawing change merges (Block, 2026-12-28: "never merge a UI or visual PR without inspecting its rendered PNG first"):** CI's `visual sheet (not required)` job takes seven pictures of the real game on a pull request that changes how it is drawn.
@@ -144,11 +146,12 @@ Skill `start-work` has the commands.
 - **The smoke test is the gate:** `godot --headless --path . -s res://tests/smoke_test.gd` exits 0 with "0 failed" before anything merges.
   Never merge a red check, or weaken or delete one to pass; a mechanic changed on purpose gets its checks changed in the same branch.
 - New behaviour gets new checks, in a new `tests/smoke_NAME.gd` with `static func run(t)`.
+- **Fast tier:** `-- --fast` runs only the steps in `tests/fast_steps.txt`, with no world, in under a minute; use it while you work. It never replaces the whole run.
 - **No free items:** nothing placed, broken, dropped or taken apart gives back more than went in (`tests/smoke_no_free_items.gd`).
 - Run locally before committing; add the boot test for UI or input and the walk test for new land (skill `run-tests`; CI details in `.claude/rules/ci.md`).
   Re-run only what failed while fixing it.
 - CI also fails a branch, drafts included, on a known trap (`python3 tools/lint/known_traps.py --strict`) or an item left with no giver or no use (`python3 tools/progression/progression_check.py --against origin/main`); ready ones also boot the real game.
-- Draft pull requests run only the quick checks, so run the smoke test before marking ready, and don't push and mark ready in the same moment.
+- Draft pull requests run only the quick checks and the fast tier, so run the smoke test before marking ready, and don't push and mark ready in the same moment.
 - **Hold no save version numbers:** a save format or generation change bumps the version only in the last merge of `main` (skill `bump-save-version`).
 - The weekly playtest is played from a tagged build (`docs/playtest/README.md`).
 - Ask before rendering screenshots; prefer headless checks (the visual sheet needs no ask).

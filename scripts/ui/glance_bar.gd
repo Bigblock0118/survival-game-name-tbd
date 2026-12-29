@@ -5,6 +5,8 @@ extends GridContainer
 ## figures small under it (Block, 2026-12-28).
 
 const ICON := 32.0
+## Longer words wrap, so a long forecast can't widen the whole inventory.
+const WORDS_WIDTH := 160.0
 const NAMES: Array[String] = ["time", "season", "weather", "wind", "temperature", "shelter"]
 
 var _icons := {}    # tile name -> TextureRect
@@ -34,10 +36,14 @@ func _init() -> void:
 		var big := Label.new()
 		big.add_theme_font_override("font", UiStyle.heading_font())
 		big.add_theme_font_size_override("font_size", 17)
+		big.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		big.custom_minimum_size.x = WORDS_WIDTH
 		words.add_child(big)
 		var small := Label.new()
 		small.add_theme_font_size_override("font_size", 13)
 		small.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+		small.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		small.custom_minimum_size.x = WORDS_WIDTH
 		words.add_child(small)
 		_icons[n] = icon
 		_big[n] = big

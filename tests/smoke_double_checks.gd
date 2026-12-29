@@ -82,8 +82,6 @@ static func _panel(t) -> void:
 	for i in Inventory.hotbar_size(inv):
 		inv["hotbar"][i] = Quality.make_stack("clay_bowl")
 	var ip := InventoryPanel.new()
-	ip.persist_goals = false
-	ip.goals = ProgressGoals.new()
 	t.root.add_child(ip)
 	ip.setup(a, null)
 	var logs := Quality.make_stack("stick", 4)

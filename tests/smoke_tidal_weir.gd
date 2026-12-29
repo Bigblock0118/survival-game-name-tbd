@@ -6,6 +6,7 @@ extends RefCounted
 ## start, as smoke_sea_life does. Own file so parallel branches don't
 ## collide in smoke_test.gd; run from there with `t` = the smoke test.
 
+const SeaShore := preload("res://tests/sea_shore.gd")
 
 static func run(t) -> void:
 	print("-- tidal weirs: dry stone on the sea flats leads fish into a basket on the ebb")
@@ -32,33 +33,10 @@ static func run(t) -> void:
 	# A world at the shore.
 	var a: GameAuthority = t.authority
 	var seed: int = t.world.world_seed
-	var sb := Basins._near_sea(seed)
-	var lk := Basins.lake(sb, seed)
-	# The shore straight out from the sea's middle toward the start, or the
-	# nearest stretch of it turned to either side that isn't rocky: a rock
-	# shelf or sea cliff (TidePools) has no sand flats to work on.
-	var toward := (Vector2(512.0, 512.0) - Vector2(lk.x, lk.y)).normalized()
-	var shore := Vector2(lk.x, lk.y)
-	var first_dir := toward
-	var first_shore := Vector2.INF
-	for turn in [0.0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75, 2.1, -2.1, 2.45, -2.45, 2.8, -2.8, 3.14]:
-		toward = first_dir.rotated(turn)
-		for i in 400:
-			shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
-			if Basins.sea_dist_at(shore.x, shore.y, seed, false) >= 0.0:   # the mainland, not an island on the way
-				break
-		if first_shore == Vector2.INF:
-			first_shore = shore
-		var side := Vector2(-toward.y, toward.x)
-		var sandy := true
-		for k in range(-4, 5):
-			var p := shore + side * (k * 8.0)
-			sandy = sandy and TidePools.rocky(p.x, p.y, seed) <= TidePools.ROCKY_FROM - 0.03
-		if sandy:
-			break
-		if turn == 3.14:
-			shore = first_shore
-			toward = first_dir
+	# An open stretch of coast, then spots out from it.
+	var coast := SeaShore.open_shore(seed)
+	var shore := coast[0]
+	var toward := coast[1]
 	var w := VoxelWorld.new()
 	w.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS + 2, WorldGenerator.SPAN_REGIONS + 2)
 	w.generate(seed, true, [Vector3(shore.x, 0, shore.y)])

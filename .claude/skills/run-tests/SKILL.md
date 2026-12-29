@@ -44,6 +44,14 @@ python3 tools/progression/progression_check.py --against origin/main   # a new i
 
 ## The smoke test
 
+While you work, the fast tier (the steps in `tests/fast_steps.txt`, no world, under a minute; the push hook and draft pull requests run it):
+
+```
+godot --headless --path . -s res://tests/smoke_test.gd -- --fast
+```
+
+It never replaces the shards below.
+
 One system while you work, by step name (the rows of `_steps()` in `tests/smoke_test.gd`):
 
 ```

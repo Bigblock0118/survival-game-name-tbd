@@ -120,8 +120,9 @@ jobs:
 
       - name: Zip the build
         run: |
+          cp docs/playtest/joining.md build/windows/Joining.md
           cd build/windows
-          zip -q -9 "../StoneAndEmbers-windows-${TAG}.zip" StoneAndEmbers.exe StoneAndEmbers.pck
+          zip -q -9 "../StoneAndEmbers-windows-${TAG}.zip" StoneAndEmbers.exe StoneAndEmbers.pck Joining.md
 
       - name: Write the release text
         run: |

@@ -166,6 +166,7 @@ func _start_world() -> void:
 	# start in _on_net_joined).
 	if launch["mode"] != "join":
 		start_tips.start(hud, world_id, not loaded, bool(GameSettings.get_value("gameplay", "start_tips")))
+		unlock_notes.start(world_id)
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
 	for e in Mods.problems():   # mods left out, with why (Block, 2026-12-24)
@@ -377,18 +378,28 @@ func _on_net_joined(pid: int) -> void:
 ## The host's answer to something this client asked for.
 func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 	player.held_stopped(method, res)   # a held left click or E the host stopped (HeldStop)
+	if not method in ["request_swing", "request_scoop"]:   # (a swing's lands with the motion)
+		var aimed: Dictionary = args.back() if not args.is_empty() and args.back() is Dictionary else {}
+		ProcessSounds.play(player.feedback, res, ProcessSounds.place_of(res, aimed, player.eye_position() + player.look_dir() * 0.5))
 	match method:
 		"request_throw":
 			thrown_views.show_throw(local_pid, res)
 		"request_swing", "request_scoop":
 			player.feedback.answer(res, args[0])
+		"request_craft_strike":   # a joined player's knapping: heard when the host answers
+			var we := entities.get_entity(int(args[0]))
+			if not we.is_empty():
+				res["look"] = CraftLook.kind_of(we)
+				res["color"] = EntityViews.item_color(we["src"])
+			player.feedback.answer(res, {"position": we.get("pos", player.position)})
 		"request_place":
 			# Most ways of placing answer without a "position" (a script
 			# error on the client at every such place; the bug hunt,
 			# 2026-12-24): the sound then plays where the client aimed.
 			var at = res.get("position", (args[1] as Dictionary).get("position") if args.size() > 1 and args[1] is Dictionary else null)
 			if res.get("ok", false) and at is Vector3:
-				player.feedback.play("place", at, -4.0)
+				if not ProcessSounds.handles(res):
+					player.feedback.play("place", at, -4.0)
 				MaterialCues.after(player.feedback, res, at)
 		"request_interact":
 			if args.size() > 1 and args[1] is Dictionary:
@@ -418,8 +429,12 @@ func _on_net_acted(pid: int, method: String, res: Dictionary, target: Dictionary
 		thrown_views.show_throw(pid, res)
 	if method in ["request_swing", "request_scoop", "request_thrust"] and target.has("position"):
 		player.feedback.later(lands, res, target)
-	elif method == "request_place" and res.get("ok", false) and res.has("position"):
-		player.feedback.play("place", res["position"], -4.0)
+		return
+	var theirs: Vector3 = authority.players.get(pid, {}).get("pos", player.position) + Vector3.UP
+	ProcessSounds.play(player.feedback, res, ProcessSounds.place_of(res, target, theirs))
+	if method == "request_place" and res.get("ok", false) and res.has("position"):
+		if not ProcessSounds.handles(res):
+			player.feedback.play("place", res["position"], -4.0)
 		MaterialCues.after(player.feedback, res, res["position"])
 
 
@@ -896,6 +911,18 @@ func _debug_action(what: String) -> void:
 				# frozen again when i tp to the beach"; 25 s here, 77 s on his PC).
 				_jump_far(Vector3(shore.x, 0.0, shore.y), "Crossing to the island" if isle else "Crossing to the sea", true)
 				hud.message("On the nearest island." if isle else "On the nearest sea shore.")
+		"to_bank", "to_boulders", "to_lagoon":
+			# The nearest of Kyle's three sea places (2026-12-28; SeaPlaces):
+			# on a lagoon's pebble bar, or flying over the sea.
+			var sea_at := SeaPlaces.nearest_named(world, what.trim_prefix("to_"), Vector2(player.position.x, player.position.z))
+			if sea_at.x == INF:
+				hud.message("None within reach of here.")
+			else:
+				var ashore := what == "to_lagoon"
+				player.flying = not ashore
+				_jump_far(Vector3(sea_at.x, Basins.SEA_LEVEL + 4.0, sea_at.y), "Crossing the sea", ashore)
+				hud.message({"to_bank": "Over a fishing bank, flying (V to drop in).", "to_boulders": "Over a boulder reef, flying (V to drop in).",
+					"to_lagoon": "On a lagoon's pebble bar."}[what], 8.0)
 		"to_north_mid", "to_north_far", "to_south_mid", "to_south_far":
 			# For testing the far world (pull request 910): into a climate
 			# band, flying, since it may be open water there.
@@ -1147,7 +1174,7 @@ func _load_save(path: String) -> String:
 		return str(r["error"])
 	hud.reset_gains()   # what the save carries was not picked up just now
 	NetSync.park_absent(authority, [1])   # the save's other players wait aside until they join, playing alone too: standing in the world they got hungry, were hunted and kept land round them (2026-12-28)
-	_unlock_notes = UnlockNotes.new()   # what the save hasn't unlocked yet is news again
+	unlock_notes.start(world_id)   # what the save hasn't unlocked yet is news again (the same object: the guide shares its dots)
 	player.forget()   # a beam half laid, a job half begun: they were the world before's
 	goals.forget()
 	hints.forget()
@@ -1179,8 +1206,8 @@ var _cave_t := 0.0        # seconds until the eye's daylight underground is chec
 var _cave_sky := 1.0      # the eye's daylight share underground (Caves.eye_sky)
 var _structure := {}      # the last structure class where the local player stands
 var hints := ProgressHints.new()   # next-step hints for the local player (H hides one)
-var _unlock_notes := UnlockNotes.new()   # one tips line per newly unlocked recipe (Block, question 4122)
-var goals := ProgressGoals.new()   # the local player's early goals (Tab, under Surroundings)
+var unlock_notes := UnlockNotes.new()   # one tips line and unread dots for what a find opens (Block, question 4122)
+var goals := ProgressGoals.new()   # the local player's early goals (listed in the journal)
 var start_tips := StartTips.new()   # the start steps, each shown until done or skipped (H)
 var step_guide: StepGuide   # outlines and the stuck line for the step shown
 
@@ -1382,10 +1409,10 @@ func _update_hud(slow := true) -> void:
 	var step := start_tips.update(hf, inv)
 	var step_id := start_tips.step_id()
 	hud.set_step(step, step_guide.card(step_id, hf, inv), start_tips.step + 1, StartTips.STEPS.size(), step_guide.update(step_id, hf, inv))
-	var hint := start_tips.hint_beside(hints, hf, step)
+	var hint := start_tips.hint_now(hints, hf, step)
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))
-	var uline := _unlock_notes.poll(authority, local_pid, float(hf["now"]), ProgressHints.on())
+	var uline := unlock_notes.poll(authority, local_pid, ProgressHints.on())
 	if uline != "":
 		hud.tip(uline)
 	_playtest.hint(_hint_id, str(hint.get("text", "")))

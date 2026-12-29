@@ -10,7 +10,9 @@ const SOUNDS := {"stone_ring": 3, "stone_thud": 3, "wood_snap": 3, "pot_ring_har
 	"pot_thud": 0, "pot_crack": 0, "wet_hiss": 0, "work_clean": 0, "work_loose": 0,
 	"ui_bag": 2, "ui_page": 2, "ui_click": 2,
 	"thud": 2, "ring": 2, "chip": 3, "chop": 3, "crumble": 2, "crash": 0, "place": 2, "whiff": 0, "swoosh": 0,
-	"hurt": 2, "heartbeat": 0}
+	"hurt": 2, "heartbeat": 0,
+	"slice": 2, "scrape": 2, "carve": 2, "rustle": 3, "dig": 3, "grind": 2, "pour": 2, "slosh": 2, "creak": 2,
+	"bellows": 0, "sizzle": 0}
 
 
 static func has(name: String) -> bool:

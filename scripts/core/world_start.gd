@@ -122,6 +122,8 @@ static func world(m: Node, launch: Dictionary) -> void:
 	player.feedback.stance.find_piece = views.node_of   # a struck piece jolts
 	# A finished craft is lifted in the hands (MotionFlow; Block, 2026-12-28).
 	player.acted.connect(func(_m: String, res: Dictionary, _t: Dictionary) -> void: player.feedback.finish_beat(res))
+	player.acted.connect(func(_m: String, res: Dictionary, t: Dictionary) -> void:   # the sound of a hand job
+		ProcessSounds.acted(player.feedback, res, ProcessSounds.place_of(res, t, player.eye_position() + player.look_dir() * 0.5)))
 	player.swing_result.connect(func(res: Dictionary, _t: Dictionary) -> void: player.feedback.finish_beat(res))
 	LoadProgress.stage("models")
 	EntityViews.prewarm_models()
@@ -160,6 +162,9 @@ static func surroundings(m: Node) -> void:
 	m.add_child(m.leak_markers)
 	m.load_markers = LoadMarkers.new()   # how loaded the beam you aim at, or every beam near you while you hold one, is
 	m.add_child(m.load_markers)
+	var preview := BuildPreview.new()   # the big thing chosen, see-through where it would be started
+	preview.setup(m.views, player)
+	m.add_child(preview)
 	m.step_guide = StepGuide.new()   # outlines what the start step needs near the player, and says where when stuck
 	m.step_guide.setup(authority, m.views, player)
 	pausable(m, m.step_guide)
@@ -188,6 +193,9 @@ static func surroundings(m: Node) -> void:
 	var whales := WhaleSightings.new()   # whales surfacing out at sea, seen from the shore (sea animals)
 	whales.setup(authority, player)
 	pausable(m, whales)
+	var bank_life := BankLife.new()   # gannets and a shoal over a fishing bank, seen from far off (Kyle, 2026-12-28)
+	bank_life.setup(authority, player, ambience.animals)
+	pausable(m, bank_life)
 	var bee_nests := BeeNestViews.new()   # bee nests, opened hollows and combs (Kyle's honeycomb plan)
 	bee_nests.setup(authority, player)
 	pausable(m, bee_nests)
@@ -245,7 +253,6 @@ static func panels(m: Node) -> void:
 	var inv_panel := InventoryPanel.new()
 	m.inv_panel = inv_panel
 	hud.add_child(inv_panel)
-	inv_panel.goals = m.goals
 	inv_panel.setup(authority, player)
 	inv_panel.guide_requested.connect(m._guide_from_inventory)
 	inv_panel.play_requested.connect(m._close_panels)
@@ -281,8 +288,11 @@ static func panels(m: Node) -> void:
 	guide_panel.setup()
 	guide_panel.close_requested.connect(m._close_guide)   # Esc from its search box
 	MaterialAdvice.warm()   # the crosshair's best-material lines, built now and not on the first look (the Low walk check's 340 ms frame)
-	guide_panel.journal_text = func() -> String: return Journal.page_text(m.authority, m.local_pid, m.hints.reached)
+	guide_panel.unread = m.unlock_notes.unread
+	guide_panel.on_seen = m.unlock_notes.seen
+	guide_panel.journal_text = func() -> String: return Journal.page_text(m.authority, m.local_pid, m.hints.reached, m.goals.text())
 	guide_panel.tech_text = func() -> String: return TechTree.page_text(m.authority, m.local_pid)
+	guide_panel.list_own_pages()
 	guide_panel.tech_state = func() -> Dictionary: return {"known": TechTree.known(m.authority, m.local_pid), "made": TechTree.made_set(m.authority, m.local_pid), "seed": m.world.world_seed}
 	hud.pin_box.source = func() -> Dictionary: return TechPin.view(TechTree.known(m.authority, m.local_pid), m.world.world_seed)
 	# E on a workpiece: the short list by the crosshair (Block, question 780).

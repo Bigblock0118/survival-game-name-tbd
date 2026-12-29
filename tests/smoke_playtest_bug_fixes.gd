@@ -12,7 +12,6 @@ static func run(t) -> void:
 	_timber_label(t)
 	_food_at_fire(t)
 	_guide_search_esc(t)
-	_goals_on_open(t)
 	_debug_drops(t)
 
 
@@ -93,26 +92,6 @@ static func _guide_search_esc(t) -> void:
 	gp._on_search_key(up)
 	t.check(asked[0] == 1, "the arrow keys in the search box still move in the list, not close it")
 	gp.queue_free()
-
-
-## Finding 25: the goals list is filled when the inventory opens.
-static func _goals_on_open(t) -> void:
-	var a: GameAuthority = t.authority
-	var p := InventoryPanel.new()
-	p.persist_goals = false
-	p.goals = ProgressGoals.new()
-	t.get_root().add_child(p)
-	p.setup(a, null)
-	p.goals_open = true
-	p.refresh_goals()
-	p.goals.done["stone_tool"] = true
-	p.goals.done["hafted"] = true
-	p.goals.done["fire"] = true
-	p.open()
-	t.check(p.goals_text().contains("3 of %d" % ProgressGoals.GOALS.size()),
-		"opening the inventory shows the goals as they are now (%s)" % p.goals_text())
-	p.close()
-	p.queue_free()
 
 
 ## Finding 27: what doesn't fit lands in front of the player, spread out, and

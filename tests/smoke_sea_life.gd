@@ -11,34 +11,17 @@ const SEA_FISH := ["cod", "herring", "flounder", "edible_crab", "lobster"]
 const SEA_PLANTS := ["beach_shells", "bladderwrack", "cockle_bed", "dulse", "eelgrass", "kelp", "oyster_bed", "periwinkles", "razor_bed", "scallops",
 	"sea_lettuce", "sea_mussel_bed", "shore_crabs", "soft_clams", "starfish", "whelks"]
 
+const SeaShore := preload("res://tests/sea_shore.gd")
 
 static func run(t) -> void:
 	print("-- sea life: sea fish, schools, crabs and lobster, seaweed, starfish and clams")
 	_data(t)
 	_shellfish(t)
 	var seed: int = t.world.world_seed
-	var sb := Basins._near_sea(seed)
-	var lk := Basins.lake(sb, seed)
-	var toward := (Vector2(512.0, 512.0) - Vector2(lk.x, lk.y)).normalized()
-	var shore := Vector2(lk.x, lk.y)
-	# The mainland's shore, not an island's (islands, pull request 627): the
-	# first land out from the sea's middle can be an island, with open sea
-	# again behind it.
-	for i in 400:
-		shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
-		if Basins.sea_dist_at(shore.x, shore.y, seed, false) >= 0.0:
-			break
-	# Along a sandy stretch: a rocky one is a shelf or a cliff (TidePools),
-	# with flats and depths of its own.
-	var toward0 := toward
-	for turn in range(1, 40):
-		if TidePools.rocky(shore.x, shore.y, seed) <= TidePools.ROCKY_FROM - 0.03:
-			break
-		toward = toward0.rotated(0.03 * (turn / 2 + 1) * (1.0 if turn % 2 == 0 else -1.0))
-		for i in 400:
-			shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
-			if mainland_dist(shore.x, shore.y, seed) >= 0.0:
-				break
+	# An open stretch of coast, then spots out from it.
+	var coast := SeaShore.open_shore(seed)
+	var shore := coast[0]
+	var toward := coast[1]
 	var w := VoxelWorld.new()
 	w.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS + 2, WorldGenerator.SPAN_REGIONS + 2)
 	w.generate(seed, true, [Vector3(shore.x, 0, shore.y)])
@@ -140,6 +123,8 @@ static func _plants(t, w: VoxelWorld) -> void:
 		var bed := w.gen.gen_ground(x, w.gen_height(x, z), z)
 		var where := str(GameData.plant(sp)["where"])
 		var pool := out_m < 0.0 and TidePools.pool_depth(x, z, seed, -out_m) > 0.0   # in a tide pool on a rock shelf (question 4957)
+		if SeaPlaces.in_lagoon(w, p.x, p.z):
+			continue   # a lagoon's own beds: tests/smoke_sea_places.gd
 		var good := under and (out_m >= 0.0 or pool)
 		if where == "sea_beach" and not pool:
 			good = not under and out_m < 0.0 and out_m > -8.5 and bed == VoxelDefs.SAND   # dry sand on the tide line
@@ -171,13 +156,13 @@ static func _animals(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void:
 	var a: GameAuthority = t.authority
 	var was: VoxelWorld = a.world
 	a.world = w
-	# A column out at sea, 3 m deep or more, and a dry one inland.
+	# A column out at sea, 3 m deep or more over sand, and a dry one inland.
 	var sea_at := Vector2.INF
-	for i in range(4, 60):
+	for i in range(4, 100):
 		var p := shore - toward * (i * 2.0)
 		var x := floori(p.x)
 		var z := floori(p.y)
-		if Sea.at(w, x, z) and w.water_surface(x, z) - w.gen_height(x, z) >= 3:
+		if Sea.at(w, x, z) and w.water_surface(x, z) - w.gen_height(x, z) >= 3 and w.gen.gen_ground(x, w.gen_height(x, z), z) == VoxelDefs.SAND:
 			sea_at = Vector2(x + 0.5, z + 0.5)
 			break
 	var land := shore + toward * 60.0
@@ -427,7 +412,8 @@ static func _biomes(t, w: VoxelWorld, shore: Vector2) -> void:
 				reef_cols += 1
 				if rock:
 					reef_rock += 1
-			elif v < SeaBiomes.REEF_FROM - 0.08 and rock:
+			elif v < SeaBiomes.REEF_FROM - 0.08 and rock and not SeaBiomes.in_boulders(x + 0.5, z + 0.5, out_m, seed) and SeaPlaces.bank_at(w, x, z).z <= 0.0:
+				# (boulder reefs and a fishing bank's knoll are rock too: Kyle, 2026-12-28)
 				stray_rock += 1
 	t.check(reef_cols > 20 and reef_rock * 10 >= reef_cols * 9, "the sea bed is bare rock in its reef patches (%d of %d)" % [reef_rock, reef_cols])
 	t.check(stray_rock == 0, "outside the reefs the open sea bed stays sand and gravel (%d rocky)" % stray_rock)
