@@ -1,7 +1,7 @@
 # The first winter as the big goal, and landmarks (plan)
 
 Part of the plan in `ROADMAP.md`.
-Nothing here is built.
+Partly built: the autumn nut harvest (step 1).
 
 ## Direction
 
@@ -11,7 +11,6 @@ Nothing here is built.
 - **Decided (Block, 2026-12-28, question 116501):** a new world can pick its season length, 14 days or 28, with 28 the default.
 - **Decided (Block, 2026-12-28, question 116502):** build the three winter steps first, then the autumn gathering and the great cavern.
 
-Nothing is built yet.
 The waterfall and the coast cairn are still proposals.
 
 ## When winter comes today
@@ -25,7 +24,8 @@ The waterfall and the coast cairn are still proposals.
 
 Already in: day length, the autumn look, frost kill, snow and ice, cellars, snow stores, preserving, furs, shelter warmth, bee-nest forecasts and Kyle's [winter dangers](winter-dangers.md).
 
-1. Autumn harvest: acorns and beech nuts fall in autumn and no longer regrow in winter or spring (today a picked patch returns after 10 days in any season).
+1. Autumn harvest (built): acorns and beech nuts fall in autumn only, 12 to a patch, and fall again while autumn lasts ([design](../design/first-winter.md)).
+   Spring and summer have none either, so a new world has no nuts until its first autumn.
 2. Signs of winter: autumn frost on the ground, geese leaving, a thought when looking at the sky, camp elders talking of winter.
 3. Judging the stores: inspecting stored food says roughly how many days it will last, and the journal notes the first spring reached.
 
