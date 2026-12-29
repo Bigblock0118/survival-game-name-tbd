@@ -20,4 +20,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       That makes the easiest material the most forgiving and the realistic ones the strictest.
       Options: (a) **as built**: earth keeps floating; (b) **earth roofs need a beam past a width** (for example more than 3 m); (c) **earth roofs sag and fall past a width**, like a mined earth roof, with a warning.
       Recommended: (a) for now: the first house stays simple, and the varied-house test shows whether wide earth roofs matter.
-     **Answered by Block (2026-12-29, on a card): (b), earth roofs need a beam past about 3 m.** Not built yet.
+     **Answered by Block (2026-12-29, on a card): (b), earth roofs need a beam past about 3 m.** Being built in pull request 1308.

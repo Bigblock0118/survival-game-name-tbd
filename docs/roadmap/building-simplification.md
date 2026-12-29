@@ -262,7 +262,6 @@ What a probe of main found (2026-12-28, not committed):
 - **See-through piece preview, first draft on main (pull request 1181; asked for by Block, 2026-12-28; he named it among the quickest wins, then asked for it "more translucent").**
   The place preview was one wireframe box; it now also draws a tinted copy of the piece's own boxes inside it (a door's panel, a stair's steps, a roof's slope), green when it can go and red when it can't, at about 4.5% alpha with a frame at about a fifth of its old strength (`PlaceGhost.fill`, `docs/design/aim-outlines.md`).
   The other two items of Block's list already existed: the shelter panel counts open gaps and outlines them in red (`LeakMarkers`), and a swing at a placed piece takes it down and gives it back whole (`Shapes.take_down`); a tip says so.
-- Decided (Block, question 105602, 2026-12-29): an earth block roof wider than about 3 m needs a beam or post under it, as crafted blocks do; not built yet.
 - **Bough roofs on an earth hut, and a flat bough roof (asked for by Block, 2026-12-29: "should be able to make flat bough roof over sod hut", then "the bough roofs and walls didnt connect to eachother or to the sod hut i built"): first draft on branch `claude/project-thread-1owzwu`.**
   Cause: a covering (boughs, thatch, bark) could only be laid on a wall top that carries (`Roofs.is_wall_top`), and laid sod and dirt blocks were not counted, so aiming boughs at a sod wall did nothing and the boughs went down as a brush pile instead.
   Built: laid sod and dirt blocks are wall tops, so every covering lies on them like on any wall.
@@ -272,3 +271,4 @@ What a probe of main found (2026-12-28, not committed):
   Other coverings ignore "flat" and lay their sloped roof.
   Open (questions 129101 and 129102): thatch and bark flat too, a sod layer over flat boughs, and what else "building mechanics need to mesh better" means (Block was asked; a short spec comes first for anything bigger).
   Checks: `tests/smoke_flat_bough_roof.gd`.
+- Open: whether earth blocks should keep floating anywhere (question 105602).
