@@ -15,6 +15,7 @@ the entity pictures beside OUT_DIR.
 Export first (export.gd says how), then from the repository root:
   python3 -I tools/materials/pack.py EXPORT_DIR [OUT_DIR] [NAME...]
 OUT_DIR defaults to assets/textures/blocks; names limit it to those graphs."""
+import importlib.util
 import os
 import sys
 
@@ -33,6 +34,17 @@ GROUND = ["grass_top_1", "grass_top_2", "forest_floor_top_1", "forest_floor_top_
           "peat_top_2", "peat_side", "sand_1", "sand_2", "clay", "mud_top_1", "mud_top_2", "mud_side",
           "loose_dirt", "loose_subsoil", "loose_mud", "loose_clay", "loose_sand", "loose_gravel",
           "loose_bog_iron", "packed_gravel", "tilled_soil_1", "tilled_soil_2"]
+# The made faces (question 115401). The framed walls are built from these afterwards by
+# tools/items/timber_frame_art.py --faces and tools/items/wood_frame_art.py, and the
+# wood_* pictures that each wood tints by tools/items/wood_block_art.py.
+BUILT = ["bark_panel", "beam_side", "beaver_dam_debris", "beaver_dam_side", "beaver_dam_side_b",
+         "beaver_dam_top", "bough", "bough_end", "bracken_bed", "brick_wall_limewashed", "brick_wall_side",
+         "brick_wall_top", "brush_fence_1", "brush_wall", "chimney_stone", "cloth_blanket_1", "cob",
+         "cut_peat", "daub", "down_bedroll_1", "fireclay_brick_side", "fireclay_brick_top", "heather_bed",
+         "hurdle", "lime_plaster", "limewash", "log_block", "log_block_top", "log_wall", "log_wall_clay",
+         "log_wall_moss", "log_wall_top", "loose_bricks", "mud_brick", "mud_brick_top", "planks", "pole_side",
+         "post_side", "post_top", "rough_log_block", "rough_log_block_top", "slate_roof", "stone_block",
+         "thatch", "thatch_end", "wattle", "woven_mat_1"]
 PATHS = ["%s_%d" % (k, i) for k in ("trail_earth", "packed_earth", "trodden_grass") for i in (1, 2)]
 # Rock and ore (question 115401).
 STONE = (["%s_%s" % (r, f) for r in ("sandstone", "shale", "slate", "basalt", "obsidian", "chalk") for f in ("top", "side", "rubble")]
@@ -44,6 +56,11 @@ STONE = (["%s_%s" % (r, f) for r in ("sandstone", "shale", "slate", "basalt", "o
             "sinter_crust_1", "sinter_crust_2", "sulphur_crust_1", "sulphur_crust_2", "sulphur_side_1",
             "sulphur_side_2", "speleothem", "bedrock"])
 ROCKS = ["granite", "limestone", "sandstone", "shale", "slate", "basalt", "obsidian"]
+# Made things look used (wear.py); natural ground and rock stay as their graphs draw them.
+WORN = BUILT + ["plank_block", "plank_block_top"]
+_spec = importlib.util.spec_from_file_location("wear", os.path.join(os.path.dirname(os.path.abspath(__file__)), "wear.py"))
+wear_module = importlib.util.module_from_spec(_spec)   # by path: python3 -I leaves this folder off sys.path
+_spec.loader.exec_module(wear_module)
 
 
 def picture(name, kind, mode):
@@ -79,6 +96,8 @@ def save(name, rgb, height, sharpen=0.3, folder=None):
     a = a + sharpen * (a - blur(a))
     h = down(height) * 255.0
     arr = np.dstack([np.clip(a, 12, 243), np.clip(h, 40, 255)]).round().astype(np.uint8)
+    if name in WORN or name.startswith("dry_stone_"):
+        arr[..., :3] = wear_module.wear(arr, name).round().astype(np.uint8)
     Image.fromarray(arr, "RGBA").save(os.path.join(folder or OUT, name + ".png"))
 
 
@@ -161,7 +180,7 @@ def lipped(v):
     Image.fromarray(new.round().astype(np.uint8), "RGBA").save(os.path.join(OUT, "sinter_side_%d.png" % v))
 
 
-for name in FACES + GROUND + STONE + PATHS:
+for name in FACES + GROUND + STONE + BUILT + PATHS:
     if wanted(name):
         save(name, picture(name, "albedo", "rgb"), height(name))
 entities = os.path.join(os.path.dirname(os.path.normpath(OUT)), "entities")

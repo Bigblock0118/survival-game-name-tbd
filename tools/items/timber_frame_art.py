@@ -4,8 +4,9 @@ landmark of pegged frames, cut with copper tools).
 Three whole wall blocks: a pegged frame filled with wattle and daub, the same
 with two crossed braces, and a frame filled with upright split planks. The
 timber is darker than the daub and the boards so the frame reads from across a
-valley. The daub and the boards are the game's own faces, so a framed wall sits
-beside a daub wall or a plank block without a change of grain.
+valley. The daub, the boards and the timber's grain are the game's own faces
+(`daub`, `plank_block_top`, `beam_side`), so a framed wall sits beside a daub
+wall or a plank block without a change of grain.
 
 It writes
   - the block faces `assets/textures/blocks/framed_wall*.png`,
@@ -17,12 +18,13 @@ With a second argument it also writes a preview sheet of a wall of each kind.
 
 usage (from the repository root, needs numpy and Pillow):
   python3 tools/items/timber_frame_art.py GENERATOR_DIR [SHEET.png]
+  python3 tools/items/timber_frame_art.py --faces
+--faces writes only the block faces and needs no GENERATOR_DIR.
 GENERATOR_DIR holds pottery_icons_voxel.py (textures/generator in the project
 files). Run `godot --headless --path . --import` afterwards for the new images.
 """
 import json
 import os
-import random
 import sys
 
 import numpy as np
@@ -30,11 +32,13 @@ from PIL import Image, ImageDraw
 
 GEN = sys.argv[1]
 SHEET = sys.argv[2] if len(sys.argv) > 2 else None
-sys.path.insert(0, GEN)
-_args = sys.argv
-sys.argv = [_args[0], "/tmp/timber_icons"]   # pottery_icons_voxel reads OUT from argv[1] on import
-import pottery_icons_voxel as pv   # noqa: E402
-sys.argv = _args
+FACES_ONLY = GEN == "--faces"
+if not FACES_ONLY:
+    sys.path.insert(0, GEN)
+    _args = sys.argv
+    sys.argv = [_args[0], "/tmp/timber_icons"]   # pottery_icons_voxel reads OUT from argv[1] on import
+    import pottery_icons_voxel as pv   # noqa: E402
+    sys.argv = _args
 
 BLOCK_DIR = "assets/textures/blocks"
 ICON_DIR = "assets/textures/items"
@@ -48,29 +52,22 @@ def load(name):
     return np.array(Image.open(os.path.join(BLOCK_DIR, name + ".png")).convert("RGB"), float)
 
 
-def grain(rnd, n, along, size=64):
-    """A tile of hewn oak with its grain along "x" or "y"."""
-    img = np.zeros((size, size, 3), float) + OAK
-    img *= 1.0 + n.normal(0, 0.025, (size, 1, 1))   # tone from line to line across the grain
-    for _ in range(90):
-        gy, x0, ln = rnd.randrange(size), rnd.randrange(size), rnd.randrange(6, 30)
-        amp = rnd.uniform(-20, -7) if rnd.random() < 0.75 else rnd.uniform(7, 15)
-        for x in range(x0, x0 + ln):
-            img[gy, x % size] += amp
-    img += n.normal(0, 4.0, img.shape)
+def grain(seed, along):
+    """A tile of hewn oak with its grain along "x" or "y": the beam face, stained oak."""
+    img = load("beam_side")
+    img = img * (OAK / img.reshape(-1, 3).mean(0))
+    img = np.roll(img, (seed * 11 % 64, seed * 23 % 64), axis=(0, 1))
     return img if along == "x" else np.transpose(img, (1, 0, 2)).copy()
 
 
 def face(kind, seed, size=64):
     """One side of a framed wall: the filling, the braces over it, the frame over both."""
-    rnd = random.Random(seed)
-    n = np.random.RandomState(seed)
     if kind == "framed_plank_wall":
         img = np.roll(load("plank_block_top"), seed % 3 * 5, axis=1) * 0.97
     else:
         img = np.roll(load("daub"), (seed * 17 % size, seed * 29 % size), axis=(0, 1)) * 1.08
     timber = np.zeros((size, size), bool)
-    wood_x, wood_y = grain(rnd, n, "x"), grain(rnd, n, "y")
+    wood_x, wood_y = grain(seed, "x"), grain(seed + 1, "y")
     yy, xx = np.mgrid[0:size, 0:size] + 0.5
     if kind == "framed_braced_wall":
         lo, hi = PLATE, size - PLATE
@@ -153,6 +150,8 @@ def main():
     # The top of a framed wall shows the plate: the plain frame round daub.
     face("framed_wall", 41).save(os.path.join(BLOCK_DIR, "framed_wall_top.png"))
     print("wrote block faces")
+    if FACES_ONLY:
+        return
     icons = {}
     for kind in KINDS:
         icons[kind] = pv.render([(b[:6], b[6]) for b in model(kind)])
