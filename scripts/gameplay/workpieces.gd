@@ -256,6 +256,9 @@ static func strike(a: GameAuthority, pid: int, id: int, cell: int) -> Dictionary
 	var res := Crafting.strike(e, cell, ht[1], lv, ht[0])
 	var out := {"ok": true, "action": "strike", "mistake": res["mistake"], "extra": res["extra"],
 		"progress": Crafting.progress(e)}
+	var parts: Array = ((e["src"] as Dictionary).get("state", {}) as Dictionary).get("parts", [])
+	if not parts.is_empty():   # flint rings, limestone thuds (MaterialCues)
+		out["stone"] = str((parts[0] as Dictionary).get("material", ""))
 	var along := int(res["extra"]) >= 0 and (e.get("flaws", []) as Array).has(int(res["extra"]))
 	if int(res["mistake"]) > 0:
 		a.feedback.emit(pid, "%s took off part of the outline (mistakes %d of %d allowed)." % [
@@ -476,6 +479,7 @@ static func swing(a: GameAuthority, pid: int, id: int, spot := -1, over := false
 	per += Anvils.extra_blows(e, sg)   # the iron anvil takes fewer blows (question 99803)
 	var step := mini(per, int(sg["hits"]) - int(e["hits"]))   # a metal hammer takes fewer blows (question 3464)
 	var worked := 1   # places worked with this swing: each wears the tool and is practice
+	var untidy := false   # a place left loose by being worked out of turn
 	if not look.is_empty():
 		if parts > 0:
 			step = mini(parts, int(sg["hits"]) - int(e["hits"]))
@@ -483,6 +487,7 @@ static func swing(a: GameAuthority, pid: int, id: int, spot := -1, over := false
 			step = mini(maxi(step, HandMoves.pace(a.skill_level(pid, Skills.kind_of(sg)))), int(sg["hits"]) - int(e["hits"]))
 		worked = maxi(1, step)
 		var loose := HandMoves.stroke(did, int(sg["hits"]), spot, worked, bool(look.get("order", false)))
+		untidy = loose > 0
 		e["spots"] = did
 		e.erase("over")
 		e.erase("lay")
@@ -495,6 +500,7 @@ static func swing(a: GameAuthority, pid: int, id: int, spot := -1, over := false
 	var out := {"ok": true, "action": "craft", "progress": Crafting.progress(e), "stage": int(e.get("stage", 0))}
 	if not look.is_empty():
 		out["move"] = str(look["move"])   # its sound and chips
+		out["untidy" if untidy else "tidy"] = true
 	if sg.get("tool", "") != "":
 		a._wear_held(pid, ht[0], -1, out, float(worked))
 	_practice(a, pid, Skills.kind_of(sg), float(Skills.cfg()["xp_per_action"]) * worked)

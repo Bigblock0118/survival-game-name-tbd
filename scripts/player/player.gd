@@ -388,6 +388,7 @@ func _tap_e(stack := false) -> void:
 	if stack and t.get("kind", "") == "entity":
 		t = t.merged({"stack": true})   # Shift+E on a pile: one inventory stack's worth (Interactions.take_count)
 	var r := authority.request_interact(player_id, t)
+	MaterialCues.after(feedback, r, t.get("position", position))   # a fired pot rings or thuds
 	if r.get("action", "") == "workpiece":
 		workpiece_opened.emit(int(r["id"]))
 	elif r.get("action", "") == "open_storage":
@@ -1002,9 +1003,9 @@ func _process_step(delta: float) -> void:
 	var work := {} if held == null or not held.has("smith") else held as Dictionary
 	if not work.is_empty():
 		tid = Smithing.grip(authority, player_id)   # the tongs grip the metal (Block, 2026-12-28)
-	feedback.set_tool(str(held["item"]) if held != null and (Maps.is_map(str(held["item"])) or Lights.is_light(str(held["item"]))) else tid, FpHands.look_of(inv, PlayerLook.skin_look(authority.look_of(player_id))), pigment)
+	feedback.set_tool(str(held["item"]) if held != null and (Maps.is_map(str(held["item"])) or Lights.is_light(str(held["item"]))) else tid, FpHands.look_of(inv, PlayerLook.skin_look(authority.look_of(player_id))), pigment, Color.WHITE if held == null else MaterialLook.tint(held))
 	feedback.set_work(work, 0.0 if work.is_empty() else Smithing.now_c(authority, work["smith"]["wp"]))
-	feedback.set_offhand("" if off == null else ItemDefs.look_id(off), "" if off == null else str(off.get("tint", "")))
+	feedback.set_offhand("" if off == null else ItemDefs.look_id(off), "" if off == null else str(off.get("tint", "")), Color.WHITE if off == null else MaterialLook.tint(off))
 	feedback.set_lights(Lights.glow(authority, held), Lights.glow(authority, off))
 	feedback.set_wet(WetLook.share(authority.vitals(player_id)))
 	_update_target()
@@ -1794,6 +1795,7 @@ func _place() -> void:
 		# Not every right-click use says where it happened (storing, treating,
 		# smoking bees...): the sound then comes from what was aimed at.
 		feedback.play("place", place_sound_at(res, pt, position), -4.0)
+		MaterialCues.after(feedback, res, place_sound_at(res, pt, position))   # wood snaps or hisses
 		feedback.play_motion("place", 0.3)
 		acted.emit("request_place", res, pt)
 		_last_hl_key = ""
