@@ -1,6 +1,6 @@
 class_name DataParts
 extends RefCounted
-## Per-feature data files beside the three big shared ones (Block, 2026-12-24,
+## Per-feature data files beside the big shared ones (Block, 2026-12-24,
 ## the project review's merge-conflict fixes): data/items.json, data/guide.json
 ## and data/textures.json were edited by most open pull requests, so a new
 ## feature can put its own items, guide pages and art in a small file of its
@@ -9,6 +9,9 @@ extends RefCounted
 ## The game reads the big file first, then every *.json in its folder in name
 ## order, and merges them in:
 ## - data/items/NAME.json: {"items": {id: {...}}}, appended to the item table.
+## - data/recipes/NAME.json: {"recipes": {id: {...}}}, all of the game's own
+##   recipes, a file for each goal and one for each new feature (Block,
+##   2026-12-28); data/recipes.json keeps the settings and the "order".
 ## - data/tips/NAME.json: "tips" and "no_tip", appended to data/tips.json.
 ## - data/textures/NAME.json: any of "blocks", "entities", "models", "items",
 ##   each {key: {...}}, appended to that table of data/textures.json.
@@ -26,6 +29,7 @@ extends RefCounted
 ## Main thread only.
 
 const ITEMS_DIR := "res://data/items/"
+const RECIPES_DIR := "res://data/recipes/"
 const TEXTURES_DIR := "res://data/textures/"
 const GUIDE_DIR := "res://data/guide/"
 const TIPS_DIR := "res://data/tips/"
@@ -77,10 +81,33 @@ static func merge_textures(base: Dictionary, errors: Array[String], dir: String 
 	_merge_tables(base, TEXTURE_TABLES, "data/textures.json", _with(dir, extra), errors)
 
 
-## Merge the recipe files in `paths` ({"recipes": {id: {...}}}) into the
-## parsed data/recipes.json. Only mods add recipes this way so far.
-static func merge_recipes(base: Dictionary, errors: Array[String], paths: Array[String]) -> void:
-	_merge_tables(base, ["recipes"], "data/recipes.json", paths, errors)
+## Merge data/recipes/*.json (or `dir`; "" for none), then `extra`, into the
+## parsed data/recipes.json (Block, 2026-12-28: recipes split by goal).
+static func merge_recipes(base: Dictionary, errors: Array[String], dir: String = RECIPES_DIR, extra: Array[String] = []) -> void:
+	_merge_tables(base, ["recipes"], "data/recipes.json", _with(dir, extra), errors)
+
+
+## Put the merged recipes in the order data/recipes.json lists ("order"), the
+## others after them as they came. Which file a recipe is in must not decide
+## what two parts in the hands make: the first that fits does (HandAssembly).
+static func order_recipes(base: Dictionary, errors: Array[String]) -> void:
+	var rows = base.get("recipes", {})
+	var order = base.get("order", [])
+	if typeof(rows) != TYPE_DICTIONARY or typeof(order) != TYPE_ARRAY:
+		errors.append("data/recipes.json: 'recipes' must be an object and 'order' a list")
+		return
+	var out := {}
+	for id in order:
+		if not (rows as Dictionary).has(id):
+			errors.append("data/recipes.json: 'order' names '%s', which no recipe file has" % id)
+		elif out.has(id):
+			errors.append("data/recipes.json: 'order' names '%s' twice" % id)
+		else:
+			out[id] = rows[id]
+	for id in rows:
+		if not out.has(id):
+			out[id] = rows[id]
+	base["recipes"] = out
 
 
 ## Merge data/tips/*.json (or `dir`) into the parsed data/tips.json

@@ -9,6 +9,15 @@ static func with_context(c: HintCtx, box: Array, dir: Vector3) -> Array:
 	var st: Variant = c.held()
 	var off: Variant = Inventory.get_slot(c.authority.inventory(c.pid), Hands.OFFHAND)
 	var hand_line := ""
+	var sg := HandAssembly.asks(c.authority, c.pid) if st != null else {}
+	if not sg.is_empty():   # the job in the hands waits at an optional step (Block, 2026-12-28)
+		if box[0] == "":
+			box = ["In your hands", "", []]
+		var why := HandAssembly.ask_refusal(c.authority, c.pid, sg)
+		box[2].push_front(["Hold R", "Leave it out", true])
+		if why != "" or c.target.get("kind", "") != "entity":
+			box[2].push_front(["RMB", Workpieces.stage_words(sg) if why == "" else why, why == ""])
+		return box
 	if st == null and HandAssembly.is_piece(off):
 		hand_line = "Take the unfinished piece apart"
 	elif st != null and off != null:
@@ -21,7 +30,7 @@ static func with_context(c: HintCtx, box: Array, dir: Vector3) -> Array:
 			if rid in ["arrow", "dart"]:
 				hand_line = "Continue the " + rid
 	if hand_line == "" and box[0] != "" and ProgressHints.on():
-		hand_line = str(JoinPartner.find(c.authority, c.pid).get("words", ""))
+		hand_line = JoinPartner.cue(c.authority, c.pid)
 	if hand_line != "":
 		if box[0] == "":
 			box = ["In your hands", "", []]
@@ -55,6 +64,7 @@ static func with_context(c: HintCtx, box: Array, dir: Vector3) -> Array:
 				act[1] = "Place the %s" % ItemDefs.item_name(item).to_lower()
 				acts.append(["Shift+RMB", "Lay one as a workpiece" if why == "" else why, why == ""])
 				break
+		_add_lay(c, st, acts)
 	# Q on a piece of equipment drops loose IN FRONT of you, never into it.
 	# Show only for ground/pile and equipment relevant to this distinction.
 	if not on_ground and not c.entity_type(t) in ["workpiece", "storage", "fire", "woodpile"]:
@@ -68,3 +78,15 @@ static func with_context(c: HintCtx, box: Array, dir: Vector3) -> Array:
 		label += " (not a workpiece)"
 	acts.append(["Q", label if why == "" else why, why == ""])
 	return box
+
+
+## Shift+right click lays the stock in hand down to craft with, where a plain
+## one does something else with it (a beam or slab is built, a spear thrown).
+static func _add_lay(c: HintCtx, st: Dictionary, acts: Array) -> void:
+	if c.target.get("kind", "") != "voxel" or not Workpieces.lays(st, {"kind": "voxel", "lay": true}):
+		return
+	for act in acts:
+		if act[0] == "Shift+RMB" or (act[0] == "RMB" and str(act[1]).begins_with("Lay the ")):
+			return
+	if Workpieces.lay_refusal(c.authority, c.pid, st, Workpieces.surface_at(c.authority, c.target)) == "":
+		acts.append(["Shift+RMB", "Lay one as a workpiece", true])

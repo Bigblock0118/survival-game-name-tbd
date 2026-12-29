@@ -39,6 +39,8 @@ static func run(t) -> void:
 	inv["hotbar"][3] = Quality.make_stack("haft")
 	t.check(str(JoinPartner.find(a, 1).get("item", "")) == "haft", "a head in hand with a haft carried names the join too")
 
+	_drag(t, a, inv)
+
 	var wp := Crafting.make_workpiece(Quality.make_stack("stick"), Vector3.ZERO, "ground")
 	wp["recipe"] = "pitch_torch"
 	wp["stage"] = 1
@@ -88,3 +90,61 @@ static func run(t) -> void:
 	a.players[1].erase(HandAssembly.JOB)
 	a.survival_frozen = false
 	GameSettings.set_value("gameplay", "step_help", was_help, false)
+
+
+## Dragging one part onto the other in the inventory: one to each hand.
+static func _drag(t, a: GameAuthority, inv: Dictionary) -> void:
+	t._clear_inv()
+	inv["hotbar"][0] = Quality.make_stack("haft")
+	inv["hotbar"][3] = Quality.make_stack("stone_axe_head")
+	inv["sel"] = 5
+	t.check(not JoinPartner.pair(a, 1, "hotbar:3", "hotbar:0").is_empty(), "a head dragged onto a haft is a join")
+	t.check(DragHints.verdict(inv, "hotbar:3", "hotbar:0") != DragHints.NO, "and the slot takes the drag")
+	var before := str(inv)
+	t.check(JoinPartner.why_not(a, 1, "hotbar:3", "hotbar:0") != "" and str(inv) == before,
+		"without a flake to carve the socket the reason is given and nothing moves")
+	t.check(not a.request_join_parts(1, "hotbar:3", "hotbar:0").get("ok", false) and str(inv) == before,
+		"and the request moves nothing either")
+	inv["hotbar"][4] = Quality.make_stack("chert_flake")
+	var res: Dictionary = a.request_join_parts(1, "hotbar:3", "hotbar:0")
+	t.check(res.get("ok", false) and _hands(inv) == ["haft", "stone_axe_head"],
+		"with a flake carried one goes in each hand (%s)" % str(_hands(inv)))
+	t.check(HandAssembly.match_recipe(a, 1) == "hafted_stone_axe" and JoinPartner.cue(a, 1) == "Join the two",
+		"and the crosshair says to hold R (%s)" % JoinPartner.cue(a, 1))
+
+	# Either way round, and something else in the off-hand is put away.
+	t._clear_inv()
+	inv["hotbar"][0] = Quality.make_stack("stone_axe_head")
+	inv["hotbar"][3] = Quality.make_stack("haft")
+	inv["hotbar"][4] = Quality.make_stack("chert_flake")
+	inv["offhand"][0] = Quality.make_stack("birch_bark")
+	inv["sel"] = 0
+	res = a.request_join_parts(1, "hotbar:3", "hotbar:0")
+	t.check(res.get("ok", false) and _hands(inv) == ["haft", "stone_axe_head"] and Inventory.count_item(inv, "birch_bark") == 1,
+		"a haft dragged onto a head fills the hands too, and what the off-hand held is put away (%s)" % str(_hands(inv)))
+
+	# From the basket with a full hotbar: the held thing changes places.
+	t._clear_inv()
+	inv["back"][0] = Quality.make_stack("withy_pack_basket")
+	for i in Inventory.hotbar_size(inv):
+		inv["hotbar"][i] = Quality.make_stack("chert_flake" if i == 1 else "stick")
+	inv["sel"] = 2
+	Inventory.pack(inv)[0] = Quality.make_stack("haft")
+	Inventory.pack(inv)[1] = Quality.make_stack("stone_axe_head")
+	res = a.request_join_parts(1, "pack:1", "pack:0")
+	t.check(res.get("ok", false) and _hands(inv) == ["haft", "stone_axe_head"] and Inventory.count_item(inv, "haft") == 0,
+		"two parts in a basket come into the hands with a full hotbar (%s)" % str(_hands(inv)))
+
+	t.check(JoinPartner.pair(a, 1, "hotbar:0", "hotbar:3").is_empty(), "two sticks don't join")
+	t._clear_inv()
+	inv["back"][0] = null
+	inv["sel"] = 0
+
+
+## The items in the two hands, sorted.
+static func _hands(inv: Dictionary) -> Array:
+	var out := []
+	for st in [Inventory.held(inv), inv["offhand"][0]]:
+		out.append("" if st == null else str(st["item"]))
+	out.sort()
+	return out

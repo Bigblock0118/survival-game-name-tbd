@@ -1,5 +1,7 @@
 # Questions 3560 to 3566: dugout canoes
 
+Unanswered questions here are open as issue #1234: answer there.
+
 Raised by the first draft of the dugout canoe (Block, question 3531: paddled in deep water, carrying one player and a small load; `docs/design/canoes.md`).
 These are suggestions, not decisions: each stays open until Block or Kyle answers it.
 Answered questions stay, marked answered, so their numbers are never reused.

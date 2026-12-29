@@ -5,7 +5,7 @@ description: Review a Codex or GitHub Copilot pull request before it merges, as 
 
 # Review another agent's pull request
 
-The rules are "One review before merge" in `docs/agents/handoff.md` and "Several AI agents work here" in `CLAUDE.md`.
+The rules are "One review before merge" in `docs/agents/handoff.md` (issue asks labelled `needs-review` are for questions and checks, not reviews) and "Several AI agents work here" in `CLAUDE.md`.
 A review lists findings; it approves nothing and merges nothing.
 
 ## Read
@@ -22,7 +22,7 @@ Leave alone a draft whose own session is still working on it.
 ## Check against the rules
 
 - Status lines read as they will on `main`: nothing called built that has not merged.
-- No decision made for Block or Kyle: suggestions are open questions, numbered from this pull request.
+- No decision made for Block or Kyle: suggestions are open questions (issues labelled `decision:needed`).
 - World and inventory changes go through `GameAuthority.request_*`, with the logic in a helper.
 - A new `request_*` has its `ReplicaAuthority` override and `FORWARDED` entry; UI reads the local player's id, never a literal `1`.
 - Timing uses game time; state is keyed by id.

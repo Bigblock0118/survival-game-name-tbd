@@ -9,8 +9,8 @@ silently replaces the other; this check makes that a red CI run instead.
 Reads every JSON file git tracks (data/*.json, assets/**/*.json and the rest)
 and fails on a duplicate key or a file that doesn't parse.
 
-It also reads the per-feature parts the game merges into the three big files
-(data/items/*.json, data/guide/*.json, data/textures/*.json; `DataParts`,
+It also reads the per-feature parts the game merges into the big files
+(data/items/*.json, data/recipes/*.json, data/guide/*.json, data/textures/*.json; `DataParts`,
 Block, 2026-12-24) and fails on an id that the big file and a part, or two
 parts, both define: there the two keys are in different files, so the first
 check can't see them. The game refuses them at startup too.
@@ -47,6 +47,7 @@ def check(path):
 # Big file -> (folder of parts, the {id: ...} tables a part adds to).
 PARTS = {
     "data/items.json": ("data/items", ["items"]),
+    "data/recipes.json": ("data/recipes", ["recipes"]),
     "data/textures.json": ("data/textures", ["blocks", "entities", "models", "items", "wood_colours", "wood_looks"]),
     "data/guide.json": ("data/guide", ["sources", "search_words"]),
 }

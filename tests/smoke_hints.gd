@@ -493,11 +493,11 @@ static func _hud(t) -> void:
 	hud._process(0.0)
 	var vs: Vector2 = hud._root.get_viewport_rect().size
 	var r: Rect2 = hud._tips_box.get_global_rect()
-	t.check(r.end.x >= vs.x - 30.0 and r.position.y <= 30.0, "the tips box sits in the top right corner (%s in %s)" % [r, vs])
+	t.check(r.end.x >= vs.x - 30.0 and r.end.y >= vs.y - 140.0, "the card sits in the bottom right corner (%s in %s)" % [r, vs])
 	hud.set_minimap({"tier": 1, "side": 64.0})
 	hud._process(0.0)
 	t.check(hud._tips_box.position.y >= hud._minimap.position.y + hud._minimap.size.y,
-		"with the minimap up, the tips box sits under it")
+		"with the minimap up, the card stays below it")
 	hud.set_minimap({})
 	hud.set_hint("")
 	hud.set_target("", "", [])
