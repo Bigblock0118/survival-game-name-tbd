@@ -4,7 +4,7 @@
 			"metals": ["bronze"], "refuse": "Copper bands would stretch and slip on a wheel this big: cast the bands in bronze.",
 			"_about": "The big water mill's wheel (Block's bronze landmark, 2026-12-28, and question 1474 (b); OvershotWheels). Only a bronze ingot offers it (metals; Crafting.metal_ok).",
 			"stages": [
-				{"verb": "Melt the ingots and cast four bands and the axle's gudgeons", "tool": "", "hits": 4, "seconds": 1.0, "fire": true, "uses": {"copper_cake": 3}},
+				{"verb": "Melt the ingots and cast four bands and the axle's gudgeons", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"copper_cake": 3}},
 				{"verb": "Hew the great axle and the pit wheel's shaft round", "tool": "hew", "edge": "metal", "hits": 10, "seconds": 1.0, "uses": {"hewn_beam": 2}},
 				{"verb": "Cut and peg the buckets between two rims, and band them", "tool": "carve", "edge": "metal", "hits": 14, "seconds": 0.8, "uses": {"plank": 12, "stake": 8}},
 				{"verb": "Build the flume, its trestles and the spill gate", "tool": "carve", "hits": 8, "seconds": 0.8, "uses": {"plank": 6, "pole": 4}},

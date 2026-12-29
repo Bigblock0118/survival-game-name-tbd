@@ -11,6 +11,8 @@ extends RefCounted
 ## test (smoke_dams builds real ones), taken out again. Found by itself.
 
 const DAM_ID := 99901
+const B := preload("res://tests/smoke_build_sites.gd")
+const BM := preload("res://tests/smoke_build_machines.gd")
 
 
 static func run(t) -> void:
@@ -23,6 +25,7 @@ static func run(t) -> void:
 	t.check(site.y >= 0, "found level ground for the wheel and its house")
 	if site.y >= 0:
 		_mill(t, a, site)
+		_built(t, a, site)
 	_views(t)
 	a.dams.erase(DAM_ID)
 	t._clear_inv()
@@ -172,6 +175,67 @@ static func _mill(t, a: GameAuthority, site: Vector3i) -> void:
 	t.check(a.entities.get_entity(wid).is_empty() and a.count_item(1, Winches.ITEM) == 1, "hold E takes the winch up whole (%s)" % tw.get("reason", ""))
 	var tk := TakeUp.route(a, 1, {"kind": "entity", "id": id})
 	t.check(a.entities.get_entity(id).is_empty() and a.count_item(1, OvershotWheels.ITEM) == 1, "and the wheel with its house (%s)" % tk.get("reason", ""))
+	t._clear_inv()
+	_clear(a, made)
+
+
+## Both go up piece by piece where they will stand (Block chose that the water
+## mill waits for it, 2026-12-28; BuildSites, data/hand_moves/water_mill.json):
+## the wheel's outline at its own foot below the spill, finished into the same
+## wheel set down by hand; the winch beside the hoist.
+static func _built(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	var g := float(site.y + 1)
+	var made := []
+	var skills: Dictionary = a.players[1].get("skills", {}).duplicate(true)
+	a.players[1]["skills"] = {}
+	var sp := Vector2i(site.x + 3, site.z)
+	a.dams[DAM_ID] = {"seed": sp, "base": site.y, "level": site.y + 5, "cols": {}, "spill": [sp], "q": 0.3, "due": INF}
+	t._stand(Vector3(site.x + 0.5, g, site.z + 3.5))
+	a.players[1][BuildSites.PLAN] = OvershotWheels.ITEM
+	BM._stock(a, OvershotWheels.ITEM)
+	t.tick(1000)
+	var at := BuildSites.spot(a, 1, OvershotWheels.ITEM, t._top_target(site))
+	t.check(bool(at["ok"]) and (at["pos"] as Vector3).is_equal_approx(Vector3(site.x + 0.5, g, site.z + 0.5)) and absf(angle_difference(float(at["yaw"]), atan2(-1.0, 0.0))) < 0.01,
+		"the wheel's outline stands at its own foot below the spill, facing the dam (%s)" % str(at))
+	var r := a.request_place(1, "", t._top_target(site))
+	t.check(str(r.get("action", "")) == "site", "the wheel is started where its outline stood (%s)" % str(r))
+	if str(r.get("action", "")) != "site":
+		a.players[1]["skills"] = skills
+		return
+	var done := B._through(t, a, OvershotWheels.ITEM, int(r["id"]))
+	var wheel := {}
+	for e: Dictionary in a.entities.entities.values():
+		if OvershotWheels.is_overshot(e):
+			wheel = e
+	t.check(done.get("completed", false) and not wheel.is_empty() and (wheel["at"] as Vector3).is_equal_approx(Vector3(site.x + 0.5, g, site.z + 0.5))
+		and (wheel["pos"] as Vector3).is_equal_approx(Vector3(site.x + 0.5, g, site.z + 3.5)), "finished, the wheel stands in its pit with its house beside it, as if set down by hand")
+	if wheel.is_empty():
+		a.players[1]["skills"] = skills
+		return
+	made.append(int(wheel["id"]))
+	# The winch beside a hoist, at the end of a shaft from the wheelhouse.
+	var wc := Vector3i(site.x, site.y, site.z + 5)
+	var hoist := {"type": Hoists.TYPE, "pos": Vector3(wc.x + 1.5, g + 3.0, wc.z + 0.5), "bottom": g, "hook": g,
+		"blocks": [Quality.make_stack(Hoists.ITEM)], "rope": Quality.make_stack(Hoists.ROPE), "goods": [], "by": 1}
+	made.append(a.entities.add(hoist, true))
+	t._clear_inv()
+	t._stand(Vector3(wc.x - 1.5, g, wc.z + 0.5))
+	a.players[1][BuildSites.PLAN] = Winches.ITEM
+	BM._stock(a, Winches.ITEM)
+	t.tick(1000)
+	var rw := a.request_place(1, "", t._top_target(wc))
+	t.check(str(rw.get("action", "")) == "site", "the winch is started beside the hoist (%s)" % str(rw))
+	if str(rw.get("action", "")) == "site":
+		B._through(t, a, Winches.ITEM, int(rw["id"]))
+		var w := {}
+		for e: Dictionary in a.entities.entities.values():
+			if Winches.is_winch(e):
+				w = e
+		t.check(not w.is_empty() and int(w.get("hoist", 0)) == int(made[1]), "finished, it works that hoist")
+		if not w.is_empty():
+			made.append(int(w["id"]))
+	a.players[1]["skills"] = skills
 	t._clear_inv()
 	_clear(a, made)
 
