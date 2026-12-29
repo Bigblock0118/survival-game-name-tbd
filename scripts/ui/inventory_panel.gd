@@ -121,7 +121,7 @@ func setup(a: GameAuthority, p: Player) -> void:
 	outer.add_child(title)
 	_hint = Label.new()
 	var hint := _hint
-	hint.text = "Drag to move, or off this screen to drop  ·  Ctrl+drag: just one  ·  Shift+click: send across, or put on  ·  Right-click: split, or put one down while dragging  ·  Drag one part onto another to join  ·  Tab / Esc closes"
+	hint.text = "Drag: move, join, or drop off screen  ·  Ctrl+drag: just one  ·  Shift+click: send across, or put on  ·  Right-click: split, or put one down while dragging  ·  Tab / Esc closes"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	outer.add_child(hint)
