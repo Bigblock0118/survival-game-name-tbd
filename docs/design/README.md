@@ -7,7 +7,7 @@ All of it is an early draft and may change as the game progresses.
 - **Before changing a system, read its file.** When a branch changes how a system works, it updates that file in the same pull request.
 - **A new system gets a new file here and one line in the list below, in its sorted place.** Write one sentence per line, so parallel branches merge cleanly (see "Docs layout" in `.claude/rules/plan.md`).
 - `CLAUDE.md` keeps only the few design rules every session needs (block and cell sizes, digging, quality, tools, saving).
-- The sea is five files, `sea.md`, `sea-life.md`, `sea-animals.md`, `sea-dangers.md` and `sea-poisons.md`; each has exactly one line below.
+- The sea is six files, `sea.md`, `sea-life.md`, `sea-animals.md`, `sea-dangers.md`, `sea-places.md` and `sea-poisons.md`; each has exactly one line below.
 
 Systems, one file each:
 
@@ -50,6 +50,7 @@ Systems, one file each:
 - [Dreary days](dreary-days.md): greyer, hazier clear days, and overcast days that lose half their colour while fire, blood, ripe food and fresh metal keep theirs (`DrearyDays`).
 - [Drive parts: crown gears, upright shafts, flywheel, full-bin trip, treadwheel](drive-parts.md): upright shafts and crown gears carrying a drive between floors, the flywheel's smoothing, the full-bin trip that throws itself, leather drive belts, and the treadwheel a player walks for power (`DriveParts`, `Treadwheels`).
 - [Drying, retting, seasoning and smoking](drying-and-curing.md): woodpiles, retting, drying racks, smoking.
+- [Deltas at river mouths](deltas.md): the mudflats, side channels, reeds, birds and fish where a big river meets the sea (`Deltas`).
 - [Dug channels with a current](dug-channels.md): water running along a channel dug off a stream, pond or dam pool to lower ground, its falls, and the wheel or sluice beside it (`WaterRaces`, `RaceTrace`, `RaceFlow`, `RaceCopies`, `DamMouths`).
 - [Dugout canoes](canoes.md): a log longer than a trough's hollowed into a canoe, dragged to the water like a sledge, "Get in" from its panel, paddled with W/S and turned with A/D (a carved paddle for full speed), Space out onto the bank, one player and a small load (`Canoes`, `CanoeMeshes`), a hand line let down from it for deep-water fish (`HandLines`), running a river with its rapids and waterfalls (`RiverRuns`).
 - [Dyes: stained and dyed cloth](dyes.md): straining mash stains a cloth, dipping cloth in berry juice dyes it, the dyed look on icons, ground models and worn garments (`Dyes`).
@@ -132,6 +133,7 @@ Systems, one file each:
 - [Sea life](sea-life.md): cod, herring in schools and flounder at sea only (`waters`, `Animals.in_waters`), crabs and lobster on the bed (`bottom`), seaweed and shore crabs along the coast (`GenPlacement._place_sea`), eelgrass and bladderwrack, mussel poles and oyster beds set out in the shallows (`ShellfishFarms`).
 - [Sea animals](sea-animals.md): harbour porpoises and white-beaked dolphins rising to breathe (`SeaSurfacing`), the basking shark in summer only (a species' `months`), whales seen far out (`WhaleSightings`) and washed up dead on beaches, most after storms (`Strandings`), blubber and shark liver, seals, walrus and otters hauled out on the coast taking to the sea (`HaulOuts`), grey seal bulls and walrus standing their ground.
 - [Sea animals that hurt you](sea-dangers.md): jellyfish that sting swimmers, the stingray in the shallows (shuffle past it), the conger in the rocks, the hidden weever, stings that ease with time (`SeaDangers`), orcas that put porpoises to flight and can tip a canoe.
+- [Sea places](sea-places.md): fishing banks far out with gannets, seals and crowded fish (`SeaPlaces`, `SeaPlaceLife`, `BankLife`), boulder reefs with anemones, sponges and sea fans (`SeaBiomes.in_boulders`), still warm lagoons behind a pebble bar with swans and young mullet.
 - [Sea food that poisons you](sea-poisons.md): shellfish taken from a coast in a bloom poisoned through cooking, stacking and stews (`SeaBlooms`), acid weed on the reefs.
 - [Small life of the beaches and tide pools](shore-life.md): shoals of sand eels and sticklebacks and sand gobies in the shallows, hermit crabs in the tide pools, how they spawn along the shore and hide (`ShoreLife`).
 - [Seasons, climate and local weather](seasons-and-weather.md): calendar, climate by latitude, local weather and wind, rain effects, fixed climate in tests.

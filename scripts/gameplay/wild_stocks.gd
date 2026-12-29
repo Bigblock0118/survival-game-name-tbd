@@ -111,6 +111,7 @@ static func max_near(max_n: int, lv: float) -> int:
 
 ## A trap's catch chances scaled by the stock at the trap.
 static func scaled_odds(a: GameAuthority, odds: Dictionary, pos: Vector3) -> Dictionary:
+	odds = Deltas.odds(a.world, odds, pos)   # more fish in a river's delta (Kyle, 2026-12-28)
 	if a.stocks.is_empty():
 		return odds
 	var out := {}

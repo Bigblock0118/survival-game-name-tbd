@@ -405,6 +405,8 @@ static func plant_aabb(e: Dictionary) -> AABB:
 			sz = Vector3(float(box[0]), float(box[1]), float(box[0]))
 		_plant_box[sp] = sz
 	var v: Vector3 = sz
+	if e.has("wall"):   # growing out from the side of a boulder
+		return AABB(p + PlantPlacement.WALL_OUT[int(e["wall"])] * v.y * 0.5 - v * 0.5, v)
 	return AABB(p - Vector3(v.x * 0.5, 0, v.z * 0.5), v)
 
 

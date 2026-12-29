@@ -8,7 +8,11 @@ extends RefCounted
 
 ## Regions of seed 20261215 that hold each kind's ground.
 const PIT := Vector2i(2, 0)
-const PAN := Vector2i(-4, 3)
+## None fits round either moor of that seed since the rivers run to the sea
+## (Kyle, 2026-12-28), as in about half of all worlds: the panning place is
+## looked at in another world.
+const PAN_SEED := 12345
+const PAN := Vector2i(-7, 0)
 const IRON := Vector2i(5, -3)
 ## Nothing lying at these sites may be iron (iron takes bronze: Block, 2026-12-28).
 const IRON_ITEMS: Array[String] = ["bog_iron_ore", "roasted_bog_iron", "hematite_ore", "limonite_ore", "iron_bloom", "copper_bar"]
@@ -19,7 +23,8 @@ static func run(t) -> void:
 	var sd: int = t.world.world_seed
 	t.check(OldSites.try_kind(t.world.gen, Vector2i(0, 0), [], [], "panning_spot").is_empty(), "no panning place in the first map")
 	_pit(t, sd)
-	_panning(t, sd)
+	_panning(t, PAN_SEED)
+	Climate.set_seed(sd)   # back to the test world's weather
 	_bloomery(t, sd)
 	_spread(t, sd)
 	_build_on(t)

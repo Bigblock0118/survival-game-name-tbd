@@ -348,13 +348,18 @@ static func in_biome(allowed: Variant, biome: String) -> bool:
 
 
 ## Does a water species live in the water at (x, z)? Its "waters": fresh
-## (the default: lakes, rivers and streams), sea (out at sea) or both
+## (the default: lakes, rivers and streams), sea (out at sea), both or
+## lagoon (only there; others that live in lagoons too have "lagoon": true)
 ## (sea life, asked for by Kyle, 2026-12-23); and does that water suit it
 ## now: its current and the months it is found there (FishWaters: river
 ## and lake fish, Kyle, 2026-12-24).
 static func in_waters(a: GameAuthority, species: String, x: float, z: float) -> bool:
 	var ws := str(spec(species).get("waters", "fresh"))
 	var at_sea := Sea.at(a.world, floori(x), floori(z))
+	if not at_sea and SeaPlaces.in_lagoon(a.world, x, z):
+		return ws == "lagoon" or bool(spec(species).get("lagoon", false))   # a lagoon has its own (SeaPlaces; Kyle, 2026-12-28)
+	if ws == "lagoon":
+		return false   # nowhere else, no river or lake either
 	var pools := ShoreLife.pools(species)
 	if not at_sea and ShoreLife.in_pool(a.world, floori(x), floori(z)):
 		return pools != ""   # tide pools hold their own small life, no lake or river fish (Kyle, 2026-12-28)
@@ -395,6 +400,7 @@ static func keep_population(a: GameAuthority) -> void:
 	for pid in a.players:
 		if OneLife.is_out(a, pid):
 			continue   # nothing is made around a player who is out (one life)
+		SeaPlaceLife.spawn_seals(a, pid, a.players[pid]["pos"])
 		for sp in cfg("species"):
 			_spawn_species(a, pid, sp)
 
@@ -414,6 +420,7 @@ static func queue_population(a: GameAuthority) -> void:
 	for pid in a.players:
 		if OneLife.is_out(a, pid):
 			continue
+		SeaPlaceLife.spawn_seals(a, pid, a.players[pid]["pos"])   # over a fishing bank (Kyle, 2026-12-28)
 		for sp in cfg("species"):
 			q.append([pid, sp])
 	a.set_meta(SPAWN_META, q)
@@ -466,6 +473,11 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 	if spec(sp)["habitat"] != "island" and on_island(a, pp.x, pp.z):
 		# Untouched game (Kyle, question 3510): islands no one hunts teem.
 		max_n = ceili(max_n * float(cfg("spawn").get("island_mult", 1.0)))
+	max_n = ceili(max_n * Deltas.gather_mult(a.world, sp, pp))   # birds and fish gather in a river's delta
+	# More of some on a fishing bank or a boulder reef (SeaPlaceLife; Kyle, 2026-12-28).
+	var place := SeaPlaceLife.place_for(a, pid, sp, pp)
+	var crowd := SeaPlaceLife.crowd(sp, place)
+	max_n = ceili(max_n * crowd)
 	if n >= max_n:
 		return
 	if not in_months(spec(sp).get("months"), Calendar.month(a.clock.hours)):
@@ -503,10 +515,12 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 			cz = (shore as Vector3).z
 		if not a.world.region_ready(Vector2i(floori(cx / VoxelDefs.CHUNK), floori(cz / VoxelDefs.CHUNK))):
 			continue   # land still being made: looking at it would make its region in this frame (seconds)
+		if place != "" and SeaPlaces.name_at(a.world, cx, cz) != place:
+			continue   # they crowd on the bank or the reef itself
 		var p = habitat_spot(a, sp, cx, cz)
 		if p == null and lick != null:
 			p = land_spot(a, cx, cz, a.world.ground_height_at(cx, cz, float(a.world.size_blocks.y) - 1.0))   # hill herds come down to the flat spring
-		if p != null and WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 4) >= float(spec(sp).get("spawn_chance", 1.0)):
+		if p != null and WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 4) >= float(spec(sp).get("spawn_chance", 1.0)) * crowd:
 			break   # a rare kind (the lobster) shows up only now and then
 		if p != null and WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 3) >= WildStocks.level_for(a, sp, p):
 			break   # a thinned stock spawns less often (WildStocks)
@@ -907,6 +921,10 @@ static func flee_goal(a: GameAuthority, e: Dictionary, threat: Vector3) -> Vecto
 		if best_score > -INF and absf(float(ang)) > 2.3:
 			break   # cornered only: then even back past the threat
 		var dir := away.rotated(Vector3.UP, ang)
+		# Even a clear run this way couldn't beat the best so far: don't walk
+		# it (a whole shoal or herd bolts in one frame).
+		if dir.dot(away) + 0.25 + (dir.dot(was) * 0.4 if was != Vector3.ZERO else 0.0) + (0.35 if forest else 0.0) <= best_score:
+			continue
 		# Walk the way out in small steps (as _move will), so a cliff, a
 		# bank or a wall partway along isn't taken for open ground.
 		var end = path_end(a, e, pos, dir * step_m)
