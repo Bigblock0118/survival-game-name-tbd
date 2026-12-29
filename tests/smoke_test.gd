@@ -7345,7 +7345,8 @@ func _test_m4_acorns(site: Vector3i) -> void:
 		return
 	_stand(ac["pos"])
 	var r := authority.request_interact(1, {"kind": "entity", "id": int(ac["id"])})
-	check(r.get("action", "") == "gather" and authority.count_item(1, "acorns") == 6, "E gathers 6 acorns")
+	var nuts := int(GameData.plant("oak_acorns")["gives"][0]["count"])
+	check(r.get("action", "") == "gather" and authority.count_item(1, "acorns") == nuts, "E gathers %d acorns" % nuts)
 	_select("acorns")
 	r = authority.request_eat(1, _addr_of("acorns"))
 	check(not r.get("ok", true) and str(r.get("reason", "")).contains("leach"), "raw acorns are too bitter to eat (%s)" % r.get("reason", ""))
