@@ -9,6 +9,7 @@ shader_type spatial;
 #include "res://scripts/entities/fade_dither.gdshaderinc"
 
 #include "res://scripts/entities/entity_pages.gdshaderinc"
+#include "res://scripts/world/dreary.gdshaderinc"
 uniform float layer = -1.0;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 flat_colour : source_color = vec4(0.5, 0.5, 0.5, 1.0);
@@ -42,6 +43,7 @@ void fragment() {
 		ALBEDO = c * tint.rgb;
 	}
 	ALBEDO *= COLOR.rgb;   // vertex colours (white when a mesh has none)
+	ALBEDO = dreary_look(ALBEDO);
 	ROUGHNESS = 1.0;
 	if (dither_out) {
 		discard;

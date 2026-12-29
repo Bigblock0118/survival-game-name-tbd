@@ -16,6 +16,7 @@
 
 #define ENTITY_FILTER filter_nearest_mipmap
 #include "res://scripts/entities/entity_pages.gdshaderinc"
+#include "res://scripts/world/dreary.gdshaderinc"
 uniform float layer = -1.0;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 flat_colour : source_color = vec4(0.5, 0.5, 0.5, 1.0);
@@ -120,7 +121,7 @@ void fragment() {
 	spec = mix(spec, 0.2, wet);
 #endif
 	col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * vec3(1.08, 0.98, 0.86), grim) * (1.0 - 0.45 * grim);
-	ALBEDO = col;
+	ALBEDO = dreary_look(col);
 	ROUGHNESS = r;
 	SPECULAR = spec;
 	RIM = rim_light;

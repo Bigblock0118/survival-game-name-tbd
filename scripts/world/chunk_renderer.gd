@@ -357,6 +357,16 @@ func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
 			if wet:
 				_fj_tops[k] = ts[ci]
 				_fj_wet.append(k)
+	# The dug channels that run (WaterRaces) lie in what the generator made dry.
+	var races: Dictionary = (world as VoxelWorld).race_water.get(Vector2i(cx, cz), {}) if world is VoxelWorld else {}
+	for ci: int in races:
+		var v: Vector2 = races[ci][1]
+		var k := (x0 + (ci & 15)) + (z0 + (ci >> 4)) * w
+		_fj_bytes[k * 4] = clampi(int(round((0.5 + v.x / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
+		_fj_bytes[k * 4 + 1] = clampi(int(round((0.5 + v.y / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
+		if _fj_tops[k] < 0:
+			_fj_tops[k] = int(races[ci][0]) >> 1
+			_fj_wet.append(k)
 
 
 ## Which made regions overlap the flow window at origin o (a new one there
