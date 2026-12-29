@@ -45,7 +45,7 @@ const YARN := ["detail.fibre", Color(0.74, 0.7, 0.56), Color(0.92, 0.88, 0.72)]
 
 ## Things worked in the hand that aren't tools with a swing of their own, drawn
 ## there all the same.
-const IN_HAND := ["drop_spindle", "winnowing_basket"]
+const IN_HAND := ["drop_spindle", "winnowing_basket", "fishing_pole"]
 
 ## Degrees a held tool's shaft leans forward in the hand (about x).
 const HOLD_TILT := -35.0
