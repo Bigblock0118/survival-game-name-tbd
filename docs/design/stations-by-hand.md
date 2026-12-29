@@ -22,6 +22,7 @@ The next mark is gold, others that can be worked are pale, and the one aimed at 
 - **Resting between tosses heaps the basket**, so waiting for a gust costs nothing. Tossing on without looking comes to about what it did before.
 - **An uneven thread is a little weaker** (question 109103: never lost). A thread made with the rest is as good as every thread was before. Plying two threads into twine has no mark.
 - **Practice** (question 109102): a stroke covers two places from level 20 of pounding and grinding and three from 55. From spinning 20 the rest may come a turn earlier or later.
+- The grain-tossing basket is drawn in both hands and tossed (motion "toss"), and the spindle hangs in view while it turns.
 - Mills, trip hammers and powered threshers work as before.
 
 Cooking pots, dough and the foods made by holding the button stay as they are (Block, 2026-12-29).

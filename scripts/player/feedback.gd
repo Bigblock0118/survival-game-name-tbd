@@ -184,7 +184,8 @@ static func _puff_emitter() -> CPUParticles3D:
 	p.one_shot = true
 	p.preprocess = 0.0
 	p.lifetime = 1.3
-	p.explosiveness = 0.75
+	p.explosiveness = 1.0   # all at once: puffs still waiting their turn are drawn black
+	p.lifetime_randomness = 0.3
 	p.emission_sphere_radius = 0.06
 	p.spread = 35.0
 	p.gravity = Vector3(0, 0.1, 0)

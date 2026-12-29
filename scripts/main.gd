@@ -1473,6 +1473,8 @@ func _spinning() -> bool:
 	var playing := player.input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED
 	spin_cue.step(authority, local_pid, player.target if playing else {}, playing and player._rmb_down(), get_process_delta_time())
 	player.feedback.sink_spindle(spin_cue)
+	if playing and spin_cue.progress >= 0.0:
+		player.feedback.keep_motion()   # the spindle hangs in view and turns while the twist runs in
 	return playing and spin_cue.progress >= 0.0
 
 

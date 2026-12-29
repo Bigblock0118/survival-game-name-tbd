@@ -43,6 +43,10 @@ const INCISOR := ["detail.soft", Color(0.8, 0.46, 0.2), Color(0.95, 0.58, 0.28)]
 const FIRED_CLAY := ["detail.soft", Color(0.72, 0.5, 0.36), Color(0.86, 0.6, 0.44)]
 const YARN := ["detail.fibre", Color(0.74, 0.7, 0.56), Color(0.92, 0.88, 0.72)]
 
+## Things worked in the hand that aren't tools with a swing of their own, drawn
+## there all the same.
+const IN_HAND := ["drop_spindle", "winnowing_basket"]
+
 ## Degrees a held tool's shaft leans forward in the hand (about x).
 const HOLD_TILT := -35.0
 
@@ -72,7 +76,7 @@ static func has_model(tool_id: String) -> bool:
 		"wooden_mallet", "club", "flail", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
 		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "antler_awl", "antler_needle", "pressure_flaker",
 		"chert_flake", "mussel_shell", "pyrite", "antler_hammer", "harpoon", "harpoon_line", "tusk_scraper", "incisor_chisel",
-		"bark_torch", "pitch_torch", "tallow_torch", "mullein_torch", "fat_lamp", "clay_lamp", "panning_dish", "drop_spindle", "iron_shod_spade"]
+		"bark_torch", "pitch_torch", "tallow_torch", "mullein_torch", "fat_lamp", "clay_lamp", "panning_dish", "drop_spindle", "iron_shod_spade", "winnowing_basket"]
 
 
 ## The model for tool_id, or null when it has none.
@@ -380,6 +384,18 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			seg(t, Vector3(0, 0.425, -0.006), Vector3(0, 0.4, -0.03), 0.006, 0.002, mat.call(BONE), 6)
 			lash(t, Vector3(0, 0.435, 0), Vector3.UP, 0.017, 0.022, 4, mat.call(SINEW))
 			lash(t, Vector3(0, -0.02, 0), Vector3.UP, 0.016, 0.05, 6, mat.call(CORD))
+		"winnowing_basket":
+			# A shallow woven tray held level in both hands, its far side low so
+			# the husks blow off it (WindToss; Block, 2026-12-29).
+			t.rotation_degrees = Vector3(6, 0, 0)
+			var weave: Variant = ["", Color(0.62, 0.5, 0.3), Color(1, 1, 1)]
+			var dark: Variant = ["", Color(0.46, 0.36, 0.21), Color(1, 1, 1)]
+			for i in 7:   # the strands across, pale and dark by turns
+				_slab(t, Vector3(-0.27, 0.0, -0.18 + 0.06 * i), Vector3(0.48, 0.014, 0.06), mat.call(weave if i % 2 == 0 else dark))
+			for x: float in [-0.52, -0.02]:
+				_slab(t, Vector3(x, 0.025, 0.0), Vector3(0.024, 0.06, 0.42), mat.call(dark))
+			_slab(t, Vector3(-0.27, 0.03, 0.2), Vector3(0.5, 0.07, 0.024), mat.call(dark))
+			_slab(t, Vector3(-0.27, 0.015, -0.2), Vector3(0.5, 0.035, 0.024), mat.call(dark))
 		"drop_spindle":
 			# A thin peeled shaft hanging from the hand by its thread, the clay
 			# whorl near the foot and spun thread wound in a cone above it
@@ -621,6 +637,17 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			fa.position = Vector3(0.078, 0.04, 0)
 			t.add_child(fa)
 	return t
+
+
+## A flat-sided slab, middle at `at`.
+static func _slab(root: Node3D, at: Vector3, size: Vector3, m: Material) -> void:
+	var b := BoxMesh.new()
+	b.size = size
+	var mi := MeshInstance3D.new()
+	mi.mesh = b
+	mi.material_override = m
+	mi.position = at
+	root.add_child(mi)
 
 
 ## A tapered round part from a to b (radii r0 at a, r1 at b).

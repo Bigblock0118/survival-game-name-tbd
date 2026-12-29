@@ -95,7 +95,20 @@
 				[0.75, {"torso": [0, 0, 0], "neck": [20, 0, 0], "shoulder_r": [-60, 0, 0], "elbow_r": [-70, 0, 0], "shoulder_l": [-60, 0, 0], "elbow_l": [-70, 0, 0]}]
 			]
 		},
-		"spin": {"impact": 0.5, "min_s": 0.4, "max_s": 1.0, "fp": [[0.05, [0.0, 0.02, -0.02], [-4, 0, 0]], [0.35, [0.01, 0.0, -0.02], [-4, 120, 0]], [0.65, [-0.01, -0.01, -0.02], [-4, 240, 0]], [0.95, [0.0, 0.02, -0.02], [-4, 360, 0]]], "tp": [[0.05, {"neck": [20, 0, 0], "shoulder_l": [-95, -10, 0], "elbow_l": [-40, 0, 0], "shoulder_r": [-40, 10, 0], "elbow_r": [-60, 0, 0]}], [0.5, {"neck": [20, 0, 0], "shoulder_l": [-95, -10, 0], "elbow_l": [-45, 0, 0], "shoulder_r": [-45, -10, 0], "elbow_r": [-70, 0, 0]}], [0.95, {"neck": [20, 0, 0], "shoulder_l": [-95, -10, 0], "elbow_l": [-40, 0, 0], "shoulder_r": [-40, 10, 0], "elbow_r": [-60, 0, 0]}]]},
+		"spin": {"impact": 0.5, "min_s": 0.4, "max_s": 1.0, "fp": [[0.05, [-0.12, 0.3, -0.2], [-4, 0, 0]], [0.35, [-0.11, 0.29, -0.2], [-4, 120, 0]], [0.65, [-0.13, 0.29, -0.2], [-4, 240, 0]], [0.95, [-0.12, 0.3, -0.2], [-4, 360, 0]]], "tp": [[0.05, {"neck": [20, 0, 0], "shoulder_l": [-95, -10, 0], "elbow_l": [-40, 0, 0], "shoulder_r": [-40, 10, 0], "elbow_r": [-60, 0, 0]}], [0.5, {"neck": [20, 0, 0], "shoulder_l": [-95, -10, 0], "elbow_l": [-45, 0, 0], "shoulder_r": [-45, -10, 0], "elbow_r": [-70, 0, 0]}], [0.95, {"neck": [20, 0, 0], "shoulder_l": [-95, -10, 0], "elbow_l": [-40, 0, 0], "shoulder_r": [-40, 10, 0], "elbow_r": [-60, 0, 0]}]]},
+		"toss": {
+			"impact": 0.4, "min_s": 0.5, "max_s": 1.0,
+			"fp": [
+				[0.2, [-0.04, 0.0, -0.06], [-6, 0, 0]],
+				[0.4, [-0.04, 0.19, -0.12], [16, 0, 0]],
+				[0.62, [-0.04, 0.03, -0.06], [-3, 0, 0]]
+			],
+			"tp": [
+				[0.2, {"torso": [14, 0, 0], "shoulder_r": [-40, 0, -8], "elbow_r": [-70, 0, 0], "shoulder_l": [-40, 0, 8], "elbow_l": [-70, 0, 0]}],
+				[0.4, {"torso": [-4, 0, 0], "shoulder_r": [-75, 0, -8], "elbow_r": [-75, 0, 0], "shoulder_l": [-75, 0, 8], "elbow_l": [-75, 0, 0]}],
+				[0.62, {"torso": [8, 0, 0], "shoulder_r": [-45, 0, -8], "elbow_r": [-70, 0, 0], "shoulder_l": [-45, 0, 8], "elbow_l": [-70, 0, 0]}]
+			]
+		},
 		"chop": {
 			"impact": 0.45, "min_s": 0.35, "max_s": 1.4,
 			"fp": [
@@ -472,7 +485,7 @@
 		"hand_scoop": {"stop_ms": 0, "dip_deg": 0.0, "roll_deg": 0.0}
 	},
 	"by_action": {"loosen": "", "break": "", "scoop": "scoop", "chop": "chop", "strip": "cut", "cut": "", "gather": "gather", "harvest": "gather", "pickup": "gather", "pick_up": "gather", "take": "gather", "take_catch": "gather", "drink": "drink", "light": "", "map_stroke": "map", "map_touch_stroke": "map", "till": "till", "throw": "throw", "strike": "", "strike_stone": "knap", "thrust": "stab", "scrape": "cut", "draw": "gather"},
-	"by_item": {"digging_stick_improvised": "dig", "digging_stick_basic": "dig", "digging_stick_refined": "dig", "wooden_spade": "scoop", "iron_shod_spade": "scoop", "wooden_hoe": "till", "hammerstone": "knap", "antler_hammer": "knap", "pressure_flaker": "knap", "pyrite": "knap", "hafted_stone_axe": "chop", "stone_hand_axe": "chop", "wooden_mallet": "chop", "club": "strike", "war_club": "strike", "copper_spear": "stab", "copper_dagger": "stab", "bronze_sword": "strike", "copper_halberd": "chop", "sling": "throw", "flail": "strike", "throwing_stick": "strike", "wooden_spear": "stab", "stone_tipped_spear": "stab", "leister": "stab", "harpoon": "stab", "harpoon_line": "stab", "fire_drill": "drill", "bow_drill": "saw", "bow": "shoot", "hands": "gather", "spear_thrower": "throw"},
+	"by_item": {"digging_stick_improvised": "dig", "digging_stick_basic": "dig", "digging_stick_refined": "dig", "wooden_spade": "scoop", "iron_shod_spade": "scoop", "wooden_hoe": "till", "hammerstone": "knap", "antler_hammer": "knap", "pressure_flaker": "knap", "pyrite": "knap", "hafted_stone_axe": "chop", "stone_hand_axe": "chop", "wooden_mallet": "chop", "club": "strike", "war_club": "strike", "copper_spear": "stab", "copper_dagger": "stab", "bronze_sword": "strike", "copper_halberd": "chop", "sling": "throw", "flail": "strike", "throwing_stick": "strike", "wooden_spear": "stab", "stone_tipped_spear": "stab", "leister": "stab", "harpoon": "stab", "harpoon_line": "stab", "fire_drill": "drill", "bow_drill": "saw", "bow": "shoot", "hands": "gather", "spear_thrower": "throw", "winnowing_basket": "toss"},
 	"by_form": {"flake": "cut", "scraper": "cut", "knife": "cut", "chisel": "cut", "awl": "cut", "burin": "cut", "needle": "cut", "flaker": "knap", "hand_axe": "chop", "axe": "chop", "axe_head": "chop", "point": "stab", "arrowhead": "cut"},
 	"loops": {"grind": [0.15, 0.85], "rub": [0.15, 0.85], "scrape": [0.15, 0.85], "turn": [0.1, 0.9], "haul": [0.15, 0.85], "spin": [0.05, 0.95], "saw": [0.12, 0.84], "drill": [0.362, 0.69], "eat": [0.31, 0.6]},
 	"by_kind": {"swing": "strike", "scoop": "hand_scoop", "place": "place", "throw": "throw", "shoot": "shoot", "eat": "eat", "drink": "drink", "map": "map", "spin": "spin", "gather": "gather", "join": "join", "grind": "grind", "turn": "turn", "haul": "haul"},
