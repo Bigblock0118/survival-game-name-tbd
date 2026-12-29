@@ -309,7 +309,7 @@ static func recovery_tip(v: Dictionary, meter: String, cold := PackedStringArray
 			if not Survival.food_stage(v).is_empty():
 				if float(v["stomach"]) >= float(Survival.cfg("nutrition")["stomach_size"]) - 10.0:
 					return ["Wait for digestion", "Your energy is low but your stomach is full. Wait before eating more."]
-				return ["Eat food", "Your energy is low. Forage for edible plants or cook food; right-click to eat."]
+				return ["Eat food", "Your energy is low. Forage for edible plants or cook food; hold right click to eat."]
 		"Exhaustion":
 			if not Survival.rest_stage(v).is_empty() and not bool(v.get("asleep", false)):
 				return ["Sleep somewhere warm", "Too many hours awake. Find a warm, sheltered spot and press Z to sleep."]
@@ -418,6 +418,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	if not kept.is_empty():
 		fresh["worn"] = kept
 	fresh["map"][0] = kept_map
+	BagRules.carry_over(inv, fresh)
 	p["inv"] = fresh
 	p["vitals"] = Survival.respawn_vitals()
 	Classes.refit(a, pid)   # the class's own tunic again, and its traits on the vitals
@@ -430,6 +431,8 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	Haulers.unhitch(a, pid)
 	Lifting.drop(a, pid, at)   # a basket or box carried in both hands is set down where they fell
 	Canoes.get_out(a, pid)
+	if p.has("tread"):
+		Treadwheels.step_out(a, pid)   # a treadwheel is left standing still where you fell
 	p["pos"] = wake["pos"]
 	p["woke_at_camp"] = bool(wake["camp"])
 	p["move_m"] = 0.0
@@ -474,7 +477,8 @@ static func cause_text(cause: String) -> String:
 		var animal := Animals.name_of({"species": cause}).to_lower()
 		return ("an " if animal.left(1) in "aeiou" else "a ") + animal
 	return {"hypothermia": "the cold (hypothermia)", "thirst": "thirst", "starvation": "starvation",
-		"illness": "illness", "drowning": "drowning", "burns": "burns (you stood in a fire)", "fall": "a fall", "heatstroke": "heatstroke"}.get(cause, cause)
+		"illness": "illness", "drowning": "drowning", "burns": "burns (you stood in a fire)", "fall": "a fall", "heatstroke": "heatstroke",
+		"bandit": "the ash-marked (bandits)", "person": "a band's people (you fought them)"}.get(cause, cause)
 
 
 static func hotbar_addrs(inv: Dictionary) -> Array:
@@ -568,7 +572,8 @@ static func use_remedy(a: GameAuthority, pid: int, addr: String, st: Dictionary)
 	var why := Remedies.refusal(v, item)
 	if why != "":
 		return a._fail(pid, why)
-	var msg := Remedies.use(v, item, float(st.get("quality", 50.0)))
+	var q := float(st.get("q", Quality.NONE))
+	var msg := Remedies.use(v, item, q if q >= 0.0 else 50.0, PoorBatch.worth(st))
 	Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
 	a.feedback.emit(pid, msg)

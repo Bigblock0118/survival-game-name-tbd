@@ -15,4 +15,6 @@ Question 332, Block's answers to questions 570-573; first draft.
   Target box lines under the crosshair live in `StorageHints.fill` and `StorageHints.rmb_put`.
 - Cloth garments (`cloth_tunic`, `cloth_leggings`, `cloth_cloak`), the `cloth_blanket` bedding block, the `cloth_pouch` (belt) and the `cloth_sack` (back) take their fibre as parts.
   Clothing `by_material` (`comfort_mult`, `wet_keep`, `rain_shed`) is applied by `Clothing.numbers` (warmth and `Weather.rain_shed`), cloth is never treatable, and `PlayerModel.cloth_look` colours them by fibre.
+- Hold right click to see the fraction of the current thread or twine on the shared progress bar. Changing slots or looking away from the wheel hides its progress.
+- Taking up a loom returns the warp thread when the frame fits. The rack returns spare thread through normal storage pickup. Weaving takes the remaining thread only at completion.
 - Icons from `icons_cloth_voxel.py` with Block's other generators.

@@ -14,12 +14,12 @@ Claude Code loads this file by itself when a session reads or edits a matching f
 The gate itself (the smoke test, never merging a red check, the suite's steps, the Windows export) stays in `CLAUDE.md` under "The smoke test is the gate".
 
 - **CI cancels outdated runs and tests a pull request only once it is ready (Block, 2026-12-24; `docs/roadmap/ci-speed.md`).** A newer push to a pull request cancels that pull request's older runs still going; on `main` only the newest push is tested (a run that has started finishes, and a newer push replaces the one waiting behind it).
-  A draft pull request runs only the quick checks: the `changes` job (a JSON key used twice, question numbers) and the lint.
+  A draft pull request runs only the quick checks: the `changes` job (a JSON key used twice, question numbers), the lint and the `fast tier` job.
   Its smoke shards, walk and Windows export are skipped until it is marked ready for review, which starts the full run, so run the smoke test locally before marking it ready and watch that run before asking for a merge.
   The draft skip is at job level on purpose: a matrix job skipped whole reports under its unexpanded name, so a draft's required `smoke shard N` and `walk frame times (...)` checks stay "expected" and it never looks tested; keep those checks required in the "Protect main" ruleset.
   The docs-only skip stays at step level, so its jobs report and a docs pull request can merge.
   GitHub judges required checks by the newest run of a commit, cancelled or not: don't push and mark a pull request ready in the same moment, since the two runs race and the cancelled one can be the newer (pull request 734 was refused with "smoke is cancelled, 6 expected"). If it happens, push a new commit or re-run the cancelled run.
-- **Some jobs run on Block's PC (Block, 2026-12-24).** While the repository variable `PC_RUNNER` is `on`, the Windows export runs on self-hosted runners in WSL on Block's PC (labels `self-hosted, henrys-rig`), and smoke shards 1 and 3 do too while `PC_SHARDS` is also `on` (unset at first: required checks shouldn't wait behind the PC's queue, and six runners on one PC failed a shard's timing checks); a fork's pull request never does, and shards 2 and 4, the `changes` and `smoke` jobs, the walk and lint always stay on GitHub (the split is the `pc` flag in the shard matrix).
+- **Some jobs run on Block's PC (Block, 2026-12-24).** While the repository variable `PC_RUNNER` is `on`, the Windows export runs on self-hosted runners in WSL on Block's PC (labels `self-hosted, henrys-rig`), and smoke shards 1 and 3 do too while `PC_SHARDS` is also `on` (unset at first: required checks shouldn't wait behind the PC's queue, and six runners on one PC failed a shard's timing checks); a fork's pull request never does, and shards 2, 4 and 5, the `changes` and `smoke` jobs, the walk and lint always stay on GitHub (the split is the `pc` flag in the shard matrix).
   Set `PC_RUNNER` to `off` when the PC will be off; steps in those jobs must keep working on a plain Ubuntu 24.04 with no preinstalled tools beyond the ones listed in `docs/roadmap/ci-speed.md`.
 - CI also runs `tests/walk_test.gd` (the `walk` job; asked for by Block, 2026-12-21): it boots the real game on High, sprints into land not made yet and fails on any frame over 300 ms, or more than a few over 100 ms, printing each frame over 100 ms with its biggest parts and the parts' worst frames (`FrameTimes`) to name the culprit.
   The smoke test never timed whole frames, so freezes of seconds while walking passed it.
@@ -38,6 +38,21 @@ The gate itself (the smoke test, never merging a red check, the suite's steps, t
   The warning stays off in `project.godot`: it would flag about 27,000 spots in 750 files already on main, and adding the types everywhere would conflict with every open branch.
   Godot 4.8 prints these warnings only when they are turned into errors, so the tool uses a temporary, git-ignored `override.cfg` and `godot --headless --check-only`; it needs no import.
   Run it before pushing with `python3 tools/lint/untyped_new_lines.py` (against `origin/main`).
+- CI also takes the **visual sheet** (`.github/workflows/visual-sheet.yml`, the `visual sheet (not required)` check; asked for by Block, 2026-12-28): `tools/bench/visual_sheet.gd` boots the real game with the game's own renderer on a software Vulkan driver and takes seven pictures (daylight forest, sunset campfire and water, inventory, craft list, tech tree, the HUD with its hint box, a character close-up), joined into `sheet.png` and also kept one by one in the run's `visual-sheet` artifact.
+  It runs on a pull request, draft or not, that touches art, scenes, UI, shaders or the scripts that build what is drawn (the workflow's `paths`), and can be started by hand; a drawing file it misses is added to `paths`.
+  By hand: `godot --path . --rendering-driver vulkan --resolution 1600x900 -s res://tools/bench/visual_sheet.gd -- --out=DIR` (`xvfb-run` with no screen; `--shots=a,b` for some of them).
+  It extends the trailer capture tool (`tests/capture/capture_shots.gd`), so a change to that tool's helpers is tried on the sheet too.
+
+- CI also boots the real game and presses its keys and buttons (`tests/boot_test.gd`, the `boot test` job; asked for by Block, 2026-12-28), about 5 minutes on a ready pull request.
+  It has no required check of its own: the `smoke` check fails when it does.
+- **The fast tier (Block, 2026-12-28).** `godot --headless --path . -s res://tests/smoke_test.gd -- --fast` makes no world and runs only the steps in `tests/fast_steps.txt`, in under a minute.
+  The `fast tier` job runs it on draft pull requests (about 70 s with the checkout and import), the `smoke` check fails when it does, and the push hook in `.githooks/pre-push` runs it instead of the whole suite.
+  It catches only part of what the suite does (under a fifth of the checks), so it replaces nothing before a merge.
+  A new step counts as slow: add it to the file only when it passes with `--fast` and takes a few seconds at most; `tests/smoke_step_list.gd` fails on a name there that is no step.
+- **Only shard 1 and a whole run make the test world twice (Block, 2026-12-28).** The second, single-threaded world shows that the generator is deterministic and takes about a minute; shards 2 to 5 and `--only` runs skip it, and shard 1 reuses it as its first fixture world.
+- Two checks in the `changes` job fail a pull request in seconds, drafts included (Block, 2026-12-28).
+  `python3 tools/lint/known_traps.py --strict` fails on the traps under "Engine and code" (`get_meta(key, null)`, a typed array from a ternary, `:=` from a Variant, a static function named after a built-in method) in `scripts/`, `tests/` and `tools/`; a line that is meant opts out with `# known_traps:ignore` on it or on the line before.
+  `python3 tools/progression/progression_check.py --against origin/main` fails on an item left with no giver or no use that was fine on the base; `tools/progression/allowed_gaps.txt` holds the ones meant to wait.
 
 ## The gate and the checks (moved word for word from "Workflow" in `CLAUDE.md`, 2026-12-27, asked for by Block)
 
@@ -50,18 +65,22 @@ They bind every agent exactly as they did there.
     Run it before pushing a data change: `python3 .github/scripts/data_keys.py`.
     The same job runs `.github/scripts/doc_links.py` (chosen by Block on a card, 2026-12-26): it fails on a link from a Markdown file git tracks to a file, folder or heading in the repository that isn't there, so a plan file that is renamed, moved or folded into another takes its links with it.
     Run it before pushing a change that renames, moves or deletes a `.md` file or rewords a heading: `python3 .github/scripts/doc_links.py`; a link that is only an example goes in a code span.
+    It also runs `.github/scripts/stale_status.py --fetch` (Block's task T-0128), a report that never fails: it lists lines in `ROADMAP.md`, `STATUS.md` and `docs/roadmap/`, `docs/design/` and `docs/questions/` that call a pull request's work "on branch", a draft or "not built yet" when main's merge history shows it has merged.
+    Run it locally with `python3 .github/scripts/stale_status.py` and its tests with `python3 .github/scripts/test_stale_status.py`.
   - The smoke test compares what the seed generates with `tests/golden/generation.txt` (`tests/smoke_gen_fingerprint.gd`; Block, question 2201, 2026-12-22): the file holds a fingerprint of the test world's first 1024 m as generated (blocks by state name, generated entities by id, kind and place) and the `SaveSystem.VERSION` it was taken at.
     A branch that changes generation fails it until it bumps `SaveSystem.VERSION` and writes the file again: `godot --headless --path . -s res://tests/smoke_test.gd -- --only=smoke_gen_fingerprint --write-generation-golden`.
     Any other save version bump writes the file again the same way (only its version line changes); when two branches both change it, merge main and write it again rather than picking a side.
-    **Hold no save version numbers (decided by Block, question 4600, 2026-12-24).** `const VERSION := N` in `scripts/save/save_system.gd` is a bare number: a branch writes main's next number in its last merge of main before it is marked ready, and says why in its own report file (`docs/report/`) and pull request, never in a shared list or beside the number (the old history is in `docs/design/save-versions.md`).
+    **Hold no save version numbers (decided by Block, question 4600, 2026-12-24).** `const VERSION := N` in `scripts/save/save_system.gd` is a bare number: a branch writes main's next number in its last merge of main before it is marked ready, and says why in its pull request description, never in a shared list or beside the number (the old history is in `docs/design/save-versions.md`).
     Two branches that write the same next number merge without a conflict, so CI's `changes` job checks it instead (`.github/scripts/save_version.py`): a pull request that raises the version must raise it to exactly one above main's, and one whose number main has reached since fails until it merges main and takes the next.
     A pull request that was already green when the other merged isn't tested again by itself: before merging one that bumps the version, check that main's number hasn't moved since its last run.
     New block states and data that generation doesn't use leave it alone; it fails only on Linux, since other platforms' maths may differ in the last digit (there it prints a note).
     Any other file, `.md` files under `assets/` included, runs every job.
   - The suite is a list of named steps (`_steps()` in `tests/smoke_test.gd`) after a shared setup (world, meshes, authority, test site).
     `-- --only=NAME,NAME` runs just those steps after the setup, for checking one system locally (never in CI).
+    `-- --fast` is the fast tier (above), with no world.
     A run prints each step's time as `[step NAME: S s]`.
-    CI runs it as 4 parallel shards (`-- --shard=I/4`, split at `SHARD_STARTS`), each must pass on its own, and the `smoke` job passes only when all shards do.
+    CI runs it as 5 parallel shards (`-- --shard=I/5`, split at `SHARD_STARTS`), each must pass on its own, and the `smoke` job passes only when all shards do.
+    The "Protect main" ruleset names `smoke shard 1` to `4`; shard 5 is enforced through the required `smoke` check, which fails when any shard does.
     A new top-level check is a new file, not a new row (Block, 2026-12-24, to stop the open pull requests that each add a row conflicting in `_steps()`): a `tests/smoke_NAME.gd` with `static func run(t)` that `tests/smoke_test.gd` doesn't name is found and runs as the step `smoke_NAME` (`tests/step_finder.gd`).
     A found step runs at the end of the shard a fixed hash of its name gives (`shard_of`), with the other found steps of that shard in name order; it finds its own test site (`t._find_flat_site(x, z)`), since it gets only `t`.
     Leave `_steps()` and `SHARD_STARTS` as they are unless rebalancing; naming a found file in a row (when rebalancing) stops it being found, so it never runs twice.

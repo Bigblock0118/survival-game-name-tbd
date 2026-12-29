@@ -5,10 +5,13 @@ extends PanelContainer
 ##   Shift+click: send the stack between hotbar and basket.
 ##   Right-click: split the stack in half into a free slot.
 ##   Drag onto the "Drop item" square, or off the screen, to drop it.
-##   Hover for the details.
+##   While a stack is carried, slots that would refuse it dim and the ones made
+##   for it light up (DragHints); right-click puts one down and keeps the rest.
+##   Hover for the details; hover the load to see what weighs most.
 ##   Opened from placed storage (E on a basket or box), it also shows the
 ##   storage's slot grid on top ("store:N"); shift-click moves stacks between
-##   the storage and what you carry.
+##   the storage and what you carry, and "Put matching away" sends all you carry
+##   of what it already holds (PutAway).
 ## Every change goes through GameAuthority requests.
 
 var authority: GameAuthority
@@ -24,17 +27,16 @@ var _back_placement: Label
 var _basket_tip_seen := false
 var _pack_grid: GridContainer
 var _pack_title: Label
+var _bag_row: BagRow          # the basket-first switch and filter
 var _pouch_grid: GridContainer   # slots of the pouches on the belt (Block, Q45)
 var _pouch_title: Label
 var _hotbar_row: HBoxContainer
-var _load: Label
+var _load: Button            # the load line; pointing at it shows the heaviest stacks
 var _hint: Label             # the how-to line under the title (InventoryPad swaps it for the pad's)
-var _scroll: FitScroll       # everything under that line, scrolled when the screen is too small
-var _pack_scroll: FitScroll  # the basket and pouches, when they are more than fit
-var _store_scroll: FitScroll # the open box's slots, the same
+var _body: VBoxContainer      # everything under that line
 var _main_col: VBoxContainer
 var _drop: DropZone
-## Size of the reading text (Surroundings, goals, item details).
+## Size of the reading text (Surroundings, item details).
 const INFO_FONT := 14
 ## Room left round the panel at the screen's edges.
 const MARGIN := 8.0
@@ -44,10 +46,6 @@ const CARRY_SLOT := 76.0
 ## ...drawn smaller when packs, pouches or an open box stack up more than
 ## two rows of them, so the hotbar stays on the screen.
 const SMALL_SLOT := 62.0
-## A pack or box bigger than the room left scrolls in its own list, never
-## showing less than this, so later packs of any size need no new layout
-## (Block, 2026-12-28).
-const LEAST_LIST := 140.0
 ## The "Drop item" square, between 1.5 and 2 slots a side.
 const DROP_SIDE := 128.0
 ## The figure's column.
@@ -55,6 +53,9 @@ const SIDE_WIDTH := 350.0
 
 var _dragging := {}           # the drag data of a slot of ours being dragged
 var _let_go_off := false      # its button came up outside the panel
+var _hint_from := ""          # the slot a stack is carried from (mouse or pad)
+var _hint_count := -1
+var _heavy_shown := false
 
 var _title: Label             # the hovered item's name, over its details
 var _details: Label
@@ -67,6 +68,7 @@ signal guide_requested(page: String)
 signal play_requested()
 var _store_box: VBoxContainer
 var _store_title: Label
+var _put_away: Button
 var _store_grid: GridContainer
 var _store_item := ""
 var _shown_store := -1
@@ -89,11 +91,6 @@ var _numbers_btn: Button
 var numbers_open := false     # the working-out of the hovered item's quality
 var _surround_full := ""      # the whole report in words
 var _surround_t := 0.0
-var goals: ProgressGoals    # set by main: the local player's early goals
-var goals_open := true      # the goals list unfolded (kept in user://settings.cfg)
-var persist_goals := true   # tests set false so the settings file is left alone
-var _goals_btn: Button
-var _goals: Label
 
 
 func setup(a: GameAuthority, p: Player) -> void:
@@ -106,24 +103,21 @@ func setup(a: GameAuthority, p: Player) -> void:
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 10)
 	add_child(outer)
-	var title := Label.new()
-	title.text = "Inventory"
-	title.add_theme_font_size_override("font_size", 20)
-	title.add_theme_font_override("font", UiStyle.heading_font())
-	outer.add_child(title)
+	outer.add_child(UiStyle.title("Inventory"))
 	_hint = Label.new()
 	var hint := _hint
-	hint.text = "Drag to move, or off this screen to drop  ·  Ctrl+drag: just one  ·  Shift+click: send across, or put on  ·  Right-click: split  ·  Tab / Esc closes"
+	hint.text = "Drag: move, join, or drop off screen  ·  Ctrl+drag: just one  ·  Shift+click: send across, or put on  ·  Right-click: split, or put one down while dragging  ·  Tab / Esc closes"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	outer.add_child(hint)
 	KeyBinds.label(hint, hint.text)   # the keys the player put them on
-	# The title and the hint stay put; the rest scrolls if it can't all show.
-	_scroll = FitScroll.new()
-	outer.add_child(_scroll)
-	var body := _scroll.body
+	# Nothing here scrolls (Block, 2026-12-28): a panel bigger than the window
+	# is drawn smaller (_fit).
+	_body = VBoxContainer.new()
+	outer.add_child(_body)
+	var body := _body
 	body.add_theme_constant_override("separation", 10)
-	body.minimum_size_changed.connect(func() -> void: _fit.call_deferred())
+	minimum_size_changed.connect(func() -> void: _fit.call_deferred())
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 22)
 	body.add_child(cols)
@@ -150,22 +144,6 @@ func setup(a: GameAuthority, p: Player) -> void:
 		shelter_open = not shelter_open
 		refresh_surroundings())
 	you_col.add_child(_shelter_btn)
-	# Current goals (ProgressGoals; Block, M6 playtest): folds away on its header.
-	_goals_btn = _fold_button(func() -> void:
-		goals_open = not goals_open
-		_save_goals_open()
-		refresh_goals())
-	you_col.add_child(_goals_btn)
-	_goals = Label.new()
-	_goals.add_theme_font_size_override("font_size", INFO_FONT)
-	_goals.add_theme_constant_override("line_spacing", 2)
-	_goals.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_goals.custom_minimum_size.x = SIDE_WIDTH
-	you_col.add_child(_goals)
-	var cf := ConfigFile.new()
-	if cf.load(Units.SETTINGS_PATH) == OK:
-		goals_open = bool(cf.get_value(ProgressHints.SECTION, "goals_open", true))
-	refresh_goals()
 	var main_col := VBoxContainer.new()
 	main_col.add_theme_constant_override("separation", 6)
 	cols.add_child(main_col)
@@ -235,12 +213,16 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_board.focus_mode = Control.FOCUS_NONE
 	_board.pressed.connect(_on_board)
 	store_head.add_child(_board)
+	_put_away = Button.new()
+	_put_away.text = "Put matching away"
+	_put_away.tooltip_text = "Everything you carry that this already holds goes into it. Tools stay with you."
+	_put_away.focus_mode = Control.FOCUS_NONE
+	_put_away.pressed.connect(_on_put_away)
+	store_head.add_child(_put_away)
 	_store_grid = GridContainer.new()
 	_store_grid.add_theme_constant_override("h_separation", 4)
 	_store_grid.add_theme_constant_override("v_separation", 4)
-	_store_scroll = _list()
-	_store_box.add_child(_store_scroll)
-	_store_scroll.body.add_child(_store_grid)
+	_store_box.add_child(_store_grid)
 	_store_box.add_child(HSeparator.new())
 	_store_box.visible = false
 	# Back, off-hand and map, with the square to drop things on at the right.
@@ -290,11 +272,15 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_drop.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	back_row.add_child(_drop)
 	# The basket and pouches sit directly above the hotbar, column over column.
-	_pack_scroll = _list()
-	left.add_child(_pack_scroll)
-	var pack_col := _pack_scroll.body
+	var pack_col := VBoxContainer.new()
+	left.add_child(pack_col)
+	var pack_head := HBoxContainer.new()
+	pack_head.add_theme_constant_override("separation", 16)
+	pack_col.add_child(pack_head)
 	_pack_title = _caption("Basket")
-	pack_col.add_child(_pack_title)
+	pack_head.add_child(_pack_title)
+	_bag_row = BagRow.new(self)
+	pack_head.add_child(_bag_row)
 	_pack_grid = GridContainer.new()
 	_pack_grid.columns = 8
 	_pack_grid.add_theme_constant_override("h_separation", 4)
@@ -314,14 +300,14 @@ func setup(a: GameAuthority, p: Player) -> void:
 	var bar_cap := _caption("Hotbar (1-8 to hold)")
 	bar_cap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar_head.add_child(bar_cap)
-	var load_icon := TextureRect.new()
-	load_icon.texture = GlanceIcons.icon("load")
-	load_icon.custom_minimum_size = Vector2(20, 20)
-	load_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	load_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	bar_head.add_child(load_icon)
-	_load = Label.new()
+	_load = Button.new()
+	_load.flat = true
+	_load.focus_mode = Control.FOCUS_NONE
+	_load.icon = GlanceIcons.icon("load")
+	_load.add_theme_constant_override("icon_max_width", 20)
 	_load.add_theme_font_size_override("font_size", INFO_FONT)
+	_load.mouse_entered.connect(show_heavy.bind(true))
+	_load.mouse_exited.connect(show_heavy.bind(false))
 	bar_head.add_child(_load)
 	_hotbar_row = HBoxContainer.new()
 	_hotbar_row.add_theme_constant_override("separation", 4)
@@ -341,9 +327,10 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_details.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_details.add_theme_font_size_override("font_size", INFO_FONT)
 	_details.add_theme_constant_override("line_spacing", 2)
-	var dbox := VBoxContainer.new()
+	var shrink := ShrinkBox.new()
+	dp.add_child(shrink)
+	var dbox := shrink.body
 	dbox.add_theme_constant_override("separation", 8)
-	dp.add_child(dbox)
 	_title = Label.new()
 	_title.add_theme_font_override("font", UiStyle.heading_font())
 	_title.add_theme_font_size_override("font_size", 18)
@@ -397,7 +384,7 @@ func _caption(t: String) -> Label:
 func _new_slot(addr: String, hint := "", side := ItemSlot.SIZE) -> ItemSlot:
 	var s := ItemSlot.new().setup(addr, true, hint)
 	s.set_side(side)
-	s.slot_dropped.connect(_on_dropped)
+	s.slot_dropped.connect(_on_let_go)
 	s.slot_clicked.connect(_on_clicked)
 	s.slot_hovered.connect(_on_hover)
 	_slots[addr] = s
@@ -449,79 +436,32 @@ func _on_set_back_down() -> void:
 func open() -> void:
 	_basket_tip()
 	refresh()
-	refresh_goals()   # filled before it shows, not a second later with old goals (playtest finding 25)
 	_surround_t = 0.0
+	if not visible:
+		UiSounds.play(self, "ui_bag")
 	visible = true
-	_scroll.scroll_vertical = 0
-	_scroll.scroll_horizontal = 0
 	_place()
+	# Wrapped words only know their height once laid out: size it again then.
+	if not get_tree().process_frame.is_connected(_place):
+		get_tree().process_frame.connect(_place, CONNECT_ONE_SHOT)
 	if not get_viewport().size_changed.is_connected(_place):
 		get_viewport().size_changed.connect(_place)
 
 
-## Sized to the window and centred, but never past the top or left edge (the
-## title was cut off).
+## All of it on the screen, centred: at full size when it fits, drawn smaller
+## when it doesn't. Hovering changes no size, so slots stay under the mouse.
 func _place() -> void:
-	if not visible:
-		return
-	position = Vector2(MARGIN, MARGIN)
 	_fit()
-	position = ((get_viewport_rect().size - size) * 0.5).round().max(position)
 
 
-## No taller or wider than the screen from where the panel stands: what
-## doesn't fit is scrolled. It doesn't move, so slots stay under the mouse.
 func _fit() -> void:
 	if not visible or not is_inside_tree():
 		return
-	var room := get_viewport_rect().size - Vector2(MARGIN, MARGIN) - position
-	var around := get_theme_stylebox("panel").get_minimum_size()
-	around.y = get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
-	_fit_lists(room.y - around.y)
-	_scroll.fit(room - around)
+	var screen := get_viewport_rect().size
 	size = get_combined_minimum_size()
-
-
-## The pack's and the open box's lists get the height the middle column has
-## left over; if both want more, they share it. `tall` is the body's room.
-func _fit_lists(tall: float) -> void:
-	var boxed := _store_box.visible
-	var used := _pack_scroll.get_combined_minimum_size().y
-	if boxed:
-		used += _store_scroll.get_combined_minimum_size().y
-	var spare := tall - (_main_col.get_combined_minimum_size().y - used)
-	var pack := _pack_scroll.body.get_combined_minimum_size().y
-	var box := _store_scroll.body.get_combined_minimum_size().y if boxed else 0.0
-	var pack_room := pack
-	var box_room := box
-	if pack + box > spare:
-		if pack <= spare * 0.5:
-			box_room = spare - pack
-		elif box <= spare * 0.5:
-			pack_room = spare - box
-		else:
-			pack_room = spare * 0.5
-			box_room = spare * 0.5
-	for pair: Array in [[_pack_scroll, pack_room], [_store_scroll, box_room]]:
-		var list: FitScroll = pair[0]
-		list.fit(Vector2(10000.0, floorf(pair[1])))
-
-
-## A list that scrolls on its own inside the panel.
-func _list() -> FitScroll:
-	var list := FitScroll.new()
-	list.least = Vector2(0, LEAST_LIST)
-	return list
-
-
-## Scroll every list round `c` so it shows, and return how far that moved it.
-func reveal(c: Control) -> Vector2:
-	var moved := _pack_scroll.reveal(c) + _store_scroll.reveal(c)
-	# The outer scroll can't look inside a list: it shows the list itself.
-	for list: FitScroll in [_pack_scroll, _store_scroll]:
-		if list.is_ancestor_of(c):
-			return moved + _scroll.reveal(list)
-	return moved + _scroll.reveal(c)
+	var k := PanelFit.factor(size, screen - Vector2(MARGIN, MARGIN) * 2.0)
+	scale = Vector2(k, k)
+	position = ((screen - size * k) * 0.5).round().max(Vector2.ZERO)
 
 
 ## Open on placed storage (E on it): its grid shows above your own.
@@ -584,6 +524,7 @@ func refresh() -> void:
 		for i in n:
 			_pack_grid.add_child(_new_slot("pack:%d" % i, "", CARRY_SLOT))
 	_pack_title.text = "Basket (%d slots)" % n if n > 0 else "No basket worn: put one on the Back slot"
+	_bag_row.show_for(inv)
 	# Pouch slots depend on the pouches hanging on the belt.
 	var pn := Belt.pouch_slots(inv).size()
 	if _pouch_grid.get_child_count() != pn:
@@ -618,6 +559,11 @@ func refresh() -> void:
 		var slot: ItemSlot = _slots[addr]
 		slot.store_id = _shown_store
 		slot.show_stack(Inventory.get_slot(inv, addr), addr == sel)
+	_follow_drag()
+	if _hint_from != "":
+		show_hints(_hint_from, _hint_count)
+	if _heavy_shown:
+		show_heavy(true)
 	var w := authority.carry_kg(pid)
 	_load.text = HUD.load_text(w, authority.load_speed_factor(pid), authority.can_sprint_load(pid), authority.heavy_kg())
 	_show_details()
@@ -661,6 +607,20 @@ func _on_dropped(from: String, to: String, count: int, selection: Dictionary) ->
 	refresh()
 
 
+## A stack let go on a slot. Two parts that join go to the two hands and the
+## screen closes (JoinPartner); anything else moves as usual, saying why when
+## the two would join but can't yet.
+func _on_let_go(from: String, to: String, count: int, selection: Dictionary) -> void:
+	if not JoinPartner.pair(authority, pid, from, to).is_empty():
+		var why := JoinPartner.why_not(authority, pid, from, to)
+		if why == "":
+			authority.request_join_parts(pid, from, to)
+			play_requested.emit()
+			return
+		authority.feedback.emit(pid, why)
+	_on_dropped(from, to, count, selection)
+
+
 func _on_clicked(addr: String, button: int, shift: bool, _ctrl: bool) -> void:
 	var inv := authority.inventory_view(pid)
 	var slot: ItemSlot = _slots[addr]
@@ -671,7 +631,7 @@ func _on_clicked(addr: String, button: int, shift: bool, _ctrl: bool) -> void:
 	if shift:
 		authority.request_quick_move(pid, addr, chosen)
 	elif button == MOUSE_BUTTON_RIGHT and int(st["count"]) > 1:
-		var free := _free_slot(inv, Inventory.area_of(addr))
+		var free := _free_slot(inv, Inventory.area_of(addr), st)
 		if free == "":
 			authority.feedback.emit(pid, "No free slot to split into.")
 		else:
@@ -681,13 +641,16 @@ func _on_clicked(addr: String, button: int, shift: bool, _ctrl: bool) -> void:
 	refresh()
 
 
-## First empty slot, preferring the same area.
-func _free_slot(inv: Dictionary, area: String) -> String:
+## First empty slot that takes half of `st`, preferring the same area. It stays
+## on its own side: what you carry isn't split into the store that is open.
+static func _free_slot(inv: Dictionary, area: String, st: Dictionary) -> String:
+	var half := st.duplicate()
+	half["count"] = maxi(1, int(st["count"]) / 2)
 	var order := Inventory.addresses(inv)
 	order.sort_custom(func(a: String, b: String) -> bool:
 		return int(Inventory.area_of(a) == area) > int(Inventory.area_of(b) == area))
 	for a in order:
-		if a != "back:0" and Inventory.get_slot(inv, a) == null:
+		if a != "back:0" and (Inventory.area_of(a) == "store") == (area == "store") and Inventory.get_slot(inv, a) == null and Inventory.refuse(inv, a, half) == "":
 			return a
 	return ""
 
@@ -701,7 +664,18 @@ func drop_from(addr: String, count: int) -> void:
 ## that came up out there does: a drag cancelled or closed keeps the item.
 func _input(event: InputEvent) -> void:
 	var m := event as InputEventMouseButton
-	if m == null or m.pressed or m.button_index != MOUSE_BUTTON_LEFT or _dragging.is_empty():
+	if m == null or _dragging.is_empty():
+		return
+	if m.button_index == MOUSE_BUTTON_RIGHT:
+		get_viewport().set_input_as_handled()   # let through, it would cancel the drag
+		if m.pressed:
+			var at := get_global_transform() * (make_input_local(m) as InputEventMouseButton).position
+			if _drop.get_global_rect().has_point(at):
+				drop_from(str(_dragging["slot_from"]), 1)
+			else:
+				_put_one_down(_slot_at(at))
+		return
+	if m.pressed or m.button_index != MOUSE_BUTTON_LEFT:
 		return
 	_let_go_off = not Rect2(Vector2.ZERO, size).has_point((make_input_local(m) as InputEventMouseButton).position)
 
@@ -712,10 +686,95 @@ func _notification(what: int) -> void:
 		var ours: bool = visible and data is Dictionary and (data as Dictionary).has("slot_from")
 		_dragging = data if ours else {}
 		_let_go_off = false
+		if ours:
+			show_hints(str(_dragging["slot_from"]), int(_dragging["count"]))
 	elif what == NOTIFICATION_DRAG_END and not _dragging.is_empty():
 		if visible and _let_go_off and not get_viewport().gui_is_drag_successful():
 			drop_from(str(_dragging["slot_from"]), int(_dragging["count"]))
 		_dragging = {}
+		show_hints("")
+
+
+## The slot drawn at `at`.
+func _slot_at(at: Vector2) -> ItemSlot:
+	for addr: String in _slots:
+		var slot: ItemSlot = _slots[addr]
+		if not slot.is_visible_in_tree() or not slot.get_global_rect().has_point(at):
+			continue
+		return slot
+	return null
+
+
+## Right-click while dragging: one of the carried stack goes into `to`.
+func _put_one_down(to: ItemSlot) -> void:
+	var from := str(_dragging.get("slot_from", ""))
+	var source := _slots.get(from) as ItemSlot
+	if to == null or to.addr == from or source == null or source.stack == null:
+		return
+	var only := int(_dragging["count"]) == 1
+	_dragging["item"] = str(source.stack["item"])
+	_dragging["stale"] = true
+	_on_dropped(from, to.addr, 1, {"store": int(_dragging.get("store", -1)), "target_store": to.store_id,
+		"from": str(_dragging.get("from_key", "")), "to": to.shown_key})
+	if only and not _dragging.is_empty():
+		get_viewport().gui_cancel_drag()
+
+
+## The stack being dragged can change under the cursor (our own right clicks,
+## spoilage, a co-op partner): end the drag if it is gone, else take its new key
+## and redraw what follows the cursor.
+func _follow_drag() -> void:
+	if not _dragging.has("item"):
+		return
+	var slot := _slots.get(str(_dragging["slot_from"])) as ItemSlot
+	if slot == null or slot.stack == null or str(slot.stack["item"]) != str(_dragging["item"]):
+		get_viewport().gui_cancel_drag()
+		return
+	if bool(_dragging.get("stale", false)) and slot.shown_key != str(_dragging.get("from_key", "")):
+		_dragging["from_key"] = slot.shown_key
+		_dragging["stale"] = false
+	var preview := _dragging.get("preview") as ItemSlot
+	if is_instance_valid(preview) and int(_dragging["count"]) != 1:
+		preview.show_stack(slot.stack)
+
+
+## Light up what would take the stack carried from `from` ("" ends it).
+func show_hints(from: String, count := -1) -> void:
+	_hint_from = from
+	_hint_count = count
+	var inv: Dictionary = authority.inventory_view(pid) if from != "" else {}
+	for addr: String in _slots:
+		var verdict := DragHints.NONE if from == "" else DragHints.verdict(inv, from, addr, count)
+		if from != "" and not JoinPartner.pair(authority, pid, from, addr).is_empty():
+			verdict = DragHints.GOOD   # the two join
+		(_slots[addr] as ItemSlot).set_drag_hint(verdict)
+
+
+## Mark the heaviest stacks, and weigh the really heavy ones.
+func show_heavy(on: bool) -> void:
+	_heavy_shown = on
+	var inv: Dictionary = authority.inventory_view(pid)
+	var top: Array[String] = []
+	if on:
+		top = LoadCulprits.heaviest(inv)
+	for addr: String in _slots:
+		var tag := ""
+		if on and not addr.begins_with("store:"):
+			tag = LoadCulprits.tag(addr, Inventory.get_slot(inv, addr))
+		(_slots[addr] as ItemSlot).set_heavy(addr in top, tag)
+
+
+func _on_put_away() -> void:
+	var inv := authority.inventory_view(pid)
+	var addrs := PutAway.addresses(inv)
+	if addrs.is_empty():
+		authority.feedback.emit(pid, "Nothing you carry matches what is in here, or there is no room for it.")
+	for addr in addrs:
+		var slot := _slots.get(addr) as ItemSlot
+		if slot != null:
+			authority.request_quick_move(pid, addr, {"store": slot.store_id, "target_store": slot.store_id,
+				"from": slot.shown_key, "to": ""})
+	refresh()
 
 
 func _on_hover(addr: String) -> void:
@@ -760,7 +819,7 @@ func _show_details() -> void:
 	if int((st as Dictionary).get("count", 1)) > 1 or (st as Dictionary).has("contents"):
 		lines.append("Weight here: %s" % Units.mass(Inventory.stack_weight(st)))
 	# What the character makes of it, with what they carry (Thoughts).
-	var th := Thoughts.remark_item(authority, pid, str(st["item"]))
+	var th := Thoughts.remark_item(authority, pid, str(st["item"]), st)
 	if not th.is_empty():
 		lines.append("")
 		lines.append(Thoughts.quoted(th))
@@ -834,25 +893,6 @@ func refresh_surroundings() -> void:
 		_surround_full += "\n\nActing on you now:\n" + acting
 
 
-func refresh_goals() -> void:
-	_goals_btn.text = ("▾ " if goals_open else "▸ ") + "Current goals"
-	_goals.visible = goals_open
-	_goals.text = goals.text() if goals != null else ""
-
-
-func goals_text() -> String:
-	return _goals.text if _goals.visible else ""
-
-
-func _save_goals_open() -> void:
-	if not persist_goals:
-		return
-	var cf := ConfigFile.new()
-	cf.load(Units.SETTINGS_PATH)
-	cf.set_value(ProgressHints.SECTION, "goals_open", goals_open)
-	cf.save(Units.SETTINGS_PATH)
-
-
 ## Where you are and what acts on you, all of it in words.
 func surroundings_text() -> String:
 	return _surround_full
@@ -865,4 +905,3 @@ func _process(delta: float) -> void:
 	if _surround_t >= 1.0:
 		_surround_t = 0.0
 		refresh_surroundings()
-		refresh_goals()

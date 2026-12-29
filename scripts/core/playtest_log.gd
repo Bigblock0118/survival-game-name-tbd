@@ -31,6 +31,10 @@ const KEEP := 20
 const MAX_BYTES := 2_000_000
 const KINDS := ["start", "death", "first_held", "hint", "tip", "stuck", "spike", "debug", "end"]
 
+static var _file: FileAccess = null
+static var _path: String = ""
+static var _root: String = ""
+
 
 static func root() -> String:
 	return str(Engine.get_meta(ROOT_META)) if Engine.has_meta(ROOT_META) else ROOT
@@ -71,6 +75,9 @@ static func begin(ctx: Dictionary = {}) -> String:
 	while FileAccess.file_exists(file):   # two plays in the same second
 		file = "%s/playtest-%s-%d.log" % [dir, stamp, n]
 		n += 1
+	_file = FileAccess.open(file, FileAccess.WRITE)
+	_path = file if _file != null else ""
+	_root = dir
 	Engine.set_meta(SESSION_META, {"path": file, "t0": Time.get_ticks_msec(), "bytes": 0, "full": false, "counts": {}})
 	var c := BuildInfo.commit()
 	var head := {"commit": c if c != "" else "not a git clone", "save_version": SaveSystem.VERSION,
@@ -86,25 +93,46 @@ static func event(kind: String, fields: Dictionary = {}) -> void:
 	if not active():
 		return
 	var s: Dictionary = Engine.get_meta(SESSION_META)
+	if _root != "" and root() != _root:
+		end()
+		return
+	_write_event(s, kind, fields)
+
+
+static func _write_event(s: Dictionary, kind: String, fields: Dictionary) -> void:
 	if bool(s["full"]):
 		return
 	var line := {"t": snappedf(float(Time.get_ticks_msec() - int(s["t0"])) / 1000.0, 0.1), "kind": kind}
 	for k in fields:
-		var v = fields[k]
+		var v: Variant = fields[k]
 		line[k] = BugReport.scrub(v) if v is String else v
 	var text := JSON.stringify(line) + "\n"
 	if int(s["bytes"]) + text.length() > MAX_BYTES:
 		s["full"] = true
 		text = JSON.stringify({"t": line["t"], "kind": "end", "note": "log full"}) + "\n"
-	var f := FileAccess.open(str(s["path"]), FileAccess.READ_WRITE if FileAccess.file_exists(str(s["path"])) else FileAccess.WRITE)
-	if f == null:
-		return
-	f.seek_end()
-	f.store_string(text)
-	f.close()
+	var target := str(s["path"])
+	if _file == null or _path != target:
+		_close_file()
+		_file = FileAccess.open(target, FileAccess.READ_WRITE if FileAccess.file_exists(target) else FileAccess.WRITE)
+		if _file == null:
+			return
+		_file.seek_end()
+		_path = target
+	_file.store_string(text)
+	_file.flush()
 	s["bytes"] = int(s["bytes"]) + text.length()
 	var counts: Dictionary = s["counts"]
 	counts[kind] = int(counts.get(kind, 0)) + 1
+	if bool(s["full"]):
+		_close_file()
+
+
+static func _close_file() -> void:
+	if _file != null:
+		_file.flush()
+		_file.close()
+		_file = null
+	_path = ""
 
 
 ## A player died (PlayerSurvival.die). `at` is where, `hours` the game clock.
@@ -115,11 +143,15 @@ static func death(pid: int, cause: String, at: Vector3, hours: float, deaths: in
 ## Close the log with how many of each kind it holds. Safe to call again.
 static func end() -> void:
 	if not active():
+		_close_file()
+		_root = ""
 		return
 	var s: Dictionary = Engine.get_meta(SESSION_META)
 	var counts: Dictionary = (s["counts"] as Dictionary).duplicate()
 	if not bool(s["full"]):
-		event("end", {"counts": counts})
+		_write_event(s, "end", {"counts": counts})
+	_close_file()
+	_root = ""
 	Engine.remove_meta(SESSION_META)
 
 

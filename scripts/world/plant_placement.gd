@@ -10,6 +10,17 @@ extends RefCounted
 ## Static and read-only: WorldGenerator calls it while it places plants.
 
 const OFF_PATCH := 0.08   # chance weight for a lone stand outside the colonies
+## A stand growing on the side of a rock (its "wall", 0 to 3) stands straight
+## out from it this way instead of up (the boulder reefs; Kyle, 2026-12-28).
+const WALL_OUT: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]
+
+
+## The turn that takes a stand's own up to the way it grows: straight out
+## from the rock's side for one on a wall.
+static func wall_basis(e: Dictionary) -> Basis:
+	if not e.has("wall"):
+		return Basis.IDENTITY
+	return Basis(Quaternion(Vector3.UP, WALL_OUT[int(e["wall"])]))
 
 
 ## Smooth 0-1 value noise from WorldGenerator.hash3 on a lattice of `scale`

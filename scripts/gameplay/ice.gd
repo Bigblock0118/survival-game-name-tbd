@@ -137,11 +137,8 @@ static func fill_refuse(a: GameAuthority, pid: int, mc: Vector3i) -> String:
 ## The id of a carried tool that can break ice ("" if none).
 static func breaker(a: GameAuthority, pid: int) -> String:
 	var inv := a.inventory(pid)
-	for addr in Inventory.addresses(inv):
-		var st = Inventory.get_slot(inv, addr)
-		if st == null:
-			continue
-		var id := str(st.get("item", ""))
+	for pair in Inventory.with_belt(inv):
+		var id := str(pair[1].get("item", ""))
 		if ToolDefs.is_tool_item(id):
 			return id
 	return ""

@@ -38,9 +38,19 @@ python3 .github/scripts/data_keys.py
 python3 .github/scripts/doc_links.py
 python3 tools/lint/gdlint_changed.py
 python3 tools/lint/untyped_new_lines.py   # notes on untyped declarations you added; never fails
+python3 tools/lint/known_traps.py --strict   # the traps in CLAUDE.md "Engine and code"; fails
+python3 tools/progression/progression_check.py --against origin/main   # a new item nothing gives or uses; fails
 ```
 
 ## The smoke test
+
+While you work, the fast tier (the steps in `tests/fast_steps.txt`, no world, under a minute; the push hook and draft pull requests run it):
+
+```
+godot --headless --path . -s res://tests/smoke_test.gd -- --fast
+```
+
+It never replaces the shards below.
 
 One system while you work, by step name (the rows of `_steps()` in `tests/smoke_test.gd`):
 
@@ -50,21 +60,21 @@ godot --headless --path . -s res://tests/smoke_test.gd -- --only=NAME,NAME
 
 A new step must pass alone this way before it is pushed.
 
-Before a pull request is marked ready, the four shards CI runs:
+Before a pull request is marked ready, the five shards CI runs:
 
 ```
-for i in 1 2 3 4; do godot --headless --path . -s res://tests/smoke_test.gd -- --shard=$i/4 > /tmp/shard$i.log 2>&1; echo "shard $i: exit $?"; done
+for i in 1 2 3 4 5; do godot --headless --path . -s res://tests/smoke_test.gd -- --shard=$i/5 > /tmp/shard$i.log 2>&1; echo "shard $i: exit $?"; done
 grep -h "failed" /tmp/shard*.log | tail -4
 ```
 
 Each must exit 0 and end with "0 failed".
 Judge by the shards, not by one run of the whole suite in one process: steps from different shards can disturb each other there.
-On a small machine, shard 2 is by far the longest; run the shards one after another, since timing checks fail when they share the processor.
+On a small machine, run the shards one after another, since timing checks fail when they share the processor.
 A timing check that fails on a slow machine is compared with `origin/main` on the same machine before the branch is blamed.
 
 ## Boot and walk
 
-After a UI or input change:
+CI runs the boot test on every ready pull request (about 5 minutes); run it here after a UI or input change:
 
 ```
 godot --headless --path . -s res://tests/boot_test.gd    # prints "BOOT TEST DONE"

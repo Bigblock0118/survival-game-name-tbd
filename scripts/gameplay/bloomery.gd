@@ -82,7 +82,7 @@ static func is_ore(item_id: String) -> bool:
 static func is_iron(st: Variant) -> bool:
 	if not st is Dictionary:
 		return false
-	for p in (st as Dictionary).get("state", {}).get("parts", []):
+	for p in ColdWork.metal_parts(st):
 		if str(p.get("material", "")) == "wrought_iron":
 			return true
 	return false
@@ -168,6 +168,14 @@ static func use(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	return a._fail(pid, "A bloomery stands on this pit: it smelts iron ore, nothing else. Take it down (hold E, when cold) to use the pit for anything else.")
 
 
+## The state of a ruined bloomery's stump (an old work site, OldSites): the
+## first `courses` courses, baked long ago, with nothing of the player's in
+## them (`laid` 0, so knocking it down gives no clay back). It can be built on.
+static func ruin(courses_up: int) -> Dictionary:
+	return {"courses": clampi(courses_up, 1, int(cfg()["courses"]) - 1), "tuyere": false, "air": 1, "open": false, "charge": [],
+		"bloom": 0.0, "bloom_q": 50.0, "t": float(Smelting.cfg()["ambient_c"]), "blow": 0.0, "smelts": 0, "laid": 0, "ruin": true}
+
+
 static func _lay_course(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
 	var why := refusal(a, id, e)
 	if why != "":
@@ -182,6 +190,7 @@ static func _lay_course(a: GameAuthority, pid: int, id: int, e: Dictionary, addr
 		e["bloomery"] = {"courses": 0, "tuyere": false, "air": 1, "open": false, "charge": [], "bloom": 0.0, "bloom_q": 50.0,
 			"t": float(Smelting.cfg()["ambient_c"]), "blow": 0.0, "smelts": 0, "laid": 0}
 	var b := of(e)
+	b.erase("ruin")   # built on, it looks like any shaft going up
 	b["courses"] = int(b["courses"]) + 1
 	b["laid"] = int(b.get("laid", 0)) + need
 	b["wet_until"] = a.clock.hours + float(c["dry_h"])
@@ -547,6 +556,8 @@ static func describe(e: Dictionary) -> String:
 	if not built(e):
 		return ""
 	var c := cfg()
+	if of(e).has("ruin"):
+		return "The broken foot of an old bloomery: %d of %d courses of baked clay still stand." % [courses(e), int(c["courses"])]
 	if not walls_done(e):
 		return "A bloomery going up round the pit: %d of %d courses of straw-tempered clay." % [courses(e), int(c["courses"])]
 	if not complete(e):

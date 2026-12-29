@@ -17,7 +17,7 @@ const DOES := {
 	"wheel_down": "next hotbar slot",
 	"mouse_right": "use or place what you hold, pick up off the ground",
 	"mouse_left": "strike, dig and work, for as long as it is down",
-	"toggle_sprint:Shift": "click: sprint until you stop",
+	"toggle_sprint:Shift": "click: sprint until you stop; standing still, keep Shift down",
 	"toggle:Ctrl": "click: sneak; click again to stop",
 	"Escape": "menu",
 	"G": "field guide (a tap)",
@@ -32,6 +32,7 @@ const DOES := {
 	"B": "emote wheel",
 	"T": "co-op chat",
 	"Shift+mouse_right": "place or lay what you hold",
+	"Ctrl+Q": "set down the whole stack",
 	"F1": "this list (again: next page)",
 }
 

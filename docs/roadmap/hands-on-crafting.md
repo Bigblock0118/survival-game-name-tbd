@@ -20,12 +20,25 @@ It carries on an older plan of Block's: crafting was to move from patterns to ac
 - **Partly built:** slice 3 starts with clay (asked for by Block, 2026-12-28: "Then begin the clay systems"): 37 crafts mixed, pressed, cut and built from clay, a first draft on main (pull request 1133): [design](../design/clay-forming.md), [report](../report/2026-12-28-clay-moves.md).
 - **Decided (Block, 2026-12-28):** clay forming works like the coil pots, laid piece by piece and smoothed in, not swept over from mark to mark: "The coil cost system worked well, can we do something similar with other clay forming, it's hard to tell from pictures but this looks a bit confusing."
   Shown the coil-style version as a video and a test build, Block answered "That looks good" (2026-12-28).
+- **Decided (Block, 2026-12-28, on a card):** paint, pitch and glue are built as the short plan below says ("Build it as planned"), scorching included.
+- **Partly built:** the rest of slice 3, those 18 crafts, is a first draft on main (pull request 1173): [design](../design/pitch-and-paint.md), [report](../report/2026-12-28-pitch-moves.md).
+  Pitch, tar, salve and paint had no quality to lower, so bad work gives a poor batch that works less well: picked by the project's coordinator (a Claude session); Block can change it.
+  Shown a video and test build 11 with that in it, Block answered "that looks good" (2026-12-28).
+- **Decided (Block, 2026-12-28, on a card):** stone, bone and metal are built as the short plan below says ("Build it as planned"): stone and bone first, then copper and bronze, each with a video and a test build before it is asked to merge.
+- **Partly built:** the first half of slice 4, 71 stone, bone, antler, shell and tusk crafts, is a first draft on main (pull request 1196): [design](../design/stone-and-bone.md).
+- **Partly built:** the second half of slice 4, 37 copper and bronze crafts, is a first draft on main (pull request 1196): [design](../design/copper-by-hand.md).
+  Shown videos and test build 13 with both halves in it, Block answered "this looks right" (2026-12-28, evening).
+- **Decided (Block, 2026-12-28, evening, on a card):** slice 5, big things put up part by part, is built as planned ("Build it as planned"): racks and boats first (13), then machines (33), each with a video and a test build before it is asked to merge.
+- **Partly built:** the first half of slice 5, 13 racks and boats, is a first draft on main (pull request 1282): [design](../design/building-big-things.md).
+- **Partly built:** the second half of slice 5, machines and mills, is a first draft on main (pull request 1304), same design file.
+  It is 40 rather than the plan's 33: the bucket elevator, threshing drum, rope walk jack, sorting gate, bin trip, copper clutch and pulley block are the same kind of thing and had been missed in the count.
 - The rest under "Proposed" is not decided.
 - The questions behind these answers, 109101 to 109104, are in [`docs/questions/q109100-hands-on-crafting.md`](../questions/q109100-hands-on-crafting.md).
-- Tuning numbers built for slice 1 are questions 109105 to 109107, for slice 2 questions 112701 and 112702 ([`q112700-hide-moves.md`](../questions/q112700-hide-moves.md)), and for clay questions 113301 and 113302 ([`q113300-clay-forming.md`](../questions/q113300-clay-forming.md)), as built until a playtest.
-- Next step: the rest of slice 3, paint, pitch and glue.
-  What Block finds when playing slice 2 from main is fixed alongside it.
-- The thread adding machines waits for slice 5 with its big water mill, so it is told when slice 5's design starts.
+- Tuning numbers built for slice 1 are questions 109105 to 109107, for slice 2 questions 112701 and 112702 ([`q112700-hide-moves.md`](../questions/q112700-hide-moves.md)), for clay questions 113301 and 113302 ([`q113300-clay-forming.md`](../questions/q113300-clay-forming.md)), and for pitch and paint questions 117301 and 117302 ([`q117300-pitch-and-paint.md`](../questions/q117300-pitch-and-paint.md)), and for stone and bone questions 119601 and 119602 ([`q119600-stone-moves.md`](../questions/q119600-stone-moves.md)), and for racks and boats questions 128201 to 128203 ([`q128200-build-sites.md`](../questions/q128200-build-sites.md)), as built until a playtest.
+- Next step: about 130 small crafts still made by holding the button (listed at the end of slice 5's plan below).
+- Open: cob, mortar, plaster and limewash (slice 3's clay, on main) have no quality either, so rough work on them costs nothing although the game says it does; a poor batch could cover them too.
+  What Block finds when playing slices 2 and 3 from main is fixed alongside it.
+- Still to come with the big water mill, which is not on main yet: an outline over several blocks with a flume whose length depends on the site, the head of water checked at the first right click, and a facing side for the drive.
 
 ## Where crafting stands (counted on main at cc6a5987, 2026-12-28)
 
@@ -80,6 +93,89 @@ Block has said crafting in the world must not feel cumbersome (2026-12-26), so t
 - No precise clicking: a sweep near a spot counts, on a mouse and on a controller.
 - No timing bars or pop-up mini-games; everything is read from the piece itself.
 - Making the same thing again gets quicker: a practised stroke covers two or three places (question 109102).
+
+## Paint, pitch and glue (rest of slice 3; plan approved by Block, 2026-12-28)
+
+The short plan as Block approved it, before it was built (Block's rule, 2026-12-28: "approved short spec first").
+It covers 18 crafts, and follows clay: one gold place at a time, left click does it, right click finishes it where there is something to finish.
+
+| Crafts | What the player does | What can come out worse |
+|---|---|---|
+| Spruce, ochre and beeswax pitch, resin salve (4) | Push each resin lump to the fire's side of the stone, where it turns from dull to shining; then fold in the ash, ochre, wax or fat until it is one colour | Working a lump that already shines scorches it |
+| Birch tar (1) | Roll each bark roll up, then scrape the black tar off the stone, strip by strip | A strip skipped leaves tar behind |
+| White, red, green and black paint (4) | Grind the powder into the fat in rounds on a flat stone, and the colour spreads until no pale streaks are left | A streak left in |
+| Bark box, container, tub and bucket, log pail (5) | Fold each side up along its line, pierce and stitch from hole to hole, then run pitch down each seam in a dark, shining line | A skipped hole or a gap in the seam |
+| Arrow, dart, sickle, tooth chisel (4) | Scrape or carve, seat the point, dab warm pitch on the joint, then bind it over | A bare spot in the glue or a skipped wrap |
+
+- Worse work only lowers the quality, and nothing is lost (question 109103).
+- Nothing is timed: a lump scorches when it is worked again after it shines, not because a clock ran out.
+- Each craft takes the time it does now, and practice lets one click cover two or three places (question 109102).
+- Recipes, amounts and saves stay as they are.
+- Left for later: metal tools, whose glue step goes with their grinding in slice 4, and jam and honey bread, which are cooking.
+- It comes to Block as a short video and a test build before it is asked to merge.
+
+## Stone, bone and metal (slice 4; plan approved by Block, 2026-12-28)
+
+The short plan as Block approved it, before it was built (Block's rule, 2026-12-28: "approved short spec first").
+It covers 108 crafts in two pull requests, stone and bone first (71), then copper and bronze (37).
+The player holds left click and goes from mark to mark, as with hides; one place shows in gold at a time where order matters.
+
+| Crafts | What the player does | What can come out worse |
+|---|---|---|
+| Stone moulds (15) | Chip along the drawn outline until the hollow is open, then rub the hollow until it is smooth | A hollow left rough |
+| Querns, mortars, anvils, millstones, stone blocks, slates and other slabs (20) | Knock off each high spot, which stands up from the face; then rub the face until it is even | Going on chipping a place that is flat already leaves a dent |
+| Ground axe and adze heads (2) | Knock the ridges down, rub both faces from dull to polished, then draw the edge along the wet slab | A patch left dull, an edge skipped |
+| Flakes, scrapers, points and re-edged stone tools (13) | Strike or press along the edge, one small flake after another | A skipped place leaves the edge uneven |
+| Bone, antler, shell and tusk (21) | Groove or whittle along the line, then rub the tip and barbs sharp on the stone | A barb or patch left rough |
+| Copper and bronze tools (14) | Hammer along the cast edge from one end to the other, rub it bright, then seat the head, dab pitch and bind it | A dull place on the edge, a skipped wrap |
+| Nails, wire, awls, hooks, beads and the copper pot (11) | Hammer along the piece, which grows longer or thinner under each blow | A thick place left in |
+| Re-edging copper and bronze (12) | Hammer the blunt places thin again | A blunt place left |
+
+- Worse work only lowers the quality, and nothing is lost (question 109103).
+  Knapping a stone to its outline stays as it is and can still break; this slice only covers the steps after it.
+- Copper going brittle from too much hammering stays as it is, counted in blows as now.
+- Each craft takes the time it does now, and practice lets one stroke cover two or three places (question 109102).
+  The longest are the ground axe and adze heads, about a minute each: rubbing goes on while the button is held, so it is a sweep, not 48 clicks.
+- Recipes, amounts and saves stay as they are.
+- Left out: hot iron and copper on the anvil, which has its own hand smithing (pull request 1089), and mills, carts and other big things, which are slice 5.
+- Each half comes to Block as a short video and a test build before it is asked to merge.
+
+## Big things put up piece by piece (slice 5; plan approved by Block, 2026-12-28)
+
+The short plan as Block approved it, before it was built (Block's rule, 2026-12-28: "approved short spec first").
+It covers 46 things in two parts, racks and boats first (13), then machines (33).
+
+### How it plays
+
+1. Hold the first part (a pole for a fish frame, a beam for a mill) and pick the thing from the list, as now.
+2. A see-through outline of the whole thing shows on the ground where you look, green where it can stand and red with the reason where it can't. Right click starts it there.
+3. The next part's place shows in gold. Hold that part and right click to set it in.
+4. Hold left click and go from mark to mark to fix it: lash the joint, drive the peg, sew the hide. These are the moves the small crafts use already.
+5. When the last part is fixed, it stands there and works.
+
+| Things | What the player does | What can come out worse |
+|---|---|---|
+| Drying, clothes and tool racks, three fish frames, raised cache, compost bin, loom (9) | Stand each pole up, lay the bars across, wrap each joint | A skipped wrap |
+| Hide boat, travois, sledge, cart (4) | Lay the long poles, bend the ribs in one by one, stretch and sew the hides, grease the seams | A gap in a seam, a loose lashing |
+| Press, mills, wheels, shafts, gears, belts, chutes, hammers, saw and other machines (33) | Hew or cut each part where it lies, set it in its place, peg it | A rough part, a loose peg |
+
+### Rules
+
+- Several players can work on one at once, each on a different part.
+- An unfinished one stays where it is and is saved. E takes the last part back, and you get back exactly what went in.
+- Worse work only lowers the quality, and nothing is lost (question 109103).
+- Practice lets one stroke cover two or three places (question 109102). Each thing takes about as long as now.
+- Recipes and amounts stay as they are.
+- A finished one can still be picked up whole and set down somewhere else, as now.
+- Things you already own, or buy from traders, are set down as now.
+
+### Order
+
+1. Racks and boats (13), with a video and a test build.
+2. Machines (33), with a video and a test build.
+
+Left for later: about 130 small crafts that are still made by holding the button (baskets, nets, planks, doors, shields, bows, and pelts added to the game since the hides were done).
+Most can use moves that exist already.
 
 ## How it would be built
 

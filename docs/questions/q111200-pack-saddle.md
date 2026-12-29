@@ -1,12 +1,14 @@
 # Questions 111201 to 111205: the pack saddle and the ox cart
 
+Nothing here waits on an answer; issue #1214 is closed.
+
 Raised by step three of cattle (Block, 2026-12-28: "Yes, after the sledge works"; `docs/design/draft-animals.md`), pull request 1112, and by step four, the ox cart (Block, 2026-12-28: "Bronze, carts: oxen pull them, so roads become worth building"), in the same pull request.
 See "Open questions" in `ROADMAP.md` for the rules.
 
 111201. **Which age the pack saddle belongs to:** the halter is Stone Age and the yoke needs copper (Block, 2026-12-28).
      Options: (a) **Stone Age, lashed poles**: crossed poles over a grass pad, no copper, so a tame cow carries baskets early; (b) with copper, like the yoke.
      Recommended: (a), because it makes a tame herd useful early, and pulling stays the step up that copper brings.
-     Built as (a) for now; Block and Kyle haven't answered.
+     **Answered by Block (2026-12-29, on a card): (a), Stone Age poles.**
 111202. **How tame and how much:** built so a pack saddle needs an animal 40% tame (a halter 25%, a yoke 60%), it takes two loads, each at most what a person can lift whole, and two full loads slow the animal to 80% of its pace.
      **As built until a playtest (Block's rule, 2026-12-24).**
 111203. **How an ox cart handles ground without a road:** options: (a) slow off the road and fast on it; (b) it only goes on roads; (c) it goes anywhere and roads help a bit.

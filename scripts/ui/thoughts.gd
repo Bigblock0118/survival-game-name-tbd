@@ -20,8 +20,9 @@ static func settings() -> Dictionary:
 
 
 ## What a target is, as thought subjects, most specific first: an item
-## ("item:ID"), a tree or log of a species ("tree:birch", then "tree"), a wild
-## plant ("plant:cattail"), a block type ("block:clay"), "fire", "carcass",
+## ("item:ID"; a knapping stone also by its rock, "stone:granite"), a tree or log
+## of a species ("tree:birch", then "tree"), a wild plant ("plant:cattail"), a
+## block type ("block:clay", then the block it is a form of), "fire", "carcass",
 ## a swimming fish ("fish:trout", then "fish") or "water". Nothing aimed at: the held item.
 static func subjects(authority: GameAuthority, pid: int, target: Dictionary) -> Array[String]:
 	var out: Array[String] = []
@@ -30,7 +31,7 @@ static func subjects(authority: GameAuthority, pid: int, target: Dictionary) -> 
 			var e := authority.entities.get_entity(int(target.get("id", -1)))
 			var t := str(e.get("type", ""))
 			if t == "item":
-				out.append("item:" + str(e.get("item", "")))
+				out.append_array(item_subjects(str(e.get("item", "")), e))
 			elif t in SUBJECT_ENTITIES:
 				if e.has("species"):
 					out.append("%s:%s" % [t, str(e["species"])])
@@ -41,14 +42,40 @@ static func subjects(authority: GameAuthority, pid: int, target: Dictionary) -> 
 				out.append("fish:" + str(e.get("species", "")))
 				out.append("fish")
 		"voxel":
-			out.append("block:" + BlockRegistry.type_name(int(target.get("material", 0))))
+			var block := BlockRegistry.type_name(int(target.get("material", 0)))
+			out.append("block:" + block)
+			# Rubble, half blocks and loose earth are the same rock or soil.
+			var base := base_block(block)
+			if base != block:
+				out.append("block:" + base)
 		"water":
 			out.append("water")
 		"":
 			var held = Inventory.held(authority.inventory(pid))
 			if held != null:
-				out.append("item:" + str(held["item"]))
+				out.append_array(item_subjects(str(held["item"]), held))
 	return out
+
+
+## The subjects an item gives: itself, and before that its rock for the knapping
+## stone, the one item for every stone. A rock too soft to work is only its rock,
+## so the knapping thoughts never call a limestone cobble flakeable.
+static func item_subjects(item_id: String, stack: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	if item_id == "chert_nodule":
+		var rock := ItemDefs.stone_of(stack)
+		if rock != "":
+			out.append("stone:" + rock)
+			if (GameData.recipe("strike_hammerstone").get("soft", []) as Array).has(rock):
+				return out
+	out.append("item:" + item_id)
+	return out
+
+
+## "granite_rubble", "granite_half" and "loose_dirt" are granite and dirt.
+static func base_block(block: String) -> String:
+	var base := block.trim_prefix("loose_").trim_suffix("_rubble").trim_suffix("_half").trim_suffix("_bed")
+	return base if not BlockRegistry.states_of_type(base).is_empty() else block
 
 
 ## True when one carried item fills the group: an item id, or "action:NAME"
@@ -104,8 +131,8 @@ static func remark(authority: GameAuthority, pid: int, target: Dictionary) -> Di
 
 
 ## The remark for an item id (an inventory slot being looked at).
-static func remark_item(authority: GameAuthority, pid: int, item_id: String) -> Dictionary:
-	return pick(["item:" + item_id], ProgressHints.carried(authority.inventory(pid)))
+static func remark_item(authority: GameAuthority, pid: int, item_id: String, stack := {}) -> Dictionary:
+	return pick(item_subjects(item_id, stack), ProgressHints.carried(authority.inventory(pid)))
 
 
 ## The text as the HUD shows it: the character's own words, in quotes.

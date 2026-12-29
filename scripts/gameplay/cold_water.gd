@@ -24,13 +24,20 @@ static func water_c(world: VoxelWorld, pos: Vector3, hours: float) -> float:
 		return hot
 	if Climate.is_fixed():
 		return float(GameData.survival_cfg("water")["water_c"])
-	var sea := world != null and Sea.at(world, floori(pos.x), floori(pos.z))
-	return season_c(hours, Climate.latitude_at(world, pos), sea)
+	var lat := Climate.latitude_at(world, pos)
+	if SeaPlaces.in_lagoon(world, pos.x, pos.z):
+		return season_in("lagoon", hours, lat)   # shallow, still and shut off from the sea: warm in summer
+	return season_c(hours, lat, world != null and Sea.at(world, floori(pos.x), floori(pos.z)))
 
 
 ## The water's temperature from the season alone (no weather).
 static func season_c(hours: float, lat: float, sea: bool) -> float:
-	var c: Dictionary = cfg()["sea" if sea else "fresh"]
+	return season_in("sea" if sea else "fresh", hours, lat)
+
+
+## The same for one of the waters in the data: "sea", "fresh" or "lagoon".
+static func season_in(water: String, hours: float, lat: float) -> float:
+	var c: Dictionary = cfg()[water]
 	var t := Climate.cfg("temperature")
 	var year_mean := float(t["mean_c"]) - float(t["c_per_lat_deg"]) * lat
 	var lag_h := float(c["lag_share"]) * Calendar.year_days() * 24.0

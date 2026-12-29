@@ -170,7 +170,7 @@ static func build() -> Dictionary:
 		for o in r.get("also", []):
 			outs.append(str(o.get("item", "")) if o is Dictionary else str(o))
 		var works := []
-		for w in CraftChoices.tools_needed(r):
+		for w in RecipeRequirements.tools(r):
 			var ok: Array[String] = []
 			for t in tool_ids:
 				if Crafting.tool_ok(w, t):
@@ -235,6 +235,7 @@ static func build() -> Dictionary:
 					_link(nodes, of, t, str(of[id]), "tool")
 	_skip_links(nodes, of)
 	_steps(nodes, of)
+	TechBuilding.mark(nodes, of)
 	var trunk := _prune(nodes, of)
 	var segs := []
 	for rule in cfg().get("segments", []):
@@ -374,6 +375,10 @@ static func _prune(nodes: Dictionary, of: Dictionary) -> Dictionary:
 		if of.has(str(id)):
 			common_nid[str(of[str(id)])] = true
 	var only: Dictionary = c.get("lines_only_to", {})
+	var rare := {}
+	for id in c.get("rare_tools", []):
+		if of.has(str(id)):
+			rare[str(of[str(id)])] = true
 	var trunk := {}
 	var stack: Array = []
 	for nid in nodes:
@@ -410,6 +415,9 @@ static func _prune(nodes: Dictionary, of: Dictionary) -> Dictionary:
 			tools.sort_custom(func(a: String, b: String) -> bool:
 				var na: Dictionary = nodes[a]
 				var nb: Dictionary = nodes[b]
+				# (never a rare find such as a razor shell where another will do)
+				if rare.has(a) != rare.has(b):
+					return rare.has(b)
 				if int(na["step"]) != int(nb["step"]):
 					return int(na["step"]) < int(nb["step"])
 				var oa: int = (na["outs"] as Dictionary).size()
@@ -427,7 +435,59 @@ static func _prune(nodes: Dictionary, of: Dictionary) -> Dictionary:
 		nodes[nid]["depth"] = _depth(nodes, str(nid), memo, {})
 		if str(nodes[nid].get("era", "")) == "":
 			nodes[nid]["era"] = _era_of(nodes[nid])
+	_ages(nodes)
 	return trunk
+
+
+## The page draws one band per age (Block, 2026-12-28), so no line may run
+## back into an older one: a box is as late as its own era rule says, or as
+## the latest thing it is drawn joined to. `age_depth` is its place inside the
+## band (0 at the left edge).
+static func _ages(nodes: Dictionary) -> void:
+	var order := era_order()
+	var by_depth: Array = nodes.keys()
+	by_depth.sort_custom(func(a, b) -> bool: return int(nodes[a]["depth"]) < int(nodes[b]["depth"]))
+	for nid in by_depth:
+		var n: Dictionary = nodes[nid]
+		var rank := maxi(0, order.find(str(n["era"])))
+		for src in n["main"]:
+			rank = maxi(rank, order.find(str(nodes[src]["era"])))
+		n["era"] = order[rank]
+		var inside := 0
+		for src in n["main"]:
+			if str(nodes[src]["era"]) == str(n["era"]):
+				inside = maxi(inside, int(nodes[src]["age_depth"]) + 1)
+		n["age_depth"] = inside
+
+
+## The ages, oldest first (data/discovery.json "era_order").
+static func era_order() -> Array:
+	return cfg().get("era_order", ["stone"])
+
+
+## Is box `nid` one of the turning points, drawn larger with a double frame
+## (data/discovery.json "keystones")?
+static func is_keystone(nid: String) -> bool:
+	return (cfg().get("keystones", []) as Array).has(nid)
+
+
+## Where in the world box `nid` is found, "" when nothing is written for it
+## (data/discovery.json "clues").
+static func clue(nid: String) -> String:
+	return str((cfg().get("clues", {}) as Dictionary).get(nid, ""))
+
+
+## The clues for what a box still misses: [[name, line], ...].
+static func missing_clues(g: Dictionary, miss: Array) -> Array:
+	var out := []
+	for nid in cfg().get("clues", {}):
+		var node_id := str((g["of"] as Dictionary).get(nid, ""))
+		if node_id == "":
+			continue
+		var nm := str(g["nodes"][node_id]["name"])
+		if miss.has(nm):
+			out.append([nm, clue(str(nid))])
+	return out
 
 
 static func _depth(nodes: Dictionary, nid: String, memo: Dictionary, visiting: Dictionary) -> int:
@@ -459,6 +519,14 @@ static func era_name(id: String) -> String:
 	for rule in cfg().get("eras", []):
 		if str(rule["id"]) == id:
 			return str(rule["name"])
+	return id
+
+
+## The age's short name, on its tab and over its pills.
+static func era_tab(id: String) -> String:
+	for rule in cfg().get("eras", []):
+		if str(rule["id"]) == id:
+			return str(rule.get("tab", rule["name"]))
 	return id
 
 
@@ -609,10 +677,12 @@ static func visible(g: Dictionary, st: Dictionary, mode: String, off: Dictionary
 			reach = maxi(reach, int(nodes[nid]["step"]))
 	for nid in nodes:
 		var n: Dictionary = nodes[nid]
-		if bool(n["leaf"]) or off.has(n["seg"]):
+		var part := bool(n.get("part", false))
+		if (bool(n["leaf"]) and not part) or off.has(n["seg"]):
 			continue
 		var s := _state(st, nid)
-		if not goods and not trunk.has(nid):
+		# building parts have their own place under each age's tree
+		if not goods and not trunk.has(nid) and not part:
 			continue
 		match mode:
 			MODE_ALL:
@@ -663,100 +733,3 @@ static func next_try(g: Dictionary, st: Dictionary) -> String:
 			best = str(nid)
 			rank = r
 	return best
-
-
-# --- layout ---------------------------------------------------------------------------
-
-## Where each shown box goes, in grid cells: {"pos": {nid: Vector2i(column,
-## row)}, "cols": [{"step", "x0", "n", "era", "band"}] (one per depth, `n`
-## columns wide; `era` is the commonest era in it), "width": columns, "height":
-## rows}. A column with many boxes is cut into several of `rows_per_column`;
-## the order in a column follows the boxes it joins to, to keep the lines short.
-static func layout(g: Dictionary, vis: Dictionary) -> Dictionary:
-	var nodes: Dictionary = g["nodes"]
-	var rows := maxi(4, int(cfg().get("rows_per_column", 14)))
-	var seg_ix := {}
-	for i in (g["segments"] as Array).size():
-		seg_ix[g["segments"][i]["id"]] = i
-	var by_step := {}
-	var kids := {}   # nid -> the shown boxes drawn joined to it
-	for nid in vis:
-		var step: int = nodes[nid]["depth"]
-		if not by_step.has(step):
-			by_step[step] = []
-		(by_step[step] as Array).append(str(nid))
-		for p in nodes[nid]["main"]:
-			if vis.has(p):
-				if not kids.has(p):
-					kids[p] = []
-				(kids[p] as Array).append(str(nid))
-	var steps: Array = by_step.keys()
-	steps.sort()
-	var y := {}
-	for step in steps:
-		var arr: Array = by_step[step]
-		arr.sort_custom(func(a, b):
-			var sa: int = seg_ix.get(nodes[a]["seg"], 99)
-			var sb: int = seg_ix.get(nodes[b]["seg"], 99)
-			if sa != sb:
-				return sa < sb
-			return str(nodes[a]["name"]) < str(nodes[b]["name"]))
-		_set_rows(arr, y)
-	for sweep in 4:
-		var forward := sweep % 2 == 0
-		var order := steps if forward else steps.duplicate()
-		if not forward:
-			order.reverse()
-		for step in order:
-			var arr2: Array = by_step[step]
-			var key := {}
-			for nid in arr2:
-				var tot := 0.0
-				var cnt := 0
-				var links: Array = []
-				if forward:
-					for p in nodes[nid]["main"]:
-						if vis.has(p):
-							links.append(p)
-				else:
-					links = kids.get(nid, [])
-				for o in links:
-					if int(nodes[o]["depth"]) != int(step):
-						tot += float(y[o])
-						cnt += 1
-				key[nid] = tot / cnt if cnt > 0 else float(y[nid])
-			arr2.sort_custom(func(a, b):
-				if key[a] != key[b]:
-					return key[a] < key[b]
-				return str(nodes[a]["name"]) < str(nodes[b]["name"]))
-			_set_rows(arr2, y)
-	var pos := {}
-	var cols := []
-	var x := 0
-	var height := 0
-	for step in steps:
-		var arr3: Array = by_step[step]
-		var n_sub := ceili(float(arr3.size()) / rows)
-		var era_n := {}
-		for i in arr3.size():
-			pos[arr3[i]] = Vector2i(x + i / rows, i % rows)
-			var e := str(nodes[arr3[i]]["era"])
-			era_n[e] = int(era_n.get(e, 0)) + 1
-		var era := ""
-		var best := 0
-		for e in era_n:
-			if int(era_n[e]) > best:
-				best = int(era_n[e])
-				era = str(e)
-		height = maxi(height, mini(arr3.size(), rows))
-		cols.append({"step": step, "x0": x, "n": n_sub, "era": era, "band": era_name(era)})
-		x += n_sub
-	return {"pos": pos, "cols": cols, "width": x, "height": height}
-
-
-## Rows 0..n-1 in list order, scaled to 0..1 so columns of different lengths
-## line up.
-static func _set_rows(arr: Array, y: Dictionary) -> void:
-	var span := maxf(1.0, float(arr.size() - 1))
-	for i in arr.size():
-		y[arr[i]] = float(i) / span

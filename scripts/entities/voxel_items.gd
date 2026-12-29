@@ -65,13 +65,14 @@ const VOXEL_BOG_IRON := "res://assets/models/voxel_items_bog_iron.json"   # bog 
 const VOXEL_DOMESTICATION := "res://assets/models/voxel_items_domestication.json"   # emmer and domestic barley items (tools/items/domestication_art.py)
 const VOXEL_FRUIT_PRESERVES := "res://assets/models/voxel_items_fruit_preserves.json"   # crab apple and cherry jam (tools/items/fruit_preserves_art.py)
 const VOXEL_CART := "res://assets/models/voxel_items_cart.json"   # the ox cart's bed and wheel (tools/items/cart_art.py)
+const VOXEL_NECKLACE := "res://assets/models/voxel_items_necklace.json"
 const VOXEL_CATTLE := "res://assets/models/voxel_items_cattle.json"   # the halter, the yoke and the calf (tools/items/cattle_art.py)
 const VOXEL_SAWDUST := "res://assets/models/voxel_items_sawdust.json"   # sawdust (tools/items/sawdust_art.py)
 ## The spade shoe, bracket and strap fittings (boxes) and the iron-shod
 ## spade (cells), tools/items/iron_tools_art.py.
 const VOXEL_IRON_TOOLS := "res://assets/models/voxel_items_iron_tools.json"
 const VOXEL_IRON_SPADE := "res://assets/models/voxel_items_iron_spade.json"
-const VOXEL_TREADLE_WHEEL := "res://assets/models/voxel_items_treadle_wheel.json"
+const VOXEL_TREADLE_WHEEL := "res://assets/models/voxel_items_treadle_wheel.json"   # the treadle wheel and iron flyer (tools/items/treadle_wheel_art.py)
 const VOXEL_ARSENIC := "res://assets/models/voxel_items_arsenic.json"   # grey copper ore (tools/items/grey_ore_art.py)
 const VOXEL_STONE_BRICK := "res://assets/models/voxel_items_stone_brick_ladder.json"   # the cut-stone block, fired-brick block and wooden ladder (tools/items/stone_brick_ladder_art.py)
 const VOXEL_BLOOMERY := "res://assets/models/voxel_items_bloomery.json"   # straw-tempered clay, roasted ore, the iron bloom (tools/items/bloomery_art.py)
@@ -87,6 +88,8 @@ const VOXEL_SEA_ANIMALS := "res://assets/models/voxel_items_sea_animals.json"
 const VOXEL_SEALS := "res://assets/models/voxel_items_seals.json"
 ## Sea animals that hurt you (Kyle, 2026-12-24): the dead jellyfish.
 const VOXEL_SEA_DANGERS := "res://assets/models/voxel_items_sea_dangers.json"
+## Pelts, eagle feathers and the turtle shell (Kyle, 2026-12-28; tools/items/land_animal_art.py).
+const VOXEL_LAND_ANIMALS := "res://assets/models/voxel_items_land_animals.json"
 ## Squid and octopus (Kyle, 2026-12-24): squid ink.
 const VOXEL_SQUID := "res://assets/models/voxel_items_squid.json"
 ## Box models (same format) for the soaking jar and oak bark (question 3534 (b)). Made by tools/items/soaking_jar_art.py.
@@ -102,6 +105,8 @@ const VOXEL_TOOLS := "res://assets/models/voxel_items_tools.json"
 ## marker points: key -> {"v", "parts": {name: {"c", "tag"}}, "points",
 ## "standard"}. Drawn through "voxel:<key>" model paths (ModelMeshes).
 const SCENES := "res://assets/models/voxel_scenes.json"
+const VOXEL_PULSES := "res://assets/models/voxel_items_pulses.json"   # peas, lentils and farm flax seed (tools/items/pulse_art.py)
+const PLANTS_PULSES := "res://assets/models/voxel_plants_pulses.json"   # their plants (tools/plants/pulse_models.py)
 const SCENES_DOMESTICATION := "res://assets/models/voxel_scenes_domestication.json"   # emmer and domestic barley crop scenes (tools/items/domestication_art.py)
 ## Prefix of the ground-item model paths EntityViews draws through these.
 const PATH := "voxel:"
@@ -132,7 +137,7 @@ static func _cache() -> Dictionary:
 		var f := FileAccess.get_file_as_string(FILE)
 		var parsed = JSON.parse_string(f) if f != "" else null
 		d["boxes"] = parsed if parsed is Dictionary else {}
-		for box_file in [FILE_MORE, VOXEL_ARSENIC, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_SOAKING, VOXEL_FUNGI, VOXEL_FISHING, VOXEL_BOG, VOXEL_SEA_ANIMALS, VOXEL_SEALS, VOXEL_SEA_DANGERS, VOXEL_SQUID, VOXEL_COAST, VOXEL_TAIGA, VOXEL_TOOLS, VOXEL_PLANKS, VOXEL_ROUGH_LOG, VOXEL_TIMBER, VOXEL_STONE_BRICK, VOXEL_MUD_SUBSOIL, VOXEL_IRON_SLATE, VOXEL_SLATE_ROOF, VOXEL_BLOOMERY, VOXEL_FORGE, VOXEL_CHALK, VOXEL_BOG_IRON, VOXEL_CHUTES, VOXEL_COAL, VOXEL_FRUIT_PRESERVES, VOXEL_SAWDUST, VOXEL_CATTLE, VOXEL_IRON_TOOLS, VOXEL_TREADLE_WHEEL, VOXEL_DOMESTICATION]:
+		for box_file in [FILE_MORE, VOXEL_NECKLACE, VOXEL_ARSENIC, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_SOAKING, VOXEL_FUNGI, VOXEL_FISHING, VOXEL_BOG, VOXEL_SEA_ANIMALS, VOXEL_SEALS, VOXEL_LAND_ANIMALS, VOXEL_SEA_DANGERS, VOXEL_SQUID, VOXEL_COAST, VOXEL_TAIGA, VOXEL_TOOLS, VOXEL_PLANKS, VOXEL_ROUGH_LOG, VOXEL_TIMBER, VOXEL_STONE_BRICK, VOXEL_MUD_SUBSOIL, VOXEL_IRON_SLATE, VOXEL_SLATE_ROOF, VOXEL_BLOOMERY, VOXEL_FORGE, VOXEL_CHALK, VOXEL_BOG_IRON, VOXEL_CHUTES, VOXEL_COAL, VOXEL_FRUIT_PRESERVES, VOXEL_SAWDUST, VOXEL_CATTLE, VOXEL_IRON_TOOLS, VOXEL_TREADLE_WHEEL, VOXEL_DOMESTICATION, VOXEL_PULSES]:
 			var fm := FileAccess.get_file_as_string(box_file) if FileAccess.file_exists(box_file) else ""
 			var more = JSON.parse_string(fm) if fm != "" else null
 			if more is Dictionary:
@@ -142,7 +147,7 @@ static func _cache() -> Dictionary:
 		var f2 := FileAccess.get_file_as_string(VOXELIZED) if FileAccess.file_exists(VOXELIZED) else ""
 		var vx = JSON.parse_string(f2) if f2 != "" else null
 		d["cells"] = vx if vx is Dictionary else {}
-		for extra in [VOXELIZED_EXTRA, VOXEL_PLANTS, VOXEL_MILLS, VOXEL_POWER, VOXEL_WEAPONS, VOXEL_DRIVE_PARTS, VOXEL_GRINDSTONE, VOXEL_IRON_SPADE, VOXEL_CART]:
+		for extra in [VOXELIZED_EXTRA, VOXEL_PLANTS, VOXEL_MILLS, VOXEL_POWER, VOXEL_WEAPONS, VOXEL_DRIVE_PARTS, VOXEL_GRINDSTONE, VOXEL_IRON_SPADE, VOXEL_CART, PLANTS_PULSES]:
 			var f4 := FileAccess.get_file_as_string(extra) if FileAccess.file_exists(extra) else ""
 			var ex = JSON.parse_string(f4) if f4 != "" else null
 			if ex is Dictionary:
@@ -232,7 +237,7 @@ static func scene(key: String) -> Node3D:
 			# The haulers are items too (and their placed model is this scene):
 			# toned like the other ground items. Plants, fire, grass and trees
 			# keep the colours their own passes tuned.
-			meshes[mk] = _cells_mesh(cd, bool(d.get("standard", false)), str(p.get("tag", "")), key.begins_with("hauler."))
+			meshes[mk] = _cells_mesh(cd, bool(d.get("standard", false)), str(p.get("tag", "")), key.begins_with("hauler."), DrearyDays.keep_of(mk))
 		var m: Mesh = meshes[mk]
 		if m == null:
 			continue
@@ -334,7 +339,7 @@ static func mesh(item_id: String) -> Mesh:
 	if has_scene(item_id):
 		return ModelMeshes.merged(PATH + item_id)   # a scene, its parts in one mesh
 	if is_voxelized(item_id):
-		var vm := _cells_mesh(cells(item_id), false, "", true)
+		var vm := _cells_mesh(cells(item_id), false, "", true, DrearyDays.keep_of(item_id))
 		meshes[item_id] = vm
 		return vm
 	var out := _boxes_mesh(boxes(item_id), item_id)
@@ -361,7 +366,7 @@ static func tinted_mesh(item_id: String, tint: Color, amount: float) -> Mesh:
 			var col := Color8(int(c[3]), int(c[4]), int(c[5])).lerp(tint, amount)
 			tc.append([c[0], c[1], c[2], col.r8, col.g8, col.b8])
 		cd["c"] = tc
-		var vm := _cells_mesh(cd, false, "", true)
+		var vm := _cells_mesh(cd, false, "", true, DrearyDays.keep_of(item_id))
 		meshes[key] = vm
 		return vm
 	var bx := []
@@ -411,7 +416,7 @@ const RIPPLES := {"chert_nodule": 0.27, "chert_core": 0.27,
 
 
 static func _boxes_mesh(bx: Array, item_id := "") -> ArrayMesh:
-	return _boxes_commit(_boxes_surfaces(bx, item_id))
+	return _boxes_commit(_boxes_surfaces(bx, item_id), DrearyDays.keep_of(item_id))
 
 
 ## The surfaces of a box model, worked out without touching the renderer or
@@ -448,14 +453,14 @@ static func _boxes_surfaces(bx: Array, item_id := "") -> Array:
 
 ## The mesh of `_boxes_surfaces`' answer, with its shared materials (main
 ## thread); null for none.
-static func _boxes_commit(made: Array) -> ArrayMesh:
+static func _boxes_commit(made: Array, keep := 0.0) -> ArrayMesh:
 	if made.is_empty():
 		return null
 	var out := ArrayMesh.new()
 	var rings: Vector2 = made[2] if made.size() > 2 else Vector2.ZERO
 	for sf in made[1]:
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sf[1], [], {}, PACKED)
-		out.surface_set_material(out.get_surface_count() - 1, material(sf[0], float(made[0]), rings))
+		out.surface_set_material(out.get_surface_count() - 1, material(sf[0], float(made[0]), rings, keep))
 	return out
 
 
@@ -496,9 +501,9 @@ static func prewarm(item_ids: Array, from := 0.0, to := 1.0) -> void:
 			LoadProgress.at(lerpf(from, cache_to, float(i) / from_cache.size()))
 			var fc: Array = from_cache[i]
 			if bool(fc[1]):
-				meshes[fc[0]] = _grid_commit(fc[2] as Array, float(fc[3]), false, "", true)
+				meshes[fc[0]] = _grid_commit(fc[2] as Array, float(fc[3]), false, "", true, DrearyDays.keep_of(fc[0]))
 			else:
-				meshes[fc[0]] = _boxes_commit(fc[2] as Array)
+				meshes[fc[0]] = _boxes_commit(fc[2] as Array, DrearyDays.keep_of(fc[0]))
 	if jobs.is_empty():
 		return
 	if jobs.size() > 1 and WorkerThreads.count() > 1:
@@ -514,9 +519,9 @@ static func prewarm(item_ids: Array, from := 0.0, to := 1.0) -> void:
 		var made: Array = (outs[i] as Dictionary)["made"]
 		built[job[0]] = [bool(job[1]), made]
 		if job[1]:
-			meshes[job[0]] = _grid_commit(made, float((job[2] as Dictionary).get("v", 0.02)), false, "", true)
+			meshes[job[0]] = _grid_commit(made, float((job[2] as Dictionary).get("v", 0.02)), false, "", true, DrearyDays.keep_of(job[0]))
 		else:
-			meshes[job[0]] = _boxes_commit(made)
+			meshes[job[0]] = _boxes_commit(made, DrearyDays.keep_of(job[0]))
 	ModelCache.store_items(built)
 
 
@@ -545,13 +550,16 @@ static func build(item_id: String) -> Node3D:
 
 
 ## Colour c (as in the icon) in square pixels (voxel_pixel.gdshader), about
-## 16 across the piece like the icon. Shared per colour and pixel size.
-static func material(c: Color, size: float, rings := Vector2.ZERO) -> Material:
+## 16 across the piece like the icon. Shared per colour, pixel size and what
+## it keeps of its colour on a dreary day (DrearyDays.keep_of).
+static func material(c: Color, size: float, rings := Vector2.ZERO, keep := 0.0) -> Material:
 	var texel := snappedf(maxf(size, 0.05) / 16.0, 0.001)
 	var mats: Dictionary = _cache().get_or_add("mats", {})
 	var key := "%s|%s" % [c.to_html(false), texel]
 	if rings.y > 0.0:
 		key += str(rings)
+	if keep > 0.0:
+		key += "|keep%s" % keep
 	if mats.has(key):
 		return mats[key]
 	var m := ShaderMaterial.new()
@@ -562,6 +570,8 @@ static func material(c: Color, size: float, rings := Vector2.ZERO) -> Material:
 	m.set_shader_parameter("texel", texel)
 	if rings.y > 0.0:
 		m.set_shader_parameter("rings", rings)
+	if keep > 0.0:
+		m.set_shader_parameter("keep", keep)
 	mats[key] = m
 	return m
 
@@ -573,11 +583,11 @@ static func material(c: Color, size: float, rings := Vector2.ZERO) -> Material:
 ## alike). A standard one (the voxel trees) gets a plain vertex-colour
 ## StandardMaterial3D named by tag instead, which the tree views swap for
 ## their own shader ("leaf" marks the leaves that follow the season).
-static func _cells_mesh(d: Dictionary, standard: bool = false, tag: String = "", dim: bool = false) -> Mesh:
+static func _cells_mesh(d: Dictionary, standard: bool = false, tag: String = "", dim: bool = false, keep := 0.0) -> Mesh:
 	var v := float(d.get("v", 0.02))
 	var o_arr: Array = d.get("o", [0, 0, 0])
 	var o := Vector3(float(o_arr[0]), float(o_arr[1]), float(o_arr[2]))
-	return grid_mesh(_cells_filled(d, dim), v, o, standard, tag)
+	return grid_mesh(_cells_filled(d, dim), v, o, standard, tag, true, keep)
 
 
 ## A cell model's cells as grid_mesh takes them (Vector3i -> Color, sRGB).
@@ -593,8 +603,8 @@ static func _cells_filled(d: Dictionary, dim: bool) -> Dictionary:
 ## origin o, as _cells_mesh draws them; VoxelShapes builds placed pieces
 ## through it. Null when there are no cells. Without `pack` the faces come
 ## six points each, unpacked, for a caller that remakes them (TallGrassView).
-static func grid_mesh(filled: Dictionary, v: float, o: Vector3, standard: bool = false, tag: String = "", pack: bool = true) -> Mesh:
-	return _grid_commit(_grid_arrays(filled, v, o, pack), v, standard, tag, pack)
+static func grid_mesh(filled: Dictionary, v: float, o: Vector3, standard: bool = false, tag: String = "", pack: bool = true, keep := 0.0) -> Mesh:
+	return _grid_commit(_grid_arrays(filled, v, o, pack), v, standard, tag, pack, keep)
 
 
 ## grid_mesh's surface arrays, worked out without touching the renderer or
@@ -626,7 +636,7 @@ static func _grid_arrays(filled: Dictionary, v: float, o: Vector3, pack: bool) -
 
 ## The mesh of `_grid_arrays`' answer with its material (main thread); null
 ## for none.
-static func _grid_commit(arrays: Array, v: float, standard: bool, tag: String, pack: bool) -> Mesh:
+static func _grid_commit(arrays: Array, v: float, standard: bool, tag: String, pack: bool, keep := 0.0) -> Mesh:
 	if arrays.is_empty():
 		return null
 	var out := ArrayMesh.new()
@@ -643,6 +653,8 @@ static func _grid_commit(arrays: Array, v: float, standard: bool, tag: String, p
 	m.set_shader_parameter("albedo", Color.WHITE)   # hand-built cell colours are drawn as given
 	m.set_shader_parameter("texel", v)
 	m.set_shader_parameter("amount", 0.08)
+	if keep > 0.0:
+		m.set_shader_parameter("keep", keep)
 	out.surface_set_material(0, m)
 	return out
 

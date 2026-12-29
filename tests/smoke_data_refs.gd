@@ -6,13 +6,18 @@ extends RefCounted
 static func run(t) -> void:
 	var db := {
 		"items": {"ok": {
-			"grinds_into": "ok", "bakes_into": "ok", "draws_into": {"item": "ok"},
+			"grinds_into": "ok", "bakes_into": "ok", "kiln_bakes_to": "ok",
+			"greenware": {"fires_into": "ok", "dries_into": "ok"},
+			"draws_into": {"item": "ok"},
 			"saws_into": {"item": "ok"}, "mould": {"casts": "ok"},
 			"water_paint": {"makes": "ok", "uses": {"ok": 1}}, "live": {"species": "hare"},
 		}},
 		"animals": {"species": {"hare": {}}, "traps": {"fish_trap": {}}},
 		"survival": {"machines": {"rope_walk": {"lays": {"rope": {"item": "ok"}}}}},
-		"metal": {"tin": {"item": "ok", "washed": "ok"}},
+		"metal": {
+			"tin": {"item": "ok", "washed": "ok"},
+			"bloomery": {"clay_item": "ok", "tuyere_item": "ok"},
+		},
 		"discovery": {"camps": {"found_map": {"item": "ok"}}},
 		"plants": {"species": {"flax": {"seeds": {"item": "ok"}, "crop": {"seed": "ok"}}}},
 		"fire": {
@@ -22,28 +27,41 @@ static func run(t) -> void:
 		},
 		"forms": {"forms": {"axe": {}}},
 		"materials": {"bronze": {"category": "metal"}, "oak": {"category": "wood"}},
-		"recipes": {"cut": {"form": "axe", "stages": [{"form": "axe"}], "metals": ["bronze"]}},
+		"recipes": {"cut": {"form": "axe", "stages": [{"form": "axe"}], "metals": ["bronze"],
+			"stones": ["oak"]}},
 	}
+	for id in Mending.AWLS + Mending.THREADS:
+		db["items"][id] = {}
 	_action_cases(t, db)
 	var errors: Array[String] = []
 	DataRefs.new().validate(db, errors, db.get("trade", {}))
 	t.check(errors.is_empty(), "valid references pass: %s" % str(errors))
 	var cases := {
-		"items": ["ok.grinds_into", "ok.bakes_into", "ok.draws_into.item", "ok.saws_into.item",
+		"items": ["ok.grinds_into", "ok.bakes_into", "ok.kiln_bakes_to",
+			"ok.greenware.fires_into", "ok.greenware.dries_into",
+			"ok.draws_into.item", "ok.saws_into.item",
 			"ok.mould.casts", "ok.water_paint.makes", "ok.water_paint.uses", "ok.live.species"],
 		"survival": ["machines.rope_walk.lays.rope.item"],
-		"metal": ["tin.item", "tin.washed"],
+		"metal": ["tin.item", "tin.washed", "bloomery.clay_item", "bloomery.tuyere_item"],
 		"discovery": ["camps.found_map.item"],
 		"plants": ["species.flax.seeds.item", "species.flax.crop.seed"],
 		"fire": ["kiln.lime_makes", "kiln.brick_item", "kiln.seal_item", "kiln.lime_item",
 			"stew.item", "oven.cob_item", "oven.roast_items", "pottery.tempers.0.item",
 			"pottery.burnish_tool", "pottery.pack_item"],
-		"recipes": ["cut.form", "cut.stages.0.form", "cut.metals"],
+		"recipes": ["cut.form", "cut.stages.0.form", "cut.metals", "cut.stones"],
 	}
 	for file in cases:
 		for path in cases[file]:
 			_bad(t, db.duplicate(true), file, path, "typo")
-	_bad(t, db, "recipes", "cut.metals", "oak")
+	_bad(t, db.duplicate(true), "recipes", "cut.metals", "oak")
+	for pair in [["AWLS", Mending.AWLS[0]], ["THREADS", Mending.THREADS[0]]]:
+		var missing := db.duplicate(true)
+		missing["items"].erase(pair[1])
+		var merrs: Array[String] = []
+		DataRefs.new().validate(missing, merrs, missing.get("trade", {}))
+		t.check(merrs.size() == 1 and merrs[0].contains("mending.gd " + pair[0])
+			and merrs[0].contains(pair[1]),
+			"mending.gd %s rejects missing %s: %s" % [pair[0], pair[1], str(merrs)])
 
 
 static func _bad(t, db: Dictionary, file: String, path: String, id: String) -> void:

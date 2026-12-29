@@ -1,5 +1,7 @@
 # Questions 5100 to 5109: weir stakes of woods that keep in water
 
+Unanswered questions here are open as issue #1261: answer there.
+
 Raised by building Block's answer to question 3434 (alder and oak stakes and weirs wear more slowly in water; `docs/roadmap/m5-building.md`, `docs/design/planks-stakes-weirs.md`).
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
@@ -11,6 +13,7 @@ Where the first draft had to pick something to be built at all, it took the reco
       (a) Half the rate, as built (recommended: easy to notice, still needs mending now and then).
       (b) A third of the rate (about three seasons).
       (c) Alder slower than oak (alder a quarter, oak half), as alder is the classic wood for piles kept wet.
+      **As built until a playtest (Block's rule, 2026-12-24).**
 5101. **Should a felled alder stump send up shoots for alder poles?**
       Not built: stakes are cut from poles, and poles come from hazel and willow thickets and the shoots of felled oak, birch, elm and yew stumps, so oak stakes can be made but alder ones can't yet.
       Real alder coppices well.

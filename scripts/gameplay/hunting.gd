@@ -80,6 +80,11 @@ static func strike(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: 
 static func land_strike(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float, mult := 1.0) -> Dictionary:
 	var res := {"ok": true, "action": "strike"}
 	var dmg := damage(tool_id, "strike", q) * mult * Classes.mult(a, pid, "melee") * Weapons.edge_mult(a, pid, tool_id)
+	if Fighters.is_person(e):
+		# One of a band's people or a bandit (Fighters; Block, question 2265).
+		Fighters.struck(a, pid, id, e, dmg * Jimbo.strike_mult(a, pid), res)
+		a._wear_held(pid, tool_id, -1, res)
+		return res
 	# A leister's prongs are made for fish.
 	if Animals.spec(e["species"]).get("habitat", "") == "water":
 		dmg *= float(strike_data(tool_id).get("fish_mult", 1.0))
@@ -94,6 +99,7 @@ static func _hit(a: GameAuthority, pid: int, id: int, e: Dictionary, dmg: float,
 	dmg *= Jimbo.strike_mult(a, pid)   # the F6 Jimbo debuff (Block, 2026-12-23)
 	var nm := Animals.name_of(e).to_lower()
 	res["hit"] = true
+	res["target"] = id
 	if Animals.hurt(a, e, dmg, pid):
 		var c := Butchery.make(e)
 		a.entities.remove(id)
@@ -245,9 +251,14 @@ static func _fly(a: GameAuthority, pid: int, dir: Vector3, roll: float, tool_id:
 		if dist < td:
 			td = dist
 			target = e
+	# A person on the line before any animal (Fighters): a band's people or a bandit.
+	var pp := Fighters.on_line(a.entities, eye, d, td, slack)
+	if not pp.is_empty():
+		target = pp["e"]
+		td = float(pp["distance"])
 	var res := {"ok": true, "action": "throw"}
 	var land := eye + d * maxf(0.0, stop - 0.2)
-	# PvP (Kyle, 2026-12-28): another player nearer on the line than any animal.
+	# PvP (Kyle, 2026-12-28): another player nearer on the line than any animal or person.
 	var pf := Pvp.find(a, pid, eye, d, td)
 	if not pf.is_empty():
 		var tp: int = pf["pid"]
@@ -260,6 +271,17 @@ static func _fly(a: GameAuthority, pid: int, dir: Vector3, roll: float, tool_id:
 		else:
 			res["missed"] = true
 			a.feedback.emit(pid, "You missed %s." % Pvp.name_of(a, tp))
+		target = {}
+	elif not target.is_empty() and Fighters.is_person(target):
+		if roll < 0.0:
+			roll = WorldGenerator.hash3(int(target["id"]), int(a.clock.hours * 3600.0), pid, 9917)
+		if roll < minf(1.0, hit_chance(tool_id, td, Fighters.in_fight(target)) * Classes.mult(a, pid, "throw_hit")):
+			land = pp["at"]
+			res["target"] = int(target["id"])
+			Fighters.struck(a, pid, int(target["id"]), target, dmg * Jimbo.strike_mult(a, pid), res)
+		else:
+			res["missed"] = true
+			a.feedback.emit(pid, "You missed %s." % Fighters.name_of(target))
 		target = {}
 	if not target.is_empty():
 		if roll < 0.0:

@@ -1,5 +1,7 @@
 # Questions 93721 to 93725: cold water shock
 
+Unanswered questions here are open as issue #1269: answer there.
+
 Asked for by Kyle (2026-12-24, pick 3 of the ocean ideas list).
 Storm surges, picked with it, have their own block (4810, pull request 790).
 Each was put to Kyle with a recommendation on 2026-12-24; the first draft is built to the recommendations until he answers, and any of them can change after a playtest.
@@ -14,4 +16,5 @@ Each was put to Kyle with a recommendation on 2026-12-24; the first draft is bui
 - **93724. Clothes in the water.** Recommended: wet clothes still keep a little warmth (fur and wool the most), but heavy clothes slow swimming.
   Built to the recommendation.
 - **93725. Cold numbers (new).** Are the cold-water times right once played (the shock's length, how fast the arms go numb, how much clothes help)?
+  **As built until a playtest (Block's rule, 2026-12-24).**
 - 4805 to 4809: kept for cold water follow-ups.

@@ -85,6 +85,7 @@ static func validate(errors: Array[String]) -> void:
 			errors.append("trade.json items: unknown item '%s'" % id)
 		if en.size() != 2 or not kinds.has(str(en[0])) or float(en[1]) <= 0.0:
 			errors.append("trade.json items: '%s' needs [kind from needs.kinds, hours above 0]" % id)
+	BandLooks.validate(errors)
 	var band := cfg("band")
 	for list_key in ["goods"]:
 		for g in band.get(list_key, []):
@@ -99,6 +100,7 @@ static func validate(errors: Array[String]) -> void:
 		errors.append("trade.json band: people needs [lo, hi] and roles at least one")
 	if (cfg("people").get("rest_s", []) as Array).size() != 2:
 		errors.append("trade.json people: rest_s needs [lo, hi]")
+	TradeWorth.validate(errors)
 	Traders.validate(errors)
 	BronzeTrade.validate(errors)
 	Smithies.validate(errors)
@@ -133,7 +135,8 @@ static func kind_of_stack(st: Dictionary) -> String:
 	return str(BronzeTrade.material(st).get("kind", k)) if k != "" else ""
 
 
-## One unit's worth in hours of work, quality included (0 when no use).
+## One unit's worth in hours of work: its quality, wear and freshness
+## included (TradeWorth; 0 when no use).
 static func unit_worth(st: Dictionary) -> float:
 	var en := entry(str(st.get("item", "")))
 	if en.size() != 2:
@@ -143,7 +146,7 @@ static func unit_worth(st: Dictionary) -> float:
 	if q >= 0.0:
 		var qm: Array = data().get("quality_mult", [1.0, 1.0])
 		w *= lerpf(float(qm[0]), float(qm[1]), clampf(q / 100.0, 0.0, 1.0))
-	return w
+	return w * TradeWorth.mult(st)
 
 
 ## How much band `rec` wants a kind now: its base want, times the season's,
@@ -319,10 +322,7 @@ static func make_record(world_seed: int, sid: String) -> Dictionary:
 	for i in n:
 		var role := "elder" if i == 0 and roles.has("elder") else str(roles[rng.randi() % roles.size()])
 		var body := "female" if rng.randf() < 0.5 else "male"
-		var look := {"skin": rng.randi_range(1, PlayerLook.SKIN_TONES.size() - 1), "hair": rng.randi() % PlayerLook.HAIR_COLOURS.size(),
-			"style": str(PlayerLook.STYLES[rng.randi() % 6]), "eyes": rng.randi() % PlayerLook.EYE_COLOURS.size(),
-			"beard": "none" if body == "female" else str(PlayerLook.BEARDS[rng.randi() % PlayerLook.BEARDS.size()]),
-			"height": rng.randi_range(1, 3), "build": str(PlayerLook.BUILDS[rng.randi() % PlayerLook.BUILDS.size()])}
+		var look := BandLooks.pick(rng, body)
 		people.append({"name": _name(rng), "role": role, "body": body, "look": look, "fur": str(furs[rng.randi() % furs.size()])})
 	return {"sid": sid, "name": "%s's band" % str(people[0]["name"]), "start_people": people.size(),
 		"people": people, "stores": [], "season": -1, "goodwill": {}, "met": {}}
@@ -371,7 +371,8 @@ static func catch_up(a: GameAuthority, rec: Dictionary) -> bool:
 	var sn := season_no(a.clock.hours)
 	var prev_sn := int(rec.get("season", -1))
 	if prev_sn == sn:
-		return false
+		return TradeWorth.age(a, rec)   # their food spoils too (Block, 2026-12-28)
+	TradeWorth.restart(a, rec)
 	var copper := copper_known(a)
 	SettlementGrowth.on_season_advance(a, rec, prev_sn, sn, copper)
 	rec["season"] = sn
@@ -470,6 +471,8 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	var rec := record(a, str(e.get("sid", "")))
 	if rec.is_empty():
 		return a._fail(pid, "")
+	if Fighters.in_fight(e):
+		return a._fail(pid, "%s won't trade with you now." % str(e.get("name", "They")))
 	catch_up(a, rec)
 	TraderAnger.expire(a, rec)
 	var angry := TraderAnger.refusal(rec, pid, e)
@@ -484,6 +487,53 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	return {"ok": true, "action": "open_trade", "id": id}
 
 
+# --- fighting (Block, questions 2265 and 2271; Fighters) ------------------------
+
+## Player `pid` struck person `e`: the band holds it against them
+## (standing_hit_h off their goodwill, theirs alone), and every one of its
+## people out near the camp turns on them. Those already running keep running.
+static func struck(a: GameAuthority, pid: int, e: Dictionary) -> void:
+	var rec := record_of_person(a, e)
+	if not rec.is_empty():
+		_standing_drop(rec, pid, float(Fighters.cfg("band").get("standing_hit_h", 12.0)))
+	for o in a.entities.typed(TYPE):
+		if str(o.get("sid", "")) != str(e.get("sid", "")) or o == e:
+			continue
+		if str(o.get("fight", "")) == "flee" or (str(o.get("fight", "")) == "fight" and int(o.get("foe", -1)) == pid):
+			continue
+		Fighters.start(a, o, "fight", pid)
+
+
+## Player `pid` killed person `e`: they stay dead (their band won't bring
+## them out again) and the band's standing with the killer falls to the lowest.
+static func killed(a: GameAuthority, pid: int, e: Dictionary) -> void:
+	var rec := record_of_person(a, e)
+	if rec.is_empty():
+		return
+	var n := int(e.get("n", -1))
+	var people: Array = rec.get("people", [])
+	if n >= 0 and n < people.size():
+		(people[n] as Dictionary)["dead"] = true
+	_standing_drop(rec, pid, 2.0 * float(cfg("goodwill").get("cap", 40.0)))
+	struck(a, pid, e)
+
+
+static func _standing_drop(rec: Dictionary, pid: int, hours: float) -> void:
+	var cap := float(cfg("goodwill").get("cap", 40.0))
+	if not rec.has("goodwill"):
+		rec["goodwill"] = {}
+	var g: Dictionary = rec["goodwill"]
+	g[str(pid)] = clampf(float(g.get(str(pid), 0.0)) - hours, -cap, cap)
+
+
+## Whether person `e` will still chase a foe at `foe_pos`: only within
+## chase_m of their own fire.
+static func may_chase(a: GameAuthority, e: Dictionary, foe_pos: Vector3) -> bool:
+	var s := SettlementSites.site(a.world, str(e.get("sid", "")))
+	if s.is_empty():
+		return false
+	var f: Vector3 = s["pos"]
+	return Vector2(foe_pos.x - f.x, foe_pos.z - f.z).length() <= float(Fighters.cfg("band").get("chase_m", 45.0))
 ## What a band's people tell a player who comes to trade, beyond their
 ## greeting: when the copper trader comes by, and what they want for growing.
 ## News of the land goes here too.
@@ -506,6 +556,8 @@ static func trade(a: GameAuthority, pid: int, id: int, give: Array, take: Array)
 	var e := a.entities.get_entity(id)
 	if not trades(e):
 		return a._fail(pid, "There is no one to trade with.")
+	if Fighters.in_fight(e):
+		return a._fail(pid, "%s won't trade with you now." % str(e.get("name", "They")))
 	var trader := str(e.get("type", "")) == Traders.TYPE
 	if e.has("leaving"):
 		return a._fail(pid, "%s is on the road again." % str(e.get("name", "The trader")))
@@ -644,6 +696,8 @@ static func step(a: GameAuthority, delta: float) -> void:
 	var despawn_m := float(pc.get("despawn_m", 140.0))
 	var out := {}   # sid -> [person entities]
 	for e in a.entities.typed(TYPE):
+		if e.has("raid"):
+			continue   # raiders out at a player's stores: BandRaids and Fighters run them
 		var sid := str(e.get("sid", ""))
 		if not out.has(sid):
 			out[sid] = []
@@ -689,6 +743,8 @@ static func step(a: GameAuthority, delta: float) -> void:
 		if not brec.is_empty():
 			TraderAnger.tick(a, s, brec)
 		for e in out[sid]:
+			if Fighters.in_fight(e):
+				continue   # in a fight, Fighters moves them
 			if not brec.is_empty() and TraderAnger.watch(a, brec, e):
 				continue   # angry: they stand and face the player
 			_walk_on(a, s, e)
@@ -736,8 +792,16 @@ static func _come_out(a: GameAuthority, s: Dictionary, rec: Dictionary, room: in
 	var spots := SettlementSites.work_spots(s)
 	var people: Array = rec["people"]
 	var cold := Calendar.season(a.clock.hours) in ["autumn", "winter"]
-	for i in mini(room, people.size()):
+	var raiding := {}
+	for o in a.entities.typed(TYPE):
+		if o.has("raid") and str(o.get("sid", "")) == str(s["id"]):
+			raiding[int(o.get("n", -1))] = true
+	for i in people.size():
+		if out.size() >= room:
+			break
 		var pd: Dictionary = people[i]
+		if bool(pd.get("dead", false)) or raiding.has(i):
+			continue   # killed by a player, they stay dead; out raiding, they aren't home (Fighters, BandRaids): the next one comes out instead
 		var sp: Vector3 = spots[i % spots.size()]
 		var g = Animals.land_spot(a, sp.x, sp.z, (s["pos"] as Vector3).y)
 		var at: Vector3 = g if g != null else s["pos"]

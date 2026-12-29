@@ -50,4 +50,4 @@ The full checklist is "Checklist for a new system (co-op)" in `docs/design/coop.
 ## Plan files
 
 - A new file `docs/design/<system>.md`, a line for it in `docs/design/README.md` in its sorted place, and its name under "Registered so far" in `docs/design/system-registry.md`.
-- The part's file in `docs/roadmap/`, and a report in `docs/report/`.
+- The part's file in `docs/roadmap/`, and what was built in the pull request description (no report file).

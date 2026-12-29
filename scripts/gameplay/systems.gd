@@ -50,6 +50,7 @@ static func _list() -> Array:
 		Anvils,
 		TrailMarkers,
 		Settlements,
+		Bandits,
 		Traders,
 		ShellfishFarms,
 		Seines,
@@ -195,6 +196,34 @@ static func is_kit(item: String) -> bool:
 		if p is Array and (p[0] as Callable).call(item):
 			return true
 	return false
+
+
+## Where `item`, a registered system's kit, set down at `target` would stand:
+## {"why" ("" when it can), "e" (the entity it would be, without its stack),
+## "turn" (how far its model is turned from the way it is drawn at yaw 0), and for
+## a waterwheel mill "hub" (where its wheel hangs, in the model's space)}. {}
+## when its system has no "plan_item" hook. Read only (BuildSites puts a machine
+## up piece by piece where its own system says it can stand).
+static func plan_item(a: GameAuthority, pid: int, item: String, target: Dictionary) -> Dictionary:
+	for h in _db()["systems"]:
+		var p = h.get("place_item")
+		if p is Array and (p[0] as Callable).call(item):
+			return (h["plan_item"] as Callable).call(a, pid, item, target) if h.has("plan_item") else {}
+	return {}
+
+
+## Has the kit `item` a "plan_item" hook?
+static func plans(item: String) -> bool:
+	for h in _db()["systems"]:
+		var p = h.get("place_item")
+		if p is Array and (p[0] as Callable).call(item):
+			return h.has("plan_item")
+	return false
+
+
+## A plan that can't be, and the whole sentence why.
+static func no(why: String) -> Dictionary:
+	return {"why": why}
 
 
 ## True when `item` is the kit of a registered system whose kit needs tall

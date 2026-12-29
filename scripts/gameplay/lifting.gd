@@ -102,19 +102,30 @@ static func lift_refusal(a: GameAuthority, pid: int, e: Dictionary) -> String:
 		return "That can't be lifted whole."
 	if is_lifting(a, pid):
 		return "Your hands are already full."
+	var busy := hands_refusal(a, pid)
+	if busy != "":
+		return busy
+	var w := kg_of(e)
+	if w > max_kg():
+		return "The %s is too heavy to lift full (%s, at most %s): take some out, or load it on a hauler." % [
+			name_of(e), Units.mass(w), Units.mass(max_kg(), 0)]
+	return ""
+
+
+## Why `pid`'s two hands aren't free to take a container up ("" when they
+## are), wherever it stands: on the ground or loaded on a hauler.
+static func hands_refusal(a: GameAuthority, pid: int) -> String:
 	var p: Dictionary = a.players[pid]
 	if p.has("hauling"):
 		return "Let go of the hauler first (Shift+E)."
 	if int(p.get("boat", -1)) >= 0:
 		return "Not while you sit in a boat."
+	if not Treadwheels.riding(a, pid).is_empty():
+		return "Not while you walk the treadwheel."
 	if bool(p.get("climbing", false)):
 		return "Not while you climb."
 	if Hands.offhand(a, pid) != null:
 		return "Lifting it takes both hands: put the %s away first (F)." % ItemDefs.item_name(str(Hands.offhand(a, pid)["item"])).to_lower()
-	var w := kg_of(e)
-	if w > max_kg():
-		return "The %s is too heavy to lift full (%s, at most %s): take some out, or load it on a hauler." % [
-			name_of(e), Units.mass(w), Units.mass(max_kg(), 0)]
 	return ""
 
 
@@ -375,12 +386,9 @@ static func take_cargo(a: GameAuthority, pid: int, e: Dictionary) -> Dictionary:
 		return a._fail(pid, "Nothing on it to lift off.")
 	if is_lifting(a, pid):
 		return a._fail(pid, "Your hands are already full.")
-	if Hands.offhand(a, pid) != null:
-		return a._fail(pid, "Lifting it takes both hands: put the %s away first (F)." % ItemDefs.item_name(str(Hands.offhand(a, pid)["item"])).to_lower())
-	if a.players[pid].has("hauling") and int(a.players[pid]["hauling"]) == int(e["id"]):
-		return a._fail(pid, "Let go of the traces first (Shift+E).")
-	if int(a.players[pid].get("boat", -1)) >= 0:
-		return a._fail(pid, "Not while you sit in a boat.")
+	var busy := hands_refusal(a, pid)
+	if busy != "":
+		return a._fail(pid, busy)
 	var c: Dictionary = (e[CARGO] as Array).pop_back()
 	if (e[CARGO] as Array).is_empty():
 		e.erase(CARGO)

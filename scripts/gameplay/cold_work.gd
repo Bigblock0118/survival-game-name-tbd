@@ -50,10 +50,7 @@ static func before_finish(e: Dictionary) -> void:
 
 
 static func _src_condition(e: Dictionary) -> String:
-	for p in e.get("src", {}).get("state", {}).get("parts", []):
-		if GameData.material(str(p.get("material", ""))).get("category", "") == "metal":
-			return str(p.get("condition", ""))
-	return ""
+	return str(metal_part(e.get("src", {})).get("condition", ""))
 
 
 ## After the finished stack is made: a tool keeps its blow count, and a
@@ -65,9 +62,8 @@ static func after_finish(a: GameAuthority, pid: int, e: Dictionary, st: Dictiona
 	if st.has("dur"):
 		st["work"] = _work(e)
 	if Crafting.recipe_of(e).get("kind", "") == "repair":
-		for p in st.get("state", {}).get("parts", []):
-			if GameData.material(str(p.get("material", ""))).get("category", "") == "metal":
-				p["condition"] = cond
+		for p in metal_parts(st):
+			p["condition"] = cond
 		if cond == "brittle":
 			st["q"] = maxf(1.0, float(st["q"]) * (1.0 - float(cfg().get("brittle_loss", 0.12))))
 	if cond == "brittle":
@@ -76,10 +72,15 @@ static func after_finish(a: GameAuthority, pid: int, e: Dictionary, st: Dictiona
 
 ## The copper part of a stack ({} if it has none).
 static func metal_part(st: Dictionary) -> Dictionary:
-	for p in st.get("state", {}).get("parts", []):
-		if GameData.material(str(p.get("material", ""))).get("category", "") == "metal":
-			return p
-	return {}
+	var ps := metal_parts(st)
+	return ps[0] if not ps.is_empty() else {}
+
+
+## The parts a stack is metal by. Wire bound round a stone axe or a haft
+## doesn't make it a metal tool, nor iron wire a copper one an iron one.
+static func metal_parts(st: Dictionary) -> Array:
+	return (st.get("state", {}).get("parts", []) as Array).filter(func(p: Dictionary) -> bool:
+		return str(p.get("role", "")) != "binding" and GameData.material(str(p.get("material", ""))).get("category", "") == "metal")
 
 
 static func _has_metal(item_id: String) -> bool:

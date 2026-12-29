@@ -1,5 +1,7 @@
 # Open questions: the field guide's tech tree (q4120)
 
+Unanswered questions here are open as issue #1247: answer there.
+
 The tech tree page beside the journal (asked for by Kyle, 2026-12-24; `docs/roadmap/m6-progression-aids.md`, `docs/design/progression-aids.md`).
 Kyle decided it only reveals (crafting and the other guide pages stay open).
 These are Claude's suggestions for later, not decisions.
@@ -14,3 +16,4 @@ These are Claude's suggestions for later, not decisions.
       Should a short line in the tips box say "Unlocked: hafted stone axe (field guide)" the first time a recipe unlocks?
       Suggestion: yes, at most one line a minute so picking up a pile of new things doesn't flood the box.
       **Answered by Block (2026-12-28, on a card): yes ("One tips line, at most a minute"): the tips box says "Unlocked: hafted stone axe (field guide)" the first time a recipe unlocks, no more than one line a minute.** First draft on main (pull request 1118; `UnlockNotes`, `scripts/ui/unlock_notes.gd`).
+      **Changed by Block the same day (2026-12-28): one immediate grouped line on first pickup, naming what it opens, plus a small unread dot on newly opened tech tree and guide nodes, instead of one line a minute.** First draft on main (pull request 1151).

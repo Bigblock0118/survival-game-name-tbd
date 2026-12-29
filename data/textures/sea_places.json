@@ -1,0 +1,58 @@
+{
+	"entities": {
+		"surface.coat_mute_swan": "surface_coat_mute_swan",
+		"surface.coat_young_mullet": "surface_coat_young_mullet",
+		"plant.anemones": "plant_anemones_mature_1",
+		"plant.anemones_mature": [
+			"plant_anemones_mature_1",
+			"plant_anemones_mature_2"
+		],
+		"plant.sea_fans": "plant_sea_fans_mature_1",
+		"plant.sea_fans_mature": [
+			"plant_sea_fans_mature_1",
+			"plant_sea_fans_mature_2"
+		],
+		"plant.sea_sponges": "plant_sea_sponges_mature_1",
+		"plant.sea_sponges_mature": [
+			"plant_sea_sponges_mature_1",
+			"plant_sea_sponges_mature_2"
+		]
+	},
+	"models": {
+		"plant.anemones_mature": {
+			"near": [
+				"voxel:plant.anemones_mature_1",
+				"voxel:plant.anemones_mature_2"
+			],
+			"far": [
+				"voxel:plant.anemones_mature_1_lod1",
+				"voxel:plant.anemones_mature_2_lod1"
+			]
+		},
+		"plant.sea_fans_mature": {
+			"near": [
+				"voxel:plant.sea_fans_mature_1",
+				"voxel:plant.sea_fans_mature_2"
+			],
+			"far": [
+				"voxel:plant.sea_fans_mature_1_lod1",
+				"voxel:plant.sea_fans_mature_2_lod1"
+			]
+		},
+		"plant.sea_sponges_mature": {
+			"near": [
+				"voxel:plant.sea_sponges_mature_1",
+				"voxel:plant.sea_sponges_mature_2"
+			],
+			"far": [
+				"voxel:plant.sea_sponges_mature_1_lod1",
+				"voxel:plant.sea_sponges_mature_2_lod1"
+			]
+		}
+	},
+	"items": {
+		"anemones_cooked": "anemones_cooked",
+		"anemones_raw": "anemones_raw",
+		"sea_sponge": "sea_sponge"
+	}
+}

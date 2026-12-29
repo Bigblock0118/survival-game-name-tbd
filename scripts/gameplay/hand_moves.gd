@@ -23,12 +23,12 @@ static func cfg() -> Dictionary:
 
 
 ## Puts data/hand_moves/*.json (one file per slice) into `hm`: "looks",
-## "shapes" and "sets" beside its own, and each recipe of a "groups" entry as a recipe of
-## its own. A name given twice is an error.
+## "shapes", "sets" and "forms" beside its own, and each recipe of a "groups" entry as a
+## recipe of its own. A name given twice is an error.
 static func merge_parts(hm: Dictionary, errors: Array[String]) -> void:
 	for path in DataParts.files(PARTS_DIR):
 		var d := DataParts.read(path, errors)
-		var add := {"looks": d.get("looks", {}), "shapes": d.get("shapes", {}), "sets": d.get("sets", {}), "recipes": {}}
+		var add := {"looks": d.get("looks", {}), "shapes": d.get("shapes", {}), "sets": d.get("sets", {}), "forms": d.get("forms", {}), "recipes": {}}
 		for g: Dictionary in d.get("groups", []):
 			var entry := g.duplicate()
 			entry.erase("recipes")
@@ -63,8 +63,11 @@ static func look_of(rid: String, i: int) -> Dictionary:
 	return out
 
 
-## The look of a workpiece's current stage, or {}.
+## The look of a workpiece's current stage, or {}. A big thing laid down before
+## it was put up piece by piece (BuildSites) goes on as counted hits.
 static func stage_look(e: Dictionary) -> Dictionary:
+	if craft(str(e.get("recipe", ""))).has("site") and not BuildSites.is_site(e):
+		return {}
 	return look_of(str(e.get("recipe", "")), int(e.get("stage", 0)))
 
 
@@ -194,7 +197,8 @@ static func validate(hm: Dictionary, recipes: Dictionary, errors: Array[String])
 			errors.append("hand_moves.json: look '%s' has no known move" % k)
 		if str(looks[k].get("hint", "")) == "":
 			errors.append("hand_moves.json: look '%s' needs a hint" % k)
-		if not HandMoveModels.LOOKS.has(k) and not HideMoveModels.LOOKS.has(k) and not ClayMoveModels.LOOKS.has(k):
+		if not HandMoveModels.LOOKS.has(k) and not HideMoveModels.LOOKS.has(k) and not ClayMoveModels.LOOKS.has(k) \
+				and not VesselMoveModels.LOOKS.has(k) and not HaftMoveModels.LOOKS.has(k) and not PieceMoveModels.LOOKS.has(k) and not BuildParts.LOOKS.has(k):
 			errors.append("hand_moves.json: nothing draws look '%s'" % k)
 	for k in ["pace", "rough_loss", "rough_floor"]:
 		if not hm.has(k):
@@ -205,14 +209,25 @@ static func validate(hm: Dictionary, recipes: Dictionary, errors: Array[String])
 		if not recipes.has(rid):
 			errors.append("hand_moves.json: unknown recipe '%s'" % rid)
 			continue
-		var ss: Array = recipes[rid].get("stages", [])
+		var ss := Crafting.stages(recipes[rid])   # a repair is one stage
 		var ls: Array = c.get("stages", [])
 		var rods: Array = c.get("rods", [])
 		if ss.is_empty() or ls.size() != ss.size():
 			errors.append("hand_moves.json: %s needs a look for each of its %d stages" % [rid, ss.size()])
 			continue
+		if c.has("site"):
+			BuildParts.validate(rid, c, recipes[rid], looks, errors)
+			continue
 		if c.has("clay"):
 			_validate_clay(hm, rid, c, ss, errors)
+			continue
+		if c.has("piece"):
+			PieceForms.validate(hm, rid, c, errors)
+			continue
+		if c.has("vessel"):
+			for l in ls:
+				if not VesselMoveModels.LOOKS.has(str(l)):
+					errors.append("hand_moves.json: %s has look '%s', which a vessel can't show" % [rid, l])
 			continue
 		var sheet := str(c.get("sheet", ""))
 		if sheet == "" and rods.is_empty():
@@ -247,6 +262,8 @@ static func _validate_clay(hm: Dictionary, rid: String, c: Dictionary, ss: Array
 		for w in ["lay", "smooth"]:   # the words for the two clicks (ClayForm)
 			if not ClayForm.PLAIN.has(look) and str((hm.get("looks", {}) as Dictionary).get(look, {}).get(w, "")) == "" and not (w == "smooth" and ClayForm.SINGLE.has(look)):
 				errors.append("hand_moves.json: look '%s' needs '%s', what that click does" % [look, w])
+		if l.has("tone") and not Color.html_is_valid(str(l["tone"])):
+			errors.append("hand_moves.json: %s has a tone that is no colour, '%s'" % [rid, l["tone"]])
 		if look in ["shape", "hollow", "pegs"] and not (hm.get("shapes", {}) as Dictionary).has(str(l.get("shape", ""))):
 			errors.append("hand_moves.json: %s has unknown shape '%s'" % [rid, l.get("shape", "")])
 		if look == "set" and ((hm.get("sets", {}) as Dictionary).get(str(l.get("set", "")), []) as Array).size() != int(ss[i]["hits"]):

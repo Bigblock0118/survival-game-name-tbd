@@ -318,6 +318,8 @@ static func aabb_of(e: Dictionary) -> AABB:
 				return HandWorkModels.aabb(e)   # a woven mat or a coil pot growing (questions 781, 782)
 			if Smithing.shaped(e):
 				return SmithModels.aabb(e)   # metal being forged (Smithing)
+			if BuildSites.is_site(e):
+				return BuildParts.aabb(e)   # a big thing going up piece by piece (question 109104)
 			if HandMoves.applies(e):
 				return HandMoveModels.aabb(e)   # worked place by place (question 109101)
 			return WorkpieceModels.aabb(e)   # the shaped piece, or its stock as it lies
@@ -403,6 +405,8 @@ static func plant_aabb(e: Dictionary) -> AABB:
 			sz = Vector3(float(box[0]), float(box[1]), float(box[0]))
 		_plant_box[sp] = sz
 	var v: Vector3 = sz
+	if e.has("wall"):   # growing out from the side of a boulder
+		return AABB(p + PlantPlacement.WALL_OUT[int(e["wall"])] * v.y * 0.5 - v * 0.5, v)
 	return AABB(p - Vector3(v.x * 0.5, 0, v.z * 0.5), v)
 
 

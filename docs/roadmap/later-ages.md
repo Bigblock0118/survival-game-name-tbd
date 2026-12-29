@@ -83,7 +83,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       Their warmth follows the fibre (`by_material` in the item's `clothing`, `Clothing.numbers`): wool warmest and keeping most warmth wet, willow bast coolest; cloth can't be treated with fat.
       Voxel icons (`icons_cloth_voxel.py`), player-model garments in three fibre colours, a held spindle model and a spin motion.
     - **Built (first draft, branch `claude/project-thread-pazmdo`, Block, questions 1490 to 1493, 2026-12-21):** wild flax and milkweed as fibres (retted, then spun or twisted), plied twine and laid rope, and a hand-turned great wheel after copper tools that spins faster and better than the spindle; see [cordage](cordage.md).
-    - **Next:** a spin progress bar on the HUD; picking up a loom with cloth on it should give the weave back.
+    - **First draft on branch.** The held-action bar tracks spindle and wheel turns. Picking up a loom unwinds the warp and recovers spare thread.
   - **Soaking vessels:** one process (a lined pit or storage jar, a liquid and game time) for oak-bark tanning, brining and lime.
     Barrels come with metal tools (both games soak, brine and tan in barrels).
     - **Decided (Block, 2026-12-23, question 3534 (b)):** the first soaking vessel is a lidded clay jar, the kind pickling uses.

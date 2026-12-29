@@ -1,9 +1,9 @@
 class_name ProgressGoals
 extends RefCounted
-## A small "Current goals" list for the early game (decided by Block, M6
+## A small list of early goals (decided by Block, M6
 ## playtest, priority 3 after the hints and "Leads to" lines): the next 2-3 of
-## a fixed set of early goals, shown in the Tab panel under Surroundings and
-## folded away with its header. Read-only like ProgressHints: it watches the
+## a fixed set of early goals, listed on the journal page under "Early goals"
+## (Block, 2026-12-28; it was on the Tab screen before). Read-only like ProgressHints: it watches the
 ## local player's facts (`ProgressHints.facts`) every frame and never changes
 ## anything. A goal reached stays done for the session, even if the tool that
 ## did it breaks later.
@@ -56,6 +56,12 @@ static func is_hafted(item_id: String) -> bool:
 
 static func is_night(h: float) -> bool:
 	return h >= NIGHT_FROM or h < NIGHT_TO
+
+
+## A save was loaded: what was reached in the world before it isn't here yet.
+func forget() -> void:
+	done.clear()
+	night_fires.clear()
 
 
 ## Take in this frame's facts (ProgressHints.facts).
@@ -128,7 +134,7 @@ func done_count() -> int:
 	return n
 
 
-## The list as text for the Tab panel.
+## The list as text for the journal page.
 func text() -> String:
 	var cur := current()
 	if cur.is_empty():

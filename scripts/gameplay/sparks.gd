@@ -31,7 +31,7 @@ static func strikes_sparks(tool_id: String, st: Dictionary) -> bool:
 
 
 static func has_striker(a: GameAuthority, pid: int, tool_id: String) -> bool:
-	for pair in Inventory.stacks(a.inventory(pid)):
+	for pair in Inventory.with_belt(a.inventory(pid)):
 		if strikes_sparks(tool_id, pair[1]):
 			return true
 	return false

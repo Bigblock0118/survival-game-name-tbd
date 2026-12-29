@@ -237,6 +237,7 @@ static func _land(a: GameAuthority, e: Dictionary, at: Vector3, drop_m: float, i
 		Wounds.settle(a, e)
 		e["hp"] = float(e["hp"]) - harm
 		e["hits"] = int(e.get("hits", 0)) + 1   # heard as its hurt cry (AnimalSounds)
+		e["hurt_h"] = a.clock.hours   # it can leave it limping (Wounds.limping)
 	if float(e["hp"]) <= 0.0:
 		die(a, e)
 		return true

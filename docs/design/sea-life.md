@@ -4,6 +4,7 @@ Asked for by Kyle (2026-12-23): fish for the sea, crabs and lobsters, edible sea
 Kyle chose the recommended list ("all recommended", 2026-12-23); mackerel, an optional extra, was left out.
 This is how it works now, a first draft built on the sea (`docs/design/sea.md`).
 When a branch changes this system, it updates this file in the same pull request.
+The fishing banks, boulder reefs and lagoons, and what crowds there, are in `docs/design/sea-places.md`.
 
 ## Fish and shellfish
 
@@ -18,7 +19,7 @@ When a branch changes this system, it updates this file in the same pull request
 - Catching: the fish spear and harpoon as for any fish; hook and gorge lines catch cod and flounder; a net catches herring and flounder; the basket fish trap set in the sea catches edible crab, lobster and flounder (all scaled by the fish stock, which now includes the sea kinds).
 - Butchery: cod gives 3 raw fish, fat, a bone and skins; herring 1 raw fish; flounder 1 raw fish and a skin; an edible crab is cracked into 3 raw crab, a lobster into 2 raw lobster.
   Raw crab and lobster carry the raw shellfish risk (`raw_risk`, `FoodPoisoning`) and roast or boil.
-- Models in `AnimalModels` (`_cod`, `_herring`, `_flounder`, `_crab`, `_lobster`) with coats made by `tools/items/sea_life_art.py`; crabs (oval domed shell with a scalloped front edge, four jointed legs a side fanned forward and back, heavy black-tipped claws; reworked after Kyle's look, 2026-12-23: "work on the crabs more") and the lobster scuttle with the rig's `crab` gait, and their carcasses lie flat (`LIE_FLAT`).
+- Models: cod, herring, flounder, edible crab and lobster are small-voxel models in the animal's own shape and markings (`SeaModels`, Kyle, 2026-12-28; [textures-and-models.md](textures-and-models.md)); the crab and lobster scuttle with the rig's `crab` gait, and their carcasses lie flat (`LIE_FLAT`).
 
 ## Seaweed and shore plants
 
@@ -55,7 +56,11 @@ Kyle chose starfish, cockles and razor clams on a card and OK'd the model pictur
   - A razor shell is a small knife (Kyle's carving knife): tool form `flake`, so it carves wood and bone (`carve` at 0.6 against a stone flake's 1.0), strips and butchers, wears out in 30 uses against a flake's 60.
     It can be picked up before knapping is learned.
   - Both crush into shell grit (1 a shell) on the crushing stone.
-- Models (`plant.<species>_mature_1/2`, items in `assets/models/voxel_items_sea.json`, icons) from `tools/items/shellfish_art.py`; true to size (a cockle about 3 to 4 cm, a razor shell 13 cm).
+- Models (`plant.<species>_mature_1/2`, items in `assets/models/voxel_items_sea.json`, icons) from `tools/items/shellfish_art.py`.
+- Every shellfish and shell is about twice life size (asked for by Kyle, 2026-12-28: "make all the shellfish and shells bigger"): a cockle 7 to 9 cm across, a razor shell 24 cm, a whelk 15 to 20 cm, a periwinkle 6 to 8 cm.
+  Fewer shells lie in each bed, so a bed covers the same ground and stands no taller than its aim box; the food a bed gives and where beds grow are unchanged.
+  Loose shells and picked shellfish on the ground are 1.9 times their old size (`BIG` in the two shellfish art scripts); the freshwater mussel's shell was that big already and is as it was.
+  The shapes of all shells are in `tools/items/shell_shapes.py`.
 - Checks in `tests/smoke_sea_life.gd` (`_shellfish`, and the shore patches in `_plants`).
 
 ## Fish habits: depth, bed and height in the water

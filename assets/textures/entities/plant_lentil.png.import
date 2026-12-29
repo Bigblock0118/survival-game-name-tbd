@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cth75o2n47gmk"
+path="res://.godot/imported/plant_lentil.png-fb83076f79ca27bd9535134d2b3eacb1.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_lentil.png"
+dest_files=["res://.godot/imported/plant_lentil.png-fb83076f79ca27bd9535134d2b3eacb1.image"]
+
+[params]
+

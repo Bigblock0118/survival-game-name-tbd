@@ -20,7 +20,9 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
 ## Records (`Settlements`, `scripts/gameplay/settlements.gd`)
 
 - `GameAuthority.settlements` is `{"bands": {sid: record}, "copper": bool}`, saved with the authority (`Settlements.to_save`, `from_save`) and sent to co-op clients as the shared state key `"settlements"` (`NetSync`, every second when it changes; `Settlements.mirror`).
-- A record is made from the world seed and the site id the first time it is needed (`Settlements.record`, `make_record`): its people (3 to 5, the first an elder; each with a made-up name, a role, a body and a look for `PlayerLook`, and a fur for winter), the band's name ("Alan's band"), no goods, no goodwill.
+- A record is made from the world seed and the site id the first time it is needed (`Settlements.record`, `make_record`): its people (3 to 5, the first an elder; each with a made-up name, a role, a body and a look for `PlayerLook` (`BandLooks.pick`), and a fur for winter), the band's name ("Alan's band"), no goods, no goodwill.
+  Most men have facial hair (Block, 2026-12-28): `data/trade.json` `band.beards` holds how often each beard comes up (question 118001).
+  People already met in a saved world keep the look they have.
 - A record moves on only when looked at: when its people come out near a player, on E and on a trade (`Settlements.catch_up`).
   A new season since the last catch-up gives the band that season's goods (`season_goods`, from the seed, the site and the season number: each entry of `band.goods` with its chance and count range, some only in some seasons); of what players brought it, food and fuel (`camp.used_kinds`) have been used up and it keeps `camp.keep_share` (half, rounded up) of everything else beside the new goods (Block, question 3421; `Settlements.kept_at_turn`).
   The record's `brought` counts by item what players brought (`Settlements.trade` adds to it), so only players' goods are kept, never the band's own last-season goods; what is kept stays in `brought`, so it halves again at the next turn.
@@ -33,6 +35,13 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
   The kinds are food, salt, hides, stone, tools, pots, fuel, cloth, ornaments, metal and bronze.
 - A thing's main material can change both (`materials`; `BronzeTrade.material`, `Settlements.kind_of_stack`): things cast in bronze share the copper ones' ids, count as the kind `bronze`, wanted a little more than copper, and are worth 1.6 times the same thing in copper.
 - A unit's worth is its hours times a quality factor (`quality_mult`, 0.6 at quality 0 to 1.4 at 100; things without quality count 1).
+- **Wear and freshness (`TradeWorth`, `scripts/gameplay/trade_worth.gd`; Block, 2026-12-28: "scale trader value by remaining tool durability and food freshness (and spoil band stores)"):** the worth is then multiplied by what is left of the thing (`data/trade.json` "condition", as built until a playtest).
+  A tool goes from its full worth unworn to a share of it when it is about to break: half for copper and bronze, which can be cast again, 15% for the rest.
+  Food goes from its full worth to 70% when it starts to spoil, and from there to nothing when it is rotten.
+  Both sides of the mat use the same worth, so buying a worn tool back costs no more than it fetched, beyond `their_mult`.
+  The trade window says "worn", "not fresh" or "spoiling, worth less" on a row that has lost more than a fifth.
+- **Their food spoils:** `catch_up` ages the food in a band's stores, or a trader's pack, by the hours since it was last looked at (`TradeWorth.age`, `aged_h` on the record), at the air of their camp and `keep_mult` (0.7) of the usual rate; rotten food is thrown out.
+  It starts afresh when a season's goods come in, and moves on at most once a game hour, so clients aren't sent the stores more often.
 - A band's want for a kind (`Settlements.need`) is the kind's base want (`needs.kinds`) times the season's (`needs.seasons`: food and fuel most in winter, hides in autumn and winter), divided by 1 + what they already hold of that kind over `full_h` hours (half as much at 20 hours held).
 - A trade is priced over the change it makes to what the band holds (`Settlements.prices`, since the goodwill loop fix, pull request 800): what they hand over comes out of their stores first, then what they're given goes in, and each kind is priced at their want averaged over that change (`mean_need`, the exact average of the want curve between the two amounts held).
   What they offer for a player's goods is worth times that mean want; what they ask for their own is worth times `their_mult` (1.15) times the mean want, and never less than worth times `their_mult`, so they charge more for what they are short of.
@@ -69,6 +78,13 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
   `Settlements.pos_at(e, hours)` gives where it is on the way, so every machine eases it along from the clock without updates each frame.
 - The reach and aiming box (`Settlements.aabb_of`) covers where it stands, or the whole walk while it walks.
 - `PeopleViews` (`scripts/entities/people_views.gd`, a registered system view) builds the player body (`PlayerModel`) for each person near the camera and each frame sets its place from the clock, turns it, and poses it with `PlayerRig` (walking, standing, or sitting when resting by the fire).
+- `PeopleLife` (`scripts/entities/people_life.gd`; asked for by Block, 2026-12-28) gives them small signs of life, all view only (nothing saved or sent); numbers in `data/motions.json` "camp_life".
+  Each person's breath starts at its own point (from their entity id), and they blink every 3 to 6 s (`PlayerFace.set_blink` shuts the painted eyes).
+  Their head turns to any player's eyes within 5 m (this screen's camera and the other players' bodies), and else glances at the fire, a neighbour or ahead.
+  By role they carry a spear or leister (hunter, fisher) or a basket (gatherer), and within 2.2 m of the fire may sit with it laid by, stir a pot or tend the fire with a stick; the pick changes with each walk (`t0`), so every screen shows the same.
+  Someone turned from the fire (an angry band) does no fire work, and the smith and the walking trader are left as they were.
+  The props are drawn only and can't be taken.
+  A faint round shadow (one shared mesh and material) lies under each pair of feet.
 - The target box (`PeopleHints`) shows the name and role, the band and how it feels about you, and E to trade.
 - People can't be struck or hurt yet; fighting and raids are later steps (questions 2265, 2270 to 2275).
 
@@ -133,6 +149,7 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
 - An order (`request_smith_order`, forwarded from co-op clients): a new copper tool for the metal it takes, or a worn or poor copper tool mended, paid for in goods on the trade window's balance bar (`Settlements.balance` with `work_h`), where goodwill counts as in any trade.
   Copper, tool and goods are taken together or not at all, and an ingot offered as payment can't also be the metal.
 - A cast piece is new and of the smith's own `quality`; mending brings the wear back to new and lifts every part poorer than that to it, never lowering a better one (`mended_piece`).
+  The smith anneals the piece too: its hammer blows are forgotten and brittle copper comes back sound (2026-12-28).
   Copper and arsenical copper (question 107904), never mixed; bronze and iron are left alone.
   Arsenical tools are offered only to a player carrying arsenical ingots or bars, and the order's `key` names the metal.
   The piece keeps the weighted share of arsenic of what was handed over, and its metal part is the smith's `quality` times `Arsenic.quality_mult` of that share, so badly mixed metal casts worse.
@@ -144,6 +161,11 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
 
 `Settlements` is registered in `Systems._list()` with the type `"person"`: `aabb`, `interact`, `hint`, `mesh` (`PeopleViews.mesh_for`), `spot: false` (people take no spot from things set down), and the view `PeopleViews`.
 
+## Fighting and raids
+
+- Since the bandits pack (first draft on main, pull request 1034; Block's answers to questions 2265 and 2270 to 2275), a band's people can be struck, fight back and flee, a person killed stays dead (`dead` in the record), and a band raids a player's stores after a warning: `docs/design/fighting-and-bandits.md`.
+- A person in a fight (`fight` set) is moved by `Fighters`, not `_walk_on`, and won't trade; raiders (`raid` set) are left out of the camp's own people in `Settlements.step` and `_come_out`.
+
 ## Growth, shrinking and abandonment (`SettlementGrowth`, `scripts/gameplay/settlement_growth.gd`)
 
 - Event-driven between visits (Block, question 2269 (a)): nothing ticks for distant camps. Numbers in `data/trade.json` "growth" (as built until a playtest, Block's rule, 2026-12-24).
@@ -153,7 +175,8 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
   - Below `supply_goal_h`: resets `good_winters`, increments `short_winters`; at `shrink_winters` removes a non-elder person, and at `abandon_winters` (or below `min_people`) marks the band `abandoned` and empties its people and stores.
 - Camp changes stamped on approach (`SettlementGrowth.apply_camp_changes`, host only): queues extra lean-tos around the fire (`extra_shelters`, stored as JSON-safe dicts so saves and co-op agree; covered by `Settlements.mend` and `took_piece`), or decays an abandoned camp's roofs, walls and beds leaving cold ashes and bare posts (`BandSmoke` stops puffing for abandoned bands).
 - Resettling (Block, question 102602 (b)): an abandoned camp counts `empty_winters` across winter turns; once it reaches `resettle_winters` and no player has structures, lit fires, paint, storage or tilled ground within `resettle_clear_m`, a fresh small band (`resettle_people`, bumped `band_gen`, cleared goodwill/met/brought/raids) moves in, restores the base lean-tos and beds, relights the fire (`Settlements.keep_fire`), and brings smoke back (`BandSmoke`).
-- Raids hook: `SettlementGrowth.mark_raided(a, sid, severity)` (host only) halves stores, removes people, and abandons the camp if below `min_people`; raids themselves are not built yet (questions 2270 to 2275).
+- Raids hook: `SettlementGrowth.mark_raided(a, sid, severity)` (host only) halves stores, removes people, and abandons the camp if below `min_people`; nothing calls it yet: the raids built so far are a band's raids on a player's stores (`BandRaids`, under "Fighting and raids"), not raids on a band.
+- A person a player killed stays in `people` marked `dead`, so they still count in the band's size for growth and shrinking (question 103409, open).
 - Where an extra lean-to goes (`SettlementGrowth.shelter_spots`, clear of the smithy): one on each side of the fire, facing it like the two that were there, then behind those, facing the open ground, then further out all round, facing in; only on bare, dry, level grass or dirt with no tree or player's thing on it.
   Before pull request 1075 the first two stood with their backs a block from the fire, over the people's work spots.
   Camps already grown keep the shelters they have.

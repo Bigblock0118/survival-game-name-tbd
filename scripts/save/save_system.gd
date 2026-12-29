@@ -12,15 +12,18 @@ extends RefCounted
 ## is in docs/design/save-versions.md. Keep the line below a bare number: two
 ## branches that both write the next number then merge without a conflict, and
 ## CI checks that a bump is exactly one above main's (save_version.py).
-const VERSION := 117
+const VERSION := 122
 const QUICKSAVE := "user://saves/quicksave.sav"
 const AUTOSAVE := "user://saves/autosave.sav"
 
 
 ## `quick` (the autosave): compare only the generated entities where
-## anything can have changed (GeneratedEntities.to_save).
+## anything can have changed (GeneratedEntities.to_save). `before_swap` runs
+## once the new save is written whole and before it takes `path`: the autosave
+## moves the older ones along there, so a save that fails moves nothing.
 static func save_game(path: String, world: VoxelWorld, entities: EntityManager,
-		authority: GameAuthority, clock: GameClock, player_view: Dictionary, quick := false) -> Dictionary:
+		authority: GameAuthority, clock: GameClock, player_view: Dictionary, quick := false,
+		before_swap := Callable()) -> Dictionary:
 	var t0 := Time.get_ticks_usec()
 	var data := snapshot(world, entities, authority, clock, quick)
 	data["player_view"] = player_view
@@ -37,6 +40,8 @@ static func save_game(path: String, world: VoxelWorld, entities: EntityManager,
 	if err != OK or not SaveCheck.written_whole(tmp):   # a compressed file is only written as it closes
 		DirAccess.remove_absolute(tmp)
 		return {"ok": false, "error": "Could not write %s" % path}
+	if before_swap.is_valid():
+		before_swap.call()
 	var bak := path + ".bak"
 	if FileAccess.file_exists(path):
 		if FileAccess.file_exists(bak):
@@ -117,6 +122,11 @@ static func load_game(path: String, world: VoxelWorld, entities: EntityManager,
 			return {"ok": false, "error": "Could not read %s" % path}
 		data = f.get_var()
 		f.close()
+	# An earlier version with a way forward is brought up to date before it is
+	# checked, and the file as it was is kept (SaveMigrations).
+	var was := int(data.get("version", 0)) if typeof(data) == TYPE_DICTIONARY else 0
+	if SaveMigrations.migrate(data):
+		SaveMigrations.keep_original(path, was)
 	if typeof(data) == TYPE_DICTIONARY and not _view_ok((data as Dictionary).get("player_view")):
 		return {"ok": false, "error": SaveCheck.DAMAGED}
 	var r := apply_snapshot(data, world, entities, authority, clock)
@@ -154,7 +164,7 @@ static func peek_player_pos(path: String) -> Variant:
 		return null
 	var data = f.get_var()
 	f.close()
-	if typeof(data) != TYPE_DICTIONARY or int(data.get("version", 0)) != VERSION:
+	if typeof(data) != TYPE_DICTIONARY or not SaveMigrations.loads(int(data.get("version", 0))):
 		return null
 	var pv = data.get("player_view")
 	if typeof(pv) != TYPE_DICTIONARY or not (pv.get("pos") is Vector3):

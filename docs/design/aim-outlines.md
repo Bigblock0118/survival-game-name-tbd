@@ -17,6 +17,9 @@ Rule: one outline per thing, and each colour means one thing.
 - **Green or red: where a right click puts the held building piece, and whether it can** (`PlaceGhost`, `Player._draw_ghost`).
   One box round the whole space the piece takes (`PlaceGhost.merged`), instead of a box round every post, rail and panel in it: a two-block door or a level beam several blocks long is one box.
   The reason it can't go is in the crosshair box's right-click line.
+  A sod or dirt block gets the same box where it can be refused: aimed at an empty cell over open air it shows green, or red with the reach line (`PlaceGhost._earth`; the coordinator's pick, draft pull request 1314); earth on ground, a wall or a block shows nothing.
+  Inside that box a tinted, see-through copy of the piece's own boxes (`solids`, drawn by `PlaceGhost.fill` in a second node, `Player._fill_node`) shows its real shape: a door's panel, a stair's steps, a roof's slope (asked for by Block, 2026-12-28; alpha about 0.045 and the frame lines at 22% of their strength, after he asked three times for it more translucent).
+  At most 96 boxes are filled, so a long beam stays cheap; it is one extra draw call while a piece is held.
   The rafter run preview (two clicks) draws one box per block of the run, since a sloping run's single box would cover space it doesn't take.
 - **No outline for a piece you can't make yet.**
   The grey, red-edged outline that holding part of a building piece's makings drew on the ground (`PlaceClues`, Block's progression aid 5) is gone, with its "Still to find" message: carrying sticks, cord or thread outlined a fence or panel wherever you looked (decided by Block, 2026-12-23, question 3110 (c)).

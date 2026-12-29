@@ -1,5 +1,7 @@
 # Questions 103900 to 103902: hunter track reading
 
+Nothing here waits on an answer; issue #1203 is closed.
+
 Raised while building Block's answer to [question 3553 (c)](q3550-footprints.md) (pull request 1039).
 The design is `docs/design/footprints.md`.
 Answered questions stay, marked answered, so their numbers are never reused.
@@ -15,3 +17,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 103902. **Should hunters also see a person count on player footprints?**
         Built: yes — player and shoe tracks read `(1 person)` or `(N people)` to a hunter, matching animal tracks (`(1 animal)` or `(N animals)`).
         Options: (a) **keep person counts on player footprints** (recommended: consistent rule for every track, useful in co-op or raids); (b) show counts only for wild animal tracks, leaving player footprints as a single count.
+        **Answered by Block (2026-12-29, on a card): (a), keep person counts on player footprints.**

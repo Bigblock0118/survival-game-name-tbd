@@ -10,6 +10,12 @@ extends RefCounted
 ## icon generator (textures/generator/icons_copper_voxel.py in the project files) reads the BOXES block
 ## between the markers below, so the icons and the models stay the same.
 
+## Engine metadata key of the shared part materials, "colour|metal" ->
+## StandardMaterial3D, so every built model's part of one colour draws with
+## one material (.claude/rules/rendering.md; a static var on a class_name
+## script can be set up again, so the table lives on Engine, as GameData's do).
+const MAT_META := "copper_models_mats"
+
 const COLORS := {
 	"cu": Color(0.76, 0.46, 0.27), "cu_d": Color(0.6, 0.34, 0.2), "cu_l": Color(0.88, 0.62, 0.4),
 	"sn": Color(0.74, 0.75, 0.76), "sn_d": Color(0.58, 0.59, 0.61), "sn_l": Color(0.86, 0.87, 0.88),
@@ -98,6 +104,27 @@ static func mesh(id: String) -> ArrayMesh:
 	return PotModels.build_boxes(boxes)
 
 
+## The shared material for parts of colour `colour_key`, recoloured for
+## `metal` ("" copper), made the first time it is asked for.
+static func part_material(colour_key: String, metal := "") -> StandardMaterial3D:
+	if not Engine.has_meta(MAT_META):
+		Engine.set_meta(MAT_META, {})
+	var cache: Dictionary = Engine.get_meta(MAT_META)
+	var key := "%s|%s" % [colour_key, metal]
+	if cache.has(key):
+		return cache[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = COLORS.get(colour_key, Color.GRAY)
+	if metal != "" and colour_key.begins_with("cu"):
+		m.albedo_color = StoneLooks.recolour(m.albedo_color, metal)
+	elif metal != "" and colour_key.begins_with("bz"):
+		m.albedo_color = StoneLooks.recolour_bronze(m.albedo_color, metal)   # iron smith's tongs (the bloomery, 2026-12-27)
+	m.roughness = 0.6 if colour_key.begins_with("cu") else 1.0
+	m.metallic = 0.5 if colour_key.begins_with("cu") else 0.0
+	cache[key] = m
+	return m
+
+
 ## The model as parts of its own colours (in the hand), grip at the origin.
 ## metal: drawn cast in that metal instead of copper ("bronze": its copper
 ## parts recoloured, StoneLooks).
@@ -112,15 +139,7 @@ static func build(id: String, metal := "") -> Node3D:
 	for k in by:
 		var mi := MeshInstance3D.new()
 		mi.mesh = PotModels.build_boxes(by[k])
-		var m := StandardMaterial3D.new()
-		m.albedo_color = COLORS.get(k, Color.GRAY)
-		if metal != "" and str(k).begins_with("cu"):
-			m.albedo_color = StoneLooks.recolour(m.albedo_color, metal)
-		elif metal != "" and str(k).begins_with("bz"):
-			m.albedo_color = StoneLooks.recolour_bronze(m.albedo_color, metal)   # iron smith's tongs (the bloomery, 2026-12-27)
-		m.roughness = 0.6 if str(k).begins_with("cu") else 1.0
-		m.metallic = 0.5 if str(k).begins_with("cu") else 0.0
-		mi.material_override = m
+		mi.material_override = part_material(k, metal)
 		root.add_child(mi)
 	root.position.y = -float(GRIP.get(id, 0.0))
 	return root
