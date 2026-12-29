@@ -81,15 +81,14 @@ static func refuse_lay(st: Dictionary) -> String:
 static func metal_ok(r: Dictionary, st: Dictionary) -> bool:
 	var never: Array = r.get("not_metals", [])
 	if not never.is_empty():
-		for p in st.get("state", {}).get("parts", []):
+		for p in ColdWork.metal_parts(st):
 			if never.has(str(p.get("material", ""))):
 				return false
 	var only: Array = r.get("metals", [])
 	if only.is_empty():
 		return true
-	for p in st.get("state", {}).get("parts", []):
-		if str(GameData.material(str(p.get("material", ""))).get("category", "")) == "metal":
-			return only.has(str(p["material"]))
+	for p in ColdWork.metal_parts(st):
+		return only.has(str(p["material"]))
 	return false
 
 
@@ -789,6 +788,8 @@ static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, to
 	var choices := []
 	for p in r["parts"]:
 		var src: String = p["from"]
+		if src != "input" and not have.has(src):
+			src = used_instead(r, src, have)
 		var st: Dictionary = wp["src"] if src == "input" else (have.get(src, [{}]) as Array)[0]
 		var ch: Dictionary = _choice(st, src == "input", have.get(src, []))
 		# A recipe can turn its source into another material (willow shoots
@@ -809,6 +810,21 @@ static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, to
 	if (wp["src"] as Dictionary).has("arsenic"):
 		out["arsenic"] = wp["src"]["arsenic"]
 	return out
+
+
+## The item that went in for the part `src`, where a stage takes something else
+## instead ("alt": copper wire for cordage, elk rawhide for red deer): what
+## the piece is made of is what was used. `src` itself when nothing did.
+static func used_instead(r: Dictionary, src: String, have: Dictionary) -> String:
+	for sg: Dictionary in stages(r):
+		var uses: Dictionary = sg.get("uses", {})
+		if not uses.has(src):
+			continue
+		for alt: Dictionary in sg.get("alt", []):
+			for k: String in alt.get("uses", {}):
+				if not uses.has(k) and not (have.get(k, []) as Array).is_empty():
+					return k
+	return src
 
 
 ## A tool with one part swapped for a new one (a stone knife's flake): the

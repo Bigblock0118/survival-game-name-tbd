@@ -33,3 +33,16 @@ Each finding was checked against `main` first; the ones that held up are fixed h
 - Traders value a thing by the wear it has left and by how fresh food is, and a band's own stores spoil. First draft on main.
 - `data/recipes.json` is split into a file for each goal in `data/recipes/` (`DataParts`), with one shared check of what a recipe needs (`RecipeRequirements`). First draft on main.
 - Older hold-to-work recipes move to the hand moves of [hands-on crafting](hands-on-crafting.md), agreed with that work.
+
+## Third pass: two more audits (approved by Block, 2026-12-28)
+
+Block shared a second audit from Gemini and one from Codex the same day; each finding was checked against the game, and Block approved seven small fixes, most serious first.
+They go in as one pull request, each its own commit.
+
+1. Spinning after a restart, and what a load and leaving leave behind ([saving](../design/saving.md), [co-op](../design/coop.md)). The timers are cleared when a friend comes back as well as on loading (asked for by Block). First draft on main.
+2. Forging can't be skipped ([forge](../design/forge.md), [crafting](../design/crafting.md)): what is made at an anvil can't be joined in the hands, and hammered, burnt or cracked metal comes back as it is, never as a fresh bar. First draft on main.
+3. Items keep what is in and on them ([what stacks together](../design/stack-state.md)): belts with tools, filled vessels, loose and twined cord, and the parts of a removed recipe. First draft on main.
+4. Shift+right click always lays craft stock ([inventory](../design/inventory.md)), a hewn beam, a slab and a copper spear too, on grass and soft ground too. First draft on main.
+5. The material you use is the one that counts ([crafting](../design/crafting.md)): copper wire for cordage and any hide on a shield, on the ground and in the hands. First draft on main.
+6. Tools on the belt count everywhere ([inventory](../design/inventory.md)). First draft on main.
+7. Small clean-up ([crafting](../design/crafting.md), [forge](../design/forge.md), [inventory](../design/inventory.md), [keys](../design/key-binds.md)): the list says when a craft needs a fire, iron burns by the hours in the coals, and wrong or missing messages. The two for left-behind sawdust and a joined player's recipe tip were asked for by Block. First draft on main.

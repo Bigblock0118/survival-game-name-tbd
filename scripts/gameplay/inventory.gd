@@ -264,8 +264,8 @@ static func refuse(inv: Dictionary, addr: String, st: Dictionary) -> String:
 				return "A container doesn't go inside a container."
 			if not d.get("pack", true):
 				return "%s doesn't fit in the basket." % name
-			if Belt.holds_pouch(st):
-				return "Take the pouches off the %s first: a container doesn't go inside a container." % name.to_lower()
+			if Belt.holds_anything(st):
+				return "Take the %s off the %s first." % [Belt.hung_word(st), name.to_lower()]   # what hangs on it can't be seen or reached in there (Block, 2026-12-28)
 		"belt":
 			var why := Belt.refuse(inv, st)
 			if why != "":
@@ -277,8 +277,8 @@ static func refuse(inv: Dictionary, addr: String, st: Dictionary) -> String:
 		"store":
 			if st.has("contents") and used_slots(st) > 0:
 				return "Empty the %s before you store it." % name.to_lower()
-			if Belt.holds_pouch(st):
-				return "Take the pouches off the %s before you store it." % name.to_lower()
+			if Belt.holds_anything(st):
+				return "Take the %s off the %s before you store it." % [Belt.hung_word(st), name.to_lower()]
 			var rack_why := Storage.refuse_item(inv.get("store_accepts", {}), str(st["item"]))
 			if rack_why != "":
 				return rack_why
@@ -320,6 +320,8 @@ static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 		return false   # and arsenical copper of different arsenic shares (Arsenic)
 	if SoakingJars.oak_tanned(a) != SoakingJars.oak_tanned(b):
 		return false   # oak-tanned leather and fur stay apart from brain-tanned (SoakingJars)
+	if (a.get("state", {}) as Dictionary).get("plies", 0) != (b.get("state", {}) as Dictionary).get("plies", 0):
+		return false   # a snare or net tied from twine stays apart from one of cord (Cords)
 	if not Domestication.same(a, b):
 		return false   # saved grain seed lines stay apart (Domestication)
 	return _materials_key(a) == _materials_key(b)
@@ -368,6 +370,17 @@ static func count_item(inv: Dictionary, item_id: String) -> int:
 	return n
 
 
+## How many of an item are there to be used up: one with something in it is not
+## a part to build with (StackState.filled; Block, 2026-12-28).
+static func count_free(inv: Dictionary, item_id: String) -> int:
+	var n := 0
+	for addr in addresses(inv):
+		var st = get_slot(inv, addr)
+		if st != null and st["item"] == item_id and not StackState.filled(st):
+			n += int(st["count"])
+	return n
+
+
 ## Every occupied slot as [addr, stack].
 static func stacks(inv: Dictionary) -> Array:
 	var out := []
@@ -375,6 +388,18 @@ static func stacks(inv: Dictionary) -> Array:
 		var st = get_slot(inv, addr)
 		if st != null:
 			out.append([addr, st])
+	return out
+
+
+## `stacks` with the tools hanging on the worn belt too: what to look through
+## for a tool to work with. Parts and stock are counted by `stacks`, so nothing
+## on the belt is ever used up.
+static func with_belt(inv: Dictionary) -> Array:
+	var out := stacks(inv)
+	var hung := Belt.hangs(inv)
+	for i in hung.size():
+		if hung[i] != null and not Belt.is_pouch(str(hung[i]["item"])):
+			out.append(["belt:%d" % i, hung[i]])
 	return out
 
 
@@ -523,7 +548,7 @@ static func take_item(inv: Dictionary, item_id: String, n: int) -> Array:
 		if n <= 0:
 			break
 		var st = get_slot(inv, addr)
-		if st != null and st["item"] == item_id:
+		if st != null and st["item"] == item_id and not StackState.filled(st):
 			var p := remove(inv, addr, n)
 			n -= int(p["count"])
 			removed.append(p)
@@ -617,7 +642,7 @@ static func quick_move(inv: Dictionary, from: String) -> String:
 					targets = _area_addrs(inv, "pack")
 				else:
 					targets = _area_addrs(inv, "hotbar")
-			"back", "offhand", "map":
+			"back", "offhand", "map", "belt":
 				targets = _area_addrs(inv, "hotbar") + _area_addrs(inv, "pack")
 			"pouch":
 				targets = _area_addrs(inv, "pack") + _area_addrs(inv, "hotbar")

@@ -1015,8 +1015,8 @@ func _open_workpiece(id: int) -> void:
 ## A recipe taken from the short list: say how to go on in the world.
 func _on_pick_chosen(id: int, rid: String) -> void:
 	var res := authority.request_craft_choose(local_pid, id, rid)
-	if not res.get("ok", false):
-		return
+	if not res.get("ok", false) or res.get("pending", false):
+		return   # a joined player's choice waits for the host, who may refuse it (Block, 2026-12-28)
 	var r := GameData.recipe(rid)
 	if Weaving.is_weave(r):
 		hud.tip("Weave one row at a time. At each crossing, left-click passes the weft (the strand you weave in) over, and right-click passes it under. In the marked row, gold bars mean over and blue marks mean under.", 10.0)
@@ -1147,6 +1147,9 @@ func _load_save(path: String) -> String:
 	hud.reset_gains()   # what the save carries was not picked up just now
 	NetSync.park_absent(authority, [1])   # the save's other players wait aside until they join, playing alone too: standing in the world they got hungry, were hunted and kept land round them (2026-12-28)
 	_unlock_notes = UnlockNotes.new()   # what the save hasn't unlocked yet is news again
+	player.forget()   # a beam half laid, a job half begun: they were the world before's
+	goals.forget()
+	hints.forget()
 	var pv: Dictionary = r["player_view"]
 	_ready_regions(pv["pos"])
 	player.position = pv["pos"]

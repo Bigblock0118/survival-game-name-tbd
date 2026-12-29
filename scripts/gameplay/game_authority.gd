@@ -324,9 +324,10 @@ func give(pid: int, item: String, n: int) -> int:
 	return give_stack(pid, Quality.make_stack(item, n))
 
 
-## Remove n of an item from anywhere in the inventory. False if not enough.
+## Remove n of an item from anywhere in the inventory (none with something in
+## it). False if not enough.
 func take(pid: int, item: String, n: int) -> bool:
-	if count_item(pid, item) < n:
+	if Inventory.count_free(inventory(pid), item) < n:
 		return false
 	Inventory.take_item(inventory(pid), item, n)
 	inventory_changed.emit(pid)
@@ -1506,8 +1507,7 @@ func from_save(d: Dictionary) -> void:
 		if p is Dictionary and (p as Dictionary).get("inv") is Dictionary:
 			Inventory.ensure_areas(p["inv"])   # the map slot, in saves from before it (no save version bump)
 	for pid in players:
-		players[pid]["last_swing"] = -100000
-		players[pid]["last_sip"] = -100000
+		LoadReset.restart_clocks(players[pid])
 		players[pid]["move_m"] = 0.0
 		players[pid].erase("open_store")
 		inventory_changed.emit(pid)

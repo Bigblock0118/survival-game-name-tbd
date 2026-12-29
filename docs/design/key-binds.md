@@ -2,7 +2,7 @@
 
 Asked for by Block, 2026-12-28 ("Keys can't be changed. This is a bigger job."); first draft on main (pull request 1059).
 
-- `KeyBinds` (`scripts/core/key_binds.gd`) holds every action a key does in play (`ACTIONS`: walking, hands, looking, hotbar slots 1 to 9 and the rest) with the key the game always had as its default.
+- `KeyBinds` (`scripts/core/key_binds.gd`) holds every action a key does in play (`ACTIONS`: walking, hands, looking, the hotbar slots there are (1 to 8) and the rest) with the key the game always had as its default.
   Game code asks for the action, never the key: `KeyBinds.held("use")` for a held key, `KeyBinds.is_press(event)` with `KeyBinds.action(event)` or `KeyBinds.hit(event, "use")` for a press, `KeyBinds.hotbar_slot(event)` for a number.
   `tests/smoke_key_binds.gd` fails when `main.gd`, `player.gd`, `spectator.gd`, the emote wheel or the trade and woodpile panels read a key directly.
 - A new action is one row in `ACTIONS` with a default key no other action has.
