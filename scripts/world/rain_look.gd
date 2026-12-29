@@ -103,7 +103,7 @@ func update(precip: float, slant: Vector2, cam: Vector3, world: VoxelWorld, delt
 ## The colour of the air, which the far rain is seen in (day, night and
 ## weather alike).
 func set_air(air: Color) -> void:
-	var c := Color(minf(air.r * 1.25, 1.0), minf(air.g * 1.25, 1.0), minf(air.b * 1.25, 1.0))
+	var c := Color(minf(air.r * 1.15, 1.0), minf(air.g * 1.15, 1.0), minf(air.b * 1.15, 1.0))
 	for m in _ring_mats:
 		m.set_shader_parameter("tint", c)
 	drip_mat.set_shader_parameter("tint", Color(minf(air.r * 1.5, 1.0), minf(air.g * 1.5, 1.0), minf(air.b * 1.5, 1.0)))

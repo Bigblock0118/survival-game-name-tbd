@@ -48,5 +48,5 @@ void fragment() {
 	sheet = smoothstep(0.35, 0.85, sheet);
 	float edge = smoothstep(-20.0, -12.0, local.y) * smoothstep(20.0, 4.0, local.y);
 	ALBEDO = dreary_look(tint);
-	ALPHA = (streak * 0.3 + sheet * 0.09 * amount) * edge * open;
+	ALPHA = (streak * (0.12 + 0.18 * amount) + sheet * 0.09 * amount) * edge * open;
 }
