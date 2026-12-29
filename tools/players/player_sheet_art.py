@@ -18,7 +18,6 @@ eye, green the iris, blue the pupil and lash line, alpha beard stubble.
 Everything is drawn here by numbers; no outside picture is used.
 """
 import json
-import os
 import re
 import zlib
 from pathlib import Path
@@ -260,10 +259,7 @@ def head(name="head", worn=1.0):
             m[14, out(i), 2] = 0.8                # the lid, flat across the top
         for i in range(0, 6):
             for y, k in ((15, 0.7), (16, 1.0)):
-                if EYES == "A":                   # a block of the iris alone, in two tones
-                    if 0 < i < 5:
-                        m[y, out(i), 1] = 0.62 * k
-                elif i in (2, 3):                 # the iris between dim corners
+                if i in (2, 3):                   # the iris between dim corners
                     m[y, out(i), 1] = 0.8 * k
                 else:
                     m[y, out(i), 0] = (0.62 if i in (1, 4) else 0.78) * k
@@ -665,7 +661,6 @@ def pack():
 
 # How far up a part soot and mud climb: hands, feet and hems are the worst.
 SOOT = 1.0
-EYES = os.environ.get("EYES", "A")
 GRIME = {"head": 0.0, "head_f": 0.0, "neck": 0.5, "chest": 0.35, "hand": 1.0, "forearm": 0.8, "foot": 1.0, "shin": 0.8}
 
 

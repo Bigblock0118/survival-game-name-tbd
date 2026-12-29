@@ -48,7 +48,7 @@ Open questions: `docs/questions/q3200-character-look.md`.
   Vintage Story is the reference for the look only: proportions, how much a face carries and how hair sits, seen in public screenshots; every shape and texel is this repository's own.
   The head is a plain box, which only the chosen jaw changes at its foot; the nose is a plain block (`NOSES` in `people_shapes.py`), each brow two thick blocks, straight or a little weary and never angled inward, and the ears lie flat (in the `nose_<nose>` layer).
   The eyes are heavy-lidded and tired: a flat lid six texels wide over an eye two texels high, centred and looking straight ahead, with no glint and no wet shine (Block, 2026-12-28).
-  Two versions of the eye are drawn while Block picks (`EYES` in `player_sheet_art.py`): A, a block of the iris's colour in two tones with no white, and B, a two-texel iris between muted off-white corners.
+  The iris is a block two texels wide between muted off-white corners, with no pupil of its own (picked by Block on a card, 2026-12-28, over a block of the iris alone with no white).
   The skin is clean and matt, with soft shading only: the hair's shadow, the sides and the jaw a little darker, a faint warmth over cheeks and nose, and a thin shadow under each eye; no lines, planes or lips (Block, 2026-12-28: "Strip out the overly realistic portrait anatomy").
   The mouth is a flat line of six texels in darker skin, darker at its ends, over a one-texel chin shadow.
   Face paint is rubbed on: strongest in the middle, fading at its edges, with the skin's shading showing through.

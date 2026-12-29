@@ -19,7 +19,7 @@ None of its files, textures or models are used.
 - **Mood**: colours drained and darkened, and soot in clumps on skin and clothes, most at hands, feet and hems (Block: "an overall dreary industrial feel").
 
 - **Block's first brief for a "gritty, weathered industrial survival style"** added planes, furrows and a shaded mouth; Block then asked to "strip out the overly realistic portrait anatomy", so the face is now clean matt skin with soft shading only, heavy flat eyelids, straight relaxed brows, a flat mouth of six texels, a plain block of a nose and a fringe in six chunky locks.
-- **Two eyes to pick from** (`EYES` in `player_sheet_art.py`): A has no white, B has muted corners.
+- **The eyes**: a two-texel block of the iris between muted off-white corners, picked by Block over one with no white.
 - **Fair and light skin** were a little too blue: the tint is now a ratio in linear light. That was a small part of the chalky look (0.015 of blue at most), so both tones are also a little deeper and warmer, and draining the colour keeps the warmth.
 
 Nothing changes in the save, in what co-op sends or in the character creator's choices.
