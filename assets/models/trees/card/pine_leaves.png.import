@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ccmwu7yd5r5dn"
+path="res://.godot/imported/pine_leaves.png-381519b0cdf1519fe55d3e744654873a.image"
+
+[deps]
+
+source_file="res://assets/models/trees/card/pine_leaves.png"
+dest_files=["res://.godot/imported/pine_leaves.png-381519b0cdf1519fe55d3e744654873a.image"]
+
+[params]
+

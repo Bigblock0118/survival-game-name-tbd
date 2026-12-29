@@ -2,6 +2,7 @@
 
 This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
 
+- Card trees are drawn in their place (Block, 2026-12-28; [card-trees.md](card-trees.md)); the voxel trees' files stay, and what follows is how they draw.
 - Every standing tree is made of 10 cm voxels in its species' natural shape (Kyle, 2026-12-28: "dont make the trees square just make them for voxels", then "use these trees" on the preview with 10 cm cells everywhere).
   Block's view of the oaks and birches, passed on by Kyle the same day: "way better good job".
   That replaces Block's 2026-12-19 choice of the older pack birch and oak over the first voxel ones (20 cm cells).

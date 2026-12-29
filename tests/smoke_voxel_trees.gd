@@ -3,12 +3,14 @@ extends RefCounted
 ## every species has them, on the voxel grid, standing on the ground, lighter
 ## further off, with far views; they take a tree's height and radius, follow
 ## the season, are cut and fall from the standing mesh, and hand over by the
-## Tree detail option.
+## Tree detail option. The card trees (Block, 2026-12-28;
+## docs/design/card-trees.md) are drawn in their place and held to the same.
 
 
 static func run(t) -> void:
 	print("-- voxel trees")
 	_models(t)
+	_cards(t)
 	_branches(t)
 	_views(t)
 	_sooner(t)
@@ -65,6 +67,55 @@ static func _models(t) -> void:
 		used[VoxelTrees.model_key("beech", id)] = true
 	t.check(used.size() == 2 and VoxelTrees.model_key("beech", 7) == VoxelTrees.model_key("beech", 7) and VoxelTrees.model_key("no_such", 1) == "",
 		"a tree's shape is picked by its id, always the same one")
+
+
+## Every species has card shapes, drawn instead of the voxel ones: the same
+## surfaces, on the ground, a lighter copy, far views, and far fewer triangles.
+static func _cards(t) -> void:
+	var bad: Array[String] = []
+	var most := 0
+	for sp: String in TreeLogic.SPECIES:
+		if not CardTrees.is_card_key(VoxelTrees.model_key(sp, 1)) or CardTrees.look(sp).is_empty():
+			bad.append(sp + ": no card tree or bark colours")
+			continue
+		var n := 0
+		while not BlockTextures.model("tree.%s~c%d" % [sp, n]).is_empty():
+			var key := "tree.%s~c%d" % [sp, n]
+			var m := BlockTextures.model(key)
+			n += 1
+			var tris := []
+			for lod in ["near", "far"]:
+				var path := str((m[lod] as Array)[0])
+				var mesh := ModelMeshes.merged(path) as ArrayMesh
+				if mesh == null or mesh.get_surface_count() != 3 or mesh.surface_get_name(0) != "trunk" or mesh.surface_get_name(2) != "leaf":
+					bad.append(path)
+					continue
+				var c := 0
+				for s in 3:
+					c += mesh.surface_get_array_index_len(s) / 3
+					var mat := mesh.surface_get_material(s) as ShaderMaterial
+					if mat == null or mesh.surface_get_format(s) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES == 0 \
+							or (mat.get_shader_parameter("leaf_tex" if s == 2 else "bark_tex") == null):
+						bad.append(path + ": material, picture or packing")
+				tris.append(c)
+				var ab := mesh.get_aabb()
+				if ab.position.y > 0.05 or ab.end.y < 5.0:
+					bad.append("%s stands %s" % [path, ab])
+			if tris.size() < 2 or tris[1] > tris[0] * 0.5:
+				bad.append("%s: the lighter copy isn't lighter %s" % [key, tris])
+			else:
+				most = maxi(most, tris[0])
+			var imp: Dictionary = m.get("impostor", {})
+			for k in ["albedo", "normal", "bare"]:
+				if k == "bare" and SeasonLook.leaf_params(sp).is_empty():
+					continue
+				var img: Image = (load(String(imp[k])) as Texture2D).get_image() if imp.has(k) else null
+				if img == null or not img.is_compressed() or not img.has_mipmaps():
+					bad.append("%s far view %s" % [key, k])
+		if n != 2:
+			bad.append("%s: %d shapes" % [sp, n])
+	t.check(bad.is_empty(), "every tree species is drawn as card trees, two shapes, a full and a lighter one, with far views (%s)" % ", ".join(bad.slice(0, 5)))
+	t.check(most > 0 and most < 8000, "no card tree is over 8,000 triangles (%d)" % most)
 
 
 ## Real branches between the trunk and the leaves, and a trunk that narrows
@@ -185,16 +236,16 @@ static func _views(t) -> void:
 			and is_equal_approx(light_in.y, (near_mat.get_shader_parameter("fade_out") as Vector2).x) and light_in.x < light_in.y and far_in.x < far_in.y
 	t.check(ok, "full, lighter and far trees overlap as they hand over, out to 25 m and 12.5 m on Low")
 	t.check(float(imp_mat.get_shader_parameter("sway")) == 1.0 and is_equal_approx(float(imp_mat.get_shader_parameter("specular_v")), 0.1)
-		and is_equal_approx(float(imp_mat.get_shader_parameter("shade")), float(VoxelTrees.look("beech").get("far_shade", 0.0))),
+		and is_equal_approx(float(imp_mat.get_shader_parameter("shade")), float(VoxelTrees.far_shade(key.trim_prefix("tree.")))),
 		"the far view sways with the model and takes its matt light and brightness")
 	var bending := true
-	for code_of in [VoxelTrees.SHADER, VoxelTrees.OPEN_SHADER, "res://scripts/entities/tree_impostor.gdshader"]:
+	for code_of in [VoxelTrees.SHADER, VoxelTrees.OPEN_SHADER, CardTrees.SHADER, CardTrees.OPEN_SHADER, CardTrees.LEAF_SHADER, "res://scripts/entities/tree_impostor.gdshader"]:
 		var names: Array = (load(code_of) as Shader).get_shader_uniform_list().map(func(u): return String(u["name"]))
 		var src := FileAccess.get_file_as_string(code_of)
 		if code_of != "res://scripts/entities/tree_impostor.gdshader":
 			src = FileAccess.get_file_as_string("res://scripts/entities/voxel_tree.gdshaderinc")
 		bending = bending and src.contains("tree_wind.gdshaderinc") and src.contains("tree_sway(") and not names.is_empty()
-	t.check(bending, "both voxel tree shaders and the far view bend in the wind, and compile")
+	t.check(bending, "the voxel and card tree shaders and the far view bend in the wind, and compile")
 	views.set_tree_distance(60.0)
 	# Right by the camera the lighter copy is there too, only for its shadow.
 	views.shadows = true
@@ -211,7 +262,7 @@ static func _views(t) -> void:
 	t.check((views._model_mmis[views._girth_path(e, m, near, xf)] as MultiMeshInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
 		"and still does after the Shadows option is set")
 	var leaf := mesh.surface_get_material(mesh.get_surface_count() - 1) as ShaderMaterial
-	var spruce := ModelMeshes.merged(str((BlockTextures.model("tree.spruce~0")["near"] as Array)[0]))
+	var spruce := ModelMeshes.merged(str((BlockTextures.model(VoxelTrees.model_key("spruce", 0))["near"] as Array)[0]))
 	var needles := spruce.surface_get_material(spruce.get_surface_count() - 1) as ShaderMaterial
 	t.check(leaf.get_shader_parameter("deciduous") == true and leaf.get_shader_parameter("autumn_col") == SeasonLook.leaf_params("beech")["autumn_col"]
 		and needles.get_shader_parameter("deciduous") != true and needles.get_shader_parameter("shoots") == true,

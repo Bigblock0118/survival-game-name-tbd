@@ -1422,6 +1422,8 @@ static func prewarm_models() -> void:
 			continue   # drawn as its voxel model; the pack file is never loaded
 		if k.begins_with("tree.") and not k.contains("~") and not BlockTextures.model(k + "~0").is_empty():
 			continue   # drawn as its voxel trees; the older model is never loaded
+		if k.begins_with("tree.") and k.contains("~") and not VoxelTrees.drawn(k):
+			continue   # drawn as its card trees
 		var m := BlockTextures.model(k)
 		for list in [m.get("near", []), m.get("far", [])]:
 			for p in list:
@@ -1560,7 +1562,7 @@ func _impostor_look(sp: String) -> Dictionary:
 				# bright as its cells (data/voxel_trees.json "far_shade").
 				mat.set_shader_parameter("specular_v", 0.1)
 				mat.set_shader_parameter("sway", 1.0)
-				mat.set_shader_parameter("shade", float(VoxelTrees.look(species).get("far_shade", 1.0)))
+				mat.set_shader_parameter("shade", VoxelTrees.far_shade(sp))
 		look = {"mesh": mesh, "material": mat, "h": float(imp.get("h", 10.0))}
 	_impostors[sp] = look
 	return look

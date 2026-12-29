@@ -58,11 +58,11 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - **Tree look trial (asked for by Block, 2026-12-28; partly built, branch `claude/project-thread-owsnbq`, pull request 1158):** one oak and one spruce are tried first and shown beside grass, dirt and a person at dawn, noon and dusk, before any other species changes.
   Block's audit suggests rounded crown light, sun through the leaves, a darker trunk foot, noise in place of the dot grid, and handing over to the far view at about 45 to 55 m.
   The audit also asks for one muted woodland palette across all 15 species, shaped apart by warmth and outline (not changed yet).
-  Block also asked to try painted leaf cards (2026-12-28, question 115802): a card oak and spruce are built in `tools/trees/card_proto/` to compare, not in the game.
+  Block also asked to try painted leaf cards (2026-12-28, question 115802): a card oak and spruce were built to compare.
   Block then chose to build them: "build card trees with current design style make them look natural in our world" (Block, 2026-12-28).
   Redrawn in the blocks' 64 pixels a metre and muted colours, with the game's own bark pictures, root flare and the dreary light (first draft on branch `claude/project-thread-owsnbq`, pull request 1158; in pictures only).
   Block then chose them: "go with card trees" (Block, 2026-12-28).
-  Next step: the build plan in [card-trees](card-trees.md); the voxel trees stay in the game until Kyle says yes (#1294).
+  Then "build all trees in the card style" (Block, 2026-12-28): all 15 species are built on pull request 1158; what is next is in [card-trees](card-trees.md), and the voxel trees stay on main until Kyle says yes (#1294).
   Putting card trees in the game would change Kyle's voxel trees, so it needs Kyle's yes, and it would depart from Block's blocky voxel art rule of 2026-12-18.
   Built as shader settings that are off in the game (`docs/design/voxel-trees.md`); next step: an answer on the far view (#1294).
   The hand-over distance is not changed: a light copy is 20,000 to 72,000 triangles, so it needs a cheaper copy or a frame-time run first.

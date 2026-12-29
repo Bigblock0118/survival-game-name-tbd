@@ -233,7 +233,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 
 - [Blocks and materials](docs/roadmap/blocks-and-materials.md)
 - [Art and textures](docs/roadmap/art-and-textures.md)
-- [Card trees (chosen by Block, 2026-12-28; plan, not in the game)](docs/roadmap/card-trees.md)
+- [Card trees (chosen by Block, 2026-12-28; built on pull request 1158, waits for Kyle's yes)](docs/roadmap/card-trees.md)
 - [Code structure](docs/roadmap/code-structure.md)
 - [Fixes from the outside code review](docs/roadmap/code-review-fixes.md)
 - [Release guardrails: testing tools off by default, saving before a join, older saves carried forward (asked for by Block, 2026-12-28)](docs/roadmap/release-guardrails.md)

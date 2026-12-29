@@ -10,6 +10,8 @@ extends SceneTree
 ##   xvfb-run -a godot --path . --rendering-driver vulkan -s res://tools/trees/bake_voxel_trees.gd -- [key ...]
 ## (keys such as beech~0; all of them without any), then
 ## `godot --headless --path . --import`.
+## With `cards` as the first word it bakes the card trees instead
+## (save_card_trees.gd; keys such as beech~c0, into trees/card/far/).
 
 const FRAMES := 16
 const COLS := 4
@@ -17,10 +19,12 @@ const FRAME_MAX := 512    # longest side of one frame in pixels
 const OUT := "trees/voxel/far/"
 const Saver := preload("res://tools/trees/save_voxel_trees.gd")
 const Pack := preload("res://tools/trees/bake_impostors.gd")
+const Cards := preload("res://tools/trees/save_card_trees.gd")
 
 var _vp: SubViewport
 var _cam: Camera3D
 var _mi := MeshInstance3D.new()
+var _out := OUT
 
 
 func _initialize() -> void:
@@ -28,7 +32,13 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/models/" + OUT))
+	var only := Array(OS.get_cmdline_user_args())
+	var cards: bool = not only.is_empty() and only[0] == "cards"
+	if cards:
+		only.pop_front()
+		_out = "trees/card/far/"
+	var list: String = Cards.LIST if cards else Saver.LIST
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/models/" + _out))
 	_vp = SubViewport.new()
 	_vp.transparent_bg = true
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -47,23 +57,24 @@ func _run() -> void:
 	_vp.add_child(_cam)
 	_vp.add_child(_mi)
 	root.add_child(_vp)
-	var models: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Saver.LIST))["models"]
-	var only := OS.get_cmdline_user_args()
+	var models: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(list))["models"]
 	var baked := {}
 	for key: String in models:
 		var name := key.trim_prefix("tree.")
 		if only.is_empty() or only.has(name):
-			baked[key] = await _bake(key, name.replace("~", "_"))
+			baked[key] = await _bake(key, name.replace("~", "_"), "res://assets/models/" + String((models[key]["far"] as Array)[0]))
 	# Read again: several bakes may run side by side.
-	models = JSON.parse_string(FileAccess.get_file_as_string(Saver.LIST))["models"]
+	models = JSON.parse_string(FileAccess.get_file_as_string(list))["models"]
 	for key: String in baked:
 		models[key]["impostor"] = baked[key]
-	Saver.write_list(models)
+	if cards:
+		Cards.write_list(models)
+	else:
+		Saver.write_list(models)
 	quit()
 
 
-func _bake(key: String, name: String) -> Dictionary:
-	var path := "res://assets/models/trees/voxel/%s_mid.res" % name
+func _bake(key: String, name: String, path: String) -> Dictionary:
 	var mesh := VoxelTrees.mesh(path)
 	var box := mesh.get_aabb()
 	var y0 := box.position.y - box.size.y * 0.01
@@ -96,17 +107,35 @@ func _bake(key: String, name: String) -> Dictionary:
 			var c := normal.get_pixel(x, y)
 			c.a = depth.get_pixel(x, y).r
 			normal.set_pixel(x, y, c if albedo.get_pixel(x, y).a > 0.5 else Color(0, 0, 0, 0))
-	var look := {"albedo": OUT + name + "_albedo.png", "normal": OUT + name + "_normal.png", "frames": FRAMES, "cols": COLS,
+	var look := {"albedo": _out + name + "_albedo.png", "normal": _out + name + "_normal.png", "frames": FRAMES, "cols": COLS,
 		"half_w": snappedf(half_w, 0.001), "y0": snappedf(y0, 0.001), "y1": snappedf(y1, 0.001)}
+	if _out != OUT:
+		albedo = _rounded(albedo)
+		normal = _rounded(normal)
 	albedo.save_png("res://assets/models/" + String(look["albedo"]))
 	normal.save_png("res://assets/models/" + String(look["normal"]))
 	if drops:
 		var bare := await _atlas(fw, fh, y0, y1, {"bake": 1, "leaf_seen": 0.0})
 		Pack.fill_clear(bare, fw, fh)
-		look["bare"] = OUT + name + "_bare.png"
+		look["bare"] = _out + name + "_bare.png"
+		if _out != OUT:
+			bare = _rounded(bare)
 		bare.save_png("res://assets/models/" + String(look["bare"]))
 	print("baked ", name, " ", fw, "x", fh)
 	return look
+
+
+## Painted leaves make far pictures that pack badly; with colours rounded to
+## 5 bits a channel they are a third smaller, and the video compression hides
+## it. Alpha stays as it is.
+static func _rounded(img: Image) -> Image:
+	img.convert(Image.FORMAT_RGBA8)
+	var data := img.get_data()
+	for i in range(0, data.size(), 4):
+		data[i] = (data[i] & 0xF8) | 4
+		data[i + 1] = (data[i + 1] & 0xF8) | 4
+		data[i + 2] = (data[i + 2] & 0xF8) | 4
+	return Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, data)
 
 
 ## One atlas of the model with these shader settings.
