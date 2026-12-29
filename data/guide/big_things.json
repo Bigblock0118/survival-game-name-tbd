@@ -1,0 +1,29 @@
+{
+	"_about": "Field guide page for big things put up piece by piece (Block, question 109104). Keep it in step with docs/design/building-big-things.md, BuildSites and data/hand_moves/big.json.",
+	"chapters": [
+		{
+			"id": "mechanics",
+			"entries": [
+				{
+					"id": "big_things",
+					"title": "Putting up big things",
+					"text": [
+						"Racks, fish frames, the {recipe:raised_cache|raised cache}, the {recipe:compost_bin|compost bin}, the {recipe:warp_loom|loom}, the {recipe:hide_boat|hide boat}, the {recipe:travois|pole drag sled}, the {recipe:plank_sledge|plank sledge} and the {recipe:cart_bed|cart} are too big to make in your lap. You put them up piece by piece where they will stand.",
+						"[b]Starting one.[/b] Lay its first piece down as for any craft ({recipe:drying_rack|a drying rack} starts from a stick, most others from a pole or a stake) and pick the thing with E. You get the piece back, and an outline of the whole thing follows where you look: green where it can stand, red where it can't, and the box under the crosshair says why. Right-click to start it there. It needs fairly level ground, clear of tall grass. If you change your mind, Shift+right-click lays the piece down for something else.",
+						"[b]Setting the parts.[/b] The next part's place shows in gold. Hold that part and right-click to set it. The parts that come later show faintly.",
+						"[b]Fixing them.[/b] Hold the left mouse button and go from mark to mark, as with {entry:hand_moves|other work by hand}: lash a joint, drive a peg, bend a rib in, sew a hide on. Carry the cordage, rods or hides it takes, and hold the tool the box asks for. Walk round a boat or a cart to reach its far side.",
+						"[b]Finish what you begin.[/b] Tie one joint off before you go to the next, and sew along a seam without jumping. While a joint is half done its own marks stay gold and the others turn pale. Going to a pale one leaves the joint loose, which lowers the quality a little.",
+						"[b]Taking it back.[/b] Press E and the last part comes out again, with the cordage that held it. Hold E to take it all apart. You get back just what went in.",
+						"[b]Leaving it.[/b] A half-built one stays where it is until you come back. In a shared world friends can set parts and tie joints on it at the same time as you.",
+						"When the last mark is done it stands there, ready to use. You can still pick it up and set it down somewhere else."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"piece by piece": ["outline", "gold place"],
+		"build a rack": ["drying rack", "fish frame"],
+		"half built": ["take back", "parts"]
+	}
+}

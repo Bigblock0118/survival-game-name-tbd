@@ -436,6 +436,8 @@ static func ray_hit(e: Dictionary, origin: Vector3, dir: Vector3) -> Variant:
 			return _trunk_hit(e, origin, dir)
 		"animal", "carcass":
 			return animal_hit(e, origin, dir)
+	if BuildSites.is_site(e):
+		return BuildParts.ray_hit(e, origin, dir)   # its poles and marks, not the space between them
 	var pb := placed(e)
 	if not pb.is_empty():
 		return box_hit(pb[0], pb[1], origin, dir)
