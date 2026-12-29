@@ -15,8 +15,8 @@ His style guide keeps block textures flat and evenly lit, so the light carries t
   - Fire: burning fires can cast shadows (Graphics "Firelight shadows", on with the High preset); bloom adds a glow round flames and the sun.
   - **Held lights cast shadows (asked for by Block, 2026-12-18; first draft):** a lit torch or fat lamp in your hand or off-hand, or in another player's, casts flickering shadows under the same "Firelight shadows" option.
     A light never takes shadows from whoever holds it (their hand, arm, body and torch), so it doesn't black out the view; other players and everything else still throw shadows from it.
-    To keep it cheap, only the 2 held lights nearest the camera cast shadows at once (your own is always one of them); the rest still light.
-    Torches and lamps set in the ground stay shadowless for now (question 480).
+    Held and placed torches and lamps share two shadows (Block, question 480).
+    Only the two lights nearest the camera cast shadows at once, and the rest still give light.
   - Graphics options: "Bloom", "Firelight shadows" and "Night brightness" (how dark nights are, for screens and taste; 50% is as tuned).
   - Hooks: `WorldLighting.overcast` (0-1) dims the sun, greys the sky and thickens fog, for weather; `SkyLight.sun_dir`'s declination and latitude arguments are where seasons and latitude climates plug in.
     Seasons and weather now drive them: `main._update_lighting` sets `overcast` from `Weather.at` (cloud) and `WorldLighting.declination` from `Calendar.light_phase` (up to 23.44° at midsummer), passed through `SkyLight.state`; latitude waits for latitude climates.

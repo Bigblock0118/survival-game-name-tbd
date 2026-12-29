@@ -1,5 +1,7 @@
 # Open questions 3040–3049: sea life
 
+Unanswered questions here are open as issue #1226: answer there.
+
 Part of the open questions in `ROADMAP.md`; the plan is in `docs/roadmap/ocean-and-coasts.md` and the design in `docs/design/sea-life.md`.
 Claimed by the sea life branch (Claude Code, 2026-12-23).
 

@@ -84,14 +84,14 @@ static func eased(v: Dictionary) -> bool:
 
 
 ## Use one remedy (call refusal first). Returns the message for the player.
-static func use(v: Dictionary, item_id: String, quality := 50.0) -> String:
+static func use(v: Dictionary, item_id: String, quality := 50.0, worth := 1.0) -> String:
 	var r := remedy_of(item_id)
 	var c := cfg()
 	var parts := PackedStringArray()
 	var heal := float(r.get("heal", 0.0))
 	if heal > 0.0:
 		# Better-made dressings and salves work a little better.
-		heal *= lerpf(float(c["quality_low"]), float(c["quality_high"]), clampf(quality / 100.0, 0.0, 1.0))
+		heal *= lerpf(float(c["quality_low"]), float(c["quality_high"]), clampf(quality / 100.0, 0.0, 1.0)) * worth   # a poor batch of salve (PoorBatch)
 		heal = minf(heal, float(c["max_mend"]) - mend_left(v))
 		var rate := heal / (maxf(1.0, float(r.get("minutes", 1.0))) / 60.0)   # per game hour
 		v["mend_rate"] = maxf(rate, float(v.get("mend_rate", 0.0))) if mend_left(v) > 0.0 else rate
@@ -174,6 +174,6 @@ static func describe(item_id: String) -> PackedStringArray:
 		lines.append("Also a drink: water +%d" % roundi(float(r["water"])))
 	if float(r.get("settles_h", 0.0)) > 0.0:
 		lines.append("Remedy: settles an upset stomach within %d game hour%s" % [roundi(float(r["settles_h"])), "" if roundi(float(r["settles_h"])) == 1 else "s"])
-	lines.append("Right-click it on the hotbar to use one" if float(r.get("heal", 0.0)) > 0.0 or float(r.get("eases_h", 0.0)) > 0.0
-		else "Right-click it on the hotbar to swallow some while your stomach is upset")
+	lines.append("Hold right click with it in hand to use one" if float(r.get("heal", 0.0)) > 0.0 or float(r.get("eases_h", 0.0)) > 0.0
+		else "Hold right click with it in hand to swallow some while your stomach is upset")
 	return lines

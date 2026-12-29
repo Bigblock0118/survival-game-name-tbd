@@ -44,12 +44,13 @@ const MOTIONS_PATH := "res://data/motions.json"
 ## its motions replace motions.json's of the same name.
 const MOTION_PACK_PATH := "res://data/motion_pack.json"
 const HAND_MOVES_PATH := "res://data/hand_moves.json"
+const PLAYER_SHEET_PATH := "res://data/player_sheet.json"
 const METAL_PATH := "res://data/metal.json"
 const SMITHING_PATH := "res://data/smithing.json"   # forging by hand (Smithing; Block, 2026-12-28)
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing", "ammo"]
 ## Block's wear slots (M4.1 hide work). "back" is the worn container.
-const WEAR_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes", "back"]
+const WEAR_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes", "neck", "back"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 const SURVIVAL_SECTIONS := ["equipment", "climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water", "shelter"]
 const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "reap", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "groove", "shoot", "till", "hew", "crush", "hammer", "forge", "saw"]
@@ -150,6 +151,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	var sg := _read(SMITHING_PATH, errors)
 	var cv := _read(CAVES_PATH, errors)
 	var hm := _read(HAND_MOVES_PATH, errors)
+	var psh := _read(PLAYER_SHEET_PATH, errors)
 	HandMoves.merge_parts(hm, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
@@ -180,6 +182,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 		"smithing": sg,
 		"caves": cv,
 		"hand_moves": hm,
+		"player_sheet": psh,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
@@ -194,6 +197,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	Footsteps.validate(db["sound"], errors)
 	Settlements.validate(errors)   # data/trade.json (settlements, first test version)
 	DataRefs.new().validate(db, errors, Settlements.data())
+	Guard.validate(db, errors)   # shields and armour (Kyle, 2026-12-28)
 	Pvp.validate(db["survival"], errors)   # PvP numbers (Kyle, 2026-12-28)
 	Jimbo.validate(db["survival"], errors)   # the Jimbo debuff's numbers (Block, 2026-12-23)
 	Classes.validate(errors)   # the classes on the character creator (Block, 2026-12-23)
@@ -223,6 +227,11 @@ static func climate(section: String) -> Dictionary:
 ## Player action motions (data/motions.json, ActionMotions).
 static func motions() -> Dictionary:
 	return _db()["motions"]
+
+
+## Where the player's parts lie on their painted sheet (PlayerMesh).
+static func player_sheet() -> Dictionary:
+	return _db()["player_sheet"]
 
 
 ## Crafts worked by hand moves (data/hand_moves.json, HandMoves).
@@ -847,8 +856,8 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 	for sp in species:
 		var d: Dictionary = species[sp]
 		var w := "plants.json %s" % sp
-		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "under_beech", "under_crab_apple", "under_wild_cherry", "outcrop_edge", "marsh", "moor", "moor_wet", "sea_beach", "sea_edge", "sea_flats", "sea_sand", "sea_gravel", "floodplain", "stump", "bog", "bog_pool", "fen", "sea_island", "sea_meadow", "sea_oyster", "sea_reef", "sea_rocks", "farmed", "moor_taiga", "taiga", "taiga_wet"].has(d.get("where", "")):
-			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|under_beech|under_crab_apple|under_wild_cherry|outcrop_edge|marsh|moor|moor_wet|sea_beach|sea_edge|sea_flats|sea_sand|sea_gravel|floodplain|stump|bog|bog_pool|fen|sea_island|sea_meadow|sea_oyster|sea_reef|sea_rocks|farmed|moor_taiga|taiga|taiga_wet" % w)
+		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "under_beech", "under_crab_apple", "under_wild_cherry", "outcrop", "marsh", "moor", "moor_wet", "sea_beach", "sea_edge", "sea_flats", "sea_sand", "sea_gravel", "floodplain", "stump", "bog", "bog_pool", "fen", "sea_island", "sea_meadow", "sea_oyster", "sea_reef", "sea_rocks", "farmed", "moor_taiga", "taiga", "taiga_wet"].has(d.get("where", "")):
+			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|under_beech|under_crab_apple|under_wild_cherry|outcrop|marsh|moor|moor_wet|sea_beach|sea_edge|sea_flats|sea_sand|sea_gravel|floodplain|stump|bog|bog_pool|fen|sea_island|sea_meadow|sea_oyster|sea_reef|sea_rocks|farmed|moor_taiga|taiga|taiga_wet" % w)
 		if d.has("hidden_stage"):
 			var hs := []
 			for stg3 in d.get("stages", []):
@@ -875,6 +884,9 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 				errors.append("%s: height_m [min, max] needs 0 < min <= max" % w)
 		elif float(hm) <= 0.0:
 			errors.append("%s: height_m (how tall its sprite stands) must be above 0" % w)
+		var box = d.get("box_m")
+		if box != null and (not box is Array or (box as Array).size() != 2 or float(box[0]) <= 0.0 or float(box[0]) > 1.0 or float(box[1]) <= 0.0):
+			errors.append("%s: box_m (the box it is aimed at by) must be [across, up to 1, tall], above 0" % w)
 		# Growth stages and clumps (PlantGrowth, PlantPlacement).
 		var last := -1.0
 		for stg in d.get("stages", []):
@@ -1303,6 +1315,7 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 				errors.append("%s: lays with must be [item, count] of known items" % w)
 		if d.has("fish_run"):
 			errors.append_array(FishRuns.validate(sp, d["fish_run"]))   # the eels' run (FishRuns)
+	errors.append_array(WildFliers.validate(an.get("species", {}), an))
 	# Game and fish stocks (WildStocks, question 2210): each species in one group at most.
 	var stocks: Dictionary = an.get("stocks", {})
 	if float(stocks.get("cell_m", 0.0)) <= 0.0:
@@ -1797,7 +1810,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 		"hydration": ["start", "drain_per_hour", "exertion_drain_per_hour", "sleep_mult", "sip_amount", "sip_seconds",
 			"fatal_hours_at_zero", "stages"],
 		"nutrition": ["start_kcal", "max_kcal", "burn_per_hour", "exertion_burn_per_hour", "shiver_burn_per_hour",
-			"stomach_size", "digest_per_hour", "fatal_hours_starving", "group_start", "group_fade_per_hour", "group_low",
+			"stomach_size", "digest_per_hour", "eat_hold_s", "eat_cue_s", "eat_next_s", "fatal_hours_starving", "group_start", "group_fade_per_hour", "group_low",
 			"groups", "stages"],
 		"fatigue": ["start_awake", "exertion_extra_per_hour", "full_rest_hours", "full_rest_floor_h", "min_to_sleep", "sleep_min_core_c",
 			"wake_below_core_c", "collapse_hours", "sleep_time_scale", "stages"],

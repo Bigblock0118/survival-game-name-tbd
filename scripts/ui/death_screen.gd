@@ -31,7 +31,22 @@ const TIPS := {
 	"burns": "Standing in fire burns you. If you step into the flames, get out at once.",
 	"fall": "Climb down from high places instead of jumping. A heavy load makes a fall hurt more, and deep water softens it.",
 	"heatstroke": "Summer sun, heavy clothes and hard work make you hot. Rest in the shade, drink, or cool off in water before you overheat.",
+	# Animals that bite, gore or sting, by species (Block, 2026-12-28: every death teaches something).
+	"wolf": "Wolves rush in from where you aren't looking, but they keep clear of a burning fire. Get to one and stand by it.",
+	"bear": "Give a brown bear plenty of room. A burning fire close by stops it charging you.",
+	"boar": "A wild boar charges if you come close, and fire won't stop it. Keep your distance.",
+	"aurochs": "An aurochs turns on anyone who hurts it or comes too close. Give the herd plenty of room.",
+	"elk": "A wounded elk turns on its hunter. Be ready to get clear after your first blow.",
+	"adder": "An adder hisses in the grass close by before you tread on it. Stand still and look, or sneak. Shoes stop the bite.",
+	"wolverine": "A wolverine goes for you if you crowd it. Back away and give it room.",
+	"walrus": "A walrus defends its beach all year. Keep away from where they haul out.",
+	"grey_seal": "Some grey seal bulls defend their beach in autumn. Don't walk in among them.",
+	"lions_mane_jellyfish": "Watch the water for jellyfish and swim round them. Clothes keep off part of the sting.",
+	"moon_jellyfish": "Watch the water for jellyfish and swim round them. Clothes keep off part of the sting.",
+	"common_stingray": "Sneak through sandy shallows so a stingray glides off before you step on it. Shoes help too.",
+	"conger_eel": "A conger eel bites from among the rocks. Stay out of the water near one.",
 }
+const PVP_TIP := "Hold right click with a shield in your other hand to turn blows from the front. Armour helps from every side."
 
 var _shade: ColorRect
 var _panel: PanelContainer
@@ -61,12 +76,19 @@ func _init() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	_panel = PanelContainer.new()
-	_panel.add_theme_stylebox_override("panel", HUD.panel_style(Color(0.05, 0.04, 0.03, 0.94)))
+	MenuSkin.dress(_panel, Color(0.05, 0.04, 0.03, 0.94))
 	_panel.custom_minimum_size = Vector2(460, 0)
 	center.add_child(_panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
 	_panel.add_child(box)
+	var skull := TextureRect.new()   # the death screen's medallion, over its words
+	skull.texture = UiStyle.menu_art("death")
+	skull.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	skull.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	skull.custom_minimum_size = Vector2(56, 56)
+	skull.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	box.add_child(skull)
 	_title = _line(box, 34)
 	_title.add_theme_font_override("font", UiStyle.heading_font())
 	_title.add_theme_color_override("font_color", Color(0.86, 0.36, 0.26))
@@ -75,9 +97,10 @@ func _init() -> void:
 	_body.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
 	_tip = _line(box, 15)
 	_tip.add_theme_color_override("font_color", UiStyle.ACCENT)
-	_wake_btn = _button(box, "Get up", wake_pressed)
-	_load_btn = _button(box, "Load last save", load_pressed)
-	_menu_btn = _button(box, "Main menu", menu_pressed)
+	box.add_child(HSeparator.new())
+	_wake_btn = _button(box, "Get up", "resume", wake_pressed)
+	_load_btn = _button(box, "Load last save", "reload", load_pressed)
+	_menu_btn = _button(box, "Main menu", "home", menu_pressed)
 
 
 func _line(box: VBoxContainer, size: int) -> Label:
@@ -90,9 +113,10 @@ func _line(box: VBoxContainer, size: int) -> Label:
 	return l
 
 
-func _button(box: VBoxContainer, text: String, sig: Signal) -> Button:
+func _button(box: VBoxContainer, text: String, medallion: String, sig: Signal) -> Button:
 	var b := Button.new()
 	b.text = text
+	UiStyle.menu_button(b, medallion)
 	b.pressed.connect(sig.emit)
 	box.add_child(b)
 	return b
@@ -172,7 +196,17 @@ static func texts(info: Dictionary) -> Dictionary:
 	if deaths > 1:
 		lines.append("Deaths in this world: %d." % deaths)
 	return {"title": "You died", "cause": "Of %s." % PlayerSurvival.cause_text(cause),
-		"body": "\n".join(lines), "tip": str(TIPS.get(cause, "Keep your distance from wild animals." if not Animals.spec(cause).is_empty() else ""))}
+		"body": "\n".join(lines), "tip": tip_for(cause)}
+
+
+## The line of advice for a death by `cause`, "" when there is none. An
+## animal with no line of its own still gets the general one.
+static func tip_for(cause: String) -> String:
+	if cause.begins_with(Pvp.CAUSE):
+		return PVP_TIP
+	if TIPS.has(cause):
+		return TIPS[cause]
+	return "Keep your distance from wild animals." if not Animals.spec(cause).is_empty() else ""
 
 
 ## "You lasted 2 days and 5 hours."

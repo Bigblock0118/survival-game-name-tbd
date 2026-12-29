@@ -1,5 +1,7 @@
 # Questions 111201 to 111205: the pack saddle and the ox cart
 
+Unanswered questions here are open as issue #1214: answer there.
+
 Raised by step three of cattle (Block, 2026-12-28: "Yes, after the sledge works"; `docs/design/draft-animals.md`), pull request 1112, and by step four, the ox cart (Block, 2026-12-28: "Bronze, carts: oxen pull them, so roads become worth building"), in the same pull request.
 See "Open questions" in `ROADMAP.md` for the rules.
 

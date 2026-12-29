@@ -1,5 +1,7 @@
 # Questions 1130 to 1139
 
+Unanswered questions here are open as issue #1215: answer there.
+
 Raised by Block's asks "Firepits should spread to tall grass" and "We need some more fire spread dangers even if a pit doesn't spread" (2026-12-20).
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.

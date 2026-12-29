@@ -79,15 +79,15 @@ voxel Grass | bark_tub	1622232850
 voxel Grass | mortar_stone	2544674844
 voxel Grass | drying_rack	2137886114
 voxel Grass | storage_basket	3414597039
-voxel Grass | meat_raw	1300329438
-voxel Grass | acorns	1703399480
-voxel Grass | willow_tea	972526628
+voxel Grass | meat_raw	2102656901
+voxel Grass | acorns	2196539583
+voxel Grass | willow_tea	70936875
 voxel Grass | ochre_powder	3585175927
 voxel Grass | red_paint	236746361
 voxel Grass | red_water_paint	236746361
 voxel Grass | bark_torch	477760203
 voxel Grass | fat_lamp	3904064200
-voxel Grass | tallow	12297952
+voxel Grass | tallow	3292400327
 voxel Grass | smouldering_amadou	236746361
 voxel Grass | plank_sluice	236746361
 voxel Grass | panning_dish	236746361
@@ -127,15 +127,15 @@ voxel Limestone | bark_tub	815410454
 voxel Limestone | mortar_stone	5468448
 voxel Limestone | drying_rack	1552803878
 voxel Limestone | storage_basket	1508931251
-voxel Limestone | meat_raw	2063502818
-voxel Limestone | acorns	440027836
-voxel Limestone | willow_tea	1286032552
+voxel Limestone | meat_raw	1348860937
+voxel Limestone | acorns	3223598531
+voxel Limestone | willow_tea	2238059567
 voxel Limestone | ochre_powder	3381269371
 voxel Limestone | red_paint	3811142525
 voxel Limestone | red_water_paint	3811142525
 voxel Limestone | bark_torch	273853647
 voxel Limestone | fat_lamp	2488472140
-voxel Limestone | tallow	1396439012
+voxel Limestone | tallow	2716704331
 voxel Limestone | smouldering_amadou	3811142525
 voxel Limestone | plank_sluice	3811142525
 voxel Limestone | panning_dish	3811142525
@@ -181,15 +181,15 @@ voxel tilled | bark_tub	1468412841
 voxel tilled | mortar_stone	3754136563
 voxel tilled | drying_rack	1494646297
 voxel tilled | storage_basket	2455709062
-voxel tilled | meat_raw	4144148853
-voxel tilled | acorns	3656972463
-voxel tilled | willow_tea	879026459
+voxel tilled | meat_raw	3932050300
+voxel tilled | acorns	3387724694
+voxel tilled | willow_tea	318859394
 voxel tilled | ochre_powder	3935370510
 voxel tilled | red_paint	3128352592
 voxel tilled | red_water_paint	3128352592
 voxel tilled | bark_torch	827954786
 voxel tilled | fat_lamp	2259348991
-voxel tilled | tallow	205873335
+voxel tilled | tallow	3980952318
 voxel tilled | smouldering_amadou	3128352592
 voxel tilled | plank_sluice	3128352592
 voxel tilled | panning_dish	3128352592
@@ -226,15 +226,15 @@ voxel bedding | bark_tub	3022992793
 voxel bedding | mortar_stone	2796841443
 voxel bedding | drying_rack	1867959817
 voxel bedding | storage_basket	3795998651
-voxel bedding | meat_raw	1031848805
-voxel bedding | acorns	3267414175
-voxel bedding | willow_tea	4103780619
+voxel bedding | meat_raw	3341097836
+voxel bedding | acorns	1388566918
+voxel bedding | willow_tea	4048270962
 voxel bedding | ochre_powder	2438262526
 voxel bedding | red_paint	1326253376
 voxel bedding | red_water_paint	1326253376
 voxel bedding | bark_torch	3625814098
 voxel bedding | fat_lamp	1252657647
-voxel bedding | tallow	2827228839
+voxel bedding | tallow	1171681006
 voxel bedding | smouldering_amadou	1326253376
 voxel bedding | plank_sluice	1326253376
 voxel bedding | panning_dish	1326253376
@@ -262,7 +262,7 @@ tree birch | tinder_bundle	2037695037
 tree birch | stick	2903406916
 tree birch | billet	2903406916
 tree birch | bark_bucket:water	1356033377
-tree birch | meat_raw	672734313
+tree birch | meat_raw	3039934192
 tree birch | bark_torch	2903406916
 tree birch | tongs	2903406916
 tree birch | ochre_powder	2903406916
@@ -278,7 +278,7 @@ tree oak notched | tinder_bundle	3287631292
 tree oak notched | stick	956349251
 tree oak notched | billet	956349251
 tree oak notched | bark_bucket:water	3570749376
-tree oak notched | meat_raw	3786695976
+tree oak notched | meat_raw	1487097615
 tree oak notched | bark_torch	956349251
 tree oak notched | tongs	956349251
 tree oak notched | ochre_powder	956349251
@@ -294,7 +294,7 @@ tree spruce | tinder_bundle	3572106839
 tree spruce | stick	3278169182
 tree spruce | billet	3278169182
 tree spruce | bark_bucket:water	2542268091
-tree spruce | meat_raw	3593705475
+tree spruce | meat_raw	2504753866
 tree spruce | bark_torch	3278169182
 tree spruce | tongs	3278169182
 tree spruce | ochre_powder	3278169182
@@ -310,7 +310,7 @@ log birch green | tinder_bundle	1077565493
 log birch green | stick	107612642
 log birch green | billet	1459868133
 log birch green | bark_bucket:water	2515352153
-log birch green | meat_raw	2931055713
+log birch green | meat_raw	3425415656
 log birch green | bark_torch	1821967164
 log birch green | tongs	1821967164
 log birch green | ochre_powder	4113760250
@@ -326,7 +326,7 @@ log oak dead | tinder_bundle	2655180775
 log oak dead | stick	197153108
 log oak dead | billet	2143869591
 log oak dead | bark_bucket:water	1246593611
-log oak dead | meat_raw	3418240403
+log oak dead | meat_raw	451353178
 log oak dead | bark_torch	7343598
 log oak dead | tongs	7343598
 log oak dead | ochre_powder	1667038508
@@ -342,7 +342,7 @@ stump oak | tinder_bundle	1030241847
 stump oak | stick	2811764132
 stump oak | billet	1691936999
 stump oak | bark_bucket:water	1009975963
-stump oak | meat_raw	2159048675
+stump oak | meat_raw	1714376362
 stump oak | bark_torch	329491434
 stump oak | tongs	329491434
 stump oak | ochre_powder	3433684860
@@ -358,7 +358,7 @@ plant nettle | tinder_bundle	1710915952
 plant nettle | stick	3843392759
 plant nettle | billet	3843392759
 plant nettle | bark_bucket:water	3545953780
-plant nettle | meat_raw	2162536412
+plant nettle | meat_raw	1611885123
 plant nettle | bark_torch	3843392759
 plant nettle | tongs	3843392759
 plant nettle | ochre_powder	3843392759
@@ -374,7 +374,7 @@ plant willow | tinder_bundle	3065221674
 plant willow | stick	479374513
 plant willow | billet	479374513
 plant willow | bark_bucket:water	2633201646
-plant willow | meat_raw	2493362198
+plant willow | meat_raw	236363453
 plant willow | bark_torch	479374513
 plant willow | tongs	479374513
 plant willow | ochre_powder	479374513
@@ -390,7 +390,7 @@ plant nettle picked | tinder_bundle	2174136971
 plant nettle picked | stick	1191829138
 plant nettle picked | billet	1191829138
 plant nettle picked | bark_bucket:water	828085615
-plant nettle picked | meat_raw	342733623
+plant nettle picked | meat_raw	1012579966
 plant nettle picked | bark_torch	1191829138
 plant nettle picked | tongs	1191829138
 plant nettle picked | ochre_powder	1191829138
@@ -406,7 +406,7 @@ plant crop | tinder_bundle	926229215
 plant crop | stick	515296486
 plant crop | billet	515296486
 plant crop | bark_bucket:water	196060227
-plant crop | meat_raw	2184178315
+plant crop | meat_raw	2735254098
 plant crop | bark_torch	515296486
 plant crop | tongs	515296486
 plant crop | ochre_powder	515296486
@@ -422,7 +422,7 @@ workpiece blank | tinder_bundle	4106625655
 workpiece blank | stick	1104883838
 workpiece blank | billet	1104883838
 workpiece blank | bark_bucket:water	4162170587
-workpiece blank | meat_raw	2337803299
+workpiece blank | meat_raw	33393386
 workpiece blank | bark_torch	1104883838
 workpiece blank | tongs	1104883838
 workpiece blank | ochre_powder	1104883838
@@ -438,7 +438,7 @@ workpiece fire drill | tinder_bundle	803464205
 workpiece fire drill | stick	1971868436
 workpiece fire drill | billet	1971868436
 workpiece fire drill | bark_bucket:water	1500354865
-workpiece fire drill | meat_raw	2353838649
+workpiece fire drill | meat_raw	3495982784
 workpiece fire drill | bark_torch	1971868436
 workpiece fire drill | tongs	1971868436
 workpiece fire drill | ochre_powder	1971868436
@@ -463,15 +463,15 @@ fire out | bark_tub	1786111240
 fire out | mortar_stone	1158156777
 fire out | drying_rack	3621421145
 fire out | storage_basket	2312897994
-fire out | meat_raw	2587368791
-fire out | acorns	3673678451
-fire out | willow_tea	224954307
+fire out | meat_raw	2021308067
+fire out | acorns	3143661761
+fire out | willow_tea	369058165
 fire out | ochre_powder	3287757421
 fire out | red_paint	1369369715
 fire out | red_water_paint	3562202038
 fire out | bark_torch	3036795298
 fire out | fat_lamp	3386698597
-fire out | tallow	1390153237
+fire out | tallow	2854182409
 fire out | smouldering_amadou	4294271628
 fire out | plank_sluice	2948204230
 fire out | panning_dish	1724221566
@@ -507,15 +507,15 @@ fire laid | bark_tub	462536328
 fire laid | mortar_stone	2602920809
 fire laid | drying_rack	3404900825
 fire laid | storage_basket	4279709514
-fire laid | meat_raw	2542769879
-fire laid | acorns	1260780531
-fire laid | willow_tea	3145298243
+fire laid | meat_raw	4113694755
+fire laid | acorns	409723457
+fire laid | willow_tea	1098943221
 fire laid | ochre_powder	437554157
 fire laid | red_paint	4289713651
 fire laid | red_water_paint	214756662
 fire laid | bark_torch	1662171938
 fire laid | fat_lamp	827663589
-fire laid | tallow	3700422549
+fire laid | tallow	1321088905
 fire laid | smouldering_amadou	899439709
 fire laid | plank_sluice	98000966
 fire laid | panning_dish	3168985598
@@ -551,15 +551,15 @@ fire tinder | bark_tub	3773263052
 fire tinder | mortar_stone	3014106555
 fire tinder | drying_rack	3287210475
 fire tinder | storage_basket	2646950748
-fire tinder | meat_raw	4189412009
-fire tinder | acorns	1664943941
-fire tinder | willow_tea	944986709
+fire tinder | meat_raw	1049378229
+fire tinder | acorns	3870189907
+fire tinder | willow_tea	2842322695
 fire tinder | ochre_powder	848739903
 fire tinder | red_paint	2089402117
 fire tinder | red_water_paint	860478408
 fire tinder | bark_torch	4032698217
 fire tinder | fat_lamp	4118577591
-fire tinder | tallow	2372781223
+fire tinder | tallow	1731107803
 fire tinder | smouldering_amadou	1874262705
 fire tinder | plank_sluice	509186712
 fire tinder | panning_dish	3580171344
@@ -595,15 +595,15 @@ fire kindling | bark_tub	4176114092
 fire kindling | mortar_stone	2371984027
 fire kindling | drying_rack	1575795403
 fire kindling | storage_basket	3056133180
-fire kindling | meat_raw	2986590089
-fire kindling | acorns	1365931045
-fire kindling | willow_tea	1846979381
+fire kindling | meat_raw	1834141333
+fire kindling | acorns	154524211
+fire kindling | willow_tea	2031716327
 fire kindling | ochre_powder	206617375
 fire kindling | red_paint	2991394789
 fire kindling | red_water_paint	4248720552
 fire kindling | bark_torch	545967177
 fire kindling | fat_lamp	1177704087
-fire kindling | tallow	2121717127
+fire kindling | tallow	1443330235
 fire kindling | smouldering_amadou	2583714705
 fire kindling | plank_sluice	4162031480
 fire kindling | panning_dish	2938048816
@@ -639,15 +639,15 @@ fire fuel | bark_tub	2128729202
 fire fuel | mortar_stone	1684601569
 fire fuel | drying_rack	3116771921
 fire fuel | storage_basket	4211908546
-fire fuel | meat_raw	2560290895
-fire fuel | acorns	571770731
-fire fuel | willow_tea	4035472827
+fire fuel | meat_raw	1836964507
+fire fuel | acorns	2504631993
+fire fuel | willow_tea	1230625645
 fire fuel | ochre_powder	3814202213
 fire fuel | red_paint	884920939
 fire fuel | red_water_paint	3178587054
 fire fuel | bark_torch	3605747215
 fire fuel | fat_lamp	316701277
-fire fuel | tallow	3191399437
+fire fuel | tallow	3363159809
 fire fuel | smouldering_amadou	1258709783
 fire fuel | plank_sluice	3474649022
 fire fuel | panning_dish	2250666358
@@ -683,15 +683,15 @@ fire embers | bark_tub	1368945247
 fire embers | mortar_stone	1320289856
 fire embers | drying_rack	2975581648
 fire embers | storage_basket	1116690753
-fire embers | meat_raw	2480498926
-fire embers | acorns	3600951882
-fire embers | willow_tea	2825760954
+fire embers | meat_raw	2765296986
+fire embers | acorns	1213715128
+fire embers | willow_tea	4029337836
 fire embers | ochre_powder	3449890500
 fire embers | red_paint	3970176362
 fire embers | red_water_paint	1040624109
 fire embers | bark_torch	2007282990
 fire embers | fat_lamp	64498300
-fire embers | tallow	325731596
+fire embers | tallow	2127018336
 fire embers | smouldering_amadou	4287106292
 fire embers | plank_sluice	3110337309
 fire embers | panning_dish	1886354645
@@ -727,15 +727,15 @@ fire embers pot | bark_tub	507615070
 fire embers pot | mortar_stone	1263661306
 fire embers pot | drying_rack	1542209866
 fire embers pot | storage_basket	3096152251
-fire embers pot | meat_raw	479332720
-fire embers pot | acorns	3239013829
-fire embers pot | willow_tea	3580057908
+fire embers pot | meat_raw	1912961436
+fire embers pot | acorns	1694181387
+fire embers pot | willow_tea	3350620262
 fire embers pot | ochre_powder	3393261950
 fire embers pot | red_paint	429506020
 fire embers pot | red_water_paint	1977304551
 fire embers pot | bark_torch	468334184
 fire embers pot | fat_lamp	2650083766
-fire embers pot | tallow	2189795718
+fire embers pot | tallow	203144730
 fire embers pot | smouldering_amadou	3923243118
 fire embers pot | plank_sluice	3053708759
 fire embers pot | panning_dish	1829726095
@@ -758,11 +758,11 @@ item many | stone_knife	119531409
 item many | chert_flake	119531409
 item many | fire_drill	119531409
 item many | pyrite	119531409
-item many | tinder_bundle	30440714
+item many | tinder_bundle	3067220947
 item many | stick	119531409
 item many | billet	119531409
-item many | bark_bucket:water	1500946126
-item many | meat_raw	1663927030
+item many | bark_bucket:water	2632771511
+item many | meat_raw	870137245
 item many | bark_torch	119531409
 item many | tongs	119531409
 item many | ochre_powder	119531409
@@ -774,11 +774,11 @@ item one | stone_knife	1821302735
 item one | chert_flake	1821302735
 item one | fire_drill	1821302735
 item one | pyrite	1821302735
-item one | tinder_bundle	2807928904
+item one | tinder_bundle	2602706321
 item one | stick	1821302735
 item one | billet	1821302735
-item one | bark_bucket:water	2776711116
-item one | meat_raw	3518879924
+item one | bark_bucket:water	246927157
+item one | meat_raw	1042209307
 item one | bark_torch	1821302735
 item one | tongs	1821302735
 item one | ochre_powder	1821302735
@@ -790,11 +790,11 @@ item meat | stone_knife	392054917
 item meat | chert_flake	392054917
 item meat | fire_drill	392054917
 item meat | pyrite	392054917
-item meat | tinder_bundle	2693558270
+item meat | tinder_bundle	566062535
 item meat | stick	392054917
 item meat | billet	392054917
-item meat | bark_bucket:water	2446664770
-item meat | meat_raw	1588294890
+item meat | bark_bucket:water	113161259
+item meat | meat_raw	1239713809
 item meat | bark_torch	392054917
 item meat | tongs	392054917
 item meat | ochre_powder	392054917
@@ -819,15 +819,15 @@ woodpile empty | bark_tub	4034816248
 woodpile empty | mortar_stone	4034816248
 woodpile empty | drying_rack	4034816248
 woodpile empty | storage_basket	4034816248
-woodpile empty | meat_raw	4034816248
-woodpile empty | acorns	4034816248
-woodpile empty | willow_tea	4034816248
+woodpile empty | meat_raw	3998496804
+woodpile empty | acorns	4153953598
+woodpile empty | willow_tea	4268314154
 woodpile empty | ochre_powder	4034816248
 woodpile empty | red_paint	4034816248
 woodpile empty | red_water_paint	4034816248
 woodpile empty | bark_torch	1831754709
 woodpile empty | fat_lamp	1831754709
-woodpile empty | tallow	4034816248
+woodpile empty | tallow	4271730086
 woodpile empty | smouldering_amadou	1831754709
 woodpile empty | plank_sluice	4034816248
 woodpile empty | panning_dish	4034816248
@@ -863,15 +863,15 @@ woodpile two | bark_tub	324303433
 woodpile two | mortar_stone	324303433
 woodpile two | drying_rack	324303433
 woodpile two | storage_basket	324303433
-woodpile two | meat_raw	324303433
-woodpile two | acorns	324303433
-woodpile two | willow_tea	324303433
+woodpile two | meat_raw	4074744149
+woodpile two | acorns	656665743
+woodpile two | willow_tea	1061283067
 woodpile two | ochre_powder	324303433
 woodpile two | red_paint	324303433
 woodpile two | red_water_paint	324303433
 woodpile two | bark_torch	604592454
 woodpile two | fat_lamp	604592454
-woodpile two | tallow	324303433
+woodpile two | tallow	1652990103
 woodpile two | smouldering_amadou	604592454
 woodpile two | plank_sluice	324303433
 woodpile two | panning_dish	324303433
@@ -907,15 +907,15 @@ woodpile mound lit | bark_tub	544959518
 woodpile mound lit | mortar_stone	544959518
 woodpile mound lit | drying_rack	544959518
 woodpile mound lit | storage_basket	544959518
-woodpile mound lit | meat_raw	544959518
-woodpile mound lit | acorns	544959518
-woodpile mound lit | willow_tea	544959518
+woodpile mound lit | meat_raw	2697368202
+woodpile mound lit | acorns	1157375076
+woodpile mound lit | willow_tea	3189068368
 woodpile mound lit | ochre_powder	544959518
 woodpile mound lit | red_paint	544959518
 woodpile mound lit | red_water_paint	544959518
 woodpile mound lit | bark_torch	4259932059
 woodpile mound lit | fat_lamp	4259932059
-woodpile mound lit | tallow	544959518
+woodpile mound lit | tallow	1000014476
 woodpile mound lit | smouldering_amadou	4259932059
 woodpile mound lit | plank_sluice	544959518
 woodpile mound lit | panning_dish	544959518
@@ -951,15 +951,15 @@ storage basket | bark_tub	453932393
 storage basket | mortar_stone	232881142
 storage basket | drying_rack	3354462172
 storage basket | storage_basket	390247581
-storage basket | meat_raw	2358374575
-storage basket | acorns	2399773700
-storage basket | willow_tea	190605654
+storage basket | meat_raw	3174862587
+storage basket | acorns	321630282
+storage basket | willow_tea	1415234440
 storage basket | ochre_powder	822755136
 storage basket | red_paint	626426374
 storage basket | red_water_paint	2865711881
 storage basket | bark_torch	2880412704
 storage basket | fat_lamp	548212323
-storage basket | tallow	3978336646
+storage basket | tallow	2500339956
 storage basket | smouldering_amadou	2547645637
 storage basket | plank_sluice	389224281
 storage basket | panning_dish	2864864017
@@ -995,15 +995,15 @@ storage pit | bark_tub	406478542
 storage pit | mortar_stone	525475099
 storage pit | drying_rack	4223554273
 storage pit | storage_basket	4080617954
-storage pit | meat_raw	2310920724
-storage pit | acorns	1894903849
-storage pit | willow_tea	1256271643
+storage pit | meat_raw	1540038080
+storage pit | acorns	3167724143
+storage pit | willow_tea	2708286669
 storage pit | ochre_powder	1260802853
 storage pit | red_paint	1692092363
 storage pit | red_water_paint	1252298894
 storage pit | bark_torch	3749504805
 storage pit | fat_lamp	500758472
-storage pit | tallow	2364923659
+storage pit | tallow	612990105
 storage pit | smouldering_amadou	70286538
 storage pit | plank_sluice	827271998
 storage pit | panning_dish	3302911734
@@ -1039,15 +1039,15 @@ sluice | bark_tub	378049493
 sluice | mortar_stone	378049493
 sluice | drying_rack	378049493
 sluice | storage_basket	378049493
-sluice | meat_raw	378049493
-sluice | acorns	378049493
-sluice | willow_tea	378049493
+sluice | meat_raw	1723107681
+sluice | acorns	836447771
+sluice | willow_tea	3947356295
 sluice | ochre_powder	378049493
 sluice | red_paint	378049493
 sluice | red_water_paint	378049493
 sluice | bark_torch	378049493
 sluice | fat_lamp	378049493
-sluice | tallow	378049493
+sluice | tallow	549234083
 sluice | smouldering_amadou	378049493
 sluice | plank_sluice	378049493
 sluice | panning_dish	378049493
@@ -1083,15 +1083,15 @@ sluice with catch | bark_tub	1898499447
 sluice with catch | mortar_stone	1898499447
 sluice with catch | drying_rack	1898499447
 sluice with catch | storage_basket	1898499447
-sluice with catch | meat_raw	1898499447
-sluice with catch | acorns	1898499447
-sluice with catch | willow_tea	1898499447
+sluice with catch | meat_raw	2344788675
+sluice with catch | acorns	2433254333
+sluice with catch | willow_tea	3059983657
 sluice with catch | ochre_powder	1898499447
 sluice with catch | red_paint	1898499447
 sluice with catch | red_water_paint	1898499447
 sluice with catch | bark_torch	1898499447
 sluice with catch | fat_lamp	1898499447
-sluice with catch | tallow	1898499447
+sluice with catch | tallow	2170192517
 sluice with catch | smouldering_amadou	1898499447
 sluice with catch | plank_sluice	1898499447
 sluice with catch | panning_dish	1898499447
@@ -1127,15 +1127,15 @@ mortar empty | bark_tub	2428589002
 mortar empty | mortar_stone	2428589002
 mortar empty | drying_rack	2428589002
 mortar empty | storage_basket	2428589002
-mortar empty | meat_raw	2428589002
-mortar empty | acorns	228595522
-mortar empty | willow_tea	2428589002
+mortar empty | meat_raw	407682230
+mortar empty | acorns	2082817928
+mortar empty | willow_tea	1973668860
 mortar empty | ochre_powder	2428589002
 mortar empty | red_paint	2428589002
 mortar empty | red_water_paint	2428589002
 mortar empty | bark_torch	2428589002
 mortar empty | fat_lamp	2428589002
-mortar empty | tallow	2428589002
+mortar empty | tallow	770279864
 mortar empty | smouldering_amadou	2428589002
 mortar empty | plank_sluice	2428589002
 mortar empty | panning_dish	2428589002
@@ -1171,15 +1171,15 @@ mortar loaded | bark_tub	1215579518
 mortar loaded | mortar_stone	1215579518
 mortar loaded | drying_rack	1215579518
 mortar loaded | storage_basket	1215579518
-mortar loaded | meat_raw	1215579518
-mortar loaded | acorns	4158165878
-mortar loaded | willow_tea	1215579518
+mortar loaded | meat_raw	338034666
+mortar loaded | acorns	897784764
+mortar loaded | willow_tea	2265758640
 mortar loaded | ochre_powder	1215579518
 mortar loaded | red_paint	1215579518
 mortar loaded | red_water_paint	1215579518
 mortar loaded | bark_torch	1215579518
 mortar loaded | fat_lamp	1215579518
-mortar loaded | tallow	1215579518
+mortar loaded | tallow	1304319980
 mortar loaded | smouldering_amadou	1215579518
 mortar loaded | plank_sluice	1215579518
 mortar loaded | panning_dish	1215579518
@@ -1215,15 +1215,15 @@ beehive empty | bark_tub	1217923935
 beehive empty | mortar_stone	3921637936
 beehive empty | drying_rack	2041777110
 beehive empty | storage_basket	1638551382
-beehive empty | meat_raw	3698882535
-beehive empty | acorns	3514047841
-beehive empty | willow_tea	2398153933
+beehive empty | meat_raw	1749807406
+beehive empty | acorns	1060403080
+beehive empty | willow_tea	755143540
 beehive empty | ochre_powder	638535490
 beehive empty | red_paint	638535490
 beehive empty | red_water_paint	638535490
 beehive empty | bark_torch	638535490
 beehive empty | fat_lamp	638535490
-beehive empty | tallow	3475801769
+beehive empty | tallow	468660272
 beehive empty | smouldering_amadou	638535490
 beehive empty | plank_sluice	638535490
 beehive empty | panning_dish	638535490
@@ -1259,15 +1259,15 @@ beehive bees | bark_tub	3870463706
 beehive bees | mortar_stone	2013206283
 beehive bees | drying_rack	771245777
 beehive bees | storage_basket	2697763473
-beehive bees | meat_raw	850180130
-beehive bees | acorns	3391077628
-beehive bees | willow_tea	3216744168
+beehive bees | meat_raw	2462617161
+beehive bees | acorns	2827685891
+beehive bees | willow_tea	3779579503
 beehive bees | ochre_powder	2904081853
 beehive bees | red_paint	2904081853
 beehive bees | red_water_paint	2904081853
 beehive bees | bark_torch	2904081853
 beehive bees | fat_lamp	2904081853
-beehive bees | tallow	1833374244
+beehive bees | tallow	4131594379
 beehive bees | smouldering_amadou	4267158482
 beehive bees | plank_sluice	2904081853
 beehive bees | panning_dish	2904081853
@@ -1303,15 +1303,15 @@ tree bee hollow shut | bark_tub	2243532078
 tree bee hollow shut | mortar_stone	2687940575
 tree bee hollow shut | drying_rack	3607111461
 tree bee hollow shut | storage_basket	3931662821
-tree bee hollow shut | meat_raw	1641575286
-tree bee hollow shut | acorns	252150480
-tree bee hollow shut | willow_tea	2251094716
+tree bee hollow shut | meat_raw	3983703581
+tree bee hollow shut | acorns	2359007831
+tree bee hollow shut | willow_tea	2320477891
 tree bee hollow shut | ochre_powder	3869915153
 tree bee hollow shut | red_paint	3869915153
 tree bee hollow shut | red_water_paint	3869915153
 tree bee hollow shut | bark_torch	3869915153
 tree bee hollow shut | fat_lamp	3869915153
-tree bee hollow shut | tallow	206442616
+tree bee hollow shut | tallow	726283103
 tree bee hollow shut | smouldering_amadou	261759910
 tree bee hollow shut | plank_sluice	3869915153
 tree bee hollow shut | panning_dish	3869915153
@@ -1347,15 +1347,15 @@ tree bee hollow open | bark_tub	3772428325
 tree bee hollow open | mortar_stone	4270351286
 tree bee hollow open | drying_rack	1038866332
 tree bee hollow open | storage_basket	1738168220
-tree bee hollow open | meat_raw	2321521197
-tree bee hollow open | acorns	85244007
-tree bee hollow open | willow_tea	2879636691
+tree bee hollow open | meat_raw	3510726452
+tree bee hollow open | acorns	1416422990
+tree bee hollow open | willow_tea	4047200058
 tree bee hollow open | ochre_powder	2223120904
 tree bee hollow open | red_paint	2223120904
 tree bee hollow open | red_water_paint	2223120904
 tree bee hollow open | bark_torch	2223120904
 tree bee hollow open | fat_lamp	2223120904
-tree bee hollow open | tallow	1735338863
+tree bee hollow open | tallow	2304098486
 tree bee hollow open | smouldering_amadou	3465620157
 tree bee hollow open | plank_sluice	2223120904
 tree bee hollow open | panning_dish	2223120904
@@ -1391,15 +1391,15 @@ log bee nest | bark_tub	219684526
 log bee nest | mortar_stone	3659755871
 log bee nest | drying_rack	1059352741
 log bee nest | storage_basket	3052262245
-log bee nest | meat_raw	3646708982
-log bee nest | acorns	3004472400
-log bee nest | willow_tea	3801961532
+log bee nest | meat_raw	996431773
+log bee nest | acorns	1012179927
+log bee nest | willow_tea	4067686467
 log bee nest | ochre_powder	3903556239
 log bee nest | red_paint	3878568337
 log bee nest | red_water_paint	3878568337
 log bee nest | bark_torch	3878568337
 log bee nest | fat_lamp	3878568337
-log bee nest | tallow	2477562360
+log bee nest | tallow	3132796127
 log bee nest | smouldering_amadou	3878568337
 log bee nest | plank_sluice	3878568337
 log bee nest | panning_dish	3878568337
@@ -1435,15 +1435,15 @@ beehive tipped | bark_tub	3229748491
 beehive tipped | mortar_stone	3029913948
 beehive tipped | drying_rack	907815810
 beehive tipped | storage_basket	240091138
-beehive tipped | meat_raw	41794707
-beehive tipped | acorns	2413647757
-beehive tipped | willow_tea	3276837113
+beehive tipped | meat_raw	1232273754
+beehive tipped | acorns	420801844
+beehive tipped | willow_tea	3916149536
 beehive tipped | ochre_powder	1550767342
 beehive tipped | red_paint	1550767342
 beehive tipped | red_water_paint	1550767342
 beehive tipped | bark_torch	1550767342
 beehive tipped | fat_lamp	1550767342
-beehive tipped | tallow	1192659029
+beehive tipped | tallow	4235795804
 beehive tipped | smouldering_amadou	1550767342
 beehive tipped | plank_sluice	1550767342
 beehive tipped | panning_dish	1550767342
@@ -1479,15 +1479,15 @@ rack empty | bark_tub	3004999829
 rack empty | mortar_stone	3004999829
 rack empty | drying_rack	3004999829
 rack empty | storage_basket	3004999829
-rack empty | meat_raw	825222145
-rack empty | acorns	3004999829
-rack empty | willow_tea	3004999829
+rack empty | meat_raw	934546445
+rack empty | acorns	1961476827
+rack empty | willow_tea	1535382855
 rack empty | ochre_powder	3004999829
 rack empty | red_paint	3004999829
 rack empty | red_water_paint	3004999829
 rack empty | bark_torch	3004999829
 rack empty | fat_lamp	3004999829
-rack empty | tallow	3004999829
+rack empty | tallow	2684416611
 rack empty | smouldering_amadou	3004999829
 rack empty | plank_sluice	3004999829
 rack empty | panning_dish	3004999829
@@ -1523,15 +1523,15 @@ rack hung | bark_tub	951847228
 rack hung | mortar_stone	951847228
 rack hung | drying_rack	951847228
 rack hung | storage_basket	951847228
-rack hung | meat_raw	1245216527
-rack hung | acorns	951847228
-rack hung | willow_tea	951847228
+rack hung | meat_raw	4186247515
+rack hung | acorns	470164866
+rack hung | willow_tea	2403173486
 rack hung | ochre_powder	951847228
 rack hung | red_paint	951847228
 rack hung | red_water_paint	951847228
 rack hung | bark_torch	951847228
 rack hung | fat_lamp	951847228
-rack hung | tallow	951847228
+rack hung | tallow	3137696874
 rack hung | smouldering_amadou	951847228
 rack hung | plank_sluice	951847228
 rack hung | panning_dish	951847228
@@ -1567,15 +1567,15 @@ vessel empty | bark_tub	3254660549
 vessel empty | mortar_stone	4047883599
 vessel empty | drying_rack	3446703765
 vessel empty | storage_basket	2127469909
-vessel empty | meat_raw	229150365
-vessel empty | acorns	4243476914
-vessel empty | willow_tea	2142908289
+vessel empty | meat_raw	621542185
+vessel empty | acorns	199467512
+vessel empty | willow_tea	2160070195
 vessel empty | ochre_powder	2142908289
 vessel empty | red_paint	2142908289
 vessel empty | red_water_paint	2142908289
 vessel empty | bark_torch	2142908289
 vessel empty | fat_lamp	2142908289
-vessel empty | tallow	2142908289
+vessel empty | tallow	806576335
 vessel empty | smouldering_amadou	2142908289
 vessel empty | plank_sluice	2142908289
 vessel empty | panning_dish	2142908289
@@ -1611,15 +1611,15 @@ vessel food | bark_tub	2053519667
 vessel food | mortar_stone	3524312253
 vessel food | drying_rack	4114966339
 vessel food | storage_basket	2095106179
-vessel food | meat_raw	3456114571
-vessel food | acorns	1118883616
-vessel food | willow_tea	3905610543
+vessel food | meat_raw	2895903319
+vessel food | acorns	2509103974
+vessel food | willow_tea	2828332769
 vessel food | ochre_powder	3905610543
 vessel food | red_paint	3905610543
 vessel food | red_water_paint	3905610543
 vessel food | bark_torch	3905610543
 vessel food | fat_lamp	3905610543
-vessel food | tallow	3905610543
+vessel food | tallow	2874110781
 vessel food | smouldering_amadou	3905610543
 vessel food | plank_sluice	3905610543
 vessel food | panning_dish	3905610543
@@ -1646,7 +1646,7 @@ light torch | tinder_bundle	1415546782
 light torch | stick	2223296549
 light torch | billet	2223296549
 light torch | bark_bucket:water	3165442018
-light torch | meat_raw	3392046218
+light torch | meat_raw	3521272753
 light torch | bark_torch	2037844577
 light torch | tongs	2223296549
 light torch | ochre_powder	2223296549
@@ -1662,15 +1662,15 @@ light lamp | tinder_bundle	3899053156
 light lamp | stick	2979284459
 light lamp | billet	2979284459
 light lamp | bark_bucket:water	198564712
-light lamp | meat_raw	370934224
+light lamp | meat_raw	3524203703
 light lamp | bark_torch	226383655
 light lamp | tongs	2979284459
 light lamp | ochre_powder	2979284459
 animal red deer | 	196248690
 animal red deer | wooden_spade	196248690
 animal red deer | hammerstone	196248690
-animal red deer | stone_hand_axe	196248690
-animal red deer | stone_knife	196248690
+animal red deer | stone_hand_axe	3566885874
+animal red deer | stone_knife	3566885874
 animal red deer | chert_flake	196248690
 animal red deer | fire_drill	196248690
 animal red deer | pyrite	196248690
@@ -1678,15 +1678,15 @@ animal red deer | tinder_bundle	1743685739
 animal red deer | stick	196248690
 animal red deer | billet	196248690
 animal red deer | bark_bucket:water	2106722127
-animal red deer | meat_raw	2894508311
+animal red deer | meat_raw	3609028702
 animal red deer | bark_torch	196248690
 animal red deer | tongs	196248690
 animal red deer | ochre_powder	196248690
 animal hare | 	4248710839
 animal hare | wooden_spade	4248710839
 animal hare | hammerstone	4248710839
-animal hare | stone_hand_axe	4248710839
-animal hare | stone_knife	4248710839
+animal hare | stone_hand_axe	1097264567
+animal hare | stone_knife	1097264567
 animal hare | chert_flake	4248710839
 animal hare | fire_drill	4248710839
 animal hare | pyrite	4248710839
@@ -1694,7 +1694,7 @@ animal hare | tinder_bundle	687115056
 animal hare | stick	4248710839
 animal hare | billet	4248710839
 animal hare | bark_bucket:water	4137416628
-animal hare | meat_raw	4013197724
+animal hare | meat_raw	3731905539
 animal hare | bark_torch	4248710839
 animal hare | tongs	4248710839
 animal hare | ochre_powder	4248710839
@@ -1710,7 +1710,7 @@ trap snare | tinder_bundle	3608330911
 trap snare | stick	1445203110
 trap snare | billet	1445203110
 trap snare | bark_bucket:water	1815936003
-trap snare | meat_raw	4056865355
+trap snare | meat_raw	3325260306
 trap snare | bark_torch	1445203110
 trap snare | tongs	1445203110
 trap snare | ochre_powder	1445203110
@@ -1726,7 +1726,7 @@ trap with catch | tinder_bundle	2052599869
 trap with catch | stick	3826706244
 trap with catch | billet	3826706244
 trap with catch | bark_bucket:water	2339543905
-trap with catch | meat_raw	3678079593
+trap with catch | meat_raw	2964874480
 trap with catch | bark_torch	3826706244
 trap with catch | tongs	3826706244
 trap with catch | ochre_powder	3826706244
@@ -1742,7 +1742,7 @@ carcass roe deer | tinder_bundle	3377296984
 carcass roe deer | stick	411293151
 carcass roe deer | billet	411293151
 carcass roe deer | bark_bucket:water	3469995996
-carcass roe deer | meat_raw	1791877828
+carcass roe deer | meat_raw	2048372267
 carcass roe deer | bark_torch	411293151
 carcass roe deer | tongs	411293151
 carcass roe deer | ochre_powder	411293151
@@ -1758,7 +1758,7 @@ grindstone treadle | tinder_bundle	999651318
 grindstone treadle | stick	1062683773
 grindstone treadle | billet	1062683773
 grindstone treadle | bark_bucket:water	3677528890
-grindstone treadle | meat_raw	3207833314
+grindstone treadle | meat_raw	3467818249
 grindstone treadle | bark_torch	1062683773
 grindstone treadle | tongs	1062683773
 grindstone treadle | ochre_powder	1062683773
@@ -1774,7 +1774,7 @@ tin trough choked | tinder_bundle	2394573840
 tin trough choked | stick	2394573840
 tin trough choked | billet	2394573840
 tin trough choked | bark_bucket:water	2394573840
-tin trough choked | meat_raw	2394573840
+tin trough choked | meat_raw	1513859132
 tin trough choked | bark_torch	2394573840
 tin trough choked | tongs	2394573840
 tin trough choked | ochre_powder	2394573840
@@ -1790,7 +1790,7 @@ tin trough gaps | tinder_bundle	2490855403
 tin trough gaps | stick	2490855403
 tin trough gaps | billet	2490855403
 tin trough gaps | bark_bucket:water	2490855403
-tin trough gaps | meat_raw	2490855403
+tin trough gaps | meat_raw	1609629367
 tin trough gaps | bark_torch	2490855403
 tin trough gaps | tongs	2490855403
 tin trough gaps | ochre_powder	2490855403
@@ -1806,7 +1806,7 @@ tin trough working | tinder_bundle	2777185167
 tin trough working | stick	2777185167
 tin trough working | billet	2777185167
 tin trough working | bark_bucket:water	2777185167
-tin trough working | meat_raw	2777185167
+tin trough working | meat_raw	2674032091
 tin trough working | bark_torch	2777185167
 tin trough working | tongs	2777185167
 tin trough working | ochre_powder	2777185167

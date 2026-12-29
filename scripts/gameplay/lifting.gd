@@ -102,19 +102,30 @@ static func lift_refusal(a: GameAuthority, pid: int, e: Dictionary) -> String:
 		return "That can't be lifted whole."
 	if is_lifting(a, pid):
 		return "Your hands are already full."
+	var busy := hands_refusal(a, pid)
+	if busy != "":
+		return busy
+	var w := kg_of(e)
+	if w > max_kg():
+		return "The %s is too heavy to lift full (%s, at most %s): take some out, or load it on a hauler." % [
+			name_of(e), Units.mass(w), Units.mass(max_kg(), 0)]
+	return ""
+
+
+## Why `pid`'s two hands aren't free to take a container up ("" when they
+## are), wherever it stands: on the ground or loaded on a hauler.
+static func hands_refusal(a: GameAuthority, pid: int) -> String:
 	var p: Dictionary = a.players[pid]
 	if p.has("hauling"):
 		return "Let go of the hauler first (Shift+E)."
 	if int(p.get("boat", -1)) >= 0:
 		return "Not while you sit in a boat."
+	if not Treadwheels.riding(a, pid).is_empty():
+		return "Not while you walk the treadwheel."
 	if bool(p.get("climbing", false)):
 		return "Not while you climb."
 	if Hands.offhand(a, pid) != null:
 		return "Lifting it takes both hands: put the %s away first (F)." % ItemDefs.item_name(str(Hands.offhand(a, pid)["item"])).to_lower()
-	var w := kg_of(e)
-	if w > max_kg():
-		return "The %s is too heavy to lift full (%s, at most %s): take some out, or load it on a hauler." % [
-			name_of(e), Units.mass(w), Units.mass(max_kg(), 0)]
 	return ""
 
 
@@ -290,7 +301,7 @@ static func cargo_max(e: Dictionary) -> int:
 	return int(Haulers.haul_cfg(item).get("cargo", 1))
 
 
-## Every stack inside the cargo on `e` (for spoilage, Storage.step).
+## Every stack inside the cargo on `e`.
 static func cargo_stacks(e: Dictionary) -> Array:
 	var out := []
 	for c in cargo_of(e):
@@ -300,16 +311,32 @@ static func cargo_stacks(e: Dictionary) -> Array:
 	return out
 
 
-## Every stack inside what `pid` carries (for spoilage, Spoilage.step_players).
+## Every stack inside what `pid` carries in both arms.
 static func held_stacks(a: GameAuthority, pid: int) -> Array:
-	var out := []
 	var h := held(a, pid)
 	if h.is_empty():
-		return out
-	for st in (h["item"] as Dictionary).get("contents", []):
-		if st != null:
-			out.append(st)
-	return out
+		return []
+	return ((h["item"] as Dictionary).get("contents", []) as Array).filter(func(st: Variant) -> bool: return st != null)
+
+
+## What is inside what `pid` carries in both arms, as [stack, the rate it
+## spoils at in there] (Spoilage.step_players): a sealed jar keeps food as
+## well in your arms as set down.
+static func held_food(a: GameAuthority, pid: int) -> Array:
+	var h := held(a, pid)
+	if h.is_empty():
+		return []
+	var mult := Storage.spoil_mult(h)
+	return held_stacks(a, pid).map(func(st: Dictionary) -> Array: return [st, mult])
+
+
+## Food under vinegar or brine goes on soaking in a jar that is carried in
+## both arms (from the curing pass).
+static func soak_held(a: GameAuthority, hours: float) -> void:
+	for pid in a.players:
+		var h := held(a, pid)
+		if not h.is_empty() and (Pickling.soak(h, hours) or BrineJars.soak(h, hours)):
+			a.inventory_changed.emit(pid)
 
 
 ## Why what `pid` carries can't ride on hauler or boat `e` ("" when it can).
@@ -359,12 +386,9 @@ static func take_cargo(a: GameAuthority, pid: int, e: Dictionary) -> Dictionary:
 		return a._fail(pid, "Nothing on it to lift off.")
 	if is_lifting(a, pid):
 		return a._fail(pid, "Your hands are already full.")
-	if Hands.offhand(a, pid) != null:
-		return a._fail(pid, "Lifting it takes both hands: put the %s away first (F)." % ItemDefs.item_name(str(Hands.offhand(a, pid)["item"])).to_lower())
-	if a.players[pid].has("hauling") and int(a.players[pid]["hauling"]) == int(e["id"]):
-		return a._fail(pid, "Let go of the traces first (Shift+E).")
-	if int(a.players[pid].get("boat", -1)) >= 0:
-		return a._fail(pid, "Not while you sit in a boat.")
+	var busy := hands_refusal(a, pid)
+	if busy != "":
+		return a._fail(pid, busy)
 	var c: Dictionary = (e[CARGO] as Array).pop_back()
 	if (e[CARGO] as Array).is_empty():
 		e.erase(CARGO)

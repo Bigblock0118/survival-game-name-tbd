@@ -16,6 +16,10 @@ uniform float amount = 0.13;     // how much a pixel varies, +- share
 // Struck face only. Height of the strike and highlight strength (Q1940).
 uniform vec2 rings = vec2(0.0);
 
+// How wet the thing is (MaterialLook), for a model drawn on its own; many
+// drawn together carry it in their instance colour's alpha (1 matte, 0 wet).
+uniform float wet = 0.0;
+
 varying vec3 p;
 varying vec3 nrm;
 varying flat vec2 fade_show;
@@ -58,5 +62,6 @@ void fragment() {
 			ALBEDO *= 0.5041;
 		}
 	}
-	ROUGHNESS = 1.0;
+	// Wet clay shines: smoother the wetter it is.
+	ROUGHNESS = mix(0.28, 1.0, clamp(COLOR.a * (1.0 - wet), 0.0, 1.0));
 }

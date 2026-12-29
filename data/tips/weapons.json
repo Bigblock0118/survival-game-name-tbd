@@ -1,0 +1,9 @@
+{
+	"_about": "First-time tips for the weapons, shields and armour (FirstTips; form in data/tips.json). They bring up the guide pages in data/guide/weapons.json.",
+	"tips": {
+		"sling": {"page": "weapons", "when": {"have": ["sling"]}, "text": "Hold right click to swing the sling, let go to throw. Scoop a natural gravel bed by hand for stones."},
+		"weapons": {"page": "weapons", "when": {"have": ["war_club", "copper_spear", "copper_dagger", "bronze_sword", "copper_halberd"]}, "text": "Each weapon has its own reach and speed: a heavy one is slow, but a hard blow can stagger."},
+		"shields": {"page": "shields_armour", "when": {"have": ["hide_shield", "wooden_shield"]}, "text": "Put a shield in your off-hand with F, then hold right click to raise it and face the blow."},
+		"armour": {"page": "shields_armour", "when": {"have": ["padded_tunic", "hide_armour"]}, "text": "Worn armour softens every blow, but it is warm and slows you a little."}
+	}
+}

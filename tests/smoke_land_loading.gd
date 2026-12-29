@@ -166,9 +166,13 @@ static func _queue_order(t) -> void:
 		dist.append(ChunkRenderer._col_dist(cc, Vector3(600, 0, 600)) + (ChunkRenderer.REFETCH_LATER_M if r._refetch.has(cc) else 0.0))
 	var order := ChunkRenderer.nearest_first(kept, dist)
 	t.check(order == [far, near], "land not drawn yet queues ahead of a nearer chunk meshed again for its ground group")
-	t.check(r.max_in_flight == r.max_lanes * ChunkRenderer.IN_FLIGHT_PER_LANE and r.fill_batch >= 12 and WorkerThreads.land_count() >= 1
-		and WorkerThreads.land_count() <= maxi(1, WorkerThreads.count() / 2 + 1),
-		"the mesh lanes and fill batches take half the threads (%d lanes, %d in flight, %d columns a batch)" % [r.max_lanes, r.max_in_flight, r.fill_batch])
+	# Half of the machine's threads, not of the pool's: the pool stops at 8
+	# (WorkerThreads.MAX_THREADS), so from 12 machine threads on, land_count
+	# is more than half of count() (6 to 8 of 8), as it is meant to be.
+	var lanes := WorkerThreads.land_count()
+	t.check(r.max_in_flight == r.max_lanes * ChunkRenderer.IN_FLIGHT_PER_LANE and r.fill_batch >= 12 and lanes >= 1
+		and lanes <= maxi(1, WorkerThreads.processors() / 2) and lanes <= WorkerThreads.count(),
+		"the mesh lanes and fill batches take half the machine's threads (%d of %d, %d lanes, %d in flight, %d columns a batch)" % [lanes, WorkerThreads.processors(), r.max_lanes, r.max_in_flight, r.fill_batch])
 	# The lanes mesh what they are sent, each chunk once, and stop when none is left.
 	var w: VoxelWorld = t.world
 	var sent: Array = []

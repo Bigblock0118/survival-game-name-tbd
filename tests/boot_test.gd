@@ -322,10 +322,9 @@ func _run() -> void:
 	await _test_weave_in_world(main, player)
 	# M3: survival meters through the real HUD and keys.
 	await _frames(2)
-	print("hud air: ", main.hud._air.text)
-	for k in main.hud._vital_rows:
-		print("  hud ", k, ": ", (main.hud._vital_rows[k][2] as Label).text)
-	print("  ", main.hud._diet.text)
+	print("hud air: ", main.hud._clock_panel.temp_text(), " ", main.hud._clock_panel.sky_text(), " ", main.hud.structure_text())
+	for k in main.hud._vitals_panel.rows:
+		print("  hud ", k, ": ", (main.hud._vitals_panel.rows[k][2] as Label).text)
 	main.authority.debug_give_stack(1, Quality.make_stack("fish_cooked", 2))
 	for a3 in Inventory.addresses(inv):
 		var st3 = Inventory.get_slot(inv, a3)
@@ -340,9 +339,16 @@ func _run() -> void:
 	var eat_row: Array = RmbHints.action(main._hint_ctx, player.target)
 	print("eat prompt: ", eat_row, "  held line: ", main.hud._held_use.text)
 	_expect(eat_row.size() == 3 and str(eat_row[1]).begins_with("Eat") and main.hud._held_use.text.contains("eat"),
-		"with food held, the HUD offers RMB: eat")
+		"with food held, the HUD offers eating by holding right click")
 	player._place()
-	print("ate with right-click: ", float(main.authority.vitals(1)["kcal"]) > kcal_before, " hud: ", (main.hud._vital_rows["Food"][2] as Label).text)
+	var had_input: bool = player.input_enabled
+	player.input_enabled = true
+	for i in 8:
+		player.eat_hold.advance(player, true, 0.08)   # right click held for 0.64 s: one bite (EatHold)
+	player.input_enabled = had_input
+	_expect(float(main.authority.vitals(1)["kcal"]) > kcal_before, "holding right click eats the food in hand, aimed at a mat being woven")
+	player.eat_hold.advance(player, false, 0.02)
+	print("ate with right-click held: ", float(main.authority.vitals(1)["kcal"]) > kcal_before, " hud: ", (main.hud._vitals_panel.rows["Food"][2] as Label).text)
 	main.authority.vitals(1)["awake"] = 10.0
 	main.authority.debug_warmth_c = 15.0
 	player._unhandled_input(_key(KEY_Z))
@@ -422,6 +428,7 @@ func _run() -> void:
 		await process_frame
 	await _frames(5)
 	_expect(not bench_moved and main.player.input_enabled, "the benchmark keeps the controls off for its whole run, then gives them back")
+	_expect(main.authority.region_ahead_m == GameAuthority.REGION_AHEAD_M, "and gives the game back its own lead on the land ahead")
 	# The F10 report says where each frame's time went (Block's clean run
 	# left about 17 ms a frame unnamed, 2026-12-19).
 	var report := FileAccess.get_file_as_string(String(bench.get("path", "")))
@@ -646,6 +653,10 @@ func _test_store_by_right_click(main: Node, player: Node) -> void:
 			placed.append(res)
 	player.acted.connect(on_acted)
 	player._place()
+	var had_input: bool = player.input_enabled
+	player.input_enabled = true
+	player.eat_hold.advance(player, false, 0.05)   # let go at once: a tap (EatHold)
+	player.input_enabled = had_input
 	player.acted.disconnect(on_acted)
 	var stored: Array = (main.entities.get_entity(sid)["item"] as Dictionary)["contents"]
 	var errs: Array = script_errors.take()

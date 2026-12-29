@@ -787,7 +787,7 @@ static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, to
 			taken_all[k] = extras[k]
 		return replaced(wp["src"], str(r["replace_part"]), taken_all, mods_for(wp, tool_id, tool_q, skill) + body_mods)
 	if r["kind"] == "repair":
-		return repaired(wp["src"], float(r["quality_loss"]))
+		return repaired(wp["src"], repair_loss(wp, r, skill))
 	var have: Dictionary = (wp.get("taken", {}) as Dictionary).duplicate()
 	for k in extras:
 		have[k] = extras[k]
@@ -838,6 +838,13 @@ static func replaced(st: Dictionary, role: String, taken: Dictionary, mods: Arra
 	return out
 
 
+## The share of its quality a re-edged tool loses: the recipe's, and a little
+## more for each place of the edge left uneven (HandMoves, question 109103).
+static func repair_loss(wp: Dictionary, r: Dictionary, skill: float) -> float:
+	var rough := HandMoves.quality_line(wp, skill)
+	return 1.0 - (1.0 - float(r["quality_loss"])) * (1.0 if rough.is_empty() else float(rough[1]))
+
+
 ## A re-edged tool: full durability for its new quality, quality x(1 - loss).
 static func repaired(st: Dictionary, loss: float) -> Dictionary:
 	var out := st.duplicate(true)
@@ -858,7 +865,8 @@ static func preview(wp: Dictionary, tool_id: String, tool_q: float, body_mods: A
 		return {}
 	var st := output_stack(wp, {}, tool_id, tool_q, body_mods, skill)
 	if r["kind"] == "repair":
-		return {"stack": st, "lines": [], "base": float(wp["src"]["q"]), "mod": 1.0 - float(r["quality_loss"]),
+		var rough := HandMoves.quality_line(wp, skill)
+		return {"stack": st, "lines": [] if rough.is_empty() else [rough], "base": float(wp["src"]["q"]), "mod": 1.0 - repair_loss(wp, r, skill),
 			"ceiling": 100.0, "limited": false, "final": float(st["q"])}
 	var parts := []
 	for p in st.get("state", {}).get("parts", []):

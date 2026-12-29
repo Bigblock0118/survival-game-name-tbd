@@ -472,6 +472,9 @@ static func take_entity(a: GameAuthority, pid: int, e: Dictionary) -> Dictionary
 		return a._fail(pid, "The %s is too big to carry full. Empty it first." % name)
 	if a.give_stack(pid, st.duplicate(true)) == 0:
 		return a._fail(pid, a._room_for(pid, st["item"]))
+	# Only unwind once the frame fits. A partial take leaves the loom usable.
+	if Looms.is_loom(e):
+		Looms.unwarp(a, pid, id)
 	Ownership.tell_owner(a, e, pid, "picked up your %s%s." % [name, " with what was in it" if used(e) > 0 else ""])
 	if int(a.players[pid].get("open_store", -1)) == id:
 		close(a, pid)
@@ -510,6 +513,13 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 	var own := ColdStores.snow_kg(e)
 	var shown := ColdStores.shown(own)
 	var dry := DampStores.keeps_dry(e)
+	# What rides on it keeps food as its own basket, box or jar does (Block, 2026-12-28).
+	var own_n := stacks.size() - Lifting.cargo_stacks(e).size()
+	var cargo := []   # [stack, the rate in its container, does that keep it dry]
+	for c in Lifting.cargo_of(e):
+		for st in (c["item"] as Dictionary).get("contents", []):
+			if st != null:
+				cargo.append([st, spoil_mult(c), DampStores.keeps_dry(c)])
 	for i in slices:
 		var t := now_h - hours + (i + 0.5) * dt
 		var air := open_air_c(place, t)
@@ -520,13 +530,20 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 			var melted := minf(pool, ColdStores.melt_kg(air, dt))
 			own -= melted * (own / pool)
 			pool -= melted
-		for st in stacks:
+		for k in own_n:
+			var st: Dictionary = stacks[k]
 			if Spoilage.advance(st, dt, m * DampStores.mult(str(st["item"]), wet)):   # damp moulds dried food (question 4301)
+				changed = true
+		for r in cargo:
+			if Spoilage.advance(r[0], dt, m * float(r[1]) * DampStores.mult(str(r[0]["item"]), wet and not bool(r[2]))):
 				changed = true
 	if Pickling.soak(e, hours):
 		changed = true
 	if BrineJars.soak(e, hours):
 		changed = true
+	for c in Lifting.cargo_of(e):   # a jar goes on pickling on a cart
+		if Pickling.soak(c, hours) or BrineJars.soak(c, hours):
+			changed = true
 	if ColdStores.snow_kg(e) > 0.0:
 		ColdStores.set_snow(e, own)
 		changed = changed or ColdStores.shown(ColdStores.snow_kg(e)) != shown

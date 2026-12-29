@@ -268,11 +268,13 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	# Far north only (the walrus, where the sea ice is: sea animals, Kyle).
 	if s.has("lat_min") and Climate.latitude_at(a.world, p) < float(s["lat_min"]):
 		return null
+	if s.has("lat_max") and Climate.latitude_at(a.world, p) > float(s["lat_max"]):
+		return null   # warm south only (the pond turtle)
 	if hab == "coast":
 		return p if HaulOuts.coast_ok(a, p) and HaulOuts.colony_here(species, p) else null   # hauled out by the sea, on its stretches of coast (HaulOuts)
 	var trees := a.entities.near(p, 6.0, "tree").size()
 	if hab == "shore":
-		return p if water_m(a, x, z) <= float(cfg("spawn").get("shore_m", 4.0)) else null
+		return p if water_m(a, x, z) <= float(cfg("spawn").get("shore_m", 4.0)) and shore_suits(a, s, x, z) else null
 	if hab == "island":
 		return p if on_island(a, x, z) else null
 	if hab == "hills":
@@ -282,6 +284,27 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	if hab == "forest" and trees < 2:
 		return null
 	return p
+
+
+## Does the water by this shore suit a species that asks for one kind
+## ("by_water")? "wide": the sea, a lake or the river (the white-tailed eagle);
+## "still": fresh water that doesn't run (the pond turtle). Others take any.
+static func shore_suits(a: GameAuthority, s: Dictionary, x: float, z: float) -> bool:
+	var want := str(s.get("by_water", ""))
+	if want == "":
+		return true
+	if Basins.sea_dist_at(x, z, a.world.world_seed) < float(cfg("spawn").get("by_sea_m", 25.0)):
+		return want == "wide"
+	for r: float in [3.0, 6.0]:
+		for k in 8:
+			var wx := x + cos(k * TAU / 8.0) * r
+			var wz := z + sin(k * TAU / 8.0) * r
+			if water_spot(a, wx, wz, 0.5) == null:
+				continue
+			if want == "still":
+				return FishWaters.current_fits("still", a.world.flow_at(floori(wx), floori(wz)).length())
+			return wide_water(a, wx + cos(k * TAU / 8.0) * 3.0, wz + sin(k * TAU / 8.0) * 3.0)
+	return false
 
 
 ## Is (x, z) a sand beach (the generator's sand top, by the sea or a lake)?
@@ -368,6 +391,7 @@ static func on_hills(a: GameAuthority, x: float, z: float) -> bool:
 static func keep_population(a: GameAuthority) -> void:
 	_despawn_far(a)
 	CarcassGulls.gather(a)
+	WildFliers.gather(a)
 	for pid in a.players:
 		if OneLife.is_out(a, pid):
 			continue   # nothing is made around a player who is out (one life)
@@ -385,6 +409,7 @@ const SPAWN_META := "animals_spawn_queue"
 static func queue_population(a: GameAuthority) -> void:
 	_despawn_far(a)
 	CarcassGulls.gather(a)   # gulls at dead whales (Kyle, 2026-12-26)
+	WildFliers.gather(a)   # ravens over carcasses (Kyle, 2026-12-28)
 	var q: Array = []
 	for pid in a.players:
 		if OneLife.is_out(a, pid):
@@ -433,7 +458,7 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 		return
 	var n := 0
 	for e in a.entities.typed_shared("animal"):
-		if e["species"] == sp and not Husbandry.is_kept(e) and not Husbandry.is_young(e) and not CarcassGulls.is_carcass_gull(e) and (e["pos"] as Vector3).distance_to(pp) <= far:
+		if e["species"] == sp and not Husbandry.is_kept(e) and not Husbandry.is_young(e) and not CarcassGulls.is_carcass_gull(e) and not e.has("over") and (e["pos"] as Vector3).distance_to(pp) <= far:
 			n += 1
 	# Fewer where the species has been hunted or fished out (WildStocks,
 	# Block, question 2210).
@@ -445,11 +470,16 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 		return
 	if not in_months(spec(sp).get("months"), Calendar.month(a.clock.hours)):
 		return   # away for the season (the puffin, Kyle, question 3510)
-	for t in int(sc["tries"]):
+	# A kind whose ground is a narrow band (the crab's sea bed off a shore)
+	# may look harder and nearer, so a shore has some soon after the player
+	# comes (spawn_tries, spawn_min_m; Kyle, 2026-12-28: no crabs found).
+	var tries := int(spec(sp).get("spawn_tries", sc["tries"]))
+	var rmin := float(spec(sp).get("spawn_min_m", sc["radius_min_m"]))
+	for t in tries:
 		var r1 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN)
 		var r2 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 1)
 		var ang := r1 * TAU
-		var d := lerpf(float(sc["radius_min_m"]), float(sc["radius_max_m"]), r2)
+		var d := lerpf(rmin, float(sc["radius_max_m"]), r2)
 		var cx := pp.x + cos(ang) * d
 		var cz := pp.z + sin(ang) * d
 		# Deer, goats and sheep near a salt spring often come for its salt
@@ -505,9 +535,33 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 			break
 
 
+## The mountain hare is white in the "winter_coat" months: "white" on the
+## animal, and on its carcass (LandModels draws the coat).
+static func winter_coat(a: GameAuthority, e: Dictionary) -> void:
+	var months: Variant = spec(str(e["species"])).get("winter_coat")
+	if months != null and in_months(months, Calendar.month(a.clock.hours)):
+		e["white"] = true
+
+
 ## Only the host population pass adds a wild leader. Births, group
 ## members and animals released from captivity have no approach of their own.
+## Debug (the F6 crab button): one `species` at the nearest spot its habitat
+## allows, out to 60 m from the player. Returns its id, or -1 if none fits.
+static func debug_spawn_near(a: GameAuthority, pid: int, species: String) -> int:
+	if not a.players.has(pid):
+		return -1
+	var pp: Vector3 = a.players[pid]["pos"]
+	for r in range(2, 62, 2):
+		for k in 16:
+			var ang := TAU * float(k) / 16.0
+			var p = habitat_spot(a, species, pp.x + cos(ang) * r, pp.z + sin(ang) * r)
+			if p != null:
+				return add_wild(a, make(species, p), Vector3(cos(ang), 0, sin(ang)))
+	return -1
+
+
 static func add_wild(a: GameAuthority, e: Dictionary, outward: Vector3, group_size := 1) -> int:
+	winter_coat(a, e)
 	var id := a.entities.add(e)
 	Footprints.arrival(a, e.species, e.pos, outward, group_size)
 	return id
@@ -664,10 +718,15 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 		return   # drawn into its shell, or buried in the sand (ShoreLife)
 	if TideStrand.step(a, e, dt):
 		return   # left by the tide: back to the water (TideStrand)
+	FishHabits.sink_with_tide(a, e)   # swimmers stay under the falling tide's surface
+	if Weapons.staggered(a, e):
+		return   # reeling from a war club's blow (Weapons)
 	SeaSurfacing.step(a, e)   # porpoises and dolphins rise to breathe (sea animals)
 	if HaulOuts.step(a, e, dt):
 		return   # seals, walrus and otters: hauled out, or off to sea (HaulOuts)
-	SeaDangers.touch(a, e)   # jellyfish, stingrays and congers hurt who comes too close
+	SeaDangers.touch(a, e)   # jellyfish, stingrays and congers hurt who comes too close (and the adder)
+	if WildFliers.step(a, e, dt) or Climbers.step(a, e, dt) or Baskers.step(a, e, dt):
+		return   # raven and eagle in the air, squirrel and marten up a tree, turtle slipping under (Kyle, 2026-12-28)
 	var lay_s := spec(e["species"])
 	if lay_s.has("lays") and Husbandry.can_lay(e):
 		lay(a, e, lay_s["lays"])
@@ -1166,16 +1225,17 @@ static func bite(a: GameAuthority, pid: int, e: Dictionary) -> void:
 	var v := a.vitals(pid)
 	if a._asleep(pid):
 		PlayerSurvival.wake(a, pid)
-	Survival.hurt(v, float(s["bite_damage"]))
-	Knockback.push_from(a, pid, e["pos"], float(s["bite_damage"]))   # thrown back from the animal (Kyle)
+	var g := Guard.take(a, pid, float(s["bite_damage"]), e["pos"])   # a raised shield and armour (Kyle, 2026-12-28)
+	Survival.hurt(v, float(g["dmg"]))
+	Knockback.push_from(a, pid, e["pos"], float(g["dmg"]))   # thrown back from the animal (Kyle)
 	if Survival.health(v) <= 0.0:
 		PlayerSurvival.die(a, pid, str(e["species"]))
 		e["state"] = "leave" if e["species"] == "wolf" else "flee"
 		return
 	if bool(s.get("charge", false)):
-		a.feedback.emit(pid, "The %s gores you (health %d). Strike it hard or get clear." % [name_of(e).to_lower(), roundi(Survival.health(v))])
+		a.feedback.emit(pid, "The %s gores you (health %d). Strike it hard or get clear.%s" % [name_of(e).to_lower(), roundi(Survival.health(v)), g["note"]])
 		return
-	a.feedback.emit(pid, "The %s bites you (health %d). Fight it off, or get to a fire." % [name_of(e).to_lower(), roundi(Survival.health(v))])
+	a.feedback.emit(pid, "The %s bites you (health %d). Fight it off, or get to a fire.%s" % [name_of(e).to_lower(), roundi(Survival.health(v)), g["note"]])
 
 
 # --- chargers (the boar) ---------------------------------------------------
@@ -1188,8 +1248,8 @@ static func _step_charge(a: GameAuthority, e: Dictionary, s: Dictionary, dt: flo
 	var np := _nearest_player(a, pos)
 	if np[0] < 0:
 		return false
-	if e["state"] == "flee":
-		return false   # beaten off: it runs like other prey until it calms down
+	if e["state"] == "flee" and float(np[1]) >= float(s.get("corner_m", 0.0)):
+		return false   # beaten off: it runs like other prey until it calms down (one with corner_m turns when caught up with: the wolverine)
 	if e["state"] != "charge":
 		if float(np[1]) >= float(s["charge_m"]):
 			return false
@@ -1259,7 +1319,9 @@ static func hurt(a: GameAuthority, e: Dictionary, dmg: float, pid: int = -1) -> 
 static func describe(a: GameAuthority, e: Dictionary) -> String:
 	var s := spec(e["species"])
 	var t := name_of(e)
-	if Wounds.bleeding(e):
+	if Wounds.limping(e):
+		t += " (limping, bleeding)" if Wounds.bleeding(e) else " (limping)"
+	elif Wounds.bleeding(e):
 		t += " (bleeding)"
 	elif float(e["hp"]) < float(s["hp"]):
 		t += " (wounded)"
@@ -1286,7 +1348,13 @@ static func describe(a: GameAuthority, e: Dictionary) -> String:
 		"chase":
 			t += ", chasing"
 		"feed":
-			t += ", feeding on a kill"
+			t += ", feeding" if e.has("over") or e.has("fish") else ", feeding on a kill"
+		"fly":
+			t += WildFliers.says(e)
+		"climb":
+			t += ", clinging to the trunk"
+		"dive":
+			t += ", slipping into the water"
 		_:
 			if not active(e["species"], a.clock.hour_of_day()):
 				t += ", resting"

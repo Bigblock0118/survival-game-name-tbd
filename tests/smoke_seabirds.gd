@@ -107,11 +107,15 @@ static func run(t) -> void:
 		var nsp := str(gd.get("species", ""))
 		if nsp in ["eider_nest", "gull_nest", "puffin_nest"]:
 			var np: Vector3 = gd["pos"]
+			var cx := floorf(np.x) + 0.5
+			var cz := floorf(np.z) + 0.5
+			if nsp == "gull_nest" and TidePools.ledge(cx, cz, seed, Basins.sea_dist_at(cx, cz, seed), TidePools.cliff_h(cx, cz, seed)):
+				continue   # a sea cliff's nest ledge (bird cliffs, question 4956)
 			nests[nsp] = int(nests.get(nsp, 0)) + 1
 			if w.water_surface(floori(np.x), floori(np.z)) >= 0 or Basins.sea_dist_at(np.x, np.z, seed) <= 0.0 \
 				or Basins.sea_dist_at(np.x, np.z, seed, false) >= 0.0:
 				wet += 1
-	t.check(nests.size() >= 2 and wet == 0, "seabird nests lie on the islands' dry land, never the mainland or the water (%s, %d wrong)" % [nests, wet])
+	t.check(nests.size() >= 2 and wet == 0, "seabird nests lie on the islands' dry land or a cliff ledge, never the open mainland or the water (%s, %d wrong)" % [nests, wet])
 	t.check(str((GameData.plant("eider_nest")["gives"] as Array)[0]["item"]) == "eider_egg" and GameData.item("puffin_egg").has("cooks_into"),
 		"a seabird nest holds its own eggs, which cook like any egg")
 	_nest_season(t, a)

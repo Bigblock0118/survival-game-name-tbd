@@ -20,7 +20,9 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
 ## Records (`Settlements`, `scripts/gameplay/settlements.gd`)
 
 - `GameAuthority.settlements` is `{"bands": {sid: record}, "copper": bool}`, saved with the authority (`Settlements.to_save`, `from_save`) and sent to co-op clients as the shared state key `"settlements"` (`NetSync`, every second when it changes; `Settlements.mirror`).
-- A record is made from the world seed and the site id the first time it is needed (`Settlements.record`, `make_record`): its people (3 to 5, the first an elder; each with a made-up name, a role, a body and a look for `PlayerLook`, and a fur for winter), the band's name ("Alan's band"), no goods, no goodwill.
+- A record is made from the world seed and the site id the first time it is needed (`Settlements.record`, `make_record`): its people (3 to 5, the first an elder; each with a made-up name, a role, a body and a look for `PlayerLook` (`BandLooks.pick`), and a fur for winter), the band's name ("Alan's band"), no goods, no goodwill.
+  Most men have facial hair (Block, 2026-12-28): `data/trade.json` `band.beards` holds how often each beard comes up (question 118001).
+  People already met in a saved world keep the look they have.
 - A record moves on only when looked at: when its people come out near a player, on E and on a trade (`Settlements.catch_up`).
   A new season since the last catch-up gives the band that season's goods (`season_goods`, from the seed, the site and the season number: each entry of `band.goods` with its chance and count range, some only in some seasons); of what players brought it, food and fuel (`camp.used_kinds`) have been used up and it keeps `camp.keep_share` (half, rounded up) of everything else beside the new goods (Block, question 3421; `Settlements.kept_at_turn`).
   The record's `brought` counts by item what players brought (`Settlements.trade` adds to it), so only players' goods are kept, never the band's own last-season goods; what is kept stays in `brought`, so it halves again at the next turn.
@@ -69,6 +71,13 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
   `Settlements.pos_at(e, hours)` gives where it is on the way, so every machine eases it along from the clock without updates each frame.
 - The reach and aiming box (`Settlements.aabb_of`) covers where it stands, or the whole walk while it walks.
 - `PeopleViews` (`scripts/entities/people_views.gd`, a registered system view) builds the player body (`PlayerModel`) for each person near the camera and each frame sets its place from the clock, turns it, and poses it with `PlayerRig` (walking, standing, or sitting when resting by the fire).
+- `PeopleLife` (`scripts/entities/people_life.gd`; asked for by Block, 2026-12-28) gives them small signs of life, all view only (nothing saved or sent); numbers in `data/motions.json` "camp_life".
+  Each person's breath starts at its own point (from their entity id), and they blink every 3 to 6 s (`PlayerFace.set_blink` shuts the painted eyes).
+  Their head turns to any player's eyes within 5 m (this screen's camera and the other players' bodies), and else glances at the fire, a neighbour or ahead.
+  By role they carry a spear or leister (hunter, fisher) or a basket (gatherer), and within 2.2 m of the fire may sit with it laid by, stir a pot or tend the fire with a stick; the pick changes with each walk (`t0`), so every screen shows the same.
+  Someone turned from the fire (an angry band) does no fire work, and the smith and the walking trader are left as they were.
+  The props are drawn only and can't be taken.
+  A faint round shadow (one shared mesh and material) lies under each pair of feet.
 - The target box (`PeopleHints`) shows the name and role, the band and how it feels about you, and E to trade.
 - People can't be struck or hurt yet; fighting and raids are later steps (questions 2265, 2270 to 2275).
 

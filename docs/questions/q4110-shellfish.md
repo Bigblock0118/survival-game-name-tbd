@@ -1,5 +1,7 @@
 # Open questions 4110–4119: starfish, clams and shells
 
+Unanswered questions here are open as issue #1246: answer there.
+
 Part of the open questions in `ROADMAP.md`; the plan is in `docs/roadmap/ocean-and-coasts.md` and the design in `docs/design/sea-life.md`.
 Claimed by the starfish and clams branch (Claude Code, 2026-12-24).
 

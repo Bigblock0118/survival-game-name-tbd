@@ -64,7 +64,13 @@ static func _line_strikes(t, site: Vector3i) -> void:
 	t.check(rk.get("ok", false) and rk.get("missed", false) and not rk.get("hit", false) and is_equal_approx(float(deer["hp"]), hp1k),
 		"a club blow 0.2 m beside a kept animal swings at the air (no aim slack for kept animals)")
 	t.tick(5000)
-	var rk2 := a.request_thrust(1, (Animals.aabb_of(deer).get_center() - eye).normalized())
+	# At its body as drawn: the middle of its old box is the air between its legs.
+	var body: Array = []
+	for part: Array in AimShapes.animal(deer)["parts"]:
+		if body.is_empty() or (part[1] as AABB).get_volume() > (body[1] as AABB).get_volume():
+			body = part
+	var trunk: Vector3 = AimShapes.animal_xf(deer) * ((body[0] as Transform3D).origin * Husbandry.scale_of(deer))
+	var rk2 := a.request_thrust(1, (trunk - eye).normalized())
 	t.check(rk2.get("hit", false) and float(deer["hp"]) < hp1k, "but the look line on a kept animal still hits it")
 	deer["kept"] = false
 

@@ -85,6 +85,7 @@ static func validate(errors: Array[String]) -> void:
 			errors.append("trade.json items: unknown item '%s'" % id)
 		if en.size() != 2 or not kinds.has(str(en[0])) or float(en[1]) <= 0.0:
 			errors.append("trade.json items: '%s' needs [kind from needs.kinds, hours above 0]" % id)
+	BandLooks.validate(errors)
 	var band := cfg("band")
 	for list_key in ["goods"]:
 		for g in band.get(list_key, []):
@@ -319,10 +320,7 @@ static func make_record(world_seed: int, sid: String) -> Dictionary:
 	for i in n:
 		var role := "elder" if i == 0 and roles.has("elder") else str(roles[rng.randi() % roles.size()])
 		var body := "female" if rng.randf() < 0.5 else "male"
-		var look := {"skin": rng.randi_range(1, PlayerLook.SKIN_TONES.size() - 1), "hair": rng.randi() % PlayerLook.HAIR_COLOURS.size(),
-			"style": str(PlayerLook.STYLES[rng.randi() % 6]), "eyes": rng.randi() % PlayerLook.EYE_COLOURS.size(),
-			"beard": "none" if body == "female" else str(PlayerLook.BEARDS[rng.randi() % PlayerLook.BEARDS.size()]),
-			"height": rng.randi_range(1, 3), "build": str(PlayerLook.BUILDS[rng.randi() % PlayerLook.BUILDS.size()])}
+		var look := BandLooks.pick(rng, body)
 		people.append({"name": _name(rng), "role": role, "body": body, "look": look, "fur": str(furs[rng.randi() % furs.size()])})
 	return {"sid": sid, "name": "%s's band" % str(people[0]["name"]), "start_people": people.size(),
 		"people": people, "stores": [], "season": -1, "goodwill": {}, "met": {}}
@@ -593,6 +591,8 @@ static func given(a: GameAuthority, pid: int, give: Array) -> Dictionary:
 		if Storage.selection_key(st) != g[2]:
 			return {"why": "The trade goods changed. Choose your offer again."}
 		seen[addr] = true
+		if StackState.filled(st):
+			return {"why": "Empty the %s first: they trade for the vessel, not what is in it." % ItemDefs.item_name(str(st["item"])).to_lower()}
 		if unit_worth(st) <= 0.0:
 			return {"why": "They have no use for %s." % ItemDefs.stack_name(st).to_lower()}
 		out.append(Inventory.piece_of(st, n))
@@ -830,17 +830,21 @@ static func _walk_on(a: GameAuthority, s: Dictionary, e: Dictionary) -> void:
 	a.entities.changed(int(e["id"]))
 
 
-## The reach and aiming box of a person (as tall as a player): round where
-## they stand, or round the whole way while they walk ("pos" to "to").
+## The reach box of a person: round where they stand, or round the whole way
+## while they walk ("pos" to "to"). They are aimed at where they are on that
+## walk (EntityManager.aim_box).
 static func aabb_of(e: Dictionary) -> AABB:
-	var half := Vector3(0.35, 0.0, 0.35)
-	var size := Vector3(0.7, 1.8, 0.7)
 	var p: Vector3 = e["pos"]
-	var box := AABB(p - half, size)
+	var box := body_box(p)
 	var to: Vector3 = e.get("to", p)
 	if to.distance_to(p) > 0.05:
-		box = box.merge(AABB(to - half, size))
+		box = box.merge(body_box(to))
 	return box
+
+
+## The box of a person standing at `p`, as tall as a player.
+static func body_box(p: Vector3) -> AABB:
+	return AABB(p - Vector3(0.3, 0.0, 0.3), Vector3(0.6, 1.8, 0.6))
 
 
 # --- the camp: its fire, theft and mending ---------------------------------------
