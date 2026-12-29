@@ -2,7 +2,8 @@
 
 Asked for by Block, 2026-12-28: make material laws audible and visible, and make quality tangible while a piece is being made.
 First draft on main (pull request 1143); Block approved the pictures and sound clips on 2026-12-28.
-Not made yet: a rope creak, from Block's list of sounds.
+Every hand job that works a material has a sound, the rope creak from Block's list among them (Block, 2026-12-28: "yes all processing sounds"; Block heard clips on 2026-12-29: "those sound decent"; pull request 1288).
+Machines running by themselves make none of these yet.
 The design is in [material-look](../design/material-look.md).
 
 - Green wood looks greener than dry wood, hisses with white steam on a fire, and dry wood snaps crisply and smokes dark before it catches.

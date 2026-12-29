@@ -4,7 +4,7 @@ Sounds for materials and actions (asked for by Block, 2026-12-28): stone struck,
 `tools/audio/make_materials.py SRC_DIR` rebuilds every file here; `SRC_DIR` holds the high-quality previews of the recordings below, saved under the names in "Source file".
 The recordings are CC0 (public domain) from Freesound (freesound.org); CC0 needs no credit, and the authors are listed by their Freesound page anyway, so every file's source and licence can be checked.
 The cuts were chosen by their waveforms, not by ear; Block listened to clips of them and approved them on 2026-12-28.
-The hand job sounds from `slice` down to `sizzle` were added on 2026-12-29 and wait for Block's ear.
+The hand job sounds from `slice` down to `sizzle` were added on 2026-12-29; Block heard clips of them the same day and said they sound decent.
 
 | Files | Source file | Recording (Freesound) | Licence |
 |---|---|---|---|
