@@ -19,8 +19,8 @@ static func _text(t) -> void:
 	for s in StartTips.STEPS:
 		text += str(s["text"]) + "\n"
 	var first := str(StartTips.CONTROLS[0])
-	t.check(first.contains("WASD") and first.contains("Tab") and first.contains("F1") and float(StartTips.CONTROLS[1]) == 45.0
-		and StartTips.STEPS_AT == 45.0, "the controls show alone for 45 seconds, then the steps (Block)")
+	t.check(first.contains("WASD") and first.contains("Tab") and first.contains("F1") and float(StartTips.CONTROLS[1]) == HUD.TIP_S
+		and StartTips.STEPS_AT == HUD.TIP_S, "the controls line shows alone and step 1 follows as it fades (Block)")
 	var at := -1
 	var in_order := true
 	for w in ["granite, quartzite or basalt", "chert stones", "Hammerstone", "Stone hand axe", "Sharp flakes", "tinder", "Fire drill (2 dry sticks)", "Light your fire"]:
@@ -86,12 +86,16 @@ static func _hud(t) -> void:
 	st.start(hud, "", true, false)
 	t.check(hud.tip_count() == 1 and str(hud._tips[0][2]) == str(StartTips.CONTROLS[0]) and st.update({}, {}) == "" and not st.showing(),
 		"with Tips at the start off only the controls show")
+	t.paused = true
+	hud._process_step(HUD.TIP_S * 4.0)
+	t.paused = false
+	t.check(hud.tip_count() == 1, "the controls line isn't used up while the game is paused (the character creator)")
 	hud.queue_free()
 	hud = HUD.new()
 	t.get_root().add_child(hud)
 	st = StartTips.new(false)
 	st.start(hud, "", true, true)
-	t.check(st.update({}, {}) == "", "no step shows during the 45 seconds of controls")
+	t.check(st.update({}, {}) == "", "no step shows while the controls line has its time")
 	st.begin()
 	var none := {"have": {}}
 	var text := st.update(none, {})
@@ -162,7 +166,7 @@ static func _starts(t) -> void:
 	st.begin()
 	t.check(st.update({"have": {}}, {}) == "", "a player who has played the host's world before gets no steps")
 	st.start(hud, "", true, true)
-	t.check(st.pending() and st.update({"have": {}}, {}) == "", "during the 45 s of controls the steps are pending though none shows")
+	t.check(st.pending() and st.update({"have": {}}, {}) == "", "while the controls line shows the steps are pending though none shows")
 	st.begin()
 	t.check(st.update({"have": {}}, {}) == str(StartTips.STEPS[0]["text"]), "a new player joining gets step 1 after the controls")
 	st.start(hud, "", true, false)

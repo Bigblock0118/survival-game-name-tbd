@@ -7,8 +7,9 @@ channel (255 the block's outer surface), the format the block shader reads.
 
 It also packs clay or moss between the stones of each wall (joint_clay and
 joint_moss), and lays the new dirt under the grass, forest floor, heath, trail
-and packed earth sides, keeping the top fringe each of those already has, and
-the new peat under the bog moss side.  The diagonal path drawings (*_diag) go to
+and packed earth sides, keeping the top fringe each of those already has,
+the new peat under the bog moss side, and a lip of the new sinter crust over
+dirt for the sinter sides.  The diagonal path drawings (*_diag) go to
 the entity pictures beside OUT_DIR.
 
 Export first (export.gd says how), then from the repository root:
@@ -33,6 +34,15 @@ GROUND = ["grass_top_1", "grass_top_2", "forest_floor_top_1", "forest_floor_top_
           "loose_dirt", "loose_subsoil", "loose_mud", "loose_clay", "loose_sand", "loose_gravel",
           "loose_bog_iron", "packed_gravel", "tilled_soil_1", "tilled_soil_2"]
 PATHS = ["%s_%d" % (k, i) for k in ("trail_earth", "packed_earth", "trodden_grass") for i in (1, 2)]
+# Rock and ore (question 115401).
+STONE = (["%s_%s" % (r, f) for r in ("sandstone", "shale", "slate", "basalt", "obsidian", "chalk") for f in ("top", "side", "rubble")]
+         + ["%s_ore_%s" % (o, f) for o in ("copper", "grey_copper", "hematite", "limonite") for f in ("top", "side", "rubble")]
+         + ["coal_top", "coal_side", "coal_rubble", "sandstone", "chert_rock", "chert_rubble", "granite_rubble",
+            "limestone_rubble", "weathered_limestone", "weathered_limestone_2", "weathered_limestone_3",
+            "weathered_limestone_4", "flint_band_side", "flint_band_side_b", "flint_band_side_c",
+            "flint_band_side_d", "flint_band_top", "flint_band_top_b", "bog_iron", "salt_crust_1", "salt_crust_2",
+            "sinter_crust_1", "sinter_crust_2", "sulphur_crust_1", "sulphur_crust_2", "sulphur_side_1",
+            "sulphur_side_2", "speleothem", "bedrock"])
 ROCKS = ["granite", "limestone", "sandstone", "shale", "slate", "basalt", "obsidian"]
 
 
@@ -131,7 +141,27 @@ def sides():
         under("bog_moss_side", 9, True, np.asarray(Image.open(os.path.join(OUT, "peat_side.png")).convert("RGBA"), float))
 
 
-for name in FACES + GROUND + PATHS:
+def lipped(v):
+    """A sinter block's side: the dirt wall under a ragged lip of the new crust, its stain running down."""
+    dirt = np.asarray(Image.open(os.path.join(OUT, "dirt_%d.png" % v)).convert("RGBA"), float)
+    crust = np.asarray(Image.open(os.path.join(OUT, "sinter_crust_%d.png" % v)).convert("RGBA"), float)
+    yy, xx = np.mgrid[0:64, 0:64] + 0.5
+    turn = xx * 2 * np.pi / 64
+    edge = 12 + 1.8 * np.sin(3 * turn + v) + 1.3 * np.sin(7 * turn + 2 * v)
+    edge = edge + 6 * np.clip(np.sin(5 * turn + 4 * v), 0, 1) ** 6      # a few drips
+    share = np.clip(edge - yy + 0.5, 0, 1)[..., None]
+    run = 14 + 16 * np.clip(0.5 + 0.5 * np.sin(4 * turn + v) * np.sin(9 * turn), 0, 1)
+    stain = (np.clip(1 - (yy - edge) / run, 0, 1) ** 1.3 * 0.55)[..., None]
+    new = dirt.copy()
+    new[..., :3] = dirt[..., :3] * (1 - stain) + np.array((190.0, 168.0, 132.0)) * stain
+    new[..., :3] = new[..., :3] * (1 - share) + crust[..., :3] * share
+    below = (yy >= edge) & (yy < edge + 1.6)
+    new[..., :3][below] *= np.array((0.66, 0.66, 0.7))
+    new[..., 3] = np.maximum(dirt[..., 3], 255 * share[..., 0])
+    Image.fromarray(new.round().astype(np.uint8), "RGBA").save(os.path.join(OUT, "sinter_side_%d.png" % v))
+
+
+for name in FACES + GROUND + STONE + PATHS:
     if wanted(name):
         save(name, picture(name, "albedo", "rgb"), height(name))
 entities = os.path.join(os.path.dirname(os.path.normpath(OUT)), "entities")
@@ -141,3 +171,6 @@ for name in [n + "_diag" for n in PATHS]:
 walls()
 if wanted("dirt_1") or wanted("peat_side"):
     sides()
+for v in (1, 2):
+    if wanted("sinter_crust_%d" % v):
+        lipped(v)

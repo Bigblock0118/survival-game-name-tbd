@@ -24,18 +24,20 @@ func _process(_dt: float) -> void:
 	visible = str(g.get("kind", "")) == "site"
 	if not visible:
 		return
-	if not BuildSiteViews.ready(_views, str(g["recipe"])):
+	if not BuildPieces.ready(_views, str(g["layout"])):
 		visible = false
 		return
 	var good := bool(g["ok"])
-	var key := "%s:%s" % [g["recipe"], good]
+	var key := "%s:%s" % [g["layout"], good]
 	if key != _shown:
 		_shown = key
 		for n in get_children():
 			n.queue_free()
 		var c := OutlineColours.ok() if good else OutlineColours.no()
-		var ps := BuildSiteViews.pieces(_views, str(g["recipe"]))
-		for k in ps:
+		var ps := BuildPieces.pieces(_views, str(g["layout"]))
+		for k: String in ps:
+			if k.begins_with("x:"):
+				continue   # a stand, not part of it
 			BuildSiteViews.add_piece(self, ps[k], Color(c.r, c.g, c.b, TINT))
 	basis = Basis(Vector3.UP, float(g["yaw"]))
 	WorldOrigin.place(self, g["pos"])

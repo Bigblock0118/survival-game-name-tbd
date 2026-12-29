@@ -14,4 +14,4 @@ C cycles through ordinary marks and then cave scenes recorded in this player's j
 Aim at the lower left of a two-by-two wall.
 The authority checks the journal, reach and all four faces before consuming one daub.
 The existing mark string identifies the scene and quarter, so each face can fade or be scraped on its own.
-Questions 4000 to 4002 leave the cost, aim and scraping choices open.
+Block kept the draft's one daub a scene (2026-12-26), aim at the lower left of an upright wall and scraping one quarter at a time (2026-12-24), on cards (questions 4000 to 4002).

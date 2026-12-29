@@ -7,9 +7,10 @@ extends RefCounted
 
 const H := preload("res://tests/smoke_hand_moves.gd")
 const F := preload("res://tests/smoke_no_free_items.gd")
+const Machines := preload("res://tests/smoke_build_machines.gd")
 const THINGS := ["drying_rack", "clothes_rack", "tool_rack", "fish_frame_small", "fish_frame", "fish_frame_tall", "raised_cache", "compost_bin",
 	"warp_loom", "hide_boat", "travois", "plank_sledge", "cart_bed"]
-const TOOLS := {"carve": "chert_flake", "hew": "copper_adze"}
+const TOOLS := {"carve": "chert_flake", "hew": "copper_adze", "knap": "hammerstone", "hammer": "copper_hammer", "saw": "bronze_saw"}
 
 
 static func run(t) -> void:
@@ -27,7 +28,8 @@ static func run(t) -> void:
 	for id in a.entities.entities:
 		F._kept[id] = true
 	var listed := (HandMoves.cfg()["recipes"] as Dictionary).keys().filter(func(rid: String) -> bool: return BuildSites.is_big(rid))
-	t.check(listed.size() == THINGS.size(), "all %d are put up piece by piece (%d)" % [THINGS.size(), listed.size()])
+	var other := listed.filter(func(rid: String) -> bool: return not THINGS.has(rid) and not Machines.all().has(rid))
+	t.check(THINGS.all(func(rid: String) -> bool: return listed.has(rid)) and other.is_empty(), "every one put up piece by piece is built by a check here or in smoke_build_machines (left out: %s)" % str(other))
 	for rid: String in THINGS:
 		_whole(t, a, site, rid)
 	_back(t, a, site)
@@ -97,7 +99,7 @@ static func _set_all(t, a: GameAuthority, id: int) -> bool:
 		var j := BuildSites.next_part(e)
 		if j < 0:
 			return true
-		var p: Dictionary = BuildParts.sets(str(e["recipe"]), int(e["stage"]))[j]
+		var p: Dictionary = BuildParts.sets(BuildParts.key(e), int(e["stage"]))[j]
 		_hand(a, str(p["item"]), int(p.get("n", 1)))
 		t.tick(1000)
 		var r := a.request_place(1, "", {"kind": "entity", "id": id})
@@ -113,6 +115,8 @@ static func _work(t, a: GameAuthority, id: int, most := 99) -> Dictionary:
 	var sg := BuildSites.rest(e, Crafting.current_stage(e))
 	t._clear_inv()
 	var tool: String = TOOLS.get(str(sg.get("tool", "")), "")
+	if str(sg.get("edge", "")) == "metal" and str(sg["tool"]) == "carve":
+		tool = "copper_knife"
 	if tool != "":
 		_hand(a, tool)
 	a.inventory(1)["sel"] = 0
@@ -131,8 +135,8 @@ static func _work(t, a: GameAuthority, id: int, most := 99) -> Dictionary:
 static func _missed(e: Dictionary) -> Array:
 	var out := []
 	var xf := BuildParts.place(e)
-	var pts := BuildParts.marks(str(e["recipe"]), int(e["stage"]))
-	var box := BuildParts.worked_box(str(e["recipe"]))
+	var pts := BuildParts.marks(BuildParts.key(e), int(e["stage"]))
+	var box := BuildParts.worked_box(BuildParts.key(e))
 	for k in BuildSites.open_marks(e):
 		var off := pts[k] - box.get_center()
 		var side := Vector3(signf(off.x), 0, 0) if box.size.z > box.size.x and absf(off.x) > 0.01 else Vector3(0, 0, 1.0 if off.z >= 0.0 else -1.0)
@@ -148,8 +152,20 @@ static func _whole(t, a: GameAuthority, site: Vector3i, rid: String) -> void:
 	var id := _start(t, a, site, rid)
 	if id < 0:
 		return
+	var yaw := float(a.entities.get_entity(id)["yaw"])
+	if not _through(t, a, rid, id).get("completed", false):
+		return
+	var stood := {}
+	for n: Dictionary in a.entities.entities.values():
+		if not F._kept.has(int(n["id"])) and (n["pos"] as Vector3).distance_to(_ground(site)) < 1.5:
+			stood = n
+	t.check(not stood.is_empty() and str(stood.get("type", "")) != "item" and (stood["pos"] as Vector3).distance_to(_ground(site)) < 0.3 and absf(angle_difference(float(stood.get("yaw", 0.0)), yaw)) < 0.01,
+		"%s stands where it was put up, facing the same way (%s)" % [rid, str({"type": stood.get("type"), "item": stood.get("item"), "pos": stood.get("pos"), "yaw": stood.get("yaw"), "want": yaw})])
+
+
+## Works site `id` from its first part to its last peg: what the last stroke gave.
+static func _through(t, a: GameAuthority, rid: String, id: int) -> Dictionary:
 	var e := a.entities.get_entity(id)
-	var yaw := float(e["yaw"])
 	var stages := Crafting.stages(GameData.recipe(rid))
 	var r := {}
 	for i in stages.size():
@@ -158,7 +174,7 @@ static func _whole(t, a: GameAuthority, site: Vector3i, rid: String) -> void:
 			var last := H._swing(t, a, id, int(stages[i]["hits"]) - 1)
 			t.check(not last.get("ok", false), "%s stage %d: its last place can't be worked before its parts are set" % [rid, i])
 		if not _set_all(t, a, id):
-			return
+			return {}
 		t.check(BuildSites.open_marks(e).size() == int(stages[i]["hits"]), "%s stage %d: then all %d places are open (%d)" % [rid, i, int(stages[i]["hits"]), BuildSites.open_marks(e).size()])
 		var lost := _missed(e)
 		t.check(lost.is_empty(), "%s stage %d: every place can be aimed at from beside it %s" % [rid, i, str(lost)])
@@ -166,15 +182,10 @@ static func _whole(t, a: GameAuthority, site: Vector3i, rid: String) -> void:
 		t.check(int(e.get("rough", 0)) == 0, "%s stage %d: joint after joint, nothing sits loose" % [rid, i])
 		if not (r.get("stage_done", false) or r.get("completed", false)):
 			t.check(false, "%s stage %d is worked (%s)" % [rid, i, str(r)])
-			return
-		t.check(a.inventory(1)["hotbar"].all(func(s: Variant) -> bool: return s == null or TOOLS.values().has(str(s["item"]))), "%s stage %d uses up just what it needs" % [rid, i])
+			return {}
+		t.check(a.inventory(1)["hotbar"].all(func(s: Variant) -> bool: return s == null or (TOOLS.values() + ["copper_knife"]).has(str(s["item"])) or s["item"] == GameData.recipe(rid)["output"]), "%s stage %d uses up just what it needs" % [rid, i])
 	t.check(r.get("completed", false) and a.entities.get_entity(id).is_empty(), "%s is finished (%s)" % [rid, str(r.get("reason", ""))])
-	var stood := {}
-	for n: Dictionary in a.entities.entities.values():
-		if not F._kept.has(int(n["id"])) and (n["pos"] as Vector3).distance_to(_ground(site)) < 1.5:
-			stood = n
-	t.check(not stood.is_empty() and str(stood.get("type", "")) != "item" and (stood["pos"] as Vector3).distance_to(_ground(site)) < 0.3 and absf(angle_difference(float(stood.get("yaw", 0.0)), yaw)) < 0.01,
-		"%s stands where it was put up, facing the same way (%s)" % [rid, str({"type": stood.get("type"), "item": stood.get("item"), "pos": stood.get("pos"), "yaw": stood.get("yaw"), "want": yaw})])
+	return r
 
 
 ## Parts come out one by one, exactly as they went in, down to the first.

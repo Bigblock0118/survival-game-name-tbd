@@ -1,6 +1,6 @@
 # Questions 115501 and 115502: hunting hit and wound feedback
 
-Unanswered questions here are open as issue #1218: answer there.
+Nothing here waits on an answer; issue #1218 is closed.
 
 Raised while building Block's hunting feedback notes of 2026-12-28 (pull request 1155).
 The design is `docs/design/animals-hunting-traps.md`.
@@ -13,4 +13,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 115502. **Are bows, spear-throwers and slings drawn by holding right click?**
         Built: yes, like the thrown spear (question 108201), so the aim cue has a draw to show. A click now looses after the draw time (bow 1.4 s, spear-thrower 1.1 s, sling 2.0 s, less with quality) and not at once.
         Options: (a) **hold to draw, as built** (recommended: it works like the spear); (b) loose on the click as before, with the cue only for thrown spears and sticks.
-        Kept as built for now: the pick of the project's coordinator (a Claude session) on 2026-12-28, not Block's or Kyle's answer, so the question stays open.
+        **Answered by Block (2026-12-29, on a card): (a), hold to draw, as built.**

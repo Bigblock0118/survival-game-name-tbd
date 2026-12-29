@@ -11,8 +11,8 @@ extends RefCounted
 ## knap one stone into a hand axe and the other into a crude knife...").
 ## Steps 4 and 5 carry the outline on to the fire.
 ##
-## The controls tip shows in every new world for 45 s (`HUD.tip`). With
-## Options → Gameplay "Tips at the start" on, the steps follow it one at a
+## The controls tip shows in every new world (`HUD.tip`). With
+## Options → Gameplay "Tips at the start" on, the steps follow as it fades, one at a
 ## time, each in its own row at the top of the tips box (`HUD.set_step`), and
 ## "Each tip 1- should stay up until that task is completed, or skipped"
 ## (Block, 2026-12-25): a step stays until what it asks for is done (`done`),
@@ -27,8 +27,8 @@ extends RefCounted
 ## inventory and never changes anything, so it needs no request_*.
 
 const SECTION := "start_tips"
-const CONTROLS := ["Day 1, and tonight will freeze. WASD moves, right-click picks up and uses, left-click digs and strikes, Tab inventory, F1 all controls.", 45.0]
-const STEPS_AT := 45.0   # seconds after the world opens, when the controls tip fades
+const STEPS_AT := HUD.TIP_S   # seconds of play until the controls line fades and step 1 shows
+const CONTROLS := ["Day 1, and tonight will freeze. WASD moves, right-click picks up and uses, left-click digs and strikes, Tab inventory, F1 all controls.", STEPS_AT]
 ## One short line each: the pictures, counts and keys on the card are
 ## StepNeeds.card's (Block, 2026-12-28: "so there's less to read").
 const STEPS := [
@@ -46,7 +46,7 @@ const DRILLS := ["fire_drill", "bow_drill", "pyrite"]
 var step := -1         # index into STEPS of the step shown; -1 before they begin, STEPS.size() when over
 var world := ""        # the world's id, the key its step is kept under ("" keeps nothing)
 var persist := true    # tests pass false so the settings file is left alone
-var _begun := false    # the 45 s have passed (or the world was loaded part way)
+var _begun := false    # the controls line has had its time (or the world was loaded part way)
 var _hud: HUD           # where the closing line is said
 
 
@@ -77,7 +77,7 @@ func start(hud: HUD, world_id: String, is_new: bool, steps: bool) -> void:
 		_begun = true
 
 
-## The 45 s of controls are over: the first step shows.
+## The controls line has had its time: the first step shows.
 func begin() -> void:
 	_begun = true
 
@@ -129,7 +129,7 @@ func _retire() -> void:
 		_hud.tip(AFTER, 20.0)
 
 
-## The start steps are on and not over, even in the 45 s of controls before the
+## The start steps are on and not over, even while the controls line shows, before the
 ## first shows: the warnings and tips wait for them, so another line for a
 ## stick doesn't show beside the new tips (Block's playtest, 2026-12-26).
 func pending() -> bool:

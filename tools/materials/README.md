@@ -19,6 +19,7 @@ Faces the game turns and mirrors per block (dirt, subsoil, gravel, granite, lime
 
 The ground faces and the path drawings come out of the same packer; a path's `_diag` graph is its drawing for a path running diagonally, so change both together.
 Don't run the older scripts in `tools/ground/` over a face drawn here: they would paint over it.
+The sinter block's sides have no graph: the packer lays a lip of the sinter crust over dirt for them.
 
 After changing the plank block, run `python3 tools/items/wood_block_art.py`, which tints it for each wood.
 After changing the limestone side, run `python3 tools/caves/speleothem_texture.py assets/textures/blocks/limestone_side.png assets/textures/blocks/speleothem.png`.

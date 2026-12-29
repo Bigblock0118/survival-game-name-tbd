@@ -15,7 +15,7 @@ static func site(c: HintCtx, e: Dictionary) -> Array:
 	var j := BuildSites.next_part(e)
 	if j >= 0:
 		var fits := BuildSites.part_for(e, item) >= 0
-		acts.append(["RMB", "Set the %s in the gold place" % ItemDefs.item_name(item).to_lower() if fits else "Set a part: needs %s" % ItemDefs.item_name(str(BuildParts.sets(str(e["recipe"]), int(e.get("stage", 0)))[j]["item"])).to_lower(), fits])
+		acts.append(["RMB", "Set the %s in the gold place" % ItemDefs.item_name(item).to_lower() if fits else "Set a part: needs %s" % ItemDefs.item_name(str(BuildParts.sets(BuildParts.key(e), int(e.get("stage", 0)))[j]["item"])).to_lower(), fits])
 	if not BuildSites.open_marks(e).is_empty():
 		var work := BuildSites.rest(e, Workpieces.stage_variant(c.authority, c.pid, sg))
 		var no := RecipeRequirements.stage(c.authority, c.pid, r, work, RecipeRequirements.GROUND, e["pos"])
@@ -27,5 +27,5 @@ static func site(c: HintCtx, e: Dictionary) -> Array:
 		else:
 			what = "%s: needs %s" % [what, no["short"]]
 		acts.append(["Hold LMB", what, no.is_empty()])
-	acts.append(["E", "Take the last part back  ·  hold: take it all apart", true])
+	acts.append(["E", "Choose something else to make" if BuildSites.untouched(e) else "Take the last part back  ·  hold: take it all apart", true])
 	return [title, info, acts]
