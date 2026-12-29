@@ -13,7 +13,7 @@ static func _at(m: int, day: int, hour: float) -> float:
 	return floorf(d) * 24.0 + hour
 
 
-static func run(t) -> void:
+static func run(t: Variant) -> void:
 	print("-- first winter: the signs that it is coming")
 	var was_fixed := Climate.is_fixed()
 	Climate.set_fixed(true)
@@ -27,9 +27,9 @@ static func run(t) -> void:
 	Climate.set_fixed(was_fixed)
 
 
-static func _words(t) -> void:
+static func _words(t: Variant) -> void:
 	var said := {}
-	for m in 12:
+	for m: int in 12:
 		var sky := WinterSigns.sky_thought(_at(m, 2, 12.0))
 		var talk := WinterSigns.camp_talk(_at(m, 2, 12.0))
 		t.check((sky != "") == (m >= 6 and m <= 8) and (talk != "") == (m >= 6 and m <= 8), "%s: a sky thought and camp talk in autumn only" % Calendar.month_label(m))
@@ -45,10 +45,10 @@ static func _words(t) -> void:
 	t.check(SkyReading.line(Vector3(1, 0, 0), noon, 0.0, 0.0, 0.0) == "", "looking ahead says nothing")
 
 
-static func _frost(t) -> void:
+static func _frost(t: Variant) -> void:
 	var white := {0: 0, 4: 0, 8: 0, 10: 0}
 	var noon_over_night := 0
-	for m in white:
+	for m: int in white:
 		for d in 8:
 			var night := WinterSigns.frost(_at(m, d, 5.0))
 			if night > 0.0:
@@ -60,7 +60,7 @@ static func _frost(t) -> void:
 	t.check(noon_over_night <= 4, "the afternoon is seldom whiter than the night (%d of 32)" % noon_over_night)
 
 
-static func _geese(t) -> void:
+static func _geese(t: Variant) -> void:
 	var seen := {}
 	var months := {}
 	var days := int((WinterSigns.cfg("geese") as Dictionary)["days"])

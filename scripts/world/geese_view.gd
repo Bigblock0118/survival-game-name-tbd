@@ -50,7 +50,7 @@ func _swarm(mesh: Mesh, mat: Material) -> MultiMeshInstance3D:
 ## Body, neck and head, flying toward +z (south).
 static func _body_mesh() -> Mesh:
 	var st := SurfaceTool.new()
-	for part in [[Vector3(0.28, 0.24, 0.72), Vector3.ZERO], [Vector3(0.1, 0.1, 0.34), Vector3(0, 0.04, 0.5)],
+	for part: Array in [[Vector3(0.28, 0.24, 0.72), Vector3.ZERO], [Vector3(0.1, 0.1, 0.34), Vector3(0, 0.04, 0.5)],
 			[Vector3(0.14, 0.14, 0.18), Vector3(0, 0.06, 0.72)], [Vector3(0.22, 0.05, 0.18), Vector3(0, 0, -0.42)]]:
 		var box := BoxMesh.new()
 		box.size = part[0]
@@ -61,7 +61,7 @@ static func _body_mesh() -> Mesh:
 ## One wing, out from the shoulder along +x; the other is it turned round.
 static func _wing_mesh() -> Mesh:
 	var st := SurfaceTool.new()
-	for part in [[Vector3(0.42, 0.05, 0.34), Vector3(0.33, 0, 0.02)], [Vector3(0.38, 0.04, 0.22), Vector3(0.72, 0, -0.06)]]:
+	for part: Array in [[Vector3(0.42, 0.05, 0.34), Vector3(0.33, 0, 0.02)], [Vector3(0.38, 0.04, 0.22), Vector3(0.72, 0, -0.06)]]:
 		var box := BoxMesh.new()
 		box.size = part[0]
 		st.append_from(box, 0, Transform3D(Basis.IDENTITY, part[1]))
