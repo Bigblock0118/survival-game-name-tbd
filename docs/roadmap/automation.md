@@ -103,8 +103,9 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
    It runs on the drive pieces already on main; bronze shafts come in the drive tiers slice.
    **Decided: it waits for part-by-part building** (Block, 2026-12-28, on a card: "Wait for part-by-part building"), the shared way big things such as racks, boats and mills are put up part by part on the spot (`hands-on-crafting.md`, step 5, pull request 1091); the slices below don't wait for it.
    Its art agreed by Block ("looks good", 2026-12-28).
-   First draft on branch `claude/project-thread-vi83i7` (pull request 1310; `docs/design/water-mill.md`, smoke step `smoke_water_mill`): the overshot wheel with its wheelhouse, flume and spill gate, and the powered winch, both put up piece by piece; tuning numbers are questions 131001 to 131006, as built until a playtest.
-   The wheel stands exactly three blocks out from the spill (question 131001), so its flume always fits the outline, and its wheelhouse always on its right as you face the dam, since an outline can't be mirrored (Claude's choice, open question #1311).
+   First draft on main (pull request 1310; `docs/design/water-mill.md`, smoke step `smoke_water_mill`): the overshot wheel with its wheelhouse, flume and spill gate, and the powered winch, both put up piece by piece; tuning numbers are questions 131001 to 131006, as built until a playtest.
+   The wheel stands exactly three blocks out from the spill (question 131001), so its flume always fits the outline, and its wheelhouse on its right or left as you face the dam, switched with C while the outline follows the aim.
+   **Decided:** the house side "should be switchable" (Block, 2026-12-29, on question #1311); built on branch `claude/project-thread-vi83i7` as a mirrored layout of the same parts.
 3. **Drive tiers and greasing:** lower friction for copper pieces, bronze and iron shafts, gear boxes, clutches and pulleys, the heavy machines' tier needs, and tallow or linseed greasing of a run.
 4. **Edge runner mill:** bark to tan liquor, linseed oil into a catch pot, clay and grog into fireclay from its own slots (the first multi-input machine and its slot filtering).
 5. **Lathe:** the pole lathe (copper) and the powered lathe (bronze).
