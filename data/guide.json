@@ -167,12 +167,15 @@
 					"id": "old_work_sites",
 					"title": "Old work sites",
 					"text": [
-						"Now and then you come upon a place where people long ago did a job, left as they walked away. Each shows one step of the way to metal, and the journal notes it when you walk up to it, with a link to the page that tells how it is done.",
+						"Now and then you come upon a place where people long ago did a job, left as they walked away. Each shows one step from clay to metal, and the journal notes it when you walk up to it, with a link to the page that tells how it is done.",
+						"[b]A caved-in firing pit[/b]: a shallow pit with a black floor and broken pot pieces in the ash, dug where clay lies close by. Pots were set in it on a bare fire and fuel heaped over them. See {entry:pit_firing|pit firing}.",
 						"[b]A fallen-in charcoal mound[/b]: a ring of slumped earth round a burnt hollow, with charcoal and ash in it. Wood was stacked and heaped over with earth, lit and left to char. See {entry:charcoal_clamp|charcoal mounds}.",
 						"[b]A fire-set tunnel[/b]: a low tunnel cut into a rocky hillside, blackened at its mouth, with a worn-out {item:antler_pick|antler pick} lying inside. The rock was heated with a fire against it, cracked and picked out. See {entry:mining|fire-setting and mining}.",
 						"[b]A smelting place[/b]: a heap of dark, glassy rubble beside a hearth, with the pieces of broken crucibles and some charcoal. Copper was melted here. See {entry:smelting|smelting copper}.",
 						"[b]The remains of a kiln[/b]: the first courses of a brick kiln still standing round a fire pit, with fallen bricks and cracked pots. See {entry:kiln|the updraft kiln}.",
-						"When you walk up to one, any map you carry that covers the place marks it with a crumbling wall sign and its name, so you can find your way back. These places are rare, and what lies about is all that is left of them: take it, and learn from the way it was done. The rest of the kiln can be built on again, brick by brick. Old camps and rock drawings are described under {entry:finding|where to find things}."
+						"[b]An old panning place[/b]: heaps of washed gravel beside a stream, with a worn {item:panning_dish|panning dish} and a little {item:tin_sand|black tin sand}. The stream carries it down from a granite moor higher up. See {entry:tin_camp|the old tin camp} and {entry:granite_moor|the granite moor}.",
+						"[b]A ruined bloomery[/b]: the broken foot of a clay shaft beside a heap of dark waste, and a trench cut down through a fen's peat to a rusty crust. That crust is {entry:bog_iron|bog iron}. The stump can be built up again, course by course. See {entry:bloomery|the bloomery}.",
+						"When you walk up to one, any map you carry that covers the place marks it with a crumbling wall sign and its name, so you can find your way back. These places are rare, and what lies about is all that is left of them: take it, and learn from the way it was done. The rest of the kiln can be built on again, brick by brick. Each lies in the kind of country that job needs: clay by water, tin in a moor stream, iron under a fen. Old camps and rock drawings are described under {entry:finding|where to find things}."
 					]
 				},
 				{

@@ -789,8 +789,11 @@ func step_job(budget_ms: float) -> Variant:
 	if not now and not _job.has("camps"):
 		_job["camps"] = Camps.place_region(self, _job["r"], _job["trees"])
 		return null
+	# (One kind of work site a call: some searches take several ms.)
 	if not now and not _job.has("old_sites"):
-		_job["old_sites"] = OldSites.place_region(self, _job["r"], _job["trees"])
+		var st: Dictionary = _job.get_or_add("old_st", {})
+		if OldSites.place_some(self, _job["r"], _job["trees"], _job["by_col"], st, budget_ms):
+			_job["old_sites"] = st["out"]
 		return null
 	# A granite moor's old tin camp (TinCamps) looks for its place over as many
 	# frames as it takes; a region with no moor has nothing to look for.
@@ -957,7 +960,7 @@ func _finish_job() -> Array:
 		if by_col.has(cc):
 			(by_col[cc] as Array).append(e)
 	# Old work sites that teach a technique (Block, question 2212), after those.
-	var old_sites: Array = _job["old_sites"] if _job.has("old_sites") else OldSites.place_region(self, r, _job["trees"])
+	var old_sites: Array = _job["old_sites"] if _job.has("old_sites") else OldSites.place_region(self, r, _job["trees"], by_col, _job.get("old_st", {}))
 	for e in old_sites:
 		var p: Vector3 = e["pos"]
 		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)

@@ -9,6 +9,16 @@ Decided by Block (question 2212, 2026-12-22: all four kinds); first draft on mai
   - `slag_heap`: a heap of dark basalt rubble two blocks high in the middle, an old hearth beside it, potsherds of broken crucibles, charcoal, sometimes a bit of picked ore or a copper bead; teaches smelting (`smelting`).
     There is no slag item (Block, question 658).
   - `kiln_ring`: a cold fire pit with the first courses of an updraft kiln still standing (4 bricks, `Kiln` stage one: the firebox walls), fallen fireclay bricks and potsherds round it; teaches the updraft kiln (`kiln`) and can be built on brick by brick.
+- **One for each change of age (asked for by Block, 2026-12-28; pull request 1142).**
+  Rarer, each only on the ground that holds the next age, with no new items, blocks or art:
+  - `pit_kiln`: a pit one block deep and 3 by 2, its spoil banked behind it, a cold fire, sherds, charcoal and ash on its floor; only where clay lies within `clay_m` (`pit_firing` page).
+  - `panning_spot`: a scrape of bare gravel and two low heaps beside shallow running water whose tin (`Panning.tin_richness`) is at least `min_tin`, below a granite moor and never on it (that ground is the tin camp's), with a nearly worn-out panning dish, two handfuls of black tin sand and a cold hearth (`tin_camp` page); never in the first map.
+  - `bloomery_ruin`: in a fen with bog iron, a trench stepped one, two and three blocks down to the `bog_iron` bed, and on dry ground within `shaft_m` of it two courses of an old clay shaft (`Bloomery.ruin`, drawn baked and broken off) with a heap of dark waste behind (`bloomery` page).
+    The stump takes more courses; knocked down it gives back only the clay the player laid.
+  - Nothing of iron lies at any of them (iron takes bronze, Block, 2026-12-28).
+  - Their pits and heaps take out the plants and loose things the region had there (`OldSites.CLEARS`); a block named `ground:NAME` replaces the ground's own.
+  - While playing, `WorldGenerator.step_job` looks for one kind a call (`OldSites.place_some`), and the bloomery's search stops at the frame budget and goes on; all at once (`place_region`) gives the same sites.
+  - Checks: `tests/smoke_age_sites.gd`, each in a world of its own.
 - Placement (`OldSites.place_region`, called from `WorldGenerator._finish_job` after the camps):
   - each region rolls once per kind against its `chance`, from the seed, then searches on the generator's column data (no chunk is filled);
   - open-ground kinds try up to `tries` places: one level over their footprint, grass or dirt, 8 to 90 m from water, clear of trees, `spacing_m` from the other old sites of its region and `camp_m` from its camps (only the region's own count, so a region comes out the same whichever regions were made before it);
