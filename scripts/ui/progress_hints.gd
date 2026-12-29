@@ -640,6 +640,14 @@ func hint(f: Dictionary) -> Dictionary:
 	return {"id": id, "text": text_for(step, f)}
 
 
+## A save was loaded: what was reached in the world before it isn't here yet.
+## What the player hid with H stays hidden.
+func forget() -> void:
+	reached.clear()
+	_night_seen.clear()
+	_active_night = ""
+
+
 ## H: hide this step's hint for good.
 func dismiss(step: String) -> void:
 	if step == "":

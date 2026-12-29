@@ -405,6 +405,22 @@ func _applies_on() -> bool:
 	return true
 
 
+## A save was loaded: what the hands were in the middle of was in the world
+## before it. The C choices (pitch, inset, paint mark) stay as set.
+func forget() -> void:
+	_beam_start = {}
+	_queued_work = {}
+	outline_preview = {}
+	_applying = Vector2i(-1, -1)
+	_e_hold_id = -1
+	_e_hold_bed = false
+	_e_pump_id = -1
+	_sweep_id = -1
+	held_stop = HeldStop.new()
+	eat_hold = EatHold.new()
+	_last_hl_key = ""
+
+
 func set_outline_preview(wp: Dictionary) -> void:
 	outline_preview = wp
 	_last_hl_key = ""
@@ -1846,9 +1862,10 @@ func tap_right_click() -> void:
 			feedback.play_motion("place", 0.3)
 			acted.emit("request_place", ra, target)
 		return
-	if st != null and (Hunting.can_throw(st["item"]) or Hunting.can_shoot(st["item"])) and not into and throw_windup.start(self, st):
+	var lays := RightClick.lays(authority, st, target, Input.is_key_pressed(KEY_SHIFT))   # laid to craft with, not built or thrown
+	if st != null and (Hunting.can_throw(st["item"]) or Hunting.can_shoot(st["item"])) and not into and not lays and throw_windup.start(self, st):
 		return   # the arm goes back; it flies when right click is let go (ThrowWindup)
-	if st != null and (Hunting.can_throw(st["item"]) or Hunting.can_shoot(st["item"])) and not into:
+	if st != null and (Hunting.can_throw(st["item"]) or Hunting.can_shoot(st["item"])) and not into and not lays:
 		# Right-click a throwing stick or spear: throw it where you look; a bow
 		# or spear-thrower shoots an arrow or dart.
 		var rt := authority.request_throw(player_id, look_dir())
@@ -1860,7 +1877,7 @@ func tap_right_click() -> void:
 	if st == null or not RightClick.sends(authority, player_id, st["item"], _with_marker(st, target)):
 		authority.feedback.emit(player_id, CraftWhy.right_click(authority, player_id, st))
 		return
-	if Beams.is_run_item(st["item"]):
+	if RightClick.runs(authority, st, target, Input.is_key_pressed(KEY_SHIFT), not _beam_start.is_empty()):
 		_place_run(st["item"])
 		return
 	var pt := place_target(st)

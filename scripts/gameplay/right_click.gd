@@ -72,6 +72,22 @@ static func target_takes(a: GameAuthority, target: Dictionary) -> bool:
 	return t in TAKES or Systems.flag(t, "takes")
 
 
+## Shift+right click with craft stock in hand: it is laid down to craft with
+## (Workpieces.lays), not built as a beam run and not thrown. A thrown weapon
+## only where it can lie, since Shift is also the sprint key.
+static func lays(a: GameAuthority, st: Variant, target: Dictionary, shift: bool) -> bool:
+	if not shift or target_takes(a, target) or not Workpieces.lays(st, target.merged({"lay": true}, true)):
+		return false
+	return not (Hunting.can_throw(str(st["item"])) or Hunting.can_shoot(str(st["item"]))) or not Workpieces.surface_at(a, target).has("error")
+
+
+## Does a right click with a beam or pole in hand start or end a run? Not
+## with Shift, and not onto something that takes it (a store, a woodpile, a
+## fire) unless a start is set.
+static func runs(a: GameAuthority, st: Dictionary, target: Dictionary, shift: bool, started: bool) -> bool:
+	return Beams.is_run_item(str(st["item"])) and not lays(a, st, target, shift) and (started or not target_takes(a, target))
+
+
 ## True when the authority has something to do with `item` right-clicked at
 ## `target` (it may still refuse, with feedback saying why).
 static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) -> bool:

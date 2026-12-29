@@ -55,8 +55,7 @@ static func rows(e: Dictionary, a: GameAuthority = null, pid := 0, goal := "", f
 		else:
 			no_rows.append(row)
 	var out := ok_rows + no_rows
-	out.append({"id": TAKE, "label": "Abandon it (the work is lost)" if started and _lost_if_left(e) else (
-		"Take it apart" if started else "Pick it back up"), "tag": "", "ok": true, "why": "", "current": false})
+	out.append({"id": TAKE, "label": _take_label(e), "tag": "", "ok": true, "why": "", "current": false})
 	return out
 
 
@@ -69,8 +68,7 @@ static func _choice_rows(e: Dictionary, a: GameAuthority, pid: int, goal: String
 	if typed:
 		return out
 	var started := Crafting.started(e)
-	out.append({"id": TAKE, "label": "Abandon it (the work is lost)" if started and _lost_if_left(e) else (
-		"Take it apart" if started else "Pick it back up"), "tag": "", "ok": true, "why": "", "current": false})
+	out.append({"id": TAKE, "label": _take_label(e), "tag": "", "ok": true, "why": "", "current": false})
 	return out
 
 
@@ -119,7 +117,7 @@ static func goals(e: Dictionary, a: GameAuthority, pid := 0) -> Array:
 		var row := _row(last)
 		tiles.push_front({"goal": LAST, "label": "Last: %s" % str(last["name"]), "ready": int(bool(row["ready"])), "later": int(not bool(row["ready"])),
 			"names": [str(last["name"])], "out": str(last["output"]), "sub": "ready" if bool(row["ready"]) else "something missing", "row": row})
-	tiles.append({"goal": TAKE, "label": "Take it apart" if Crafting.started(e) else "Pick it back up", "ready": 0, "later": 0,
+	tiles.append({"goal": TAKE, "label": _take_label(e), "ready": 0, "later": 0,
 		"names": [], "out": "", "sub": ""})
 	return tiles
 
@@ -140,6 +138,15 @@ static func first_tile(tiles: Array, e: Dictionary, a: GameAuthority, pid := 0) 
 ## Does this piece's list get a search box (CraftChoices.wants_filter)?
 static func searchable(e: Dictionary, a: GameAuthority, pid := 0) -> bool:
 	return not e.is_empty() and a != null and CraftChoices.wants_filter(CraftChoices.entries(a, a.ui_pid if pid == 0 else pid, e))
+
+
+## The last row's words. Forged metal comes up as it is, whatever was done to it.
+static func _take_label(e: Dictionary) -> String:
+	if Smithing.worked(e):
+		return "Lift it as it is"
+	if not Crafting.started(e):
+		return "Pick it back up"
+	return "Abandon it (the work is lost)" if _lost_if_left(e) else "Take it apart"
 
 
 ## Knapped or carved work can't be put back (Workpieces._abandon): taking
@@ -185,7 +192,9 @@ static func tag_of(r: Dictionary, rid := "") -> String:
 static func row_detail(e: Dictionary, row: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	if str(row["id"]) == TAKE:
-		if Crafting.started(e) and _lost_if_left(e):
+		if Smithing.worked(e):
+			out.append("It comes up as it is now, blows, cracks and all. Lay it back down to go on.")
+		elif Crafting.started(e) and _lost_if_left(e):
 			out.append("Knapped or carved work can't be undone: what is left goes to waste.")
 		else:
 			out.append("The %s and every part put in come back to you." % ItemDefs.stack_name(e["src"]).to_lower())

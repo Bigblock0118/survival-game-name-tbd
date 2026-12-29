@@ -611,10 +611,7 @@ static func join_player(a: GameAuthority, player_name: String, spawn: Vector3) -
 			a.players[pid] = a.away[pid]
 			a.away.erase(pid)
 			a.add_player(pid, a.players[pid]["pos"])
-			# When they last swung is this computer's running time then, which can
-			# be hours ahead of now after the host started the game again: every
-			# swing was refused as too soon until it had run that long.
-			a.players[pid]["last_swing"] = -100000
+			LoadReset.restart_clocks(a.players[pid])   # the host may have started the game again since
 			return pid
 	var next := 2
 	for pid in a.players.keys() + a.away.keys():
@@ -626,10 +623,14 @@ static func join_player(a: GameAuthority, player_name: String, spawn: Vector3) -
 
 ## A player left: they are kept aside (with what they carry) so nothing
 ## steps them, until the same name joins again. A canoe they sat in is left
-## empty where it floats; they come back where they sat.
-static func leave_player(a: GameAuthority, pid: int) -> void:
+## empty where it floats; they come back where they sat. A basket or chest in
+## both hands is set down where they stand (`sets_down`), so the others don't
+## lose what is in it until they come back (Block, 2026-12-28).
+static func leave_player(a: GameAuthority, pid: int, sets_down := true) -> void:
 	if pid == 1 or not a.players.has(pid):
 		return
+	if sets_down:
+		Lifting.drop(a, pid, a.players[pid]["pos"])
 	Canoes.get_out(a, pid)   # free the seat, so the canoe is shown empty and others can get in (Codex review of pull request 658)
 	Haulers.unhitch(a, pid)   # drop the traces, so someone else can pull the hauler while they're away
 	var p: Dictionary = a.players[pid]
@@ -645,7 +646,7 @@ static func leave_player(a: GameAuthority, pid: int) -> void:
 static func park_absent(a: GameAuthority, connected: Array) -> void:
 	for pid in a.players.keys():
 		if pid != 1 and not connected.has(pid):
-			leave_player(a, pid)
+			leave_player(a, pid, false)   # the land round them isn't there yet to set anything down on
 
 
 ## Bytes for the wire: [uncompressed size, zstd bytes].

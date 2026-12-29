@@ -119,6 +119,8 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 		if at.has("error"):
 			return ["RMB", str(at["error"]), false] if t.get("kind", "") == "voxel" else []
 		return ["RMB", "Lay the %s down %s" % [Smithing.held_name(st), str(at.get("where", "here"))], true]
+	if Hunting.can_throw(item) and not Input.is_key_pressed(KEY_SHIFT):
+		return null   # a plain right click throws it (ItemHints.rmb_throw)
 	if not GameData.recipes_for_input(item).is_empty() and Crafting.refuse_lay(st) == "" and ItemDefs.placeable(item) and not Input.is_key_pressed(KEY_SHIFT):
 		if t.get("kind", "") == "voxel":
 			return ["RMB", "Place the %s (Shift+right-click lays it down to craft with)" % name, true]

@@ -722,7 +722,8 @@ func _on_clicked(addr: String, button: int, shift: bool, _ctrl: bool) -> void:
 	refresh()
 
 
-## First empty slot that takes `st`, preferring the same area.
+## First empty slot that takes half of `st`, preferring the same area. It stays
+## on its own side: what you carry isn't split into the store that is open.
 static func _free_slot(inv: Dictionary, area: String, st: Dictionary) -> String:
 	var half := st.duplicate()
 	half["count"] = maxi(1, int(st["count"]) / 2)
@@ -730,7 +731,7 @@ static func _free_slot(inv: Dictionary, area: String, st: Dictionary) -> String:
 	order.sort_custom(func(a: String, b: String) -> bool:
 		return int(Inventory.area_of(a) == area) > int(Inventory.area_of(b) == area))
 	for a in order:
-		if a != "back:0" and Inventory.get_slot(inv, a) == null and Inventory.refuse(inv, a, half) == "":
+		if a != "back:0" and (Inventory.area_of(a) == "store") == (area == "store") and Inventory.get_slot(inv, a) == null and Inventory.refuse(inv, a, half) == "":
 			return a
 	return ""
 

@@ -347,9 +347,8 @@ static func _reedged(st: Dictionary, rid: String) -> Dictionary:
 	var work := int(st.get("work", 0)) + blows
 	var cond := ColdWork.condition_for(work, str(ColdWork.metal_part(st).get("condition", "")) == "annealed")
 	out["work"] = work
-	for p in (out.get("state", {}) as Dictionary).get("parts", []):
-		if GameData.material(str(p.get("material", ""))).get("category", "") == "metal":
-			p["condition"] = cond
+	for p in ColdWork.metal_parts(out):
+		p["condition"] = cond
 	if cond == "brittle":
 		out["q"] = maxf(1.0, float(out["q"]) * (1.0 - float(ColdWork.cfg().get("brittle_loss", 0.12))))
 	return out

@@ -127,6 +127,23 @@ static func _work(t, a: GameAuthority, id: int, most := 99) -> Dictionary:
 	return r
 
 
+## The open places a player standing a step and a half out from it can't aim at.
+static func _missed(e: Dictionary) -> Array:
+	var out := []
+	var xf := BuildParts.place(e)
+	var pts := BuildParts.marks(str(e["recipe"]), int(e["stage"]))
+	var box := BuildParts.worked_box(str(e["recipe"]))
+	for k in BuildSites.open_marks(e):
+		var off := pts[k] - box.get_center()
+		var side := Vector3(signf(off.x), 0, 0) if box.size.z > box.size.x and absf(off.x) > 0.01 else Vector3(0, 0, 1.0 if off.z >= 0.0 else -1.0)
+		var eye := xf * (Vector3(pts[k].x, 1.6, pts[k].z) + side * 1.4)
+		var to := (xf * pts[k] - eye).normalized()
+		var got := BuildParts.aim(e, eye, to)
+		if int(got.get("spot", -1)) != k or BuildParts.ray_hit(e, eye, to) == null or not BuildParts.aabb(e).grow(0.02).has_point(xf * pts[k]):
+			out.append([k, got.get("spot", -1)])
+	return out
+
+
 static func _whole(t, a: GameAuthority, site: Vector3i, rid: String) -> void:
 	var id := _start(t, a, site, rid)
 	if id < 0:
@@ -143,6 +160,8 @@ static func _whole(t, a: GameAuthority, site: Vector3i, rid: String) -> void:
 		if not _set_all(t, a, id):
 			return
 		t.check(BuildSites.open_marks(e).size() == int(stages[i]["hits"]), "%s stage %d: then all %d places are open (%d)" % [rid, i, int(stages[i]["hits"]), BuildSites.open_marks(e).size()])
+		var lost := _missed(e)
+		t.check(lost.is_empty(), "%s stage %d: every place can be aimed at from beside it %s" % [rid, i, str(lost)])
 		r = _work(t, a, id)
 		t.check(int(e.get("rough", 0)) == 0, "%s stage %d: joint after joint, nothing sits loose" % [rid, i])
 		if not (r.get("stage_done", false) or r.get("completed", false)):

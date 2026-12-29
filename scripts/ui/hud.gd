@@ -121,8 +121,9 @@ Torches     right mouse a torch onto a burning fire to light it; hold it
             it goes out. A lit one lights laid tinder
 Lamps       set a fat lamp down, right mouse tallow, fat or beeswax onto
             it, then light it from a fire or a torch: small, steady light
-Laying      Shift+right mouse lays dual-use building material such as clay
-            or rubble down to craft with instead of placing it as a block or cell.
+Laying      Shift+right mouse lays material that has another use (clay,
+            rubble, beams, slabs, a copper spear) down to craft with
+            instead of placing or throwing it, in tall grass too.
 
 Green wood seasons in 2 days; nettle rets lying on the ground for 1.
 ## Fire, water and food
