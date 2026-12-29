@@ -414,6 +414,11 @@ func _run() -> void:
 	_expect(is_equal_approx(main._hud_slow_t, 0.05), "a quick HUD update leaves the meters for their beat")
 	main._update_hud()
 	_expect(is_equal_approx(main._hud_slow_t, main.HUD_SLOW_S), "a full HUD update refreshes the meters at once")
+	main.hud.set_hint("marker")
+	main._update_hud(false, false)
+	_expect(main.hud._hint.text == "marker", "a frame off the hints' beat leaves the hint line as it is")
+	main._update_hud(false, true)
+	_expect(main.hud._hint.text != "marker", "the hints' beat writes the hint line again")
 	_expect(Benchmark.SWEEP_SECONDS > 0.0, "the benchmark's camera sweep has a length")
 	var bench := {}
 	var bench_set := {"shadows": GameSettings.get_value("graphics", "shadows"), "view_m": GameSettings.get_value("graphics", "view_m"),

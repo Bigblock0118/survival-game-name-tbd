@@ -141,6 +141,12 @@ static func run(t) -> void:
 		"the block shader gets the snow at every height level")
 	t.check(float(bm.get_shader_parameter("cool_per_m")) == per and float(wm.get_shader_parameter("cool_from_m")) == from,
 		"and the cooling with height, to find a face's level")
+	var most_ice := 0.0
+	for key in ["ice_levels", "deep_ice_levels"]:
+		for v in wm.get_shader_parameter(key):
+			most_ice = maxf(most_ice, v)
+	t.check(float(wm.get_shader_parameter("ice_any")) == most_ice,
+		"the water shader is told the most ice at any height, so it can skip the sums with none")
 	sv.free()
 
 	a.players[1]["pos"] = saved_pos

@@ -98,6 +98,7 @@ func _init(w: VoxelWorld, blocks: ShaderMaterial, water: ShaderMaterial) -> void
 	water_mat.set_shader_parameter("ice_open_mps", float(c["open_mps"]))
 	water_mat.set_shader_parameter("ice_shallow_m", float(c["shallow_m"]))
 	water_mat.set_shader_parameter("deep_ice_levels", none)
+	water_mat.set_shader_parameter("ice_any", 0.0)
 	water_mat.set_shader_parameter("ice_deep_m", float(c["deep_m"]))
 	_make_layer(t)
 
@@ -263,7 +264,14 @@ func update(hours: float, cam: Vector3) -> void:
 	layer.visible = snow_any >= LAYER_MIN_CM and _shown_edit >= 0
 	water_mat.set_shader_parameter("snow_levels", sn)
 	water_mat.set_shader_parameter("ice_levels", ic)
-	water_mat.set_shader_parameter("deep_ice_levels", Snow.levels(hours, lat, "deep_ice"))
+	var deep := Snow.levels(hours, lat, "deep_ice")
+	water_mat.set_shader_parameter("deep_ice_levels", deep)
+	var ice_any := 0.0
+	for v in ic:
+		ice_any = maxf(ice_any, v)
+	for v in deep:
+		ice_any = maxf(ice_any, v)
+	water_mat.set_shader_parameter("ice_any", ice_any)
 	water_mat.set_shader_parameter("sea_ice_cm", Ice.sea_cm(hours, lat))
 	water_mat.set_shader_parameter("tide_m", world.tide_m if world != null else 0.0)
 	block_mat.set_shader_parameter("tide_m", world.tide_m if world != null else 0.0)

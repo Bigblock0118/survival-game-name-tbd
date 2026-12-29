@@ -95,6 +95,7 @@ func place_cells(path: String, mi: MultiMeshInstance3D, entries: Array) -> void:
 		var list: Array = by_cell[c]
 		if had.has(c) and had[c] == list:
 			continue
+		cm.cast_shadow = mi.cast_shadow if ShadowCasting.any_tall(mi.multimesh.mesh, list) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		cm.multimesh.instance_count = list.size()
 		cm.multimesh.buffer = EntityViews._pack(list)
 		var moving := FloatingItems.slots(list)
