@@ -19,6 +19,8 @@ const SNAP_M := 0.2          # how near a mark the look line has to pass
 const PAD_M := 0.05          # a pole is aimed at this much wider than it is
 const LOOK_M := 8.0
 const BURIED_M := 0.35
+const JOINT_M := 0.26        # marks this close bind the same joint
+const PALE := Color(1.0, 0.93, 0.72, 0.6)
 const FIXED_BY := 1.6        # m: a mark further than this from every part waits for all of them
 
 
@@ -43,6 +45,24 @@ static func marks(rid: String, i: int) -> PackedVector3Array:
 		var b := Vector3(m[4], m[5], m[6])
 		for k in n:
 			out.append(a.lerp(b, 0.5 if n == 1 else float(k) / (n - 1)))
+	return out
+
+
+## Which joint each mark of stage `i` belongs to: marks close together bind one.
+static func joints(rid: String, i: int) -> Array:
+	var pts := marks(rid, i)
+	var out := []
+	var n := 0
+	for k in pts.size():
+		var of := -1
+		for j in k:
+			if pts[j].distance_to(pts[k]) < JOINT_M:
+				of = out[j]
+				break
+		if of < 0:
+			of = n
+			n += 1
+		out.append(of)
 	return out
 
 
@@ -166,17 +186,18 @@ static func ray_hit(e: Dictionary, origin: Vector3, dir: Vector3) -> Variant:
 
 
 ## The spots that can be worked now, each a gold diamond seen from any side,
-## the one aimed at white.
+## the one aimed at white, and pale where a stroke would leave another place loose.
 static func draw_marks(im: ImmediateMesh, e: Dictionary, aimed: int) -> void:
 	var open := BuildSites.open_marks(e)
 	if open.is_empty():
 		return
 	var pts := marks(str(e["recipe"]), int(e.get("stage", 0)))
 	var xf := place(e)
+	var tidy := BuildSites.tidy_marks(e, open, HandMoves.done(e, int(e.get("hits", 0)), pts.size()))
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k: int in open:
 		var on := k == aimed
-		_diamond(im, xf * pts[k], MARK_M * (1.45 if on else 1.0), Color.WHITE if on else GOLD)
+		_diamond(im, xf * pts[k], MARK_M * (1.45 if on else 1.0), Color.WHITE if on else (GOLD if tidy.has(k) else PALE))
 	im.surface_end()
 
 

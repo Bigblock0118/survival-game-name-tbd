@@ -12,6 +12,7 @@ const META := "survival_build_site_pieces"
 const FAKE_ID := -7109   # the finished thing the model is taken from: never a real entity
 const NEAR_M := 0.02     # a face further than this from every part goes to the stage's "rest"
 const MESH_USEC := 2000  # making the pieces' meshes, a frame
+const RIB_M := 0.02      # cells of what is drawn here
 const SMALL_M := 0.09    # a face this small is not split between two parts
 const POLE := [Color8(118, 88, 60), Color8(98, 72, 50), Color8(140, 106, 72)]
 const WITHY := [Color8(150, 118, 72), Color8(128, 98, 58)]
@@ -198,7 +199,10 @@ static func _mat(mats: Array, m: Material) -> int:
 ## On a worker thread: only its own arrays and static functions.
 static func _cut_all(work: Array, out: Dictionary) -> void:
 	for w: Array in work:
-		_cut(w[0], w[1], w[2], w[3], out)
+		if w[1] is Array:
+			_cut(_rod_arrays(w[0], w[1]), Transform3D.IDENTITY, w[2], w[3], out)
+		else:
+			_cut(w[0], w[1], w[2], w[3], out)
 
 
 static func _cut(arrays: Array, xf: Transform3D, mat: int, own: Array, out: Dictionary) -> void:
@@ -282,14 +286,28 @@ static func _drawn(rid: String, work: Array, mats: Array) -> void:
 				_draw(t, "m:%d:%d" % [i, k], work, mats)
 
 
+## A part the finished model doesn't show, as a job for the worker: its rods
+## filled in cells there, since a boat's ribs take 50 ms.
 static func _draw(p: Dictionary, key: String, work: Array, mats: Array) -> void:
-	var g := VoxelShapes.new(0.02)
+	var one := VoxelShapes.new(RIB_M)
+	one.put(Vector3i.ZERO, POLE)
 	var tones: Array = WITHY if str(p["draw"]) == "withies" else POLE
-	for r: Array in p.get("rods", []):
+	work.append([(p.get("rods", []) as Array).duplicate(true), tones.duplicate(), _shape_mat(mats, one), [_owner(p, key, 0, PackedVector3Array())]])
+
+
+static func _shape_mat(mats: Array, one: VoxelShapes) -> int:
+	return _mat(mats, one.mesh().surface_get_material(0))
+
+
+## On a worker thread: rods filled in cells, as a surface's arrays.
+static func _rod_arrays(rods: Array, tones: Array) -> Array:
+	var g := VoxelShapes.new(RIB_M)
+	for r: Array in rods:
 		g.rod(Vector3(r[0], r[1], r[2]), Vector3(r[3], r[4], r[5]), float(r[6]), tones)
-	var m := g.mesh()
-	for s in m.get_surface_count():
-		work.append([m.surface_get_arrays(s), Transform3D.IDENTITY, _mat(mats, m.surface_get_material(s)), [_owner(p, key, 0, PackedVector3Array())]])
+	var seen := {}
+	for k: Vector3i in g.cells:
+		seen[k] = VoxelItems.seen(g.cells[k])
+	return VoxelItems._grid_arrays(seen, RIB_M, Vector3.ZERO, true)
 
 
 # --- drawing one -------------------------------------------------------------------

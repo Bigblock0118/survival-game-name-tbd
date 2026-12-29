@@ -494,10 +494,11 @@ static func swing(a: GameAuthority, pid: int, id: int, spot := -1, over := false
 		elif spot >= 0:
 			step = mini(maxi(step, HandMoves.pace(a.skill_level(pid, Skills.kind_of(sg)))), int(sg["hits"]) - int(e["hits"]))
 		worked = maxi(1, step)
-		if BuildSites.is_site(e):
-			step = BuildSites.stroke(e, did, spot, worked)
+		var at_site := BuildSites.stroke(e, did, spot, worked) if BuildSites.is_site(e) else []
+		if not at_site.is_empty():
+			step = int(at_site[0])
 			worked = step
-		var loose := 0 if BuildSites.is_site(e) else HandMoves.stroke(did, int(sg["hits"]), spot, worked, bool(look.get("order", false)))
+		var loose := int(at_site[1]) if not at_site.is_empty() else HandMoves.stroke(did, int(sg["hits"]), spot, worked, bool(look.get("order", false)))
 		untidy = loose > 0
 		e["spots"] = did
 		e.erase("over")

@@ -15,6 +15,7 @@ extends RefCounted
 const PLAN := "build_plan"       # on the player: the big thing they chose, until it is started
 const CLEAR_STEP := 0.5
 const SIDE_LIMIT := 0.55         # m the ground may fall away under a site
+const SEAMS := ["sew_over", "weave_in"]
 const RISE_LIMIT := 0.3          # m it may rise
 
 
@@ -239,15 +240,40 @@ static func stroke_refusal(e: Dictionary, mark: int) -> String:
 	return ""
 
 
-## One stroke at `mark` and the open places after it, `count` in all: how many
-## it worked. Any place may go first (no order), so none sits loose.
-static func stroke(e: Dictionary, did: Array, mark: int, count: int) -> int:
+## The open places that can be worked without leaving something loose: the rest
+## of a joint already begun, or along a seam or weave the places next to what is
+## done. Any of them when nothing is begun.
+static func tidy_marks(e: Dictionary, open: Array, did: Array) -> Array:
+	var rid := str(e["recipe"])
+	var i := int(e.get("stage", 0))
+	var out := []
+	if SEAMS.has(str(BuildParts.stage(rid, i).get("look", ""))):
+		var n := BuildParts.marks(rid, i).size()
+		out = open.filter(func(k: int) -> bool: return did.has((k + 1) % n) or did.has((k + n - 1) % n))
+	else:
+		var joint := BuildParts.joints(rid, i)
+		out = open.filter(func(k: int) -> bool: return did.any(func(d: int) -> bool: return joint[d] == joint[k]))
+	return open if out.is_empty() else out
+
+
+## One stroke at `mark`, going on to the next places of the same joint or seam,
+## `count` in all. Returns [places worked, places left loose]: leaving a joint
+## half bound or jumping along a seam leaves one loose (question 109103).
+static func stroke(e: Dictionary, did: Array, mark: int, count: int) -> Array:
 	var open := open_marks(e)
-	var at := maxi(0, open.find(mark))
-	var n := mini(count, open.size())
-	for k in n:
-		did.append(open[(at + k) % open.size()])
-	return n
+	var loose := 0
+	var n := 0
+	var k := mark
+	while n < count and not open.is_empty():
+		var tidy := tidy_marks(e, open, did)
+		if n > 0 or k < 0:
+			k = int(tidy[0])
+		elif not tidy.has(k):
+			loose = 1
+		did.append(k)
+		open.erase(k)
+		n += 1
+	return [n, loose]
 
 
 ## What to do next, in one sentence.
@@ -275,16 +301,17 @@ static func take_last(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	if not a._in_reach(pid, a._closest_on(pid, BuildParts.aabb(e))):
 		return a._fail(pid, "Too far away.")
 	var back := []
+	var theirs := {}   # whose parts come out
 	var log: Array = e.get("log", [])
 	if _only_first(log) and int(e.get("stage", 0)) == 0:
 		return Workpieces._abandon(a, pid, id, e)
 	if log.is_empty() or (_only_first(log) and int(e["stage"]) > 0):
-		_back_a_stage(e, back)
+		_back_a_stage(e, back, theirs)
 		log = e["log"]
 	while not log.is_empty() and str((log[-1] as Array)[1]) != "":
 		var l: Array = log.pop_back()
 		(e["set"] as Array).erase(int(l[0]))
-		_pull(e, str(l[1]), int(l[2]), back)
+		_pull(e, str(l[1]), int(l[2]), back, theirs)
 		break
 	e["hits"] = 0
 	e.erase("spots")
@@ -296,6 +323,9 @@ static func take_last(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	a.inventory_changed.emit(pid)
 	a.entities.changed(id)
 	a.feedback.emit(pid, "You take back %s." % ", ".join(names) if not names.is_empty() else "You undo the last lashing.")
+	for w: int in theirs:
+		if w != pid:
+			Ownership.tell(a, w, pid, "took back a part you put into the %s." % thing(str(e["recipe"])))
 	return {"ok": true, "action": "take_part", "id": id, "position": e["pos"], "returned": back}
 
 
@@ -305,19 +335,19 @@ static func _only_first(log: Array) -> bool:
 
 ## The stage before opens again, with its parts still in place and what its
 ## work used up given back.
-static func _back_a_stage(e: Dictionary, back: Array) -> void:
+static func _back_a_stage(e: Dictionary, back: Array, theirs: Dictionary) -> void:
 	var was: Array = (e["logs"] as Array).pop_back()
 	e["stage"] = int(e["stage"]) - 1
 	e["log"] = was[0]
 	e["set"] = (was[0] as Array).map(func(l: Array) -> int: return int(l[0]))
 	for u: Array in was[1]:
-		_pull(e, str(u[0]), int(u[1]), back)
+		_pull(e, str(u[0]), int(u[1]), back, theirs)
 	var tq: Array = e.get("stage_tq", [])
 	if str(Crafting.current_stage(e).get("tool", "")) != "" and not tq.is_empty():
 		tq.pop_back()
 
 
-static func _pull(e: Dictionary, item: String, stacks: int, back: Array) -> void:
+static func _pull(e: Dictionary, item: String, stacks: int, back: Array, theirs: Dictionary) -> void:
 	var had: Array = (e["taken"] as Dictionary).get(item, [])
 	var who: Array = (e.get("taken_by", {}) as Dictionary).get(item, [])
 	for k in stacks:
@@ -325,7 +355,7 @@ static func _pull(e: Dictionary, item: String, stacks: int, back: Array) -> void
 			return
 		back.append(had.pop_back())
 		if not who.is_empty():
-			who.pop_back()
+			theirs[int(who.pop_back())] = true
 	if had.is_empty():
 		(e["taken"] as Dictionary).erase(item)
 

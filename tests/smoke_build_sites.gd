@@ -31,8 +31,10 @@ static func run(t) -> void:
 	for rid: String in THINGS:
 		_whole(t, a, site, rid)
 	_back(t, a, site)
+	_loose(t, a, site)
 	_refusals(t, a, site)
 	_kept(t, a, site)
+	_together(t, a, site)
 	_clear(t, a, site)
 	t._clear_inv()
 	a.players[1]["skills"] = skills
@@ -51,6 +53,9 @@ static func _clear(t, a: GameAuthority, site: Vector3i) -> void:
 static func _hand(a: GameAuthority, item: String, n := 1) -> void:
 	var inv := a.inventory(1)
 	inv["sel"] = 0
+	if item == "":
+		inv["hotbar"][0] = null
+		return
 	var st := H._stack(item)
 	st["count"] = n
 	inv["hotbar"][0] = st
@@ -116,7 +121,7 @@ static func _work(t, a: GameAuthority, id: int, most := 99) -> Dictionary:
 	var r := {}
 	for k in mini(most, int(sg["hits"])):
 		var open := BuildSites.open_marks(e)
-		r = H._swing(t, a, id, int(open[-1]) if not open.is_empty() else 0)
+		r = H._swing(t, a, id, int(BuildSites.tidy_marks(e, open, HandMoves.done(e, int(e["hits"]), int(sg["hits"])))[-1]) if not open.is_empty() else 0)
 		if not r.get("ok", false) or r.get("completed", false) or r.get("stage_done", false):
 			break
 	return r
@@ -139,6 +144,7 @@ static func _whole(t, a: GameAuthority, site: Vector3i, rid: String) -> void:
 			return
 		t.check(BuildSites.open_marks(e).size() == int(stages[i]["hits"]), "%s stage %d: then all %d places are open (%d)" % [rid, i, int(stages[i]["hits"]), BuildSites.open_marks(e).size()])
 		r = _work(t, a, id)
+		t.check(int(e.get("rough", 0)) == 0, "%s stage %d: joint after joint, nothing sits loose" % [rid, i])
 		if not (r.get("stage_done", false) or r.get("completed", false)):
 			t.check(false, "%s stage %d is worked (%s)" % [rid, i, str(r)])
 			return
@@ -186,6 +192,29 @@ static func _back(t, a: GameAuthority, site: Vector3i) -> void:
 		t.check(a.entities.get_entity(id).is_empty() and got == put, "%s: E gives every part back, one at a time (%d presses, %s of %s)" % [rid, steps, str(got), str(put)])
 
 
+## Half a joint left for another, or a jump along a seam, costs a little.
+static func _loose(t, a: GameAuthority, site: Vector3i) -> void:
+	var q := []
+	for bad in [false, true]:
+		a.players[1]["skills"] = {}   # a beginner: one place a stroke
+		var id := _start(t, a, site, "drying_rack")
+		var e := a.entities.get_entity(id)
+		_set_all(t, a, id)
+		_hand(a, "")
+		if bad:
+			H._swing(t, a, id, 0)
+			var second := H._swing(t, a, id, 2)
+			t.check(second.has("untidy") and int(e.get("rough", 0)) == 1, "leaving a leg half set leaves it loose (%s)" % str(second))
+			H._swing(t, a, id, 3)
+			H._swing(t, a, id, 1)
+			t.check(int(e.get("rough", 0)) == 1, "once, however it goes on (%d)" % int(e.get("rough", 0)))
+		else:
+			_work(t, a, id)
+		_set_all(t, a, id)
+		q.append(float(_work(t, a, id).get("output", {}).get("q", 0.0)))
+	t.check(q[1] > 0.0 and q[1] < q[0] and q[1] > q[0] * 0.9, "the loose rack is a little worse, not lost (%.1f, %.1f)" % [q[0], q[1]])
+
+
 static func _refusals(t, a: GameAuthority, site: Vector3i) -> void:
 	var id := _start(t, a, site, "drying_rack")
 	_hand(a, "plank")
@@ -217,3 +246,33 @@ static func _kept(t, a: GameAuthority, site: Vector3i) -> void:
 	t.check(not again.is_empty() and again["set"] == e["set"] and again["logs"] == e["logs"] and BuildSites.next_words(again) == BuildSites.next_words(e), "a half-built frame is saved with every part")
 	var look := BuildSiteViews.shown(again, [])
 	t.check(look.has("done"), "and drawn from what was saved")
+
+
+## A second player sets parts and ties joints on the same one, and is told when
+## what they put in is taken out again.
+static func _together(t, a: GameAuthority, site: Vector3i) -> void:
+	var id := _start(t, a, site, "drying_rack")
+	var e := a.entities.get_entity(id)
+	a.add_player(2, _ground(site) + Vector3(0.6, 0.0, 1.6))
+	a.players[2]["name"] = "Kyle"
+	var heard: Array = []
+	var listen := func(pid: int, text: String) -> void: heard.append([pid, text])
+	a.feedback.connect(listen)
+	var target := {"kind": "entity", "id": id}
+	a.inventory(2)["sel"] = 0
+	a.inventory(2)["hotbar"][0] = H._stack("stick")
+	t.tick(1000)
+	var theirs := a.request_place(2, "", target)
+	t.check(theirs.get("ok", false) and a.count_item(2, "stick") == 0 and (e["set"] as Array).size() == 2, "player 2 sets a stick into player 1's rack (%s)" % str(theirs))
+	t.check(a.players[1].get(BuildSites.PLAN, "") == "" and not NetSync.PLAYER_SKIP.has(BuildSites.PLAN), "what each player chose is their own, and is sent to them")
+	a.inventory(1)["hotbar"][0] = null
+	t.tick(5000)
+	var one := a.request_swing(1, {"kind": "entity", "id": id, "spot": int(BuildSites.open_marks(e)[0])})
+	var other := a.request_swing(2, {"kind": "entity", "id": id, "spot": int(BuildSites.open_marks(e)[0])})
+	t.check(one.get("ok", false) and other.get("ok", false) and int(e["hits"]) >= 2, "both work on it at the same moment (%s, %s)" % [str(one), str(other)])
+	t.tick(1000)
+	a.request_interact(1, target)
+	t.check(a.count_item(1, "stick") == 1 and heard.any(func(h: Array) -> bool: return int(h[0]) == 2 and str(h[1]).contains("took back a part you put into the drying rack")),
+		"player 2 is told their stick was taken out (%s)" % str(heard))
+	a.feedback.disconnect(listen)
+	a.players.erase(2)

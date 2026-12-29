@@ -29,10 +29,12 @@ It carries on an older plan of Block's: crafting was to move from patterns to ac
 - **Partly built:** the second half of slice 4, 37 copper and bronze crafts, is a first draft on main (pull request 1196): [design](../design/copper-by-hand.md).
   Shown videos and test build 13 with both halves in it, Block answered "this looks right" (2026-12-28, evening).
 - **Decided (Block, 2026-12-28, evening, on a card):** slice 5, big things put up part by part, is built as planned ("Build it as planned"): racks and boats first (13), then machines (33), each with a video and a test build before it is asked to merge.
+- **Partly built:** the first half of slice 5, 13 racks and boats, is a first draft on main (pull request PRNUM): [design](../design/building-big-things.md).
+  The machines (33) come next.
 - The rest under "Proposed" is not decided.
 - The questions behind these answers, 109101 to 109104, are in [`docs/questions/q109100-hands-on-crafting.md`](../questions/q109100-hands-on-crafting.md).
 - Tuning numbers built for slice 1 are questions 109105 to 109107, for slice 2 questions 112701 and 112702 ([`q112700-hide-moves.md`](../questions/q112700-hide-moves.md)), for clay questions 113301 and 113302 ([`q113300-clay-forming.md`](../questions/q113300-clay-forming.md)), and for pitch and paint questions 117301 and 117302 ([`q117300-pitch-and-paint.md`](../questions/q117300-pitch-and-paint.md)), and for stone and bone questions 119601 and 119602 ([`q119600-stone-moves.md`](../questions/q119600-stone-moves.md)), as built until a playtest.
-- Next step: slice 5's racks and boats, on their own pull request; its plan goes in this file there.
+- Next step: slice 5's machines (33), on their own pull request.
 - Open: cob, mortar, plaster and limewash (slice 3's clay, on main) have no quality either, so rough work on them costs nothing although the game says it does; a poor batch could cover them too.
   What Block finds when playing slices 2 and 3 from main is fixed alongside it.
 - The thread adding machines waits for slice 5 with its big water mill, so it is told when slice 5's design starts.
@@ -136,6 +138,43 @@ The player holds left click and goes from mark to mark, as with hides; one place
 - Recipes, amounts and saves stay as they are.
 - Left out: hot iron and copper on the anvil, which has its own hand smithing (pull request 1089), and mills, carts and other big things, which are slice 5.
 - Each half comes to Block as a short video and a test build before it is asked to merge.
+
+## Big things put up piece by piece (slice 5; plan approved by Block, 2026-12-28)
+
+The short plan as Block approved it, before it was built (Block's rule, 2026-12-28: "approved short spec first").
+It covers 46 things in two parts, racks and boats first (13), then machines (33).
+
+### How it plays
+
+1. Hold the first part (a pole for a fish frame, a beam for a mill) and pick the thing from the list, as now.
+2. A see-through outline of the whole thing shows on the ground where you look, green where it can stand and red with the reason where it can't. Right click starts it there.
+3. The next part's place shows in gold. Hold that part and right click to set it in.
+4. Hold left click and go from mark to mark to fix it: lash the joint, drive the peg, sew the hide. These are the moves the small crafts use already.
+5. When the last part is fixed, it stands there and works.
+
+| Things | What the player does | What can come out worse |
+|---|---|---|
+| Drying, clothes and tool racks, three fish frames, raised cache, compost bin, loom (9) | Stand each pole up, lay the bars across, wrap each joint | A skipped wrap |
+| Hide boat, travois, sledge, cart (4) | Lay the long poles, bend the ribs in one by one, stretch and sew the hides, grease the seams | A gap in a seam, a loose lashing |
+| Press, mills, wheels, shafts, gears, belts, chutes, hammers, saw and other machines (33) | Hew or cut each part where it lies, set it in its place, peg it | A rough part, a loose peg |
+
+### Rules
+
+- Several players can work on one at once, each on a different part.
+- An unfinished one stays where it is and is saved. E takes the last part back, and you get back exactly what went in.
+- Worse work only lowers the quality, and nothing is lost (question 109103).
+- Practice lets one stroke cover two or three places (question 109102). Each thing takes about as long as now.
+- Recipes and amounts stay as they are.
+- A finished one can still be picked up whole and set down somewhere else, as now.
+- Things you already own, or buy from traders, are set down as now.
+
+### Order
+
+1. Racks and boats (13), with a video and a test build.
+2. Machines (33), with a video and a test build.
+
+Left for later: about 130 small crafts that are still made by holding the button (baskets, nets, planks, doors, shields, bows, and pelts added to the game since the hides were done).
+Most can use moves that exist already.
 
 ## How it would be built
 
