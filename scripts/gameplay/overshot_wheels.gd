@@ -100,8 +100,10 @@ static func aabb_of(e: Dictionary) -> AABB:
 ## Where the wheel set down at `target` would stand, or why it can't
 ## (Systems.plan_item, through Mills.plan_at; read only). The target is the
 ## wheel's own column below a dam's spill, three blocks out in line with it;
-## its house always stands on its right as you face the dam, so the wheel
-## goes up piece by piece the same way round (BuildSites). "site" is where the
+## its house stands on its right as you face the dam, or on its left when the
+## target says "flip" (C, BuildFlip; Block on question 1311: "It should be
+## switchable"), and it goes up piece by piece that way round (BuildSites,
+## layout BuildParts.FLIPPED). "site" is where the
 ## pieces go up: the wheel's foot, not the house's far end where the drive
 ## leaves (the entity's "pos").
 static func plan_item(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
@@ -113,7 +115,7 @@ static func plan_item(a: GameAuthority, pid: int, target: Dictionary) -> Diction
 	var at := Vector3(c.x + 0.5, g, c.y + 0.5)
 	if not a._in_reach(pid, at):
 		return Systems.no("Too far away.")
-	var plan := plan_at(a, c, g)
+	var plan := plan_at(a, c, g, bool(target.get("flip", false)))
 	if plan.has("why"):
 		return Systems.no(str(plan["why"]))
 	var pos: Vector3 = plan["pos"]
@@ -149,7 +151,7 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 
 ## Where the wheel at column `c` (ground top `g`) would stand, or {"why"}:
 ## the spill it takes, the way to it, the house's side and the room for all.
-static func plan_at(a: GameAuthority, c: Vector2i, g: float) -> Dictionary:
+static func plan_at(a: GameAuthority, c: Vector2i, g: float, left := false) -> Dictionary:
 	var oc := cfg()
 	var reach := int(oc.get("reach_blocks", 8))
 	var best := {}
@@ -180,11 +182,11 @@ static func plan_at(a: GameAuthority, c: Vector2i, g: float) -> Dictionary:
 	why = _flume_room(a, c, g, f, k2, surface)
 	if why != "":
 		return {"why": why}
-	# The house on the wheel's right as you face the dam, always, so its pieces go up the same way round.
-	var side := Vector2i(-f.y, f.x)
+	# The house on the wheel's right as you face the dam, or its left.
+	var side := Vector2i(f.y, -f.x) if left else Vector2i(-f.y, f.x)
 	why = _house_room(a, c, g, side)
 	if why != "":
-		return {"why": why + " It stands on the wheel's right as you face the dam."}
+		return {"why": why + " It stands on the wheel's %s as you face the dam: C sets it on the other side." % ("left" if left else "right")}
 	var n := int(oc.get("house_blocks", 3))
 	var pos := Vector3(c.x + side.x * n + 0.5, g, c.y + side.y * n + 0.5)
 	var legs: Array = []   # the ground under each block of flume, over the wheel's foot (the trestles' feet)
@@ -194,7 +196,7 @@ static func plan_at(a: GameAuthority, c: Vector2i, g: float) -> Dictionary:
 		legs.append(snappedf(a.world.ground_height_at(bx + 0.5, bz + 0.5, surface) - g, 0.01))
 	var at := Vector3(c.x + 0.5, g, c.y + 0.5)
 	return {"pos": pos, "at": at, "hub": at + Vector3(0, float(oc.get("hub_m", 2.3)), 0), "col": [sp2.x, sp2.y],
-		"f": [f.x, f.y], "out": [side.x, side.y], "mirror": false, "flume": [k2, surface], "legs": legs,
+		"f": [f.x, f.y], "out": [side.x, side.y], "mirror": left, "flume": [k2, surface], "legs": legs,
 		"yaw": atan2(-float(f.x), -float(f.y))}
 
 

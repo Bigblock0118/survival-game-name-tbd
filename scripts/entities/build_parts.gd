@@ -24,10 +24,13 @@ const JOINT_M := 0.26        # marks this close bind the same joint
 const PALE := Color(1.0, 0.93, 0.72, 0.6)
 const SHAPES := "survival_build_shapes"
 const FIXED_BY := 1.6        # m: a mark further than this from every part waits for all of them
+const FLIPPED := "|L"
 
 
 ## The layout of parts site `e` has: its recipe's name, or for a mill whose wheel
-## hangs further out or lower down, "RECIPE|DOWN,OUT" (Mills.plan_at's hub).
+## hangs further out or lower down, "RECIPE|DOWN,OUT" (Mills.plan_at's hub), or
+## for one put up the other way round, "RECIPE|L" (FLIPPED: mirrored across x;
+## the overshot wheel's house on its left, Block on question 1311).
 ## Everything here takes one of these.
 static func key(e: Dictionary) -> String:
 	return str(e.get("layout", e["recipe"]))
@@ -44,6 +47,11 @@ static func craft(k: String) -> Dictionary:
 	if kept.has(k):
 		return kept[k]
 	var c: Dictionary = HandMoves.craft(k.get_slice("|", 0)).duplicate(true)
+	c.erase("worked_box")   # the plain layout's, if it was asked for first
+	if k.ends_with(FLIPPED):
+		_flip(c)
+		kept[k] = c
+		return c
 	var at := k.get_slice("|", 1).split_floats(",")
 	var hub: Array = c["site"]["hub"]
 	var by := [0.0, at[0] - float(hub[1]), at[1] - float(hub[2])]
@@ -63,6 +71,30 @@ static func craft(k: String) -> Dictionary:
 		b[w + 3] = maxf(float(b[w + 3]), float(b[w + 3]) + by[w])
 	kept[k] = c
 	return c
+
+
+## Layout `c` mirrored across x, in place: every part, tie, prop and mark.
+static func _flip(c: Dictionary) -> void:
+	var b: Array = c["site"]["size"]
+	var x0 := float(b[0])
+	b[0] = -float(b[3])
+	b[3] = -x0
+	var shapes: Array = []
+	for p: Dictionary in c["site"].get("props", []):
+		shapes.append(p)
+	for sg: Dictionary in c["stages"]:
+		shapes.append_array((sg.get("set", []) as Array) + (sg.get("ties", []) as Array))
+		for m: Array in sg.get("marks", []):
+			for w in range(m.size() % 3, m.size(), 3):
+				m[w] = -float(m[w])
+	for p: Dictionary in shapes:
+		for r: Array in p.get("rods", []):
+			r[0] = -float(r[0])
+			r[3] = -float(r[3])
+		for bx: Array in p.get("boxes", []):
+			var lo := float(bx[0])
+			bx[0] = -float(bx[3])
+			bx[3] = -lo
 
 
 static func stage(rid: String, i: int) -> Dictionary:

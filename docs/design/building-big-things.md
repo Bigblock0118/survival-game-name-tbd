@@ -25,6 +25,7 @@ It also covers 31 machines and mills put up where they will stand (both mills, t
 - **Where it can start:** level ground, at most about half a metre falling away and no step up under it (question 128202), nothing solid in its space, no tall grass or soft ground, and nothing placed there already.
 - **Machines stand where their own system says:** the outline is red with that system's reason (no water beside the bank, no fire for the bellows, no room for a wheel) and turns the way the machine would, so a shaft lines up with the run it joins.
   The water mill's outline hangs its wheel where that bank's water is.
+- **Either way round:** a layout whose site lists `flip` (the overshot wheel's house on its right or left) is switched with C while its outline follows the aim (`BuildFlip`); the other way is the same parts mirrored across x (layout `RECIPE|L`, `BuildParts.FLIPPED`), cut from its system's own mirrored model, faces kept turned out.
   A windmill goes up square on its cross-trees and swings round to the wind once it is done.
 - **Stands:** a piece worked at its final height before what carries it is there rests on rough trestles, which are only drawn and are gone once it is carried.
 - **Small ones** are not placed from an outline: picked, the piece stays where it was laid and turns to face the player, the parts are set and worked there, and the finished thing goes to the hands.

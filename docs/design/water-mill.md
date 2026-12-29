@@ -5,7 +5,7 @@ This is how the game works right now: an early draft that may change.
 When a branch changes this system, it updates this file in the same pull request.
 
 Automation step 3, slice 2 ([automation](../roadmap/automation.md)): Block's bronze landmark (2026-12-28: "a dam feeds a large wheel that runs your saw, winch and grindstone"), question 1474 (b) (an overshot wheel fed from a dam) and question 101914 (the powered winch).
-First draft on branch `claude/project-thread-vi83i7` (pull request 1310).
+First draft on main (pull request 1310; the switchable house side, pull request 1320).
 
 ## The overshot wheel
 
@@ -13,7 +13,8 @@ First draft on branch `claude/project-thread-vi83i7` (pull request 1310).
 - Its recipe takes bronze: only a bronze ingot starts it (`metals`), so it comes with the bronze age (question 101906).
 - **Where it stands:** on the ground below a dam's spill, exactly `reach_blocks` (3) blocks out in line with it, so the flume it goes up with always fits (question 131001).
   The dam's pool must stand 4.65 m over the wheel's foot (`hub_m` + `radius_m` + `flume_m` + `over_m`); the wheel needs room to turn five blocks along the way to the dam, the flume its run to the spill, and the wheelhouse level ground `house_blocks` (3) blocks out.
-  The wheelhouse always stands on the wheel's right as you face the dam (Claude's choice, open question #1311), so the wheel goes up piece by piece the same way round.
+  The wheelhouse stands on the wheel's right as you face the dam, or on its left: C with the first piece in hand switches it while the outline follows the aim (Block on question #1311, 2026-12-29: "It should be switchable"; `BuildFlip`).
+  The left-hand one goes up from the same parts mirrored across the wheel (layout `overshot_wheel|L`, `BuildParts.FLIPPED`), and the finished wheel keeps `mirror`.
   Each refusal says why in the crosshair box and on the red outline.
 - **Its entity:** `pos` is the wheelhouse's far end, where the drive shaft leaves (the drive's cell); `at` is the wheel's foot, `hub` its centre, `col` the spill column it takes water from, `f` the step toward the dam, `out` the step toward the house, `flume` and `legs` the flume's run, `yaw` its turn.
 - **Power:** while the dam spills, its pool's stream (`q`, through the seasons as `WaterPower.flow_mult`) times `share` falls the wheel's own height (4 m) into its buckets at `overshot_eff`.
