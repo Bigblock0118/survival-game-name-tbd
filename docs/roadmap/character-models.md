@@ -39,7 +39,8 @@ Two tries came first: one with wrinkles, cheekbones and a shaped nose (Block: "t
 - Built, with Vintage Story as the reference for the look only (Block, 2026-12-28; none of its files): a plain box of a head, eyes, brows, a small block of a nose, a bar for a mouth, plain skin, and hair in square tufts with a stepped fringe.
 - Then, asked for by Block (2026-12-28: "eyes are too big/defined, the heads look out of proportion"): eyes about half the size with no outline, lighter brows, and a head fitted to the body, narrower and a little lower.
 - Asked for by Block (2026-12-28): "an overall dreary industrial feel to the basic design style", since much of the art was brighter and more cheerful than the game should be; here that is drained colours and soot on people and their clothes.
-  How small the head is and how grim the people are wait for Block's pick on two pictures; the middle choices are built.
+  Decided by Block on a card (2026-12-28), of three levels shown: "B, grim and sooty", drained and sooty but with hides, fibres and dyes still told apart.
+  How small the head is waits for Block's pick of four; the third, "smaller all round", is built.
 - The Wanderer's ash mark moved from under the eyes, where it read as eye bags, to a faint smudge on the cheeks.
 - Every choice in the character creator (brows, noses, jaws, hair, beards, colours) is still there, and saved looks don't change.
 
