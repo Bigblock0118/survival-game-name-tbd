@@ -35,12 +35,12 @@ So the draining of colour on a dreary day can't be one filter over the whole scr
 - For people, Block picked the "grim and sooty" level: colours clearly drained and soot on skin and clothes, while materials and dyes can still be told apart.
 - Keep the things listed under "What keeps its colour" saturated.
 - Don't add machine shapes to anything from an age without machines.
-- Whether redrawn block textures are also toned down is not settled (question QNUM05).
+- Whether redrawn block textures are also toned down is not settled (question 120005).
 
 ## Light, fog and colour strength (first draft)
 
 These are the trial values behind the pictures, on the values in `data/lighting.json`.
-They are tuning numbers, open to change after a playtest (question QNUM06).
+They are tuning numbers, open to change after a playtest (question 120006).
 
 | Setting | Clear day |
 |---|---|
@@ -64,5 +64,5 @@ On a dreary day, on top of the clear day look:
 | Brightness | 0.93 times |
 
 How dreary a day is follows its cloud: nothing changes under clear or fair skies, and the full dreary look comes with an overcast sky.
-In spring and summer an overcast day gets about half of it (first draft, question QNUM06).
+In spring and summer an overcast day gets about half of it (first draft, question 120006).
 With the weather as it is now, the sky is overcast about 31% of the time in autumn, 28% in winter and spring and 20% in summer (counted over five seeds).
