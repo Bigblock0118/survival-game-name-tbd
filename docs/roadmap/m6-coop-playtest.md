@@ -73,7 +73,7 @@ His order: connection and player ids, the request bridge, remote player models, 
     A player who is up gets a chip under the meters, "Kyle is asleep (1/2)" (two names at most, then "3 are asleep (3/4)"), with a first-time tip.
     "Z to get up." became "Press Z to get up.", so a gamepad shows its own button.
     An out player of a one-life world is counted in neither number.
-    Once the new HUD (pull request 1130) is in, the chip joins the badges it keeps on screen: its badge already carries the fourth value `true` for that.
+    The chip is one the HUD keeps on screen (`HudMeters.urgent`), though it is not red.
   - **Where a new player starts** (`JoinSpot`; decided by Block, question 116701): a player joining this world for the first time starts beside the host's camp.
     It applies only while the host has a camp that still passes `HomeCamp.missing`; otherwise they start at the world's start, as before.
     Until they make their own camp they wake at that same spot after dying.

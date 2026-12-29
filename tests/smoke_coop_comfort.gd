@@ -46,6 +46,7 @@ static func _sleep(t, a: GameAuthority) -> void:
 	t.check(chip.size() == 4 and chip[0] == "Block is asleep (1/2)" and chip[1] == HudStatus.GOOD and str(chip[2]).contains("everyone sleeps"),
 		"the player who is up sees who sleeps (%s)" % str(chip))
 	t.check(CoopSleep.badge(a, 1).is_empty(), "the sleeper gets no chip")
+	t.check(HudMeters.urgent([chip]).size() == 1, "the chip is one the HUD keeps on screen")
 	# What a joined game is sent: the whole player once, then the changes.
 	var mirror := Node.new()
 	a.players[1]["vitals"]["asleep"] = false
