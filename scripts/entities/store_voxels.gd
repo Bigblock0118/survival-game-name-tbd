@@ -59,7 +59,7 @@ const COMPOST_CELL := 0.03
 
 
 static func _compost(rows: int, rotted: bool) -> Mesh:
-	var g := VoxelShapes.new(COMPOST_CELL)
+	var g := VoxelShapes.new(COMPOST_CELL, true)
 	var r := COMPOST_R
 	var h := COMPOST_H
 	# The woven wall: withies over and under, row by row.
@@ -144,7 +144,7 @@ static func snow_bank(level: int, hx: float, hz: float) -> Mesh:
 
 
 static func _snow_bank(level: int, hx: float, hz: float) -> Mesh:
-	var g := VoxelShapes.new(SNOW_CELL)
+	var g := VoxelShapes.new(SNOW_CELL, true)
 	var nx := ceili((hx + SNOW_BANK) / SNOW_CELL)
 	var nz := ceili((hz + SNOW_BANK) / SNOW_CELL)
 	var tall := 1.0 + 1.5 * level   # cells against the store

@@ -52,7 +52,7 @@ func _init() -> void:
 		grid.name = t[1]
 		grid.columns = 3
 		grid.add_theme_constant_override("h_separation", 12)
-		grid.add_theme_constant_override("v_separation", 8)
+		grid.add_theme_constant_override("v_separation", 5)
 		_tabs.add_child(grid)
 		for o in GameSettings.OPTIONS:
 			if o[0] == t[0] and not AFTER_BUTTONS.has("%s/%s" % [o[0], o[1]]):
@@ -299,4 +299,6 @@ func _process(_delta: float) -> void:
 func _center() -> void:
 	size = get_combined_minimum_size()
 	var vs := get_viewport_rect().size if is_inside_tree() else Vector2(1280, 720)
-	position = ((vs - size) * 0.5).round()
+	var k := PanelFit.factor(size, vs - Vector2(8, 8))   # smaller, never off the screen
+	scale = Vector2(k, k)
+	position = ((vs - size * k) * 0.5).round()

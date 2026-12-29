@@ -23,7 +23,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - **Art mood: dreary industrial (asked for by Block, 2026-12-28; first draft of the guide on main (pull request 1200)):** soot, wear and muted colours from the first day, two looks (clear days, and darker drained overcast fall and winter days), with fire and things you need to spot keeping their colour ([art_mood.md](../art_mood.md), questions 120001 to 120006).
   Redrawn textures keep about today's colours and made things get soot and wear; only dreary weather drains the colour (decided by Block, question 120005).
   On block faces made things look used, not sooty: dirt in the joints, stains and scratches at about today's brightness (picked by Block, 2026-12-29).
-  The light and weather part is a first draft on main ([dreary-days.md](../design/dreary-days.md)); next come textures, models and menus.
+  The light and weather part is a first draft on main ([dreary-days.md](../design/dreary-days.md)); the textures are redrawn (above).
+  Menus and models are done too (pull request 1324): sootier menu and field guide art, a dull brass, darker ink, small text 2 px larger, plainer labels, and the used wear on made things (Block OK'd the mock-up pictures and picked the used level, 2026-12-29; questions 132401 to 132402).
 - **One shade per material (asked for by Kyle, 2026-12-21; built):** neighbouring blocks of one textured material are drawn at the same brightness.
   The mesher used to give every block (and every 0.5 m cell) a random brightness tint of 0.93 to 1.05, which showed as a patchwork of light and dark squares on open grass and dirt.
   Textured faces now carry only the face shade; variety comes from the texture's look variants, which only rearrange detail.

@@ -105,7 +105,7 @@ static func _h(k: Vector3i) -> int:
 ## the joint.
 static func _fish(species: String, tail: bool) -> Mesh:
 	var length := float(LENGTHS[species])
-	var g := VoxelShapes.new(FINE)
+	var g := VoxelShapes.new(FINE, true)
 	var rows: Array = OUTLINE[species]
 	var nz := ceili(length * 0.5 / g.v)
 	for zi in range(-nz, nz):
@@ -312,7 +312,7 @@ static func _hermit(b: Node3D, shell: int, rig: AnimalRig) -> void:
 
 static func _shell(i: int) -> Mesh:
 	var d: Dictionary = SHELLS[i]
-	var g := VoxelShapes.new(FINE)
+	var g := VoxelShapes.new(FINE, true)
 	var big := float(d["r"])
 	var turns := float(d["turns"])
 	var cols: Array = d["cols"]
@@ -361,7 +361,7 @@ static func _shell(i: int) -> Mesh:
 ## dark toe, banded pale at the joints. The front pair reaches forward past
 ## the claws' elbows, the back pair straight out.
 static func _crab_leg(i: int, s: int) -> Mesh:
-	var g := VoxelShapes.new(FINE)
+	var g := VoxelShapes.new(FINE, true)
 	var out := float(s)
 	var fwd := 0.007 if i == 0 else -0.004
 	var foot_y := CRAB_FLOOR + 0.006 + FINE * 0.5   # the pivot is 6 mm down
@@ -379,7 +379,7 @@ static func _crab_leg(i: int, s: int) -> Mesh:
 ## stout stalks, a dark mouth under it, short feelers swept out to the sides,
 ## and the two claws held apart in front, the right one much the bigger.
 static func _crab_head() -> Mesh:
-	var g := VoxelShapes.new(FINE)
+	var g := VoxelShapes.new(FINE, true)
 	g.ball(Vector3(0, 0.001, -0.001), 0.009, CRAB_LEG, Vector3(1.0, 0.8, 1.0))
 	g.box(Vector3(-0.006, 0.002, 0.0), Vector3(0.006, 0.008, 0.010), CRAB_PALE)
 	g.box(Vector3(-0.004, -0.004, 0.006), Vector3(0.004, 0.002, 0.010), CRAB_TIP)
