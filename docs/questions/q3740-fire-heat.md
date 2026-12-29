@@ -15,3 +15,4 @@ Answered questions stay, marked answered, so their numbers are never reused.
       As built, every wood fire reads the same heat (the heat a crucible in it moves toward, `metal.json` smelting `wood_c`), whatever the species; only the warmth beside it follows the wood (oak and birch hotter than pine and spruce).
       Options: (a) keep one heat for all wood, as built; (b) the fire's heat and the crucible's follow the wood's heat value too, so an oak fire runs hotter than a spruce one; (c) the shown heat dips while the fire is nearly burned out.
       Claude's suggestion, not decided: (a) until the playtest, since (b) and (c) change how fast a crucible heats.
+      **Answered by Block (2026-12-29, on a card): (b), the fire's and crucible's heat follow the wood.** Not built yet.
