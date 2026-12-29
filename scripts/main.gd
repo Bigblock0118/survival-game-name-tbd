@@ -1264,7 +1264,7 @@ func _on_inspected(target: Dictionary) -> void:
 		return
 	var kept := StoreCheck.thought(authority, target)   # I on a store: how long its food has left
 	if kept != "":
-		hud.thought(Thoughts.quoted(kept))
+		hud.thought("\u201c%s\u201d" % kept)
 		return
 	if str(target.get("kind", "")) == "":
 		# Aimed at the open sky: what it says of the way (SkyReading; Kyle, 2026-12-24).
