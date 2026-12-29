@@ -73,19 +73,20 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Rough seas carry swimmers downwind and cost them more energy (3801, first draft on main, pull request 966).
    See [swimming in rough seas](../questions/q96600-rough-swimming.md) for the playtest values.
    Floating items ride the waves without moving their pickup points (3804, Block, first draft on main (pull request 1000, carrying 969)).
-   Open: bigger boats in a storm (3802), surf and lakes (3803), how fast the sea rises (3805), the canoe's tipping numbers and what happens to its load (3806, 3564).
+   Open: bigger boats in a storm (3802).
+   Block kept, on cards, 2026-12-24: the sea lies flat along the beach and on fresh water (3803), the waves follow the last 3 game hours of wind (3805) and the canoe tips as built (3806).
 6. **Islands (asked for by Kyle, 2026-12-23: "add islands", "i want there to be a reason the use boats later on"): first draft on main (pull request 627).**
    Most sea basins hold islands out in the open sea, each a level beach with a low top climbing behind it; how it works is in `docs/design/sea.md`.
    A mix of larger and smaller islands (decided by Block, 2026-12-24, question 3511: "we need more larger and smaller islands"): a large island about 300 to 400 m across in about half the sea basins, more medium ones and small ones 60 to 100 m across, about three a basin; first draft on main (pull request 732), the largest stays about 400 m across until a playtest (decided by Block, 2026-12-24, question 4210).
    The beach lies level like the mainland's (decided by Kyle, 2026-12-23, after zigzag bands of shadow on a sloping island beach at low sun: half-block steps each throwing one).
    Next: Kyle's look at a picture and in the game, then Block's review.
    What makes islands worth a boat (decided by Kyle, 2026-12-23, question 3510): both seabird colonies (nesting seabirds with eggs, feathers and down in spring, only on islands), built first, and untouched game and old sites (full game stocks, a likelier old camp or work site).
-   The seabirds are the common eider, the herring gull and the puffin (decided by Kyle, 2026-12-23, on a card): first draft on main (pull request 638); their sounds and butchery are questions 3514 and 3515.
+   The seabirds are the common eider, the herring gull and the puffin (decided by Kyle, 2026-12-23, on a card): first draft on main (pull request 638); Block chose their own calls (3514) and the butchery as drafted (3515), on cards, 2026-12-24.
    Untouched game and old sites: first draft on the same branch: more game on islands, deer and boar only on the larger islands (decided by Kyle, 2026-12-23: "lets keep it for larger islands"), and an old camp on most bigger islands.
-   How far out and what grows are questions 3512 and 3513, and the size mix questions 4210 and 4211 (`docs/questions/q3510-islands.md`).
-   Shoals (asked for by Kyle, 2026-12-23: "shoals on the beach that have smaller islands that would be a cool base spot", "shoals beaches as well"): first draft on the same branch, a wade-deep sandbank from the mainland's beach out to one to three small sandy islets; how common is question 3517.
+   Some islands are to be close enough to wade to at low tide (3512, not built), and island plants stay as the mainland's until the shore biomes (3513; both Block, on cards, 2026-12-24); the size mix is questions 4210 and 4211 (`docs/questions/q3510-islands.md`).
+   Shoals (asked for by Kyle, 2026-12-23: "shoals on the beach that have smaller islands that would be a cool base spot", "shoals beaches as well"): first draft on the same branch, a wade-deep sandbank from the mainland's beach out to one to three small sandy islets; how common they are stays as drafted until a playtest (Block, on a card, 2026-12-24, question 3517).
 7. **Sea terrain (asked for by Kyle, 2026-12-23: "can we add diff sea terrain like the shoals").**
-   Skerries and sea stacks first (Kyle chose them on a card): first draft on main (pull request 659), bare rock islets in clusters on a reef a metre under the sea, a hazard for boats later, and tall rock pillars close to the shore; questions 3810 to 3812 (`docs/questions/q3810-sea-terrain.md`).
+   Skerries and sea stacks first (Kyle chose them on a card): first draft on main (pull request 659), bare rock islets in clusters on a reef a metre under the sea, a hazard for boats later, and tall rock pillars close to the shore; Block kept their counts and the local rock (3810, 3812, on cards, 2026-12-24).
    Seabird nests on the islands, skerries and stacks (the art of pull request 679, Kyle, 2026-12-24): eggs only in the nesting season, empty nests the rest of the year (question 3813, decided on the recommendation; may change after a playtest).
    Planned, not built (Kyle: "keep the rest for plans"): rock shelves with tide pools left at low tide, holding crabs, shellfish and seaweed; sea cliffs with caves at their foot and flint in the face; salt marsh and mudflats where rivers meet the sea.
    The last two overlap the shore biomes in `docs/roadmap/biomes.md` (Block's list); build them with that plan.

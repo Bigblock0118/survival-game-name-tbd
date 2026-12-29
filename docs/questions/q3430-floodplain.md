@@ -1,6 +1,6 @@
 # Questions 3430 to 3419: river floodplains
 
-Unanswered questions here are open as issue #1229: answer there.
+Nothing here waits on an answer; issue #1229 is closed.
 
 Raised by building the floodplain (`docs/design/floodplain.md`, `docs/roadmap/floodplain.md`; Block's biome list number 6, started by Kyle on 2026-12-23).
 Answered questions stay, marked answered, so their numbers are never reused.
@@ -40,6 +40,8 @@ Where the first draft had to pick something to be built at all, it took the reco
 3437. **Should the floodplain bring mosquitoes (Block's listed hazard)?**
       Not built.
       Options: (a) in summer near still water at dusk, small bites that cost a little rest, kept off by smoke (recommended later); (b) none.
+      **Answered by Block (2026-12-24, on a card): (b), no mosquitoes.** Nothing to build.
 3438. **Should eels and pike live in the oxbows?**
       Not checked: fish spawning may only use rivers and the listed ponds.
       Options: (a) yes, pike and eels in oxbows (recommended); (b) leave it.
+      **Answered by Block (2026-12-24, on a card): (a), yes, pike and eels in the oxbows.**

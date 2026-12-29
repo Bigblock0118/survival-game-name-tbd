@@ -10,5 +10,5 @@ Decided by Block, 2026-12-23, question 2504 (a): bog ground slows and tires you,
   Building pieces (`Shapes`), whole blocks, dry stone and placed systems' kits are refused; loose material, fires, traps and things set down are not buildings.
 - Whatever lies on the bog is what the feet are on, so ground laid over it walks firm.
 - Runs on the host like every other speed and meter rule; nothing new is saved or sent.
-- Not built: the trackway (question 3108 asks which pieces count), whether frozen bog walks firm, animals on soft ground.
+- Not built: the trackway (pen hurdles, planks laid flat, and brushwood bundles too; Block, on cards, 2026-12-24, question 3108), whether frozen bog walks firm, animals on soft ground.
 - Checks: `tests/smoke_soft_ground.gd`.

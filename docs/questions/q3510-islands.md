@@ -1,6 +1,6 @@
 # Questions 3510 to 3519: islands in the sea
 
-Unanswered questions here are open as issue #1232: answer there.
+Nothing here waits on an answer; issue #1232 is closed.
 
 Raised by Kyle's ask for islands (2026-12-23: "add islands", "i want there to be a reason the use boats later on"); the plan is in `docs/roadmap/ocean-and-coasts.md` and the design in `docs/design/sea.md`.
 Answered questions stay, marked answered, so their numbers are never reused.
@@ -20,18 +20,22 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Swimming that far in cold sea water already costs warmth (`data/survival.json` water), so the far ones want a boat.
       Options: (a) **keep it** (recommended); (b) some close enough to wade to at low tide (a tidal island); (c) all far out, beyond any swim.
       Open.
+      **Answered by Block (2026-12-24, on a card): (b), some islands close enough to wade to at low tide.**
 
 3513. **What grows on an island?** First draft: the same as the mainland round it (its biome's trees and plants are placed as on any land), and no rivers, ponds or springs.
       Options: (a) **keep it for now; the shore biomes give islands their own look later** (recommended); (b) islands mostly grass and scrub, with few trees, wind-bent; (c) some islands bare rock.
       Open.
+      **Answered by Block (2026-12-24, on a card): (a), keep it for now; the shore biomes give islands their own look later.**
 
 3514. **What do the seabirds sound like?** First draft: the eider borrows the mallard's quack, lower; the gull the goose's honk, higher; the puffin the grouse's flush.
       Options: (a) **record or find free gull, eider and puffin calls for their own sounds** (recommended: a gull colony is one of the most recognisable sounds of a coast); (b) keep the borrowed sounds.
       Open.
+      **Answered by Block (2026-12-24, on a card): (a), find their own gull, eider and puffin calls.**
 
 3515. **What do the seabirds give when butchered?** First draft: the eider and gull as the mallard (feathers, down, a little meat), the puffin as the grouse.
       Options: (a) **keep it** (recommended); (b) give each its own butchery (the gull tough and little worth eating, the puffin fat).
       Open.
+      **Answered by Block (2026-12-24, on a card): (a), keep the draft.**
 
 3516. **Which other animals keep off small islands?** Kyle decided (2026-12-23) that deer and boar live only on the larger islands (first draft: 120 m round or more); wolves, bears, foxes, badgers, hares and grouse still turn up on any island.
       Options: (a) **wolves and bears also only on the larger islands; small game anywhere** (recommended: a pack or a bear can't live on a skerry); (b) keep it as it is; (c) only birds on small islands.
@@ -41,3 +45,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) **keep the draft until a playtest** (recommended); (b) more of them, closer together; (c) fewer, so each is a find.
       Open.
       **As built until a playtest (Block's rule, 2026-12-24).**
+      **Answered by Block (2026-12-24, on a card): (a), keep the draft until a playtest.**

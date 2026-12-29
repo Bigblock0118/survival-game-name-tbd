@@ -11,8 +11,9 @@ Answered questions stay, marked answered, so their numbers are never reused.
       As built it follows the Bloom option (renamed "Bloom and heat shimmer"), so it is off on Low and on on Medium and High.
       Options: (a) keep it with Bloom, as built; (b) its own option, on for Medium and High; (c) on for every preset, Low included.
       Claude's suggestion, not decided: (a), since Low is for the oldest cards and both are glow round fire.
+      **Block has picked twice, on cards: (a), keep it with Bloom (2026-12-24), and (b), its own option (2026-12-29). Which stands is being checked with Block.**
 3741. **Should a fire's own heat depend on its wood?**
       As built, every wood fire reads the same heat (the heat a crucible in it moves toward, `metal.json` smelting `wood_c`), whatever the species; only the warmth beside it follows the wood (oak and birch hotter than pine and spruce).
       Options: (a) keep one heat for all wood, as built; (b) the fire's heat and the crucible's follow the wood's heat value too, so an oak fire runs hotter than a spruce one; (c) the shown heat dips while the fire is nearly burned out.
       Claude's suggestion, not decided: (a) until the playtest, since (b) and (c) change how fast a crucible heats.
-      **Answered by Block (2026-12-29, on a card): (b), the fire's and crucible's heat follow the wood.** Not built yet.
+      **Block has picked twice, on cards: (a), one heat for all wood (2026-12-24), and (b), heat follows the wood (2026-12-29). Which stands is being checked with Block.**
