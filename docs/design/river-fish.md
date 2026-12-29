@@ -63,5 +63,5 @@ Second round:
 
 ## Not built (questions 3990 to 3993, 4610 to 4613)
 
-Salmon visibly running upstream and leaping falls, spawning gatherings in the shallows, salmon dying after spawning.
+Salmon visibly running upstream and leaping falls, spawning gatherings in the shallows, salmon dying after spawning (Block chose to leave all three for now; on cards, 2026-12-24, questions 3990 to 3992).
 A minnow giving a whole raw fish (4610), sturgeon roe and isinglass (4611), how cold the char's lakes are (4612), turning stones for bullheads (4613).

@@ -583,13 +583,9 @@ static func at_cell(a: GameAuthority, c: Vector3i) -> Dictionary:
 	return a.entities.get_entity(int(n["cell"][c]))
 
 
-## Right-click a shaft, gear box or pulley onto the top of the ground (or a
-## floor), or onto the end of a shaft to carry the run on.
-static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
-	var st = Inventory.get_slot(a.inventory(pid), addr)
-	if st == null or not is_drive_item(st["item"]):
-		return a._fail(pid, "")
-	var item: String = st["item"]
+## Where a shaft, gear box or pulley set down at `target` would stand, or why it can't
+## (Systems.plan_item). Read only.
+static func plan_at(a: GameAuthority, pid: int, item: String, target: Dictionary) -> Dictionary:
 	var c := Vector3i.ZERO
 	var top := 0.0
 	var te := a.entities.get_entity(int(target.get("id", -1))) if target.get("kind", "") == "entity" else {}
@@ -599,7 +595,7 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		top = float((te["pos"] as Vector3).y) + 1.0
 	elif target.get("kind", "") == "entity":
 		if not is_drive(te) or str(te.get("kind", "")) in ["gear", "crown", "upright"] or kind_of_item(item) in DriveParts.UPRIGHT_KINDS:
-			return a._fail(pid, "Stand an upright shaft or crown gear on top of an upright shaft or crown gear." if kind_of_item(item) in DriveParts.UPRIGHT_KINDS or str(te.get("kind", "")) == "upright" else "Set it down on top of the ground, or at the end of a shaft.")
+			return Systems.no("Stand an upright shaft or crown gear on top of an upright shaft or crown gear." if kind_of_item(item) in DriveParts.UPRIGHT_KINDS or str(te.get("kind", "")) == "upright" else "Set it down on top of the ground, or at the end of a shaft.")
 		# Carry the run on past the end the player looks along.
 		var tc := cell_of(te)
 		var look: Vector3 = (te["pos"] as Vector3) - (a.players[pid]["pos"] as Vector3)
@@ -612,32 +608,46 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		top = float((te["pos"] as Vector3).y)
 		var below := a.world.get_block(c.x, c.y - 1, c.z)
 		if below == VoxelDefs.AIR:
-			return a._fail(pid, "Nothing under that end to set the next bearing on.")
+			return Systems.no("Nothing under that end to set the next bearing on.")
 	elif target.get("kind", "") == "voxel" and target.get("normal", Vector3i.ZERO) == Vector3i(0, 1, 0):
 		var mc: Vector3i = target["micro"]
 		top = float(mc.y + 1) * VoxelDefs.MICRO_SIZE
 		c = Vector3i(mc.x >> 1, roundi(top), mc.z >> 1)
 	else:
-		return a._fail(pid, "Set it down on top of the ground, or at the end of a shaft.")
+		return Systems.no("Set it down on top of the ground, or at the end of a shaft.")
 	var pos := Vector3(c.x + 0.5, top, c.z + 0.5)
 	if not a._in_reach(pid, pos):
-		return a._fail(pid, "Too far away.")
+		return Systems.no("Too far away.")
 	if not at_cell(a, c).is_empty():
-		return a._fail(pid, "There's a piece there already.")
+		return Systems.no("There's a piece there already.")
 	var y0 := floori(top / VoxelDefs.MICRO_SIZE + 0.01)
 	for my in range(y0, y0 + 2):
 		for dx in 2:
 			for dz in 2:
 				if a.world.get_micro(c.x * 2 + dx, my, c.z * 2 + dz) != VoxelDefs.AIR:
-					return a._fail(pid, "No room for it here.")
+					return Systems.no("No room for it here.")
 	if not PlacedThings.is_free(a, pos, 0.7):   # one list for every placed thing (Block, question 1651)
-		return a._fail(pid, "There's something there already.")
+		return Systems.no("There's something there already.")
 	var kind := kind_of_item(item)
 	var e := {"type": TYPE, "kind": kind, "pos": pos}
 	if kind != "gear" and not kind in DriveParts.UPRIGHT_KINDS:
 		e["axis"] = choose_axis(a, pid, c, pos)
 	if kind == "trip":
 		e["board"] = DriveParts.board_side(str(e["axis"]), pos - (a.players[pid]["pos"] as Vector3))
+	return {"why": "", "e": e, "turn": DriveViews.turn_of(e)}
+
+
+## Right-click a shaft, gear box or pulley onto the top of the ground (or a
+## floor), or onto the end of a shaft to carry the run on.
+static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if st == null or not is_drive_item(st["item"]):
+		return a._fail(pid, "")
+	var p := plan_at(a, pid, str(st["item"]), target)
+	if str(p["why"]) != "":
+		return a._fail(pid, str(p["why"]))
+	var e: Dictionary = p["e"]
+	var kind := str(e["kind"])
 	e["stack"] = Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
 	var id := a.entities.add(e, true)
@@ -943,6 +953,7 @@ static func system_hooks() -> Dictionary:
 			"redraw": true,
 		}},
 		"place_item": [is_drive_item, set_down],
+		"plan_item": plan_at,
 		"rmb_hint": PowerHints.rmb,
 		"views": [DriveViews],
 	}

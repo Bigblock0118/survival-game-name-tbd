@@ -14,6 +14,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 5031. **Are the first-draft visit numbers right?**
       Built (`data/animals.json` "salt_licks"): red deer come from 250 m, about one summer day in three, licking a quarter of a game hour, and hardly in winter; roe deer from 150 m, a little shorter; goats and sheep from 300 m, about twice as often, goats staying three quarters of a game hour; half of the spawns near a spring in season go to it; after a visit no new trip for a game day.
       Options: (a) **keep them until a playtest** (recommended); (b) fewer visits, so a spring is a lucky find rather than a sure hunting spot; (c) more.
+      **As built until a playtest (Block's rule, 2026-12-24).**
 5032. **Should goats and sheep bed down near the spring after licking, as real ones do?**
       Built: they lick and go back to their routes; deer bed in forest cover by their hours as before, and goats and sheep don't bed at all yet.
       Options: (a) **not now** (recommended: bedding for hill animals is its own change); (b) goats and sheep lie down on open ground near the spring for a while after licking.

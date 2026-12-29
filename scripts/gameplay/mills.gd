@@ -221,34 +221,48 @@ static func aabb_of(e: Dictionary) -> AABB:
 
 # --- placing -------------------------------------------------------------
 
-## Right-click a mill item on the ground: a waterwheel mill on a bank beside
-## water, a windmill on open ground.
-static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
-	var st = Inventory.get_slot(a.inventory(pid), addr)
-	if st == null or not is_mill_item(st["item"]):
-		return a._fail(pid, "")
+## Where a mill set down at `target` would stand, or why it can't
+## (Systems.plan_item). Read only.
+static func plan_at(a: GameAuthority, pid: int, item: String, target: Dictionary) -> Dictionary:
 	if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
-		return a._fail(pid, "Set the mill down on top of the ground." if st["item"] == WIND_ITEM else "Set the waterwheel mill on the bank, beside the water.")
+		return Systems.no("Set the mill down on top of the ground." if item == WIND_ITEM else "Set the waterwheel mill on the bank, beside the water.")
 	var mc: Vector3i = target["micro"]
 	var top := float(mc.y + 1) * VoxelDefs.MICRO_SIZE
 	var bx := mc.x >> 1
 	var bz := mc.z >> 1
 	var pos := Vector3(bx + 0.5, top, bz + 0.5)
 	if not a._in_reach(pid, pos):
-		return a._fail(pid, "Too far away.")
+		return Systems.no("Too far away.")
 	for my in range(mc.y + 1, mc.y + 4):
 		for dx in 2:
 			for dz in 2:
 				if a.world.get_micro(bx * 2 + dx, my, bz * 2 + dz) != VoxelDefs.AIR:
-					return a._fail(pid, "No room for the mill house here.")
+					return Systems.no("No room for the mill house here.")
 	if not PlacedThings.is_free(a, pos, 1.0):   # one list for every placed thing (Block, question 1651)
-		return a._fail(pid, "There's something there already.")
+		return Systems.no("There's something there already.")
 	if not a.entities.near(pos, float(cfg().get("apart_m", 4.0)), TYPE).is_empty():
-		return a._fail(pid, "Too close to another mill.")
+		return Systems.no("Too close to another mill.")
 	var e := {"type": TYPE, "pos": pos, "load": {}, "work": 0.0, "done": [], "w": 0.0, "w_h": -INF}
-	var err := _place_water(a, pid, e, bx, bz, top) if st["item"] == WATER_ITEM else _place_wind(a, pid, e, pos)
+	var err := _place_water(a, pid, e, bx, bz, top) if item == WATER_ITEM else _place_wind(a, pid, e, pos)
 	if err != "":
-		return a._fail(pid, err)
+		return Systems.no(err)
+	if str(e["kind"]) == "wind":
+		return {"why": "", "e": e, "turn": snappedf(float(e["yaw"]), PI * 0.5)}   # it goes up square on its cross-trees and swings round once it stands
+	var rel: Vector3 = (e["hub"] as Vector3) - pos
+	return {"why": "", "e": e, "turn": float(e["yaw"]), "hub": Vector3(0, rel.y, Vector2(rel.x, rel.z).length())}
+
+
+## Right-click a mill item on the ground: a waterwheel mill on a bank beside
+## water, a windmill on open ground.
+static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if st == null or not is_mill_item(st["item"]):
+		return a._fail(pid, "")
+	var p := plan_at(a, pid, str(st["item"]), target)
+	if str(p["why"]) != "":
+		return a._fail(pid, str(p["why"]))
+	var e: Dictionary = p["e"]
+	var pos: Vector3 = e["pos"]
 	e["stack"] = Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
 	refresh_power(a, e, true)
@@ -476,6 +490,7 @@ static func system_hooks() -> Dictionary:
 			"redraw": true,
 		}},
 		"place_item": [is_mill_item, set_down],
+		"plan_item": plan_at,
 		"rmb_hint": MillHints.rmb,
 		"views": [MillViews],
 	}

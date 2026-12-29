@@ -37,22 +37,12 @@ static func _crafting(t, a: GameAuthority, site: Vector3i) -> void:
 	var r := _make(t, a, spot, "sandstone_slab", "millstones", "")
 	t.check(r.get("completed", false) and a.count_item(1, "millstones") == 1 and a.count_item(1, "sandstone_slab") == 0,
 		"two sandstone slabs are chipped into a pair of millstones (%s)" % r.get("reason", ""))
-	for kv in [["plank", 10], ["hewn_beam", 1], ["stake", 4], ["cordage", 6]]:
-		a.give_stack(1, Quality.make_stack(str(kv[0]), int(kv[1])))
-	r = _make(t, a, spot, "plank", "waterwheel_mill", "hafted_stone_adze")
-	t.check(not r.get("ok", true) and a.count_item(1, "waterwheel_mill") == 0,
-		"a stone adze can't hew the waterwheel's axle (%s)" % r.get("reason", ""))
-	r = _finish(t, a, "copper_adze", int(r.get("wid", -1)))
-	t.check(r.get("completed", false) and a.count_item(1, "waterwheel_mill") == 1 and a.count_item(1, "millstones") == 0
-		and a.count_item(1, "plank") == 0 and a.count_item(1, "hewn_beam") == 0,
-		"with a copper adze, 10 planks, a beam, 4 stakes, 6 cordage and the millstones make a waterwheel mill (%s)" % r.get("reason", ""))
-	t._clear_inv()
-	a.give_stack(1, Quality.make_stack("sandstone_slab", 1))
-	a.give_stack(1, Quality.make_stack("sandstone_slab", 1))
-	_make(t, a, spot, "sandstone_slab", "millstones", "")
+	# The water mill goes up on a river bank, piece by piece: smoke_build_machines.gd.
 	for kv in [["hewn_beam", 2], ["plank", 8], ["plank", 2], ["pole", 4], ["cordage", 8], ["cloth", 4]]:
 		a.give_stack(1, Quality.make_stack(str(kv[0]), int(kv[1])))
-	r = _make(t, a, spot, "hewn_beam", "post_windmill", "copper_axe")
+	var up = load("res://tests/build_helper.gd")
+	_make(t, a, spot, "hewn_beam", "post_windmill", "")   # its outline follows the aim (question 109104)
+	r = up.put_up(t, a, up.start(t, a, spot), {"hew": "copper_axe"})
 	t.check(r.get("completed", false) and a.count_item(1, "post_windmill") == 1 and a.count_item(1, "millstones") == 0
 		and a.count_item(1, "cloth") == 0 and a.count_item(1, "pole") == 0,
 		"with a copper axe, 2 beams, 10 planks, 4 poles, 8 cordage, 4 cloth and the millstones make a post windmill (%s)" % r.get("reason", ""))
@@ -68,7 +58,7 @@ static func _make(t, a: GameAuthority, spot: Vector3i, item: String, rid: String
 	var w := a.request_place(1, "", tg)
 	var wid: int = w.get("id", -1)
 	var c := a.request_craft_choose(1, wid, rid)
-	if not c.get("ok", false):
+	if not c.get("ok", false) or str(c.get("action", "")) == "plan":
 		return c
 	var r := _finish(t, a, hew, wid)
 	r["wid"] = wid
