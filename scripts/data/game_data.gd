@@ -1664,7 +1664,7 @@ static func _validate_sound(db: Dictionary, errors: Array[String]) -> void:
 ## sun elevation with every colour and number, a moon cycle above zero.
 static func _validate_lighting(db: Dictionary, errors: Array[String]) -> void:
 	var lt: Dictionary = db["lighting"]
-	for sec in ["sun", "moon", "night", "fog", "keys"]:
+	for sec in ["sun", "moon", "night", "fog", "keys", "agx", "sky_share", "bounce", "ssao"]:
 		if not lt.has(sec):
 			errors.append("lighting.json: missing section '%s'" % sec)
 			return
@@ -1678,6 +1678,16 @@ static func _validate_lighting(db: Dictionary, errors: Array[String]) -> void:
 		errors.append("lighting.json moon: cycle_days must be above 0")
 	if float(lt["fog"].get("min_view_m", 0.0)) <= 0.0:
 		errors.append("lighting.json fog: min_view_m must be above 0")
+	for k in ["white", "contrast", "saturation"]:
+		if float(lt["agx"].get(k, 0.0)) <= 0.0:
+			errors.append("lighting.json agx: %s must be above 0" % k)
+	for k in ["radius_m", "intensity", "power"]:
+		if float(lt["ssao"].get(k, 0.0)) <= 0.0:
+			errors.append("lighting.json ssao: %s must be above 0" % k)
+	if float(lt["sky_share"]) < 0.0 or float(lt["sky_share"]) > 0.9:
+		errors.append("lighting.json: sky_share must be 0 to 0.9")
+	if not (lt["bounce"] is Array and (lt["bounce"] as Array).size() == 3):
+		errors.append("lighting.json: bounce must be 3 numbers")
 	var keys: Array = lt["keys"]
 	if keys.size() < 2:
 		errors.append("lighting.json: needs at least 2 keys")

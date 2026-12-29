@@ -1912,18 +1912,28 @@ func _mark_edit(c: ChunkData, bx: int, by: int, bz: int) -> void:
 	var lx := bx & 15
 	var ly := by & 15
 	var lz := bz & 15
-	if lx == 0: _dirty_neighbor(c.coord + Vector3i(-1, 0, 0))
-	if lx == 15: _dirty_neighbor(c.coord + Vector3i(1, 0, 0))
-	if ly == 0: _dirty_neighbor(c.coord + Vector3i(0, -1, 0))
-	if ly == 15: _dirty_neighbor(c.coord + Vector3i(0, 1, 0))
-	if lz == 0: _dirty_neighbor(c.coord + Vector3i(0, 0, -1))
-	if lz == 15: _dirty_neighbor(c.coord + Vector3i(0, 0, 1))
-	# A column at the chunk's corner is a diagonal neighbour of the chunk
-	# across that corner (path edges and corner joints read it).
-	if (lx == 0 or lx == 15) and (lz == 0 or lz == 15):
-		var dc := c.coord + Vector3i(1 if lx == 15 else -1, 0, 1 if lz == 15 else -1)
-		if chunks.has(dc):
-			_dirty_neighbor(dc)
+	var dx := -1 if lx == 0 else (1 if lx == 15 else 0)
+	var dy := -1 if ly == 0 else (1 if ly == 15 else 0)
+	var dz := -1 if lz == 0 else (1 if lz == 15 else 0)
+	if dx != 0: _dirty_neighbor(c.coord + Vector3i(dx, 0, 0))
+	if dy != 0: _dirty_neighbor(c.coord + Vector3i(0, dy, 0))
+	if dz != 0: _dirty_neighbor(c.coord + Vector3i(0, 0, dz))
+	# A block at the chunk's edge or corner also touches the chunks across it,
+	# whose faces it shades the corners of (path edges and corner joints read
+	# the ones beside it too). They are redrawn, never made or filled.
+	if dx != 0 and dz != 0: _dirty_across(c.coord + Vector3i(dx, 0, dz))
+	if dy != 0:
+		if dx != 0: _dirty_across(c.coord + Vector3i(dx, dy, 0))
+		if dz != 0: _dirty_across(c.coord + Vector3i(0, dy, dz))
+		if dx != 0 and dz != 0: _dirty_across(c.coord + Vector3i(dx, dy, dz))
+
+
+## _dirty_neighbor for a chunk across an edge or corner, only when it exists
+## and has something to draw.
+func _dirty_across(cc: Vector3i) -> void:
+	var n = chunks.get(cc)
+	if n != null and not (n as ChunkData).is_all_air():
+		_dirty_neighbor(cc)
 
 
 ## Redraw the chunks holding the blocks one up and one to the side of b, where
@@ -2092,6 +2102,45 @@ func _diagonal_edges(cc: Vector3i) -> Array:
 	return out
 
 
+## The blocks of the chunks that touch chunk cc along a level edge or at a
+## corner (ChunkMesher.ROUND), for the shading of its faces' corners: [blocks,
+## palette, cells of the subdivided ones on that edge], [] for one that is
+## solid all through, or null for one that is all air, outside the world or not
+## filled yet (it isn't filled here, as for `_diagonal_edges`). Along an edge
+## the mesher picks the 16 blocks it needs, since a copy of the chunk's bytes is
+## quicker here than looking them up; at a corner the one block is given.
+func _round_blocks(cc: Vector3i) -> Array:
+	var out := []
+	out.resize(ChunkMesher.ROUND.size())
+	for e in ChunkMesher.ROUND.size():
+		var dg: Vector3i = ChunkMesher.ROUND[e]
+		var n = chunks.get(cc + dg)
+		if n == null:
+			continue
+		var nc: ChunkData = n
+		if nc.pending or nc.non_air == 0:
+			continue
+		if nc.opaque_full == VoxelDefs.CHUNK_VOLUME:
+			out[e] = []
+			continue
+		if e >= ChunkMesher.ROUND_EDGES:
+			var ci := ChunkMesher.round_first(dg)
+			var raw: int = nc.blocks[ci]
+			if raw != 0:
+				out[e] = [PackedByteArray([raw]), nc.palette.duplicate(),
+					{0: (nc.micro[ci] as PackedByteArray).duplicate()} if nc.micro.has(ci) else {}]
+			continue
+		var cells := {}
+		if not nc.micro.is_empty():
+			var at := ChunkMesher.round_first(dg)
+			for i in 16:
+				if nc.micro.has(at):
+					cells[at] = (nc.micro[at] as PackedByteArray).duplicate()
+				at += 1 if dg.x == 0 else 16
+		out[e] = [nc.blocks.duplicate(), nc.palette.duplicate(), cells]
+	return out
+
+
 ## Snapshot used by the mesher thread. Block arrays are shared, not copied
 ## (GDScript packed arrays are references): an edit during meshing bumps the
 ## chunk version and the stale result is dropped. Palettes are copied, since
@@ -2121,8 +2170,10 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["nmicro"] = nm
 	snap["npalette"] = np
 	snap["nedge"] = _diagonal_edges(cc)
+	snap["nround"] = _round_blocks(cc)
 	var t := BlockRegistry.tables()
 	snap["solid"] = t["solid"]
+	snap["crowd"] = t["crowd"]
 	snap["colors"] = t["colors"]
 	snap["side_as"] = t["side_as"]
 	snap["shape"] = t["shape"]

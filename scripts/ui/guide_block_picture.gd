@@ -50,4 +50,4 @@ static func _sample(tile: Image, fallback: Color, u: float, v: float) -> Color:
 	if tile == null:
 		return fallback
 	var n := tile.get_width()
-	return tile.get_pixel(clampi(int(u * n), 0, n - 1), clampi(int(v * n), 0, n - 1))
+	return Color(tile.get_pixel(clampi(int(u * n), 0, n - 1), clampi(int(v * n), 0, n - 1)), 1.0)   # a block picture's alpha is its height
