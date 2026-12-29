@@ -284,6 +284,7 @@ static func panels(m: Node) -> void:
 	guide_panel.on_seen = m.unlock_notes.seen
 	guide_panel.journal_text = func() -> String: return Journal.page_text(m.authority, m.local_pid, m.hints.reached, m.goals.text())
 	guide_panel.tech_text = func() -> String: return TechTree.page_text(m.authority, m.local_pid)
+	guide_panel.list_own_pages()
 	guide_panel.tech_state = func() -> Dictionary: return {"known": TechTree.known(m.authority, m.local_pid), "made": TechTree.made_set(m.authority, m.local_pid), "seed": m.world.world_seed}
 	hud.pin_box.source = func() -> Dictionary: return TechPin.view(TechTree.known(m.authority, m.local_pid), m.world.world_seed)
 	# E on a workpiece: the short list by the crosshair (Block, question 780).

@@ -238,6 +238,12 @@ func setup() -> void:
 	_fill_tree()
 
 
+## Rows for the player's own pages: main connects them after setup() has filled
+## the list, so it is filled again.
+func list_own_pages() -> void:
+	_fill_tree()
+
+
 func _on_search_changed() -> void:
 	_fill_tree()
 	if _page != "":
