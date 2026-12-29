@@ -136,7 +136,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    - **Sea fog and the tide cutting you off** (questions 4953, 4954): first draft on main (pull request 789); Kyle hasn't looked at it on his graphics card yet.
    - **Fishing from the canoe** (question 4955): first draft on main (pull request 793), a hand line let down from the canoe (`HandLines`), the shell hook line too.
    - **Rocky shores: tide pools, low sea cliffs and sea caves** (question 4957): first draft on main (pull request 810).
-   - **Bird cliffs** (question 4956): not built yet; the nests (pull request 659) and the cliffs (pull request 810) are on main, and Kyle handed the rest to Block's side on 2026-12-26 (the next step is in question 4956).
+   - **Bird cliffs** (question 4956): first draft on main (pull request 1135): nest ledges with gull nests part way down some high sea cliffs, reached by a rope ladder.
 7. **Bigger boats and finding the way at sea (asked for by Kyle, 2026-12-24): first draft on main (pull request 786, built on pull request 643).**
    Kyle picked "a log raft first, then a hide-covered boat that carries more and handles rougher water" and "finding your way at sea by landmarks and stars, with islands marked on maps" from the ocean list.
    The six first-draft choices are Claude's recommended picks, taken for Kyle by the project's coordinator, to be changed after a playtest if he wants (question 4900); Kyle approved the pictures of both boats ("Looks good", 2026-12-24).
@@ -175,7 +175,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 - Rock shelves with tide pools (asked for by Kyle, 2026-12-24, question 4957): about 30% of the low coast is bare rock with pools of sea water that keep their water at low tide, holding weed and shore crabs; first draft on main (pull request 810) (`TidePools`, `docs/design/sea.md`).
   They stay full at every low tide, also after a fast trip or beside a cliff, where they were drawn empty (asked for by Kyle, 2026-12-28): first draft on main (pull request 1046), seen on Kyle's graphics card and passed (2026-12-28).
   Low sea cliffs on part of the rocky shore, with sea caves at high-water level that the tide floods (question 4957; the low cliffs were the coordinator's pick for Kyle while he slept, 2026-12-24, not yet seen by Kyle): first draft in the same pull request.
-  Nest ledges for bird cliffs (question 4956) come in their own pull request, after the sea stacks (pull request 659).
+  Nest ledges for bird cliffs (question 4956): first draft on main (pull request 1135).
 - Next for the tides (decided by Block, question 2457, 2026-12-23; not built): filling, drinking, traps and floating items follow the tide, with shellfish beds on the bared flats when the shore biomes come.
 - Most lakes drain to the sea and a few inland lakes stay closed (Kyle's view, agreed by Block, question 2451, 2026-12-23); not built yet.
 - Waves on the deep sea (Kyle, 2026-12-23): first draft on main (pull request 643); its new smoke checks pass; not yet seen on a graphics card.

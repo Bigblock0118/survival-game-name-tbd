@@ -33,6 +33,7 @@ var camera: Camera3D
 var velocity := Vector3.ZERO
 var on_floor := false
 var flying := false
+var soft_land := false   # flying was switched off in the air: come down unhurt (Cheats.land)
 var yaw := 0.0
 var pitch := 0.0
 ## Getting hurt (HurtEffects): the view jolts down and tilts, then settles.
@@ -51,6 +52,8 @@ var _sprinting := false   # moving at a sprint this frame (a sprint thrust's rec
 var move_feel := MoveFeel.new()   # step easing, forgiving jumps, sprint and load view angle
 var _highlight: MeshInstance3D
 var _hl_mesh: ImmediateMesh
+var _fill_mesh: ImmediateMesh   # the see-through copy of the piece a right click would place (PlaceGhost.fill)
+var _fill_node: MeshInstance3D
 var _last_hl_key := ""
 var _beam_start := {}   # first click of a beam or rafter run: {block, level, item}
 var _beam_pitch := ""   # "" = automatic, or a fixed 1_2, 1_1, 2_1 (C cycles)
@@ -108,6 +111,7 @@ var _wind_open := false    # open to the wind here (rechecked every _wind_t s)
 var _wind_t := 0.0
 var _wind_where: Dictionary = {}   # Weather.place here (rechecked with _wind_open)
 var feedback: ActionFeedback
+var _kick := Vector2.ZERO   # your blow's dip and roll of the view (HitFeel), radians
 var hand_join: HandJoinView   # a piece held up and worked in the hands (HandMoves; Block, question 109101)
 
 
@@ -132,12 +136,21 @@ func setup(a: GameAuthority, w: VoxelWorld, e: EntityManager) -> void:
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED   # the see-through copy shows from any side
 	_highlight.material_override = mat
+	_fill_mesh = ImmediateMesh.new()
+	_fill_node = MeshInstance3D.new()
+	_fill_node.mesh = _fill_mesh
+	_fill_node.top_level = true
+	_fill_node.material_override = mat   # unshaded, vertex colours, alpha
+	_fill_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_highlight.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_highlight)
+	add_child(_fill_node)
 	feedback = ActionFeedback.new()
 	add_child(feedback)
 	feedback.setup(camera)
+	feedback.kicked.connect(_set_kick)
 	hand_join = HandJoinView.new()
 	camera.add_child(hand_join)
 
@@ -156,7 +169,15 @@ func eye_position() -> Vector3:
 
 
 func look_dir() -> Vector3:
-	return -camera.global_transform.basis.z
+	var dir := -camera.global_transform.basis.z
+	if _kick.x != 0.0:   # a blow's dip is only seen: the aim stays where it was
+		dir = dir.rotated(global_transform.basis.x.normalized(), -_kick.x)
+	return dir
+
+
+func _set_kick(angles: Vector2) -> void:
+	_kick = angles
+	_aim_camera()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -241,8 +262,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif act == "work":
 			_say_why_not_joined(event.shift_pressed)
 		elif act == "fly":
-			flying = not flying
-			velocity = Vector3.ZERO
+			Cheats.toggle_fly(self)
 
 
 ## The aimed knapping or carving piece whose outline can still be placed
@@ -368,6 +388,7 @@ func _tap_e(stack := false) -> void:
 	if stack and t.get("kind", "") == "entity":
 		t = t.merged({"stack": true})   # Shift+E on a pile: one inventory stack's worth (Interactions.take_count)
 	var r := authority.request_interact(player_id, t)
+	MaterialCues.after(feedback, r, t.get("position", position))   # a fired pot rings or thuds
 	if r.get("action", "") == "workpiece":
 		workpiece_opened.emit(int(r["id"]))
 	elif r.get("action", "") == "open_storage":
@@ -496,7 +517,7 @@ func set_sway(s: Vector2) -> void:
 
 func _aim_camera() -> void:
 	var k := _flinch_t * _flinch_t
-	camera.rotation = Vector3(pitch - _flinch.x * k + sway.x, 0, _flinch.y * k + sway.y)
+	camera.rotation = Vector3(pitch - _flinch.x * k + sway.x + _kick.x, 0, _flinch.y * k + sway.y + _kick.y)
 
 
 ## Thrown a little by a hit (Knockback): the push joins the body's velocity, and
@@ -801,13 +822,16 @@ func _physics_process_step(delta: float) -> void:
 			velocity.y = 0.0
 		if r["hit_ceiling"] and velocity.y > 0.0:
 			velocity.y = 0.0
+	# The hands bob with the steps and lag behind a turn (HandCarry).
+	feedback.carry.moving(yaw, pitch, Vector2(velocity.x, velocity.z).length() if on_land and on_floor else 0.0, _sprinting and on_land)
 	# Falls (FallDamage): the drop from the top of the time in the air to the
 	# ground or the water, but no more than the most the player was above the
 	# ground under them (running down a slope), goes to the authority, which
 	# works out the harm.
 	var airborne := not (flying or climbing or in_water or on_floor)
 	var gap := FallDamage.ground_gap(world, position, mover.half_width, FallDamage.gap_look_m()) if airborne else INF
-	var drop := FallDamage.track(_fall, position, airborne, flying or climbing, velocity.length(), delta, gap)
+	var drop := FallDamage.track(_fall, position, airborne, flying or climbing or soft_land, velocity.length(), delta, gap)
+	soft_land = soft_land and not (on_floor or in_water or flying)
 	if drop >= FallDamage.report_min_m():
 		camera.position.y -= FallDamage.dip_m(drop)   # the view dips on a hard landing and rises back
 		authority.request_land(player_id, drop, position)
@@ -979,14 +1003,14 @@ func _process_step(delta: float) -> void:
 	var work := {} if held == null or not held.has("smith") else held as Dictionary
 	if not work.is_empty():
 		tid = Smithing.grip(authority, player_id)   # the tongs grip the metal (Block, 2026-12-28)
-	feedback.set_tool(str(held["item"]) if held != null and (Maps.is_map(str(held["item"])) or Lights.is_light(str(held["item"]))) else tid, FpHands.look_of(inv, PlayerLook.skin_look(authority.look_of(player_id))), pigment)
+	feedback.set_tool(str(held["item"]) if held != null and (Maps.is_map(str(held["item"])) or Lights.is_light(str(held["item"]))) else tid, FpHands.look_of(inv, PlayerLook.skin_look(authority.look_of(player_id))), pigment, Color.WHITE if held == null else MaterialLook.tint(held))
 	feedback.set_work(work, 0.0 if work.is_empty() else Smithing.now_c(authority, work["smith"]["wp"]))
-	feedback.set_offhand("" if off == null else ItemDefs.look_id(off), "" if off == null else str(off.get("tint", "")))
+	feedback.set_offhand("" if off == null else ItemDefs.look_id(off), "" if off == null else str(off.get("tint", "")), Color.WHITE if off == null else MaterialLook.tint(off))
 	feedback.set_lights(Lights.glow(authority, held), Lights.glow(authority, off))
 	feedback.set_wet(WetLook.share(authority.vitals(player_id)))
 	_update_target()
 	_step_guard()
-	throw_windup.step(self, Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
+	throw_windup.step(self, Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT), delta)
 	_step_e_hold(delta)
 	_step_e_pump(delta)
 	_cooldown = maxf(0.0, _cooldown - delta)
@@ -1157,8 +1181,8 @@ func _process_step(delta: float) -> void:
 		var res := authority.request_swing(player_id, t)
 		held_stop.note(HeldStop.LMB, res, in_hand)   # already burning, nothing to do: say it once and stop (T-0137)
 		_cooldown = wait if wait > 0.0 else 0.3
-		if res.get("reason", "") == "spot":
-			_cooldown = 0.05   # that place was just done (a co-op client hears it a moment later)
+		if res.get("reason", "") in ["spot", "rate"]:
+			_cooldown = 0.05   # that place was just done (a co-op client hears it a moment later), or the next step's swing is slower than the last
 			return
 		feedback.on_swing(res, t, _cooldown)
 		swing_result.emit(res, t)
@@ -1376,6 +1400,8 @@ func _coil_in_view(t: Dictionary) -> bool:
 
 func _draw_highlight() -> void:
 	_hl_mesh.clear_surfaces()
+	_fill_mesh.clear_surfaces()
+	_fill_node.position = -WorldOrigin.at()
 	# Drawn in world coordinates on a top-level node: moved back by the
 	# floating origin (WorldOrigin), since it doesn't follow main.
 	_highlight.position = -WorldOrigin.at()
@@ -1591,8 +1617,17 @@ func _draw_ghost() -> void:
 		return
 	var good: bool = _ghost["ok"]
 	var col: Color = OutlineColours.ok() if good else OutlineColours.no()
+	var solids: Array = _ghost.get("solids", [])
+	var line := col
+	if not solids.is_empty():
+		line = Color(col.r, col.g, col.b, col.a * 0.22)   # the copy is the main look: only a faint frame round it (Block, 2026-12-28)
 	for bx in _ghost["boxes"]:
-		_ghost_box((bx as AABB).grow(0.01), col, good)
+		_ghost_box((bx as AABB).grow(0.01), line, good)
+	if not solids.is_empty():
+		var tint := Color(col.r, col.g, col.b, 0.045 if good else 0.04)
+		_fill_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		PlaceGhost.fill(_fill_mesh, solids, tint)
+		_fill_mesh.surface_end()
 
 
 ## One place outline: a "can't" box is drawn twice in the colour-blind sets
@@ -1737,7 +1772,7 @@ func _place() -> void:
 			feedback.play_motion("place", 0.3)
 			acted.emit("request_place", ra, target)
 		return
-	if st != null and Hunting.can_throw(st["item"]) and not into and throw_windup.start(self, st):
+	if st != null and (Hunting.can_throw(st["item"]) or Hunting.can_shoot(st["item"])) and not into and throw_windup.start(self, st):
 		return   # the arm goes back; it flies when right click is let go (ThrowWindup)
 	if st != null and (Hunting.can_throw(st["item"]) or Hunting.can_shoot(st["item"])) and not into:
 		# Right-click a throwing stick or spear: throw it where you look; a bow
@@ -1760,6 +1795,7 @@ func _place() -> void:
 		# Not every right-click use says where it happened (storing, treating,
 		# smoking bees...): the sound then comes from what was aimed at.
 		feedback.play("place", place_sound_at(res, pt, position), -4.0)
+		MaterialCues.after(feedback, res, place_sound_at(res, pt, position))   # wood snaps or hisses
 		feedback.play_motion("place", 0.3)
 		acted.emit("request_place", res, pt)
 		_last_hl_key = ""

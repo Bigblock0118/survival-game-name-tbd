@@ -112,6 +112,18 @@ static func sync(a: GameAuthority, loom_id: int) -> void:
 		a.entities.changed(loom_id)
 
 
+## Only the warp was removed from inventory. The other seven threads
+## are taken at completion, and spare thread belongs to the storage rack.
+static func unwarp(a: GameAuthority, pid: int, loom_id: int) -> void:
+	var wp := web_piece(a, loom_id)
+	if wp.is_empty():
+		return
+	a.entities.remove(int(wp["id"]))
+	var dropped := Workpieces._give_or_drop(a, pid, wp["src"], wp["pos"])
+	a.feedback.emit(pid, "The warp thread fell at your feet." if dropped >= 0 else "You unwind the warp thread.")
+	Ownership.tell_owner(a, wp, pid, "unwound the warp you put on the loom.")
+
+
 ## A workpiece was taken away or finished: clear its loom's look.
 static func on_removed(a: GameAuthority, wp: Dictionary) -> void:
 	if wp.has("loom"):

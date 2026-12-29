@@ -1331,7 +1331,9 @@ static func hurt(a: GameAuthority, e: Dictionary, dmg: float, pid: int = -1) -> 
 static func describe(a: GameAuthority, e: Dictionary) -> String:
 	var s := spec(e["species"])
 	var t := name_of(e)
-	if Wounds.bleeding(e):
+	if Wounds.limping(e):
+		t += " (limping, bleeding)" if Wounds.bleeding(e) else " (limping)"
+	elif Wounds.bleeding(e):
 		t += " (bleeding)"
 	elif float(e["hp"]) < float(s["hp"]):
 		t += " (wounded)"

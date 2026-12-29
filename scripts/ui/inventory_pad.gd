@@ -166,6 +166,9 @@ func act(t: Control) -> void:
 	elif t is InventoryPanel.DropZone and carry != "":
 		panel.drop_from(carry, -1)
 		cancel()
+	elif t is BagRow.AddButton and carry != "":
+		(t as BagRow.AddButton).row.keep(carry)
+		cancel()
 
 
 ## X while carrying: one of the stack goes down on `t`.
@@ -203,6 +206,7 @@ func cancel() -> void:
 	_sel = {}
 	_stale = false
 	_preview.visible = false
+	panel.show_hints("")
 
 
 func _pick(s: ItemSlot) -> void:
@@ -215,6 +219,7 @@ func _pick(s: ItemSlot) -> void:
 	_preview.show_stack(s.stack)
 	_preview.visible = true
 	_preview.position = s.get_global_rect().position + Vector2(10, -10)
+	panel.show_hints(carry)
 
 
 func _selection(to: ItemSlot) -> Dictionary:
@@ -309,4 +314,4 @@ func _process(_delta: float) -> void:
 	_frame.visible = t != null
 	if t != null:
 		_frame.position = t.get_global_rect().position - Vector2(2, 2)
-		_frame.size = t.size + Vector2(4, 4)
+		_frame.size = t.get_global_rect().size + Vector2(4, 4)

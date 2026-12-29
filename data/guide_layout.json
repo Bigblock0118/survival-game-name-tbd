@@ -35,6 +35,7 @@
 				"first_day",
 				"reading_hud",
 				"aim_outlines",
+				"material_feel",
 				"hands_belt",
 				"carrying",
 				"lifting",
@@ -544,6 +545,7 @@
 	"about": {
 		"first_day": "A step-by-step way through the first days: water, stones, first edges, cordage, food, fire and a roof.",
 		"reading_hud": "What every part of the screen tells you, from the box under the crosshair to the meters and badges.",
+		"material_feel": "How wood, clay, stone, fire and your own work look and sound, and what that tells you.",
 		"aim_outlines": "What the yellow, orange, green, red and blue aim boxes mean, reaching through plants and water, and colour-blind sets.",
 		"hands_belt": "Your off-hand, belt, pouch and the container on your back, and what each one holds.",
 		"carrying": "Hotbar, stacks, weight, and setting things down on the ground and picking them up again.",

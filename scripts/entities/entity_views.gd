@@ -94,6 +94,7 @@ var _log_shader: Shader
 var _surface_shader: Shader
 var _flame_shader: Shader
 var _surfaces := {}            # "key|tint|flat|tiles" -> Material, shared by built pieces
+var _glue_mats := {}           # GlueBead's two materials
 ## Logs, stumps and their marks share their materials (Kyle, 2026-12-20): a
 ## material each for the thousands of generated logs used up the graphics
 ## card's descriptor heap on a long run, and then new trees, water and
@@ -711,6 +712,8 @@ func _process_step(delta: float) -> void:
 			for ch in n.get_children():
 				if ch is AnimalRig:
 					LandModels.pose(ch as AnimalRig, e)   # flying, or up a trunk
+		if str(e.get("type", "")) == "animal":
+			WoundLook.apply(entities, n, e)   # flinch and limp
 		var lie := str(e.get("state", "")) == "bed"
 		var tucked := ShoreLife.hidden(e)
 		if bool(n.get_meta("lie", false)) == lie and n.has_meta("lie") and bool(n.get_meta("tucked", false)) == tucked:
@@ -1054,11 +1057,12 @@ func _rebuild_models() -> void:
 				continue
 			var xfs := _pile_xfs(e, pair)   # a pile is drawn growing
 			var anchor := FloatingItems.wave_anchor(world, e)
+			var look := MaterialLook.tint(e)   # green wood, wet clay
 			for mp in shown:
 				if not models.has(mp):
 					models[mp] = []
 				for xf in xfs:
-					(models[mp] as Array).append([xf, Color.WHITE, model_band(pair, mp), anchor])
+					(models[mp] as Array).append([xf, look, model_band(pair, mp), anchor])
 		if looks_budget >= 0:
 			FrameBudget.spend(looks_t0)
 		# Pack trees: every one the dithered hand-over could show before the
@@ -1914,7 +1918,8 @@ static func item_color(st: Dictionary) -> Color:
 		elif not parts.is_empty() and parts[0]["condition"] == "punky":
 			col = col.darkened(0.3)
 		if d.has("greenware"):
-			col = col.darkened(0.3 * (1.0 - Pottery.dryness(st)))   # wet clay is darker; it pales as it dries
+			var wet_clay := MaterialLook.tint(st)   # wet clay is darker; it dries to pale buff
+			col *= Color(wet_clay.r, wet_clay.g, wet_clay.b)
 		return col
 	if not st.get("state", {}).get("parts", []).is_empty():
 		return ItemSlot._part_color(st, 0)
@@ -2557,6 +2562,7 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 	var col := item_color(e["src"])
 	mat.albedo_color = col
 	var r := Crafting.recipe_of(e)
+	GlueBead.add(root, e, Transform3D(HandMoveModels.place(e).basis if HandMoves.applies(e) else Basis.IDENTITY, Vector3.ZERO), _glue_mats)
 	if HandWorkModels.handles(e):
 		_hand_work_mesh(e, root, col)
 		return

@@ -1262,7 +1262,7 @@ static func auto(name: String) -> String:
 			for st in fa["stages"]:
 				lines.append("  •  [b]%s[/b] after %d h awake: %s" % [st["name"], int(st["above"]), _effects(st, "a warning")])
 			lines.append("  •  At [b]%d h[/b] you collapse and fall asleep where you stand." % int(fa["collapse_hours"]))
-			lines.append("Sleep needs at least %d h awake and a body temperature of at least %s. [b]%d h[/b] asleep on the bare ground clear all your exhaustion, however much you have; a better bed clears it sooner. A shorter sleep clears its share, never less than %d h of exhaustion for each of those hours. Rested, you can sleep on as long as you like and get up with Z; you wake by yourself only when you get too cold (below %s) or are parched or starving. While every player sleeps, time runs [b]x%d[/b]." % [
+			lines.append("Sleep needs at least %d h awake and a body temperature of at least %s. [b]%d h[/b] asleep on the bare ground clear all your exhaustion, however much you have; a better bed clears it sooner. A shorter sleep clears its share, never less than %d h of exhaustion for each of those hours. Rested, you can sleep on as long as you like and get up with Z; you wake by yourself only when you get too cold (below %s) or are parched or starving. While every player sleeps, time runs [b]x%d[/b]; in co-op a sleeper is told how many are asleep until then, and a player who is up sees who is." % [
 				int(fa["min_to_sleep"]), Units.temp(float(fa["sleep_min_core_c"])), int(fa["full_rest_hours"]), int(ceilf(float(fa["full_rest_floor_h"]) / float(fa["full_rest_hours"]))),
 				Units.temp(float(fa["wake_below_core_c"])), int(fa["sleep_time_scale"])])
 		"respawn":
@@ -1864,7 +1864,7 @@ static func _item_text(iid: String, full := true) -> String:
 		lines.append("[b]What it does:[/b] %s." % does)
 	var shoot: Dictionary = ToolDefs.tool_data(iid).get("shoot", {})
 	if not shoot.is_empty():
-		lines.append("[b]What it does:[/b] shoots %s up to %s: select it and right-click where you aim. Each shot uses one %s you carry; it lands where it stops (pick it up with E) unless it breaks." % [
+		lines.append("[b]What it does:[/b] shoots %s up to %s: select it, hold the right button to draw and let go where you aim. Each shot uses one %s you carry; it lands where it stops (pick it up with E) unless it breaks." % [
 			link("item:" + str(shoot["ammo"]), ItemDefs.item_name(shoot["ammo"]).to_lower() + "s"), Units.length(float(shoot["range_m"])), ItemDefs.item_name(shoot["ammo"]).to_lower()])
 	if d.get("category", "") == "ammo":
 		var by := PackedStringArray()

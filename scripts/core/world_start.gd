@@ -193,6 +193,10 @@ static func surroundings(m: Node) -> void:
 	player.acted.connect(func(method: String, res: Dictionary, _t: Dictionary) -> void:
 		if method == "request_throw":
 			thrown.show_throw(player.player_id, res))   # a client's own comes with the host's answer (main)
+	player.acted.connect(func(method: String, res: Dictionary, _t: Dictionary) -> void:
+		WoundLook.on_acted(authority.entities, player.tool_id(), method, res))   # the flinch waits for your blow
+	player.swing_result.connect(func(res: Dictionary, _t: Dictionary) -> void:
+		WoundLook.on_acted(authority.entities, player.tool_id(), "request_swing", res))
 	var harpoon_lines := HarpoonLineViews.new()   # a harpoon's line out to the animal fast on it (HarpoonLines)
 	harpoon_lines.setup(authority, player)
 	pausable(m, harpoon_lines)
@@ -230,6 +234,9 @@ static func panels(m: Node) -> void:
 	var hud: HUD = m.hud
 	var authority: GameAuthority = m.authority
 	var player: Player = m.player
+	var aim_cue := AimCue.new()   # the crosshair drawing in as a throw or bow is drawn
+	aim_cue.player = player
+	hud.add_child(aim_cue)
 	var inv_panel := InventoryPanel.new()
 	m.inv_panel = inv_panel
 	hud.add_child(inv_panel)

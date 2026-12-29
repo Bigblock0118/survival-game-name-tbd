@@ -245,6 +245,8 @@ import guide_art12  # noqa: E402  (finding, first shelters, kiln, rope works, be
 MORE.update(guide_art12.pictures(sys.modules[__name__]))
 import guide_art13  # noqa: E402  (weather, snow and ice, fishing, fire keeping, power, storage)
 MORE.update(guide_art13.pictures(sys.modules[__name__]))
+import guide_art14  # noqa: E402  (the marks on an inventory slot)
+MORE.update(guide_art14.pictures(sys.modules[__name__]))
 
 ALL = {"felling": felling, "smokehouse": smokehouse, "shelter_classes": shelters, "hide_work": hides}
 ALL.update(MORE)

@@ -58,6 +58,7 @@ static func run(t, site: Vector3i) -> void:
 	r = a.request_spin(1)
 	t.check(r.get("ok", false) and r.get("action", "") == "spin" and Spinning.progress_of(a, 1) > 0.0, "a turn of the spindle starts a thread")
 	r = a.request_spin(1)
+	t.check(is_equal_approx(Spinning.held_progress(a, 1, {}), 1.0 / need), "the held spindle shows one turn on the bar")
 	t.check(r.get("reason", "") == "rate", "turns come no faster than the spindle's pace")
 	var spun := {}
 	for i in need + 2:

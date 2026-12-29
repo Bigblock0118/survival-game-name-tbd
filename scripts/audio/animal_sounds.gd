@@ -151,14 +151,18 @@ func _listen(dt: float) -> void:
 		if str(e["species"]) == far_sp and d <= float(far.get("near_m", 90.0)):
 			wolf_near = true
 		var before: Dictionary = _seen.get(id, {})
-		for ev in AnimalSounds.events(before, e):
-			_sound_event(e, str(ev))
+		var coming := WoundLook.held(authority.entities, id)   # the blow has not landed yet
+		if not coming:
+			for ev in AnimalSounds.events(before, e):
+				_sound_event(e, str(ev))
 		var call := AnimalSounds.pick_call(e, hour, season, d, dt, _rng.randf())
 		if call != "":
 			_play(call, e)
 		var g := AnimalSounds.gait_sound(e, d)
 		if g != "":
 			movers.append([d, id, g])
+		if coming:
+			continue
 		_seen[id] = {"state": str(e.get("state", "")), "hits": int(e.get("hits", 0)), "bite_h": float(e.get("bite_h", -1.0)),
 			"pos": pos, "species": str(e["species"])}
 	# An animal gone since the last look: killed, if its carcass lies there.
@@ -352,7 +356,8 @@ static func sounds_for(species: String, ev: String) -> Array:
 static func pick_call(e: Dictionary, hour: float, season_name: String, dist: float, dt: float, roll: float) -> String:
 	var sp: Dictionary = species_cfg(str(e.get("species", "")))
 	var calls: Array = sp.get("calls", [])
-	if calls.is_empty():
+	var pained: Array = sounds_for(str(e.get("species", "")), "hurt")
+	if calls.is_empty() and (pained.is_empty() or not Wounds.limping(e)):
 		return ""
 	var st := str(e.get("state", ""))
 	var kept := Husbandry.is_kept(e)
@@ -377,6 +382,11 @@ static func pick_call(e: Dictionary, hour: float, season_name: String, dist: flo
 		at += float(cd.get("per_min", 0.0)) * dt / 60.0
 		if roll < at:
 			return str(cd["sound"])
+	# A badly hurt animal cries out now and then, which helps to find it.
+	if not pained.is_empty() and Wounds.limping(e):
+		at += float(cfg().get("wounded_per_min", 1.5)) * dt / 60.0
+		if roll < at:
+			return str(pained[0])
 	return ""
 
 

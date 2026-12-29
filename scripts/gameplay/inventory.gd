@@ -8,8 +8,8 @@ extends RefCounted
 ##   hotbar:0-5  what you carry at hand; the selected slot ("sel") is the item
 ##               you hold and use (an empty slot = bare hands).
 ##   back:0      a worn container (bark basket).
-##   worn:0-7    clothing, one per wear slot in WORN_SLOTS (Block's slots; the
-##               back is the ninth). A new player wears the rough fibre
+##   worn:0-8    clothing, one per wear slot in WORN_SLOTS (Block's slots; the
+##               back is the tenth). A new player wears the rough fibre
 ##               starting clothes (decided by Block). Worn clothing is not in
 ##               AREAS, so crafting and auto-pickup never take or fill it.
 ##   offhand:0   what the other hand holds (Hands): any one-handed item, such
@@ -40,8 +40,8 @@ extends RefCounted
 
 const AREAS := ["hotbar", "back"]
 ## Wear slots (decided by Block): worn:i holds an item whose "wear" is WORN_SLOTS[i].
-const WORN_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes"]
-const WORN_NAMES := {"hat": "Hat", "face": "Face", "shirt": "Shirt", "jacket": "Jacket or cloak", "belt": "Belt",
+const WORN_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes", "neck"]
+const WORN_NAMES := {"neck": "Neck", "hat": "Hat", "face": "Face", "shirt": "Shirt", "jacket": "Jacket or cloak", "belt": "Belt",
 	"pants": "Pants", "gloves": "Gloves", "shoes": "Shoes"}
 
 
@@ -72,6 +72,11 @@ static func ensure_areas(inv: Dictionary) -> bool:
 	if bar.size() < hotbar_slots():
 		bar.resize(hotbar_slots())
 		inv["hotbar"] = bar
+		changed = true
+	var worn: Array = inv.get("worn", [])
+	if worn.size() < WORN_SLOTS.size():
+		worn.resize(WORN_SLOTS.size())
+		inv["worn"] = worn
 		changed = true
 	if not inv.has("map"):
 		inv["map"] = [null]
@@ -399,9 +404,11 @@ static func _auto_order(inv: Dictionary, item_id: String) -> Array[String]:
 		order.append("back:0")
 	if Maps.is_live(item_id) and inv.has("map"):
 		order.append(MAP_SLOT)   # a minimap map picked up goes in the empty map slot first
-	order.append_array(_area_addrs(inv, "hotbar"))
-	order.append_array(_area_addrs(inv, "pack"))
-	order.append_array(_area_addrs(inv, "pouch"))
+	var areas: Array[String] = ["hotbar", "pack", "pouch"]
+	if BagRules.wants_bag(inv, item_id):   # the player's switch or filter
+		areas = ["pack", "pouch", "hotbar"]
+	for area in areas:
+		order.append_array(_area_addrs(inv, area))
 	return order
 
 
@@ -525,7 +532,8 @@ static func take_item(inv: Dictionary, item_id: String, n: int) -> Array:
 ## Move `count` units (-1 = all) from one slot to another: merge into a
 ## compatible stack, move into an empty slot, or swap two whole stacks.
 ## Returns "" on success or the reason it was refused.
-static func move(inv: Dictionary, from: String, to: String, count := -1) -> String:
+## With `dry` it only answers whether the move would work (DragHints).
+static func move(inv: Dictionary, from: String, to: String, count := -1, dry := false) -> String:
 	if count == 0 or count < -1:
 		return "Choose a positive number of items to move."
 	if not valid_address(inv, from) or not valid_address(inv, to):
@@ -551,6 +559,8 @@ static func move(inv: Dictionary, from: String, to: String, count := -1) -> Stri
 		var why := refuse(inv, to, piece)
 		if why != "":
 			return why
+		if dry:
+			return ""
 		remove(inv, from, n)
 		_put(inv, to, piece)
 		return ""
@@ -558,6 +568,8 @@ static func move(inv: Dictionary, from: String, to: String, count := -1) -> Stri
 		var space := stack_limit(src["item"]) - int(dst["count"])
 		if space <= 0:
 			return "That stack is full."
+		if dry:
+			return ""
 		var k := mini(space, n)
 		_merge(dst, src, k)
 		remove(inv, from, k)
@@ -569,6 +581,8 @@ static func move(inv: Dictionary, from: String, to: String, count := -1) -> Stri
 	var why_b := refuse(inv, from, dst)
 	if why_a != "" or why_b != "":
 		return why_a if why_a != "" else why_b
+	if dry:
+		return ""
 	_put(inv, to, src)
 	_put(inv, from, dst)
 	return ""
@@ -661,7 +675,7 @@ static func label(st: Variant) -> String:
 		s = s.replace(" (fresh)", "")
 	if int(st["count"]) > 1:
 		s += " x%d" % int(st["count"])
-	s += FishFrames.tag(st) + Spoilage.tag(st) + Paint.tint_tag(st) + Dyes.tag(st) + Domestication.tag(st)
+	s += FishFrames.tag(st) + Spoilage.tag(st) + Paint.tint_tag(st) + Dyes.tag(st) + Domestication.tag(st) + PoorBatch.tag(st)
 	if float(st["q"]) >= 0.0:
 		s += " (%s %d)" % [Quality.tier(st["q"]), roundi(st["q"])]
 	if bool(st.get("hardened", false)):
