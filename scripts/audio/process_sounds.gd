@@ -115,7 +115,7 @@ static func acted(fb: ActionFeedback, res: Dictionary, at: Vector3) -> void:
 ## Where a job's sound comes from: the thing aimed at, else the result's place,
 ## else just ahead of `eye`.
 static func place_of(res: Dictionary, target: Dictionary, eye: Vector3) -> Vector3:
-	var at = target.get("position", res.get("position"))
+	var at: Variant = target.get("position", res.get("position"))
 	return at if at is Vector3 else eye
 
 
@@ -135,13 +135,13 @@ static func material_of(e: Dictionary) -> String:
 		return ""
 	if id.contains("clay") or id.contains("cob") or id.contains("mortar"):
 		return "bulk"
-	for k in ["hide", "leather", "pelt", "cloth", "skin"]:
+	for k: String in ["hide", "leather", "pelt", "cloth", "skin"]:
 		if id.contains(k):
 			return "hide"
-	for k in ["fibre", "cord", "thread", "grass", "reed", "rush", "straw", "wool"]:
+	for k: String in ["fibre", "cord", "thread", "grass", "reed", "rush", "straw", "wool"]:
 		if id.contains(k):
 			return "fibre"
-	for k in ["copper", "bronze", "iron", "tin", "steel"]:
+	for k: String in ["copper", "bronze", "iron", "tin", "steel"]:
 		if id.contains(k):
 			return "metal"
 	if id.contains("bone") or id.contains("antler") or id.contains("horn"):
