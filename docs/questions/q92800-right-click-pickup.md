@@ -1,6 +1,6 @@
 # Questions 92801 to 92802
 
-Unanswered questions here are open as issue #1265: answer there.
+Nothing here waits on an answer; issue #1265 is closed.
 
 Raised by making right click the pick-up key (Block, 2026-12-26; pull request 928). See "Open questions" in `ROADMAP.md` for the rules.
 
@@ -12,4 +12,4 @@ Raised by making right click the pick-up key (Block, 2026-12-26; pull request 92
 92802. **E after the change.** Block asked for right click to be the pick-up key "and E freed for use".
      Built: E still picks up (tap, Shift+E for a stack, hold E for a pile and for placed things), as before, so nothing already learnt breaks; the target box and the guide name right click first.
      Options: (a) **E keeps picking up too (as built)**; (b) E stops picking up ground items and is left for other uses, which the plan doesn't have yet.
-     Needs Block or Kyle.
+     **Answered by Block (2026-12-29, on a card): (b), E stops picking up ground items and is left for other uses.** Not built yet.
