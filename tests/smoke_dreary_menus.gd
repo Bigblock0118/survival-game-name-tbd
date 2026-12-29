@@ -22,7 +22,7 @@ static func _text(t) -> void:
 
 
 static func _wear(t) -> void:
-	var made := ["wooden_spade", "bark_basket", "leather_tunic", "hunter_vest", "hauler.travois#Frame"]
+	var made := ["wooden_spade", "bark_basket", "leather_tunic", "hunter_vest", "clay_pot", "mud_brick", "hauler.travois#Frame"]
 	var bare := ["stick", "grain_flatbread", "raspberries", "picked_ore", "copper_axe", "plant.nettle#Leaves", "fire.campfire#Stones"]
 	var wrong := made.filter(func(k: String) -> bool: return ModelWear.of(k) != ModelWear.USED)
 	wrong.append_array(bare.filter(func(k: String) -> bool: return ModelWear.of(k) != ModelWear.NONE))

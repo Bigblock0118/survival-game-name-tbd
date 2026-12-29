@@ -32,7 +32,7 @@ const RIM := 0.16             # width of the soft rim on a rock's top
 ## Without progress this long, the tip says where to look.
 ## As built until a playtest (a tuning number).
 const STUCK_S := 180.0
-const HELP_NOTE := "Stuck? Turn on Tip help in Options, under Gameplay."
+const HELP_NOTE := "Stuck? Turn on Tip help in Options → Gameplay."
 const FAR_STEPS := [32.0, 64.0, 128.0]
 const WHERE_EVERY_S := 2.0
 

@@ -489,6 +489,8 @@ static func paper_theme() -> Theme:
 	t.set_color("font_color", "Tree", INK)
 	t.set_color("font_selected_color", "Tree", INK_HEAD)
 	t.set_color("font_hovered_color", "Tree", INK_HEAD)
+	t.set_icon("arrow", "Tree", menu_art("ink_arrow_open"))
+	t.set_icon("arrow_collapsed", "Tree", menu_art("ink_arrow"))
 	t.set_color("guide_color", "Tree", Color(INK_DIM, 0.2))
 	t.set_color("relationship_line_color", "Tree", Color(INK_DIM, 0.3))
 	t.set_constant("v_separation", "Tree", 6)

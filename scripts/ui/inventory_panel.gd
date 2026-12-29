@@ -106,7 +106,7 @@ func setup(a: GameAuthority, p: Player) -> void:
 	outer.add_child(UiStyle.title("Inventory"))
 	_hint = Label.new()
 	var hint := _hint
-	hint.text = "Drag: move or join  ·  Drag off screen: drop  ·  Ctrl+drag: one  ·  Shift+click: move across or wear  ·  Right-click: split  ·  Tab: close"
+	hint.text = "Drag: move or join  ·  Drag off screen: drop  ·  Ctrl+drag: one  ·  Shift+click: move across or wear  ·  Right-click: split  ·  Tab / Esc closes"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	outer.add_child(hint)

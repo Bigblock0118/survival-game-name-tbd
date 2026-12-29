@@ -8,6 +8,7 @@ const NONE := 0.0
 ## Item categories that are never worn, and those that are even with no recipe.
 const BARE := ["food", "waste", "bulk", "block"]
 const ALWAYS := ["clothing", "container"]
+const META := "model_wear_fired"   # shared, so kept here (CLAUDE.md: static vars)
 
 
 ## How worn the model of `key` is drawn: an item id, "<item>~<material>" or a
@@ -21,6 +22,21 @@ static func of(key: String) -> float:
 	var cat := str(GameData.item(id).get("category", ""))
 	if cat in BARE or "ore" in id.split("_") or DrearyDays.keep_of(key) > 0.0:
 		return NONE
-	if cat in ALWAYS or not GameData.recipes_making(id).is_empty():
+	if cat in ALWAYS or not GameData.recipes_making(id).is_empty() or _fired().has(id):
 		return USED
 	return NONE
+
+
+## What a kiln or the sun makes of shaped clay (greenware's "fires_into" and
+## "dries_into"): made things with no recipe of their own.
+static func _fired() -> Dictionary:
+	if not Engine.has_meta(META):
+		var out := {}
+		var items: Dictionary = GameData.items()
+		for id: String in items:
+			var g: Dictionary = (items[id] as Dictionary).get("greenware", {})
+			for k in ["fires_into", "dries_into"]:
+				if g.has(k):
+					out[str(g[k])] = true
+		Engine.set_meta(META, out)
+	return Engine.get_meta(META)
