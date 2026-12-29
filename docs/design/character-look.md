@@ -21,7 +21,7 @@ Open questions: `docs/questions/q3200-character-look.md`.
 - The body (male or female, Block, Q62) stays in `players[pid]["body"]`; the creator sets it with the look.
 - `PlayerLook.sanitize` cleans any look (numbers clamped, unknown names dropped); `PlayerLook.of(player)` folds the body in and fills the style from the body (short for male, long for female, the old hair).
 - With no look the body keeps the old look: medium skin, brown hair, dark brown eyes, no beard, average height and build.
-- Skin tones and hair colours are tints on the `surface.player_skin` and `surface.player_hair` layers: the target colour over the layer's mean colour, per channel (`PlayerLook.skin_look`, `hair_look`).
+- Skin tones and hair colours are tints on the `surface.player_skin` and `surface.player_hair` layers: the target colour over the layer's mean colour, per channel, in linear light (`PlayerLook.skin_look`, `hair_look`).
   Stubble (the stubble beard and the shaved head) is the hair layer in a colour between the skin and the hair (`stubble_look`).
 
 ## Drawing it
@@ -43,11 +43,13 @@ Open questions: `docs/questions/q3200-character-look.md`.
   It holds the soft shadows, seams, stitches, worn edges and mud; the colour still comes from the garment's or skin's tile and tint, so dyes and skin tones need no sheet of their own.
   `tools/players/player_sheet_art.py` draws the sheet, the face picture and the layout; run it from the repository root after changing a part's size.
   Single light or dark texels read as noise on a body, so mud and wear are drawn in clumps.
-- **Shader**: `player_surface.gdshader` (body and clothes) and `player_head.gdshader` (heads) share `player_surface.gdshaderinc`: the tile laid along the sheet (`rigged`) or projected on a stiff part, the painted sheet, darker toward a part's foot, a faint light round the edge, and the material's shine (`PlayerModel.ROUGH`: fur and cloth 0.95, leather 0.72, skin 0.65, bone and eyes 0.35, Block's numbers; hair 0.8).
+- **Shader**: `player_surface.gdshader` (body and clothes) and `player_head.gdshader` (heads) share `player_surface.gdshaderinc`: the tile laid along the sheet (`rigged`) or projected on a stiff part, the painted sheet, darker toward a part's foot, a faint light round the edge, and the material's shine (`PlayerModel.ROUGH`: fur and cloth 0.95, leather 0.72, bone 0.35, Block's numbers; skin 0.85, raised from 0.65 by Block, 2026-12-28; hair 0.8); the light round the edge is 0.3, and 0.1 on skin (`PlayerModel.RIM`).
 - **Face**: plain and blocky, all eyes and brows (Block, 2026-12-28: the first faces "look too much like dolls", the second try was "to realistic", the third "closer but still looks wrong, use vintage story as reference").
   Vintage Story is the reference for the look only: proportions, how much a face carries and how hair sits, seen in public screenshots; every shape and texel is this repository's own.
   The head is a plain box, which only the chosen jaw changes at its foot; the nose is a small low block (`NOSES` in `people_shapes.py`), each brow two thick blocks, and the ears lie flat (in the `nose_<nose>` layer).
-  The eyes are small and soft, five texels wide and two high under a lid that is only the skin gone darker, with a one-texel pupil, the iris beside it and dim corners (Block, 2026-12-28: the larger ones were "too big/defined"); the mouth is a flat bar.
+  The eyes are small and soft, five texels wide and two high under a lid that is only the skin gone darker, with a one-texel pupil, the iris beside it and dim corners (Block, 2026-12-28: the larger ones were "too big/defined").
+  Flat planes shade the face so it reads as a brow, cheekbones and a jaw: the hair's shadow, the sockets, temples, the hollow under the cheekbone, the jaw's sides, under the nose and lip, and two short furrows between the brows (Block, 2026-12-28); the mouth is six texels, darker at its corners.
+  Face paint is rubbed on: strongest in the middle, fading at its edges, with the skin's shading showing through.
   The head is drawn on a box 36 texels a side and then fitted to the body with everything worn on it (`HEAD_FIT` in `people_shapes.py`), narrower and a little lower, since it looked "out of proportion" (Block, 2026-12-28).
   Skin and hair are squares of three texels on the sheet, with only part of their tile showing over the plain colour (`PlayerModel.TILE_SHARE`).
   A woman's face (`head_f` on the sheet, the lower half of `player_face.png`) has a lash at the lid's corner and a narrower, slightly redder lower lip.

@@ -796,8 +796,8 @@ def brow(rig, which):
     up, h, w, a = BROWS[which]
     for sx in (-1.0, 1.0):
         # Two blocks: thick and low by the nose, thinner and level outside.
-        p.box("hair", "neck", (sx * (0.031 + w * 0.29), HY + 0.029 + up, HF + 0.0045), (w * 0.58, h, 0.011), turn=rot("z", sx * a))
-        p.box("hair", "neck", (sx * (0.031 + w * 0.77), HY + 0.0295 + up + w * 0.3 * a, HF + 0.0035), (w * 0.5, h * 0.72, 0.0108), turn=rot("z", sx * (a - 0.1)))
+        p.box("hair", "neck", (sx * (0.023 + w * 0.29), HY + 0.029 + up, HF + 0.0045), (w * 0.58, h, 0.011), turn=rot("z", sx * a))
+        p.box("hair", "neck", (sx * (0.023 + w * 0.77), HY + 0.0295 + up + w * 0.3 * a, HF + 0.0035), (w * 0.5, h * 0.72, 0.0108), turn=rot("z", sx * (a - 0.1)))
     return p
 
 

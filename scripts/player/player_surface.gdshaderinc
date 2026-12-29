@@ -30,7 +30,7 @@ uniform float rough = 0.95;
 uniform sampler2D sheet : hint_default_white, filter_nearest_mipmap, repeat_disable;
 // Light caught at the edges of the body, from the lamps and sun that reach
 // it, so people stand out from dark woods and caves but never glow.
-const float RIM_LIGHT = 0.3;
+uniform float rim_light = 0.3;
 // How far everything a person is made of is drained of colour and darkened:
 // Stone and Embers is dreary, not cheerful (Block, 2026-12-28). 0 as painted.
 const float GRIM = 0.45;
@@ -95,32 +95,36 @@ void fragment() {
 	col = mix(col, stubble.rgb, f.a * stubble.a);
 	for (int i = 0; i < paints; i++) {
 		vec4 q = paint_at[i];
-		if (abs(abs(cell.x - 18.0) - q.x) < q.z && abs(cell.y - q.y) < q.w && at.x < 36.0) {
-			// Rubbed on by hand: thinner here and there.
+		vec2 off = vec2(abs(cell.x - 18.0) - q.x, cell.y - q.y) / (q.zw + 1.2);
+		float smudge = 1.0 - smoothstep(0.35, 1.15, length(off));
+		if (smudge > 0.0 && at.x < 36.0) {
+			// Rubbed on by hand: strongest in the middle, fading out, thinner
+			// here and there, with the skin's own shading showing through.
 			float worn = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
-			col = mix(col, paint_colour[i].rgb, (worn < 0.25 ? 0.45 : 0.8) * paint_colour[i].a);
+			vec3 rubbed = mix(col * paint_colour[i].rgb * 2.0, paint_colour[i].rgb, 0.4);
+			col = mix(col, rubbed, smudge * (worn < 0.3 ? 0.45 : 0.68) * paint_colour[i].a);
 		}
 	}
 	float lid = step(cell.y - EYE_TOP, blink * EYE_ROWS);
 	float eye = step(0.4, f.r + f.g + f.b);
 	// The lid shades the eye's upper row, so the white never glares and the
 	// iris shows its colour only at its foot.
-	float under = cell.y < EYE_TOP + 2.0 ? 0.72 : 1.0;
-	vec3 iris_col = mix(vec3(dot(iris.rgb, vec3(0.3, 0.5, 0.2))), iris.rgb, 0.75) * mix(0.8, 1.2, step(0.9, under));
+	float under = cell.y < EYE_TOP + 2.0 ? 0.55 : 0.85;
+	vec3 iris_col = mix(vec3(dot(iris.rgb, vec3(0.3, 0.5, 0.2))), iris.rgb, 0.75) * mix(0.8, 1.2, step(0.8, under));
 	// Lashes are the skin gone dark, not ink.
-	vec3 dark = mix(col * 0.38, vec3(0.014, 0.011, 0.01), step(0.9, f.b));
-	vec3 eye_col = (vec3(0.36, 0.32, 0.28) * under * f.r + iris_col * f.g + dark * f.b) / max(eye, 0.001);
+	vec3 dark = mix(col * 0.38, vec3(0.05, 0.035, 0.03), step(0.9, f.b));
+	vec3 eye_col = (vec3(0.55, 0.50, 0.44) * under * f.r + iris_col * f.g + dark * f.b) / max(eye, 0.001);
 	bool shut_line = blink > 0.6 && cell.y > EYE_TOP + EYE_ROWS - 1.0;
 	vec3 lid_col = col * (shut_line ? 0.35 : 0.85);
 	col = mix(col, mix(eye_col, lid_col, lid * step(0.01, blink)), eye);
 	float wet = eye * (1.0 - lid * step(0.01, blink)) * step(EYE_TOP + 1.0, cell.y);
-	r = mix(r, 0.6, wet);
+	r = mix(r, 0.75, wet);
 	spec = mix(spec, 0.2, wet);
 #endif
-	col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * vec3(1.0, 0.98, 0.94), GRIM) * (1.0 - 0.45 * GRIM);
+	col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * vec3(1.08, 0.98, 0.86), GRIM) * (1.0 - 0.45 * GRIM);
 	ALBEDO = col;
 	ROUGHNESS = r;
 	SPECULAR = spec;
-	RIM = RIM_LIGHT;
+	RIM = rim_light;
 	RIM_TINT = 0.6;
 }

@@ -272,6 +272,7 @@ static func _surface(look: Array, layer: int, pages: Array, rigged := false) -> 
 	m.set_shader_parameter("tint", look[2])
 	m.set_shader_parameter("tiles", 1.0 if String(look[0]).begins_with("surface.player_") else 2.5)
 	m.set_shader_parameter("rough", roughness_of(look))
+	m.set_shader_parameter("rim_light", float(RIM.get(String(look[0]), 0.3)))
 	m.set_shader_parameter("tile_share", float(TILE_SHARE.get(String(look[0]), 1.0)))
 	m.set_shader_parameter("rigged", rigged)
 	m.set_shader_parameter("sheet", load(PlayerMesh.SHEET))
@@ -284,7 +285,12 @@ const TILE_SHARE := {"surface.player_skin": 0.5, "surface.player_hair": 0.3}
 
 ## How rough a look's surface is, so skin, leather and bone catch a little
 ## light and fibre and fur don't (the numbers are Block's, 2026-12-28).
-const ROUGH := {"surface.player_skin": 0.65, "surface.player_hide": 0.72, "surface.player_hair": 0.8}
+const ROUGH := {"surface.player_skin": 0.85, "surface.player_hide": 0.72, "surface.player_hair": 0.8}
+
+
+## How much light the edges catch: skin hardly any, or a head's corners look
+## like frosted plastic (Block, 2026-12-28).
+const RIM := {"surface.player_skin": 0.1}
 
 
 static func roughness_of(look: Array) -> float:

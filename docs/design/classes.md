@@ -54,7 +54,7 @@ Questions: `docs/questions/q3210-classes.md`.
   A tunic you made is never swapped.
 - Starting items are kept on death (`PlayerSurvival`), so the class tunic stays with the player.
 - The tunics are drawn by `ClassClothes` on `PlayerModel`'s tunic with one piece of the trade on top; icons are the rough fibre tunic's recoloured (`/mnt/project-files/previews/player/classes/class_icons.py`).
-- The paint is thin boxes on the face (`PlayerFace.build_paint`), checked with every beard by the head face test in `tests/smoke_player_look.gd`.
+- The paint is smudged on the skin by the head's shader (`PlayerFace.PAINTS`), fading at its edges.
 
 ## Tests
 

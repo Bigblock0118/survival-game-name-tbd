@@ -222,18 +222,35 @@ def head(name="head", worn=1.0):
     for f in range(4):                            # skin in squares of three texels
         for y in range(0, 36, 3):
             for x in range(0, 36, 3):
-                p.shade(f, x, y, 3, 3, float(p.rng.choice([-0.02, 0.0, 0.0, 0.03, 0.045])) * (0.7 if fine else 1.0))
-    p.shade(None, 0, 0, p.w, 6, 0.1)              # under the hair's edge, all round
-    p.shade(None, 0, 6, p.w, 3, 0.05)
-    p.shade(None, 0, 33, p.w, 3, 0.08)            # and along the jaw
+                p.shade(f, x, y, 3, 3, float(p.rng.choice([-0.012, 0.0, 0.0, 0.015, 0.025])) * (0.7 if fine else 1.0))
+    # A few flat planes, so it reads as a brow, cheekbones and a jaw and not as
+    # one square (Block, 2026-12-28), never as wrinkles.
+    k = 0.8 if fine else 1.0
+    p.shade(None, 0, 0, p.w, 6, 0.34)             # the hair's shadow, all round
+    p.shade(None, 0, 6, p.w, 3, 0.22)
+    p.shade(None, 0, 9, p.w, 2, 0.08)
+    p.shade(None, 0, 33, p.w, 3, 0.18 * k)        # under the jaw
     for s in (-1, 1):
         at = lambda x, w=1: int(c + x) if s > 0 else int(c - x - w)
-        p.shade(F, at(4, 7), 15, 7, 5, 0.1)    # the eye lies a little deeper
-        p.shade(F, at(5, 5), 19, 5, 1, 0.07)   # its lower rim
-    p.shade(F, c - 3, 26, 6, 1, 0.14)             # under the nose
-    # Mouth: a bar, darker where the lips meet; a woman's is a little redder.
-    p.tint(F, c - 5, 28, 10, 1, [0.58, 0.49, 0.47] if not fine else [0.6, 0.46, 0.45])
-    p.tint(F, c - 5 + fine, 29, 10 - 2 * fine, 1, [0.83, 0.74, 0.71] if not fine else [0.86, 0.69, 0.67])
+        p.shade(F, at(15, 3), 11, 3, 10, 0.24 * k)    # temple
+        p.shade(F, at(12, 3), 11, 3, 4, 0.12 * k)
+        p.shade(F, at(15, 3), 24, 3, 12, 0.26 * k)    # the jaw's side
+        p.shade(F, at(12, 3), 27, 3, 9, 0.15 * k)
+        p.shade(F, at(9, 6), 24, 6, 3, 0.09 * k)      # the hollow under the cheekbone
+        p.shade(F, at(7, 8), 20, 8, 3, -0.07)         # the cheekbone itself
+        p.shade(F, at(3, 7), 14, 7, 6, 0.24 * k)      # the socket, deepest by the nose
+        p.shade(F, at(3, 3), 14, 3, 5, 0.18 * k)
+        p.shade(F, at(4, 5), 19, 5, 1, 0.08)          # its lower rim
+        p.shade(F, at(1, 1), 11, 1, 4, 0.2 * k)       # a furrow between the brows
+    p.shade(F, c - 3, 26, 6, 1, 0.35 * k)         # under the nose
+    # Mouth: a short line, darker at its corners, and the cleft under the lip.
+    p.shade(F, c - 3, 28, 6, 1, 0.08)
+    p.tint(F, c - 3, 29, 6, 1, [0.72, 0.58, 0.56])
+    for x in (c - 4, c + 3):
+        p.tint(F, x, 29, 1, 1, [0.62, 0.52, 0.5])
+    p.shade(F, c - 3, 31, 6, 1, 0.28 * k)
+    if fine:
+        p.tint(F, c - 2, 30, 4, 1, [0.95, 0.82, 0.8])
     for f in (OUT, IN):
         ear = 19.5 if f == OUT else 16.5
         # The ear itself (people_shapes.nose lays it over this place).
@@ -245,7 +262,7 @@ def head(name="head", worn=1.0):
     # pupil with the iris round it and a dull catch of light, looking ahead.
     m = np.zeros((36, p.w, 4), np.float32)
     for s in (-1, 1):
-        out = lambda i: c + 5 + i if s > 0 else c - 6 - i   # texels out from the nose
+        out = lambda i: c + 4 + i if s > 0 else c - 5 - i   # texels out from the nose
         for i in range(0, 5):
             m[16, out(i), 2] = 0.55               # the lid: skin gone dark, not a line
         for y in (17, 18):
@@ -650,7 +667,7 @@ def pack():
 
 # How far up a part soot and mud climb: hands, feet and hems are the worst.
 SOOT = 1.0
-GRIME = {"head": 0.5, "head_f": 0.4, "neck": 0.5, "chest": 0.35, "hand": 1.0, "forearm": 0.8, "foot": 1.0, "shin": 0.8}
+GRIME = {"head": 0.35, "head_f": 0.3, "neck": 0.5, "chest": 0.35, "hand": 1.0, "forearm": 0.8, "foot": 1.0, "shin": 0.8}
 
 
 def soot(p, k):

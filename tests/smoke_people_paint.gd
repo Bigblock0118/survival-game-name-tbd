@@ -286,9 +286,9 @@ static func _surfaces(t) -> void:
 	var fur := PlayerModel.roughness_of(PlayerModel.FUR_WOLF)
 	var bone := PlayerModel.roughness_of(PlayerModel.BONE)
 	var m := PlayerModel.body_material(PlayerModel.HIDE) as ShaderMaterial
-	t.check(bone < skin and skin < hide and hide < fur and is_equal_approx(float(m.get_shader_parameter("rough")), hide)
+	t.check(bone < hide and hide < skin and skin < fur and is_equal_approx(float(m.get_shader_parameter("rough")), hide)
 		and is_equal_approx((PlayerModel.body_material(PlayerModel.BONE) as StandardMaterial3D).roughness, bone),
-		"bone shines most, then skin, then leather; fur and fibre don't (%.2f %.2f %.2f %.2f)" % [bone, skin, hide, fur])
+		"bone shines most, then leather, and skin hardly more than fur and fibre (%.2f %.2f %.2f %.2f)" % [bone, hide, skin, fur])
 
 
 static func _eyes(t) -> void:

@@ -18,6 +18,9 @@ None of its files, textures or models are used.
 
 - **Mood**: colours drained and darkened, and soot in clumps on skin and clothes, most at hands, feet and hems (Block: "an overall dreary industrial feel").
 
+- **Block's brief for a "gritty, weathered industrial survival style", part 1**: planes of shade for the brow, cheekbones and jaw, two furrows between the brows, eyes closer together with duller whites, a mouth of six texels, face paint that fades at its edges, calmer skin that shines less, and less light on its edges.
+- **Fair and light skin** were a little too blue: the tint is now a ratio in linear light. That was a small part of the chalky look (0.015 of blue at most), so both tones are also a little deeper and warmer, and draining the colour keeps the warmth.
+
 Nothing changes in the save, in what co-op sends or in the character creator's choices.
 
-Checks changed on purpose: the eye check in `tests/smoke_people_paint.gd` reads both faces of `player_face.png`, and the sheet's list of parts has the woman's head.
+Checks changed on purpose: skin now shines less than leather (Block's brief), so the shine check's order is bone, leather, skin, fur; the eye check in `tests/smoke_people_paint.gd` reads both faces of `player_face.png`, and the sheet's list of parts has the woman's head.
