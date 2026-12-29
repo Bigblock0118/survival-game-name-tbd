@@ -23,4 +23,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1474. **Should overshot wheels come next?** Not built: an overshot wheel needs water led to its top along a dug race, and water let into a race has no current yet (`docs/design/water-power-and-dams.md`).
       Options: (a) **later, with races** (recommended); (b) now, fed only from a dam's spill.
       **Answered by Block (2026-12-21, on a card): (b), overshot wheels now, fed only from a dam's spill.** Not built yet: needs code and a wheel model (art preview first), sent to the coordinator; races with a current still wait.
-      Races no longer wait: Block said on 2026-12-29 to build a current in dug channels next (question 116203).
+      Races no longer wait: Block said on 2026-12-29 to build a current in dug channels next (question 116203; pull request 1201).

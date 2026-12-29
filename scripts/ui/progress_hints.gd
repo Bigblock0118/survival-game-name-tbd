@@ -555,6 +555,8 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 			aim_blocks.append(BlockRegistry.type_name(bm))
 		if target.has("material"):
 			aim_blocks.append(BlockRegistry.type_name(int(target["material"])))
+	var wc: Vector3i = target.get("micro", Vector3i.ZERO)
+	var channel := str(target.get("kind", "")) == "water" and ChannelHints.is_dug(authority.world, wc.x >> 1, wc.y >> 1, wc.z >> 1)
 	var pos: Vector3 = authority.players.get(pid, {}).get("pos", Vector3.ZERO)
 	var fire_ids: Array = []
 	var fire_h := 0.0   # the most wood left in a lit fire near (night_hint)
@@ -568,7 +570,7 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 		"sheltered": SHELTERED.has(str(structure.get("class", ""))), "solid": str(structure.get("class", "")) == "solid_shelter",
 		"timber_house": bool((structure.get("timber", {}) as Dictionary).get("done", false)),
 		"dressed": dressed_warm(inv),
-		"aim_entity": aim_entity, "aim_blocks": aim_blocks,
+		"aim_entity": aim_entity, "aim_blocks": aim_blocks, "channel": channel,
 		"hand_craft": HandAssembly.hint_text(authority, pid) if HandAssembly.is_piece(Inventory.get_slot(inv, Hands.OFFHAND)) or (held != null and (Inventory.get_slot(inv, Hands.OFFHAND) != null or HandAssembly.is_piece(held))) else ""}
 
 

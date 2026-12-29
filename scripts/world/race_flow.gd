@@ -113,17 +113,29 @@ static func solve_some(f: Dictionary, t0: int, budget_us: int) -> bool:
 			f["m"] = m
 			return false
 	f["row"] = n
+	# Then once down and once up through the rows, and what runs where, each
+	# in a frame of its own where frames count.
 	var x: PackedFloat64Array = f["b"]
-	for r in n:
-		var s := x[r]
-		for k in range(maxi(0, r - band), r):
-			s -= m[r * w + band - (r - k)] * x[k]
-		x[r] = s / m[r * w + band]
-	for r in range(n - 1, -1, -1):
-		var s := x[r]
-		for k in range(r + 1, mini(n, r + band + 1)):
-			s -= m[k * w + band - (k - r)] * x[k]
-		x[r] = s / m[r * w + band]
+	var part: int = f.get("part", 0)
+	while part < 2:
+		if part == 0:
+			for r in n:
+				var s := x[r]
+				for k in range(maxi(0, r - band), r):
+					s -= m[r * w + band - (r - k)] * x[k]
+				x[r] = s / m[r * w + band]
+		else:
+			for r in range(n - 1, -1, -1):
+				var s := x[r]
+				for k in range(r + 1, mini(n, r + band + 1)):
+					s -= m[k * w + band - (k - r)] * x[k]
+				x[r] = s / m[r * w + band]
+		part += 1
+		f["b"] = x
+		f["part"] = part
+		if budget_us >= 0 and Time.get_ticks_usec() - t0 >= budget_us:
+			f["m"] = m
+			return false
 	_share(f, x)
 	return true
 

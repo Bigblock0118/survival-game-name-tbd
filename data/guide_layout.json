@@ -137,6 +137,7 @@
 				"felling",
 				"swimming",
 				"dams",
+				"channels",
 				"trails"
 			]
 		},
@@ -603,6 +604,7 @@
 		"soil_layers": "The layers under the grass (topsoil, subsoil), poor subsoil plots, and soft mud.",
 		"felling": "Felling a tree with an axe, the logs and timber it gives, and stumps that sprout again.",
 		"swimming": "Currents, swimming, water filling what you dig, and drowning.",
+		"channels": "Digging a channel that runs, how to make it faster, its falls, and shutting it.",
 		"dams": "Damming a stream, where it spills, breaking a dam, and beaver ponds.",
 		"trails": "How walking wears paths into the ground, and how they fade again.",
 		"earth_house": "The quickest first house: sod and dirt blocks cut with a wooden spade, no recipes.",

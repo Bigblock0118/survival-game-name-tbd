@@ -171,7 +171,7 @@ static func _off_stream(t, a: GameAuthority, spot: Dictionary) -> void:
 	Play._wait(a, 0.5)
 	var end := way[-3]
 	t.check(w.get_block(end.x, level, end.y) == VoxelDefs.WATER and w.race_water.is_empty(), "a channel shut at its end fills and stands still")
-	t.check(WaterPower.sample(w, end.x, end.y)["kind"] == "still", "and reads as still water")
+	t.check(WaterPower.sample(w, end.x, end.y)["kind"] == "still" and ChannelHints.line(w, end.x, level, end.y).begins_with("Still"), "and reads as still water")
 	for p in way.slice(-2):
 		_dig(w, p, level)
 	Play._wait(a, 0.2)
@@ -187,6 +187,7 @@ static func _off_stream(t, a: GameAuthority, spot: Dictionary) -> void:
 	t.check(w.race_water.size() > 0 and w.water_surface(mid.x, mid.y) < 0, "and the world's own water is where it was")
 	t.check(is_equal_approx(w.spill_info(way[-1].x, way[-1].y).y, 1.0), "over its end it falls a metre into the lower reach")
 	_copies(t, a, mid, v)
+	_beside(t, a, way, level)
 	# Shut at the mouth, then dug open again.
 	w.set_block(way[0].x, level, way[0].y, VoxelDefs.DIRT)
 	Play._wait(a, 0.1)
@@ -283,3 +284,34 @@ static func _copies(t, a: GameAuthority, mid: Vector2i, v: Vector2) -> void:
 	t.check(w.flow_at(mid.x, mid.y) == Vector2.ZERO, "a friend's game drops a channel the host's lost")
 	NetSync.apply({"state": {"races": shared}}, w, a.entities, a, 1)
 	t.check(w.flow_at(mid.x, mid.y).is_equal_approx(v) and w.spills == falls, "and runs one the host's has")
+
+
+## A mill's wheel, a sluice, the box under the crosshair and the first tip at
+## the running channel `way`.
+static func _beside(t, a: GameAuthority, way: Array[Vector2i], level: int) -> void:
+	var w := a.world
+	var hung := ""
+	var why := ""
+	for p in way:
+		for s in Dams.SIDES:
+			var b: Vector2i = p - s
+			if hung != "" or way.has(b) or w.water_surface(b.x, b.y) >= 0:
+				continue
+			a.players[1]["pos"] = Vector3(b.x + 0.5 - s.x, level + 1, b.y + 0.5 - s.y)
+			var e := {}
+			why = Mills._place_water(a, 1, e, b.x, b.y, float(level + 1))
+			if why == "" and way.has(Vector2i(e["col"][0], e["col"][1])):
+				hung = str(e["wheel"])
+	t.check(hung != "", "a waterwheel mill stands beside it (%s%s)" % [hung, why if hung == "" else ""])
+	var mid := way[way.size() / 2]
+	var aim := {"kind": "water", "micro": Vector3i(mid.x * 2, level * 2 + 1, mid.y * 2)}
+	a.players[1]["pos"] = Vector3(mid.x + 0.5, level + 1, mid.y + 0.5)
+	a.give_stack(1, Quality.make_stack("plank_sluice", 1))
+	var r := Sluices.set_in_stream(a, 1, "hotbar:0", aim)
+	t.check(r.get("ok", false), "and a sluice sits in it (%s)" % r.get("reason", ""))
+	if r.get("ok", false):
+		a.entities.remove(int(r["id"]))
+	t.check(ChannelHints.line(w, mid.x, level, mid.y).begins_with("Runs"), "the crosshair says it runs (%s)" % ChannelHints.line(w, mid.x, level, mid.y))
+	var facts := ProgressHints.facts(a, 1, aim, {})
+	t.check(bool(facts.get("channel", false)), "and looking at it brings up its tip")
+	t.check(ChannelHints.line(w, 0, 200, 0) == "", "other water keeps its own words")
