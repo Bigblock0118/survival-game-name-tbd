@@ -239,6 +239,24 @@ static func volcanic(x: float, z: float, world_seed: int, strata: FastNoiseLite)
 ## Each sits inside one 512 m region with its wandering edge, like a volcanic
 ## field, in a region that has no field.
 static func domes(world_seed: int) -> PackedFloat32Array:
+	# Kept for the main thread, like Basins._memo_get: near a dome every moor
+	# plant's site, the wind and the pan ask, and looking at the land and sea
+	# round it each time tripled what a dome's region took to place.
+	var main := OS.get_thread_caller_id() == OS.get_main_thread_id()
+	if main and Engine.has_meta(DOMES_META):
+		var kept: Array = Engine.get_meta(DOMES_META)
+		if int(kept[0]) == world_seed:
+			return kept[1]
+	var out := _domes(world_seed)
+	if main:
+		Engine.set_meta(DOMES_META, [world_seed, out])
+	return out
+
+
+const DOMES_META := "geology_domes"   # [seed, its domes]
+
+
+static func _domes(world_seed: int) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	var mid := Basins.FIRST * 0.5
 	var ang := WorldGenerator.hash3(3, SALT + 40, 5, world_seed) * TAU
@@ -309,7 +327,7 @@ static func _far_dome(r: Vector2i, sd: int) -> PackedFloat32Array:
 ## The original pair first (their stream keys depend on order), then only
 ## the far candidates in tiles touching the query. Callers check exact range.
 static func domes_near(sd: int, point: Vector2, reach: float) -> PackedFloat32Array:
-	var out := domes(sd)
+	var out := domes(sd).duplicate()   # its own copy: the list is kept
 	var width := float(FAR_TILE * REGION)
 	for tz: int in range(floori((point.y - reach) / width), floori((point.y + reach) / width) + 1):
 		for tx: int in range(floori((point.x - reach) / width), floori((point.x + reach) / width) + 1):
