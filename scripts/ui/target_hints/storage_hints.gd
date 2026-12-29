@@ -37,6 +37,7 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			b.info += "\nFoot-driven with an iron flyer: spins %d turns at %.2f s each" % [SpinningWheels.strokes_needed(e, false), float(wc.get("stroke_s", 0.3))]
 		else:
 			b.info += "\nHand-turned: spins %d turns at %.2f s each" % [SpinningWheels.strokes_needed(e, false), float(wc.get("stroke_s", 0.45))]
+		b.info += "\nLet go for a moment at the mark, or the thread is uneven"
 		b.acts.append(["Hold RMB", "Spin fibre or ply two threads (empty hand)", c.held() == null])
 		b.acts.append(["E", "Open the distaff", true])
 		return

@@ -9,6 +9,8 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var ml := Mortars.describe(e)
 	b.title = ml[0].get_slice(":", 0)
 	b.info = "  ·  ".join([ml[0].get_slice(": ", 1)] + Array(ml.slice(1)))
+	if StationWork.applies(e, tool):
+		b.info += "  ·  " + StationWork.words(e)
 	if Mortars.loaded(e) > 0:
 		var why := Mortars.blocked_stock(e)
 		b.acts.append(["Hold LMB", why if why != "" else ("Pound with the hammerstone" if Mortars.is_pestle(tool) else "Pound it with a hammerstone"), why == "" and Mortars.is_pestle(tool)])

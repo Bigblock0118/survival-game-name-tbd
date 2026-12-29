@@ -1,0 +1,28 @@
+{
+	"_about": "Field guide page for the stations worked place by place. Keep it in step with docs/design/stations-by-hand.md, StationWork, WindToss and SpinRhythm.",
+	"chapters": [
+		{
+			"id": "mechanics",
+			"entries": [
+				{
+					"id": "station_work",
+					"title": "Pounding, grinding and beating",
+					"text": [
+						"A {item:mortar_stone|mortar}, a crushing stone, a {item:saddle_quern|quern} and a {entry:threshing|threshing floor} show what still needs work. Hold the left mouse button with the right tool and move from place to place: the gold mark is the next one, the pale ones can be worked too, and the one you are on turns white. A stroke on something already done does nothing.",
+						"[b]Mortar.[/b] Pound the lumps that are still whole with a {item:hammerstone}. Each breaks down, and when all are fine the next lot rolls in.",
+						"[b]Crushing stone.[/b] Hit the biggest pieces first. Each splits in two, and then the halves have to be crushed as well.",
+						"[b]Quern.[/b] Push the {item:rubbing_stone} along the dish from one end to the other, then back. It only goes on from where it is, so follow the gold mark. Behind it the grain turns to flour.",
+						"[b]Threshing floor.[/b] Beat the ears that still stand up. Beaten ears go flat and their grain falls out beside them.",
+						"[b]No harm done.[/b] Careless work here only takes longer. Nothing is lost and you get the same amount.",
+						"[b]Practice.[/b] As your {entry:skill|skill} in pounding and grinding grows, one stroke covers two places and later three. {entry:mills|Mills} and hammers driven by water or wind do all this without you."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"pounding": ["mortar", "crush", "grind"],
+		"lumps": ["mortar", "crushing"],
+		"rubbing stone": ["quern", "flour"]
+	}
+}

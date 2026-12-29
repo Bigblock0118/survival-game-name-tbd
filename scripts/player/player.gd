@@ -1493,10 +1493,7 @@ func _draw_highlight() -> void:
 			_hl_mesh.surface_add_vertex(e["pos"])
 			_hl_mesh.surface_add_vertex(e["pos"])
 			_hl_mesh.surface_end()
-			if e.get("type", "") == "carcass":
-				CarcassMarks.draw_marks(_hl_mesh, e, eye_position(), int(target["spot"]))
-			else:
-				HandMoveModels.draw_marks(_hl_mesh, e, HandMoveModels.place(e), int(target["spot"]))
+			spots.draw(_hl_mesh, e, int(target["spot"]))
 			return
 		if target.has("cell") and ClayForm.applies(e):
 			_hl_mesh.surface_add_vertex(e["pos"])

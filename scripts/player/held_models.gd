@@ -15,6 +15,8 @@ extends RefCounted
 ## Its chert is given the game's slight red (Block, 2026-12-17). The built
 ## models below stay as the fallback when a pack file is missing.
 
+const SPINDLE_LOW := "SpindleLow"     # the part that sinks as the thread grows (SpinCue.sink)
+const SPINDLE_LINE := "SpindleLine"   # the thread it hangs from
 const WOOD := ["surface.wood", Color(0.62, 0.48, 0.32), Color(0.86, 0.76, 0.62)]
 const PEELED := ["surface.wood", Color(0.66, 0.54, 0.38), Color(0.95, 0.86, 0.72)]
 const BIRCH := ["bark.birch", Color(0.82, 0.8, 0.74), Color(0.85, 0.85, 0.85)]
@@ -383,17 +385,22 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			# whorl near the foot and spun thread wound in a cone above it
 			# (question 332).
 			t.rotation_degrees = Vector3(-8, 0, 0)
+			var low := Node3D.new()   # what sinks as the thread grows (SpinCue.sink)
+			low.name = SPINDLE_LOW
+			t.add_child(low)
 			# Square whorl, darker shaft and a stepped cop, after Block's
 			# reference sheet (2026-12-18).
 			var shaft: Variant = ["surface.wood", Color(0.46, 0.32, 0.2), Color(0.66, 0.5, 0.36)]
-			seg(t, Vector3(0, -0.3, 0), Vector3(0, -0.03, 0), 0.0055, 0.005, mat.call(shaft), 4)
-			seg(t, Vector3(0, -0.03, 0), Vector3(0, 0.0, 0), 0.0045, 0.0035, mat.call(PEELED), 4)   # the pale notched tip
-			seg(t, Vector3(0, -0.275, 0), Vector3(0, -0.258, 0), 0.032, 0.032, mat.call(["", Color(0.55, 0.27, 0.16), Color(1, 1, 1)]), 4)   # square whorl, fired red
+			seg(low, Vector3(0, -0.3, 0), Vector3(0, -0.03, 0), 0.0055, 0.005, mat.call(shaft), 4)
+			seg(low, Vector3(0, -0.03, 0), Vector3(0, 0.0, 0), 0.0045, 0.0035, mat.call(PEELED), 4)   # the pale notched tip
+			seg(low, Vector3(0, -0.275, 0), Vector3(0, -0.258, 0), 0.032, 0.032, mat.call(["", Color(0.55, 0.27, 0.16), Color(1, 1, 1)]), 4)   # square whorl, fired red
 			for i in 5:
 				var y0 := -0.258 + 0.014 * float(i)
 				var r := 0.024 - 0.0042 * float(i)
-				seg(t, Vector3(0, y0, 0), Vector3(0, y0 + 0.014, 0), r, r, mat.call(YARN), 4)   # the cop of spun thread
-			seg(t, Vector3(0, 0.0, 0), Vector3(0.004, 0.14, 0.0), 0.0012, 0.0012, mat.call(YARN), 4)   # up to the fingers
+				seg(low, Vector3(0, y0, 0), Vector3(0, y0 + 0.014, 0), r, r, mat.call(YARN), 4)   # the cop of spun thread
+			var line := seg(t, Vector3(0, 0.0, 0), Vector3(0.004, 0.14, 0.0), 0.0012, 0.0012, mat.call(YARN), 4)   # up to the fingers
+			line.name = SPINDLE_LINE
+			line.set_meta("at", line.position)
 		"bone_awl", "antler_awl":
 			# A bone splinter ground to a fine point, the joint end left as
 			# the grip.

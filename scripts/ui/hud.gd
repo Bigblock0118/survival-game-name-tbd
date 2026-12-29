@@ -226,6 +226,7 @@ var _tips_box: PanelContainer   # top right: the next-step hint and help tips
 var _tips_list: VBoxContainer
 var _tips: Array = []           # [label, seconds left, text]; only the first shows
 var _progress: ProgressBar
+var _progress_mark: ColorRect
 var _bottom: HBoxContainer
 var _bottom_fit := HudBottom.new()
 var _row := Rect2()   # where the hotbar row is drawn (`HudBottom`)
@@ -401,6 +402,11 @@ func _build_target() -> void:
 	_progress.add_theme_stylebox_override("fill", UiStyle.meter_fill("Food"))   # the gold fill
 	_progress.add_theme_stylebox_override("background", UiStyle.meter_track())
 	box.add_child(_progress)
+	_progress_mark = ColorRect.new()
+	_progress_mark.size = Vector2(3, WORK_BAR.y + 8)
+	_progress_mark.position.y = -4
+	_progress_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_progress.add_child(_progress_mark)
 	_target_box.visible = false
 
 
@@ -1195,7 +1201,11 @@ func _action_row(key: String, text: String, possible: bool) -> HBoxContainer:
 	return row
 
 
-func set_progress(value: float) -> void:
+## `mark`: a line across the bar (0-1, -1 none), green once `lit` (SpinCue).
+func set_progress(value: float, mark := -1.0, lit := false) -> void:
+	_progress_mark.visible = mark >= 0.0
+	_progress_mark.position.x = _progress.size.x * mark - 1.5
+	_progress_mark.color = Color(0.55, 0.95, 0.45) if lit else Color(1, 1, 1)
 	_progress.visible = value > 0.0 and value < 1.0
 	_progress.value = value
 

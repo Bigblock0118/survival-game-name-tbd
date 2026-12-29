@@ -888,9 +888,11 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int, spot := -1, ove
 			return HotStones.tongs_vessel(self, pid, id, e, tool_id, q)
 		return _fail(pid, "Move hot stones into the tub with tongs.")
 	if e["type"] == "mortar":
-		return Mortars.grind(self, pid, id, e, tool_id, q)
+		return Mortars.grind(self, pid, id, e, tool_id, q, spot)
 	if TorchLighting.can_try(e, tool_id):
 		return TorchLighting.drill(self, pid, id, e, tool_id, q)   # a torch set in the ground, lit with a fire starter
+	if e["type"] == Pounding.TYPE:
+		return Pounding.swing(self, pid, id, e, tool_id, q, spot)
 	if Systems.hook(e["type"], "work").is_valid():
 		return Systems.work(self, pid, id, e, tool_id, q)   # a registered system's left-click work (the press's crank)
 	if e["type"] == "animal":

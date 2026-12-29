@@ -94,20 +94,27 @@ static func liner_mesh(_ev: EntityViews, e: Dictionary, _root: Node3D, mi: MeshI
 ## A stone mortar: a squat, slightly tapered stone with a darker worn
 ## hollow; food in it shows as a heap of meal (coarse while still loaded,
 ## fine and pale once ground).
-static func mortar_mesh(_ev: EntityViews, e: Dictionary, _root: Node3D, mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:
+static func mortar_mesh(_ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:
 	# Voxel cubes since question 961 (Block, 2026-12-20): StoreVoxels.
 	var meal := ""
 	if not (e["done"] as Array).is_empty():
 		meal = "fine"
 	elif Mortars.loaded(e) > 0:
 		meal = "coarse"
+	var lumps := StationMarks.lumps(e)
+	if lumps != null:
+		meal = "low" if meal == "fine" else ""
+		root.add_child(lumps)
 	mi.mesh = StoreVoxels.mortar(meal)
 	return mi.mesh.surface_get_material(0)
 
 ## A threshing floor or crushing stone (Pounding): the hide, mat or stone
 ## with what lies on it in heaps (PoundingVoxels).
-static func pounding_mesh(_ev: EntityViews, e: Dictionary, _root: Node3D, mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:
+static func pounding_mesh(_ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:
 	mi.mesh = PoundingVoxels.mesh(e)
+	var lumps := StationMarks.lumps(e)
+	if lumps != null:
+		root.add_child(lumps)
 	return mi.mesh.surface_get_material(0) if mi.mesh != null else null
 
 ## The hand-cranked juice press (JuicePress): voxel cubes, turned to face

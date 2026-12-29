@@ -198,7 +198,8 @@ static func _puff_emitter() -> CPUParticles3D:
 	return p
 
 
-func puff(at: Vector3, color: Color, amount: int, rise: float) -> void:
+## `drift`: pulled along by a wind (Pounding's chaff).
+func puff(at: Vector3, color: Color, amount: int, rise: float, drift := Vector3.ZERO) -> void:
 	if _puffs.is_empty():
 		return
 	var p := _puffs[_next_puff]
@@ -206,6 +207,7 @@ func puff(at: Vector3, color: Color, amount: int, rise: float) -> void:
 	WorldOrigin.place(p, at)
 	p.color = color
 	p.amount = maxi(1, amount)
+	p.gravity = Vector3(0, 0.1, 0) + drift
 	p.initial_velocity_min = rise * 0.6
 	p.initial_velocity_max = rise
 	p.restart()
@@ -331,6 +333,11 @@ func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN, pigment := 
 ## iron"). Called every frame after set_tool.
 func set_work(st: Dictionary, heat_c: float) -> void:
 	SmithModels.hold(_tool_pivot, st, StoneLooks.split(_tool_id)[0], heat_c)
+
+
+## The drop spindle hangs lower as its thread grows (SpinCue).
+func sink_spindle(box: SpinCue) -> void:
+	box.sink(_tool_pivot, get_process_delta_time())
 
 
 ## Wet hands and tool in first person (WetLook; Block, 2026-12-18), 0-1.
@@ -930,4 +937,6 @@ func effects(res: Dictionary, target: Dictionary) -> void:
 					"split":
 						play("wood_snap", at, 0.0)   # the timber parts
 		_:   # every other hand job that works a material
+			if res.has("drift"):
+				puff(at + Vector3(0, 0.45, 0), MaterialCues.CHAFF, 9, 0.9, res["drift"])   # grain tossed: the husks blow off (WindToss)
 			ProcessSounds.play(self, res, at)

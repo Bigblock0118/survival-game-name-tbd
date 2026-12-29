@@ -1,7 +1,8 @@
 class_name SpotAim
 extends RefCounted
 ## Sweeping over the marked places of a piece worked by hand moves (HandMoves,
-## question 109101) or of a carcass being cut up (ButcheryCuts): which place
+## question 109101), of a carcass being cut up (ButcheryCuts) or on a mortar,
+## stone, quern or threshing floor (StationWork): which place
 ## the look line is on, and what a held left click does between two of them.
 ## One for the player (Player.spots); the host decides what a stroke does.
 
@@ -72,7 +73,14 @@ func aim(t: Dictionary, origin: Vector3, dir: Vector3) -> Dictionary:
 	_id = id if held else -1
 	if held:
 		_p.feedback.stance.keep(0.15)   # the hands stay at the work between strokes
-	var got := CarcassMarks.aim(e, origin, dir) if e["type"] == "carcass" else HandMoveModels.aim(e, HandMoveModels.place(e), origin, dir)
+	var got: Dictionary
+	match str(e["type"]):
+		"carcass":
+			got = CarcassMarks.aim(e, origin, dir)
+		"workpiece":
+			got = HandMoveModels.aim(e, HandMoveModels.place(e), origin, dir)
+		_:
+			got = StationMarks.aim(e, origin, dir)
 	t["spot"] = int(got.get("spot", -1))
 	if got.has("over"):
 		t["over"] = int(got["over"])
@@ -81,11 +89,34 @@ func aim(t: Dictionary, origin: Vector3, dir: Vector3) -> Dictionary:
 
 
 func _marked(e: Dictionary) -> bool:
-	return _cuts(e) or (e.get("type", "") == "workpiece" and HandMoves.applies(e))
+	match str(e.get("type", "")):
+		"carcass":
+			return _cuts(e)
+		"workpiece":
+			return HandMoves.applies(e)
+		"mortar", Pounding.TYPE:
+			return StationWork.applies(e, Pounding.held_item(_p.authority, _p.player_id))
+	return false
 
 
 static func _near(e: Dictionary, origin: Vector3, dir: Vector3) -> bool:
-	return CarcassMarks.near(e, origin, dir) if e["type"] == "carcass" else HandMoveModels.near(e, origin, dir)
+	match str(e["type"]):
+		"carcass":
+			return CarcassMarks.near(e, origin, dir)
+		"workpiece":
+			return HandMoveModels.near(e, origin, dir)
+	return StationMarks.near(e, origin, dir)
+
+
+## The marks of `e` in `im`, for the highlight.
+func draw(im: ImmediateMesh, e: Dictionary, aimed: int) -> void:
+	match str(e.get("type", "")):
+		"carcass":
+			CarcassMarks.draw_marks(im, e, _p.eye_position(), aimed)
+		"workpiece":
+			HandMoveModels.draw_marks(im, e, HandMoveModels.place(e), aimed)
+		_:
+			StationMarks.draw_marks(im, e, aimed)
 
 
 ## Holding left click with the aim on none of the marks: after a second say
@@ -113,8 +144,8 @@ func between(delta: float) -> void:
 	var was := _lost_t
 	_lost_t += delta
 	if was < LOST_S and _lost_t >= LOST_S:
-		var dead := str(_p.entities.get_entity(int(target["id"])).get("type", "")) == "carcass"
-		_p.authority.feedback.emit(_p.player_id, "Aim at the gold mark on the %s and sweep along from there." % ("carcass" if dead else "piece"))
+		var what := str({"carcass": "carcass", "workpiece": "piece", "mortar": "mortar"}.get(str(_p.entities.get_entity(int(target["id"])).get("type", "")), "heap"))
+		_p.authority.feedback.emit(_p.player_id, "Aim at the gold mark on the %s and sweep along from there." % what)
 
 
 ## How far a piece or carcass is, so its marks are drawn again when a stroke
@@ -123,4 +154,6 @@ func state(id: int) -> int:
 	var e := _p.entities.get_entity(id)
 	if e.get("type", "") == "carcass":
 		return int(e.get("step", 0)) * 1000 + int(e.get("work", 0)) * 10
+	if StationWork.station(e) != "":
+		return hash([StationWork.done(e), StationWork.places(e).size()])
 	return int(e.get("stage", 0)) * 1000 + int(e.get("hits", 0)) * 10 + int(e.get("lay", 0))
