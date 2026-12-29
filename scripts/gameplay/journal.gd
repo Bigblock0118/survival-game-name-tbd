@@ -92,7 +92,7 @@ static func _winter(a: GameAuthority, pid: int) -> void:
 	var from := (winter_day - float(Calendar.cfg()["start_day"])) * 24.0
 	if float(a.players[pid].get("life_start_h", 0.0)) > from:
 		return
-	for en in entries(a, pid):
+	for en: Dictionary in entries(a, pid):
 		if float(en["h"]) < from:
 			note(a, pid, "first_winter")
 			return

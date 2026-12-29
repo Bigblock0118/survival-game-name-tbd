@@ -62,7 +62,7 @@ static func line(a: GameAuthority, e: Dictionary, st: Dictionary) -> String:
 
 ## Every stack of food in the store, down into baskets and jars kept in it.
 static func _food(stacks: Array, out: Array) -> Array:
-	for st in stacks:
+	for st: Variant in stacks:
 		if st == null:
 			continue
 		if Spoilage.perishable(st["item"]) and not Spoilage.ripens(st["item"]):
@@ -89,7 +89,7 @@ static func thought(a: GameAuthority, target: Dictionary) -> String:
 	var last := {}
 	var first_h := INF
 	var last_h := -1.0
-	for st in _food(Storage.contents(e), []):
+	for st: Dictionary in _food(Storage.contents(e), []):
 		var h := hours_left(a, e, st)
 		if h < first_h:
 			first_h = h
