@@ -207,6 +207,10 @@ static func _start_reach(t) -> void:
 	var reach := WorldStart.start_reach()
 	t.check(reach >= view + 16.0 and reach >= GameAuthority.ENSURE_NOW_M and reach < MainScript.keep_m_for(view),
 		"a start makes the land the view draws at once (%.0f m for a %.0f m view) and leaves the rest of the kept land (%.0f m) to the background" % [reach, view, MainScript.keep_m_for(view)])
+	var low := float(GameSettings.PRESETS[0]["view_m"])
+	t.check(is_equal_approx(MainScript.keep_m_for(low), VoxelWorld.SHORT_KEEP_M) and is_equal_approx(MainScript.keep_m_for(160.0), VoxelWorld.KEEP_M)
+		and is_equal_approx(MainScript.keep_m_for(300.0), 460.0) and VoxelWorld.SHORT_KEEP_M >= GameAuthority.ENSURE_NOW_M and VoxelWorld.SHORT_KEEP_M >= low + 160.0,
+		"Low's short view keeps less land, longer views what they did")
 	var src := FileAccess.get_file_as_string("res://scripts/core/world_start.gd")
 	t.check(src.contains("w.ensure_regions_near([at], minf(start_reach()") and src.contains("w.queue_regions_near([at], w.keep_m + GameAuthority.REGION_AHEAD_M)"),
 		"ready_regions makes the view's regions and queues the kept land and the ring ahead")
