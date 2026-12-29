@@ -28,11 +28,11 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
   "Overall should be simplified, health hunger/thirst. body temp, wet, and exhaustion should be indicated but it doesn't need a full bar", with exact data on an inventory screen (pull request 1129).
   Meters top left, the date and time box moved to bottom left, bars keep their numbers in less bright colours, hunger as a percentage with calories and nutrition in a menu.
   Block OK'd the look on a mock-up before it was built.
-- **Date box beside the hotbar (asked for by Block, 2026-12-29; first draft on main (the pull request that adds `HudBottom`)).**
+- **Date box beside the hotbar (asked for by Block, 2026-12-29; first draft on main (pull request 1195); Block OK'd the look).**
   "The box on the bottom left should land next to the hotbar not above it", said of a 1280×720 picture.
-- **Smaller health box (asked for by Block, 2026-12-29; first draft on main (the pull request that adds `HudBottom`)).**
+- **Smaller health box (asked for by Block, 2026-12-29; first draft on main (pull request 1195); Block OK'd the look).**
   "Health bar box should take up less of the screen."
-- **Hotbar parts (asked for by Block, 2026-12-29; first draft on main (the pull request that adds `HudBottom`)).**
+- **Hotbar parts (asked for by Block, 2026-12-29; first draft on main (pull request 1195); Block OK'd the look).**
   "Basket and off hand switching sides and all item boxes of the hotbar be seperate part then the tooltip whats in your hand messssage".
   The off-hand stands left of the numbered slots and the basket right, and the held-item message has its own box above them.
 - **Minimap and block coordinates (asked for by Block, 2026-12-28).** "We need to also improve the mini map display, and add a toggle for block coordinates."

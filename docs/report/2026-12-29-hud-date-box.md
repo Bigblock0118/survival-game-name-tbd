@@ -13,3 +13,4 @@ Block asked for it beside the hotbar instead, then for the basket and off-hand t
 
 No save version bump and nothing changes in co-op.
 Tested: `tests/smoke_hud_layout.gd` at 1600×900, 1280×720, 1152×720, 1280×720 with a belt, and 800×600.
+Block OK'd the look from an in-game picture.
