@@ -13,7 +13,25 @@ It carries on the [pitch and paint crafts](2026-12-28-pitch-moves.md); the plan 
 
 ## Measured
 
-TIMES
+All 71 were played from start to end in the real game with mouse events, by a beginner, against the held button before.
+Each took within 1 s of what it took before, except the arrowhead, spear point, scraper, burin and flakes, which were made without the optional pressure flaking and so were shorter.
+
+| Craft | By hand | Held button before |
+|---|---|---|
+| Axe mould | 14.8 s | 14.0 s |
+| Socketed axe mould | 26.3 s | 26.0 s |
+| Crushing stone (sandstone) | 12.0 s | 12.6 s |
+| Saddle quern (sandstone) | 17.5 s | 18.0 s |
+| Millstones | 28.3 s | 28.0 s |
+| Grooved stone maul | 15.3 s | 15.8 s |
+| Ground axe head | 67.4 s | 68.0 s |
+| Ground adze head | 56.3 s | 57.0 s |
+| Hafted axe re-edged | 3.4 s | 4.0 s |
+| Bone awl | 5.6 s | 6.1 s |
+| Bone needle | 11.1 s | 11.2 s |
+| Antler pick | 8.3 s | 8.8 s |
+| Antler fish hooks | 7.9 s | 8.3 s |
+| Shell beads | 14.6 s | 15.5 s |
 
 ## Different from the plan
 
