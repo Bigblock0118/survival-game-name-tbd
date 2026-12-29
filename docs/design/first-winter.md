@@ -26,3 +26,14 @@ The numbers and lines are `data/climate.json` `winter_signs`, and the rules are 
 - **Camp talk:** trading with a camp in autumn, its people say a line about the season.
 - The first frost brings a first-time tip, and the field guide has a page, "Signs of winter".
 - The checks are `tests/smoke_winter_signs.gd`.
+
+## Judging the stores
+
+`scripts/gameplay/store_check.gd` reads how long food has left where it is, without changing anything.
+
+- **I on a set-down store** says, as a thought, what goes first and roughly when, and what lasts longest if that is another food. The crosshair box shows the key when the store holds food.
+- **Food in an open store**, pointed at, gets a line: "Here: starts to spoil in about 40 days."
+- The estimate goes by that store's warmth, damp and snow as they are now, averaged over a day; a passing shower is left out, and it doesn't forecast the seasons turning.
+- Pickled and salted food is judged as such.
+- **The journal** notes "I lived through my first winter" in the first spring, for a player who was there before that winter began and didn't die during it.
+- The checks are `tests/smoke_store_check.gd`.
