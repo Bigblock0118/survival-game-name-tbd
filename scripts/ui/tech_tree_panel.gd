@@ -40,6 +40,7 @@ var _card_icon: TextureRect
 var _card_name: Label
 var _card_state: Label
 var _tabs := {}   # page id -> Button
+var parts_button: Button
 var _tab := ""   # the page shown, "" until one is chosen
 var _asked := ""   # a box asked for by name, drawn whatever the filter says
 var _seg_ids: Array[String] = []
@@ -69,6 +70,12 @@ func setup() -> void:
 		tab.pressed.connect(show_tab.bind(id))
 		bar.add_child(tab)
 		_tabs[id] = tab
+	# straight down to the building parts under a long page
+	bar.add_child(_gap(14))
+	parts_button = _button(TechGraph.label("building_jump"))
+	parts_button.pressed.connect(func() -> void: _view.show_parts())
+	parts_button.visible = false
+	bar.add_child(parts_button)
 	_head = _rich(false)
 	add_child(_head)
 	var body := HBoxContainer.new()
@@ -236,7 +243,7 @@ func show_tab(id: String) -> void:
 ## Show box `nid` on its age's page and pick it.
 func go_to(nid: String) -> void:
 	var g := TechGraph.graph()
-	if not (g["nodes"] as Dictionary).has(nid) or bool(g["nodes"][nid]["leaf"]):
+	if not (g["nodes"] as Dictionary).has(nid) or (bool(g["nodes"][nid]["leaf"]) and not bool(g["nodes"][nid].get("part", false))):
 		return
 	_tab = str(g["nodes"][nid]["era"])
 	_asked = nid
@@ -279,6 +286,7 @@ func _rebuild(refit: bool) -> void:
 	_view.set_data(g, _states, vis, _tab, mode != TechGraph.MODE_ALL)
 	_update_counts(g, mode)
 	_update_head(g, kn)
+	parts_button.visible = _view.has_parts()
 	_show_info(_view.selected)
 	if refit:
 		_pending_fit = true
@@ -474,6 +482,10 @@ func _show_info(nid: String) -> void:
 			_info.append_text("[color=#6b5640][i]%s: %s[/i][/color]\n" % [pair[0], pair[1]])
 	if not have and TechGraph.clue(nid) != "":
 		_info.append_text("[color=#6b5640][i]%s[/i][/color]\n" % TechGraph.clue(nid))
+	if bool(n.get("part", false)):
+		var takes := TechBuilding.takes(nid)
+		if takes != "":
+			_info.append_text("[b]%s[/b] %s\n" % [TechGraph.label("takes"), takes])
 	if str(n.get("about", "")) != "":
 		_info.append_text(str(n["about"]) + "\n")
 	if _tab == TechPages.OVERVIEW:

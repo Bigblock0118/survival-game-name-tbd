@@ -197,6 +197,58 @@
   "tech_graph": {
     "_doc": "The drawn tech tree (asked for by Block, 2026-12-26; TechGraph, TechTreePanel). Boxes are items, laid out in columns by how far each box is from the start (see below). `segments`: toggles for the page, the first rule that matches an item names its segment (`ids`, `prefix`, `suffix`, `contains` match the item id; `category` and `flag` (an item field it has) match its data), an item no rule matches is in `other`. `groups`: items that are one box (all the animals' pelts, say), matched by id prefix and suffix (both, when both are given). `eras`: the stripe and the heading over the columns (stone age to iron; the first rule that matches any item of a box). Redone 2026-12-28 at Block's word (the trunk tree, question 103101): the boxes are the trunk, the things that lead to a tool or to one of `trunk_extra` (finished goods are drawn only when asked); a box has one line per real need (an input or a process; a box made only from what is found gets the one tool that does the most work); `steps` are what a box really takes where the recipes can't say it (a station does it, or a rule such as iron needing bronze), each of its `ways` enough on its own, replacing what the recipes gave; `boxes` are steps with no item of their own, because bronze and iron things are the copper items in another metal (a box counts as found once any of its `keys` is: an item, an item~metal, or journal:<key>); a recipe whose metals leave out copper starts from that metal's box (`metal_stock`); a casting also takes `cast_with`; a source in `lines_only_to` draws its line to those boxes alone and is named in the others; `skip_links` are lines the data makes that are no step, and a material in `common_ids` (cordage) is named in the box, not drawn as lines; columns are how many steps a box is from the start. Only reveals: nothing is locked.",
     "rows_per_column": 14,
+    "rare_tools": ["razor_shell"],
+    "building": {
+      "_doc": "The building parts under each age's tree (Block, 2026-12-29; TechBuilding), a column a kind, each on the page of its age. `takes` says it where the recipes can't, or would name only one of several ways; without it the card counts the first recipe. A part that is already a box of the tree (planks, hewn beams, cut stone) is not listed. A new part that is placed needs a line here (the smoke test says so).",
+      "skip": ["bracken_bedding", "heather_bedding", "straw_bedding", "down_bedroll", "leaf_litter", "cloth_blanket", "shale_slab"],
+      "columns": [
+        {"name": "Wood walls", "parts": [
+          {"id": "brush_wall"},
+          {"id": "wattle_panel"},
+          {"id": "bark_panel"},
+          {"id": "wall_log"},
+          {"id": "log_block"},
+          {"id": "rough_log_block"},
+          {"id": "plank_block"},
+          {"id": "daub", "takes": "Clay or subsoil and cut grass, for wattle"},
+          {"id": "wattle_daub_block"},
+          {"id": "framed_wall"},
+          {"id": "framed_braced_wall"},
+          {"id": "framed_plank_wall"}]},
+        {"name": "Stone and earth walls", "parts": [
+          {"id": "sod_block", "takes": "Cut with a wooden spade; walls or a roof"},
+          {"id": "dirt_block", "takes": "Cut with a wooden spade"},
+          {"id": "dry_stone", "takes": "Any loose rubble, fitted by hand"},
+          {"id": "mud_brick_block"},
+          {"id": "cob"},
+          {"id": "brick_block"},
+          {"id": "lime_plaster"},
+          {"id": "limewash"}]},
+        {"name": "Roof", "parts": [
+          {"id": "boughs", "takes": "Lopped from a tree or log with a blade"},
+          {"id": "thatch_bundle", "takes": "A sheaf of reeds, straw or eelgrass, tied"},
+          {"id": "bark_shingles"},
+          {"id": "roofing_slate"},
+          {"id": "chimney", "takes": "Stones of one rock and clay"}]},
+        {"name": "Floors and stairs", "parts": [
+          {"id": "plank_floor"},
+          {"id": "woven_mat"},
+          {"id": "slate_slab", "takes": "Quarried from slate"},
+          {"id": "wooden_stairs"},
+          {"id": "wooden_ladder"},
+          {"id": "rope_ladder"}]},
+        {"name": "Doors and fences", "parts": [
+          {"id": "hurdle_door"},
+          {"id": "plank_door"},
+          {"id": "plank_shutter"},
+          {"id": "drive_fence"},
+          {"id": "pen_hurdle"}]},
+        {"name": "Posts, beams and rafters", "parts": [
+          {"id": "pole_upright"},
+          {"id": "wooden_post"},
+          {"id": "rafter"}]}
+      ]
+    },
     "common_ids": ["cordage", "root_lashing", "twine", "thread", "cloth", "plank", "stake", "stick", "pole", "billet", "withies", "cut_grass", "birch_bark", "sand", "straw",
 "charcoal",
 "tongs"
@@ -211,6 +263,7 @@
      "wrought_iron": "iron_bar"
     },
     "boxes": [
+      {"id": "dry_stone", "name": "Dry stone wall", "icon": "granite_rubble", "era": "stone", "seg": "building", "keys": [], "page": "entry:walls", "about": "Loose rubble fitted stone by stone into a wall, with no mortar. It holds up and does not slump."},
      {"id": "updraft_kiln", "name": "Updraft kiln", "icon": "fireclay_brick", "era": "hearth", "seg": "clay", "page": "entry:kiln",
       "keys": ["journal:kiln"],
       "about": "Fired fireclay bricks built up on a cold fire pit and sealed with fireclay. It fires pots evenly, burns limestone or chalk into quicklime and bakes coal into coke."},
@@ -243,6 +296,10 @@
       "about": "Axe, knife, pick, hammer, chisel, adze, hoe, sickle and saw, forged from iron bars."}
     ],
     "steps": [
+      {"to": "dry_stone", "ways": [["granite_rubble"], ["limestone_rubble"], ["sandstone_rubble"], ["shale_rubble"], ["basalt_rubble"]]},
+      {"to": "sod_block", "ways": [["wooden_spade"]]},
+      {"to": "dirt_block", "ways": [["wooden_spade"]]},
+      {"to": "boughs", "ways": [["chert_flake"], ["stone_hand_axe"]]},
      {"to": "log_raft", "ways": [["rope", "pole"]]},
      {"to": "dugout_canoe", "ways": [["hafted_stone_adze"]]},
      {"to": "updraft_kiln", "ways": [["fireclay_brick", "fireclay"]]},
@@ -359,6 +416,10 @@
       "spruce_root": "Loosen the ground close to a spruce."
     },
     "labels": {
+      "building": "Building parts",
+      "building_more": "+ %d more not shown",
+      "building_jump": "Building parts  ▾",
+      "takes": "Takes:",
       "title": "Your tech tree",
       "show": "Show",
       "mode_next": "Next steps only",
