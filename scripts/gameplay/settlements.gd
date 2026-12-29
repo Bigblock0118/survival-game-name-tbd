@@ -104,6 +104,7 @@ static func validate(errors: Array[String]) -> void:
 	Traders.validate(errors)
 	BronzeTrade.validate(errors)
 	Smithies.validate(errors)
+	AutumnGathering.validate(errors)
 	var sg: Dictionary = cfg("growth").get("specialist_goods", {})
 	for role in sg:
 		for g in sg[role]:
@@ -211,7 +212,7 @@ static func _hours_by_kind(stacks: Array) -> Dictionary:
 ## for a thing than they would ask for it back, and no round of trades that
 ## leaves their stores as they were can raise anyone's goodwill.
 static func prices(rec: Dictionary, give: Array, take: Array, hours: float) -> Dictionary:
-	var m := float(cfg("needs").get("their_mult", 1.0))
+	var m := float(rec.get("their_mult", cfg("needs").get("their_mult", 1.0)))   # the gathering asks less
 	var given := _hours_by_kind(give)
 	var taken := _hours_by_kind(take)
 	var offer := 0.0
@@ -455,13 +456,15 @@ static func _store_add(stores: Array, st: Dictionary) -> void:
 
 ## True for anyone the trade window opens on: a band's people and traders.
 static func trades(e: Dictionary) -> bool:
-	return str(e.get("type", "")) in [TYPE, Traders.TYPE]
+	return str(e.get("type", "")) in [TYPE, Traders.TYPE, AutumnGathering.TYPE]
 
 
 ## The band a person entity belongs to, or a walking trader's own record.
 static func record_of_person(a: GameAuthority, e: Dictionary) -> Dictionary:
 	if str(e.get("type", "")) == Traders.TYPE:
 		return Traders.record_of(a, e)
+	if str(e.get("type", "")) == AutumnGathering.TYPE:
+		return a.settlements.get(AutumnGathering.ID, {})
 	return bands(a).get(str(e.get("sid", "")), {})
 
 
@@ -539,7 +542,7 @@ static func may_chase(a: GameAuthority, e: Dictionary, foe_pos: Vector3) -> bool
 ## News of the land goes here too.
 static func says(a: GameAuthority, rec: Dictionary) -> String:
 	var lines := PackedStringArray()
-	for line: String in [Traders.news(a, str(rec["sid"])), Smithies.news(a, str(rec["sid"])), BronzeTrade.wish(rec), WinterSigns.camp_talk(a.clock.hours)]:
+	for line: String in [Traders.news(a, str(rec["sid"])), Smithies.news(a, str(rec["sid"])), BronzeTrade.wish(rec), WinterSigns.camp_talk(a.clock.hours), AutumnGathering.news(a, str(rec["sid"]))]:
 		if line != "":
 			lines.append(line)
 	return " ".join(lines)
@@ -564,11 +567,14 @@ static func trade(a: GameAuthority, pid: int, id: int, give: Array, take: Array)
 	var p_pos: Vector3 = a.players[pid]["pos"]
 	if p_pos.distance_to(e["pos"]) > float(cfg("people").get("reach_m", 3.5)) + 3.0:
 		return a._fail(pid, "Come closer to trade.")
-	var rec := Traders.record(a, str(e.get("tid", ""))) if trader else record(a, str(e.get("sid", "")))
+	var gathering := str(e.get("type", "")) == AutumnGathering.TYPE
+	var rec := Traders.record(a, str(e.get("tid", ""))) if trader else (AutumnGathering.record(a) if gathering else record(a, str(e.get("sid", ""))))
 	if rec.is_empty():
 		return a._fail(pid, "")
 	if trader:
 		Traders.catch_up(a, rec)
+	elif gathering:
+		AutumnGathering.catch_up(a, rec)
 	else:
 		catch_up(a, rec)
 	TraderAnger.expire(a, rec)
@@ -751,6 +757,7 @@ static func step(a: GameAuthority, delta: float) -> void:
 		if not (out[sid] as Array).is_empty():
 			keep_fire(a, s)
 	Traders.step(a)
+	AutumnGathering.step(a)
 	Smithies.settle_first(a)
 	FrameTimes.add(FT_STEP, t0)
 
@@ -980,6 +987,9 @@ static func _let_out(a: GameAuthority, e: Dictionary) -> void:
 static func took_piece(a: GameAuthority, pid: int, b: Vector3i, res: Dictionary) -> Dictionary:
 	if a is ReplicaAuthority or a.world == null:
 		return {}
+	var gathering := AutumnGathering.took_piece(a, pid, b, res)
+	if not gathering.is_empty():
+		return gathering
 	var s := SettlementSites.nearest(a.world, Vector3(b) + Vector3(0.5, 0, 0.5), 20.0)
 	if s.is_empty():
 		return {}

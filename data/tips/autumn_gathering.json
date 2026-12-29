@@ -1,0 +1,6 @@
+{
+	"_about": "First-time tip for the autumn gathering (FirstTips; form in data/tips.json). It brings up the guide page in data/guide/autumn_gathering.json.",
+	"tips": {
+		"autumn_gathering": {"page": "autumn_gathering", "when": {"aim_entity": ["gathering_person"]}, "text": "The autumn gathering: winter goods at their worth, and the elder marks camps on a bark map. It lasts three days."}
+	}
+}
