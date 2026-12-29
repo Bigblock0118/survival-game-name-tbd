@@ -40,6 +40,8 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		b.acts.append(["Hold RMB", "Spin fibre or ply two threads (empty hand)", c.held() == null])
 		b.acts.append(["E", "Open the distaff", true])
 		return
+	if StoreCheck.has_food(e):
+		b.acts.append(["I", "Judge how long the food will last", true])
 	b.acts.append(["E", "Open it (Hitch up to drag it)" if Haulers.is_hauler(e) and not Carts.is_cart(e) else "Open it", true])
 	if Haulers.is_hauler(e):
 		b.acts.append(_drag_act(c, e))
