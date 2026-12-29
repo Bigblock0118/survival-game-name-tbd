@@ -2,6 +2,9 @@
 	"_about": "First-time tip for crafts worked place by place (HandMoves; form in data/tips.json). It brings up the guide page in data/guide/hand_moves.json.",
 	"tips": {
 		"hand_moves": {"page": "hand_moves", "when": {"have": ["haft", "stake", "cordage"]}, "text": "Stakes, torches and axes are worked by hand: sweep over the marks on the piece, the gold one first."},
-		"melt_resin": {"page": "hand_moves", "when": {"have": ["spruce_resin"]}, "text": "Make pitch on a stone by a fire: push each lump to the warm side, then leave it once it shines."}
+		"melt_resin": {"page": "hand_moves", "when": {"have": ["spruce_resin"]}, "text": "Make pitch on a stone by a fire: push each lump to the warm side, then leave it once it shines."},
+		"stone_by_hand": {"page": "hand_moves", "when": {"have": ["sandstone_slab", "granite_slab", "basalt_slab"]}, "text": "Work a slab by hand: hold left click and strike from mark to mark, then rub it smooth."},
+		"bone_by_hand": {"page": "hand_moves", "when": {"have": ["bone_splinter", "antler", "antler_blank"]}, "text": "Cut the dark part of bone or antler away with a flake, then rub the point sharp from the gold mark on."},
+		"metal_by_hand": {"page": "hand_moves", "when": {"have": ["cast_axe_head", "cast_knife_blade", "cast_chisel", "native_copper", "copper_bar"]}, "text": "Hammer copper from mark to mark: skip none along an edge, then rub it bright. Hold R to haft it."}
 	}
 }
