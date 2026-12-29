@@ -45,7 +45,7 @@ YAW = 24.0         # degrees the model is turned before it is drawn
 SEEN = 0.66        # VoxelItems.SEEN
 FRAME_M = 0.6      # the sprite quad's own size in metres (EntityViews._cross_quads)
 FAR_ART = "data/far_art.json"
-MODEL_FILES = ["assets/models/voxel_plants.json", "assets/models/voxel_scenes.json"]
+MODEL_FILES = ["assets/models/voxel_plants.json", "assets/models/voxel_scenes.json", "assets/models/voxel_plants_pulses.json"]
 # The face shades (top, the two sides turned toward and away from the light).
 SHADE_TOP = 1.0
 SHADE_A = 0.86

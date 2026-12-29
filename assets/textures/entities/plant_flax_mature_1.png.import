@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bj0ey7eip32ne"
+path="res://.godot/imported/plant_flax_mature_1.png-ece967f07a57a244fce5ee1060a44242.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_flax_mature_1.png"
+dest_files=["res://.godot/imported/plant_flax_mature_1.png-ece967f07a57a244fce5ee1060a44242.image"]
+
+[params]
+

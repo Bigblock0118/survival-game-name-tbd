@@ -498,14 +498,21 @@ static func harvest(a: GameAuthority, pid: int, id: int, e: Dictionary, quiet :=
 		var whole := maxi(1, roundi(float(gg["count"]) * mult))
 		gg["count"] = maxi(1, roundi(float(gg["count"]) * mult * keep))
 		lost += whole - int(gg["count"])
-		if bool(dom["became_domestic"]):
-			gg["item"] = str(dom["domestic_ears"])
-		elif int(dom["line"]) > 0:
-			gg[Domestication.KEY] = int(dom["line"])
+		if not bool(dom["on_seed"]):   # the gives are the seed (grain, peas, lentils)
+			if bool(dom["became_domestic"]):
+				gg["item"] = str(dom["domestic_ears"])
+			elif int(dom["line"]) > 0:
+				gg[Domestication.KEY] = int(dom["line"])
 		all.append(gg)
 	var seed: String = str(cc.get("seed", ""))
 	if seed != "" and int(cc.get("seed_back", 0)) > 0:
-		all.append({"item": seed, "count": maxi(1, roundi(float(cc["seed_back"]) * mult))})
+		var back := {"item": seed, "count": maxi(1, roundi(float(cc["seed_back"]) * mult))}
+		if bool(dom["on_seed"]):   # flax: the line is on the seed, not the stalks
+			if bool(dom["became_domestic"]):
+				back["item"] = str(dom["domestic_seed"])
+			elif int(dom["line"]) > 0:
+				back[Domestication.KEY] = int(dom["line"])
+		all.append(back)
 	for gg in all:
 		var stk := Gathering._give_stack(gg)
 		if (gg as Dictionary).has(Domestication.KEY):
@@ -530,8 +537,8 @@ static func harvest(a: GameAuthority, pid: int, id: int, e: Dictionary, quiet :=
 	elif bool(dom["advanced"]):
 		dom_note = "  Saved seed from this plot improves the line (%d/%d)." % [int(dom["line"]), Domestication.threshold()]
 	if not quiet:
-		a.feedback.emit(pid, "You harvest the %s: %s (it grew %s). It drew most on the soil's %s.%s%s" % [name.to_lower(), ", ".join(got), fit_word(fit),
-			SoilNutrients.nutrient_name(drawn), Reaping.lost_note(lost), dom_note])
+		a.feedback.emit(pid, "You harvest the %s: %s (it grew %s). It drew most on the soil's %s%s.%s%s" % [name.to_lower(), ", ".join(got), fit_word(fit),
+			SoilNutrients.nutrient_name(drawn), SoilNutrients.fixes_note(sp), Reaping.lost_note(lost), dom_note])
 	return {"ok": true, "action": "harvest", "count": got.size(), "mult": mult, "lost": lost, "drawn": drawn,
 		"line": int(dom["line"]), "became_domestic": bool(dom["became_domestic"])}
 
