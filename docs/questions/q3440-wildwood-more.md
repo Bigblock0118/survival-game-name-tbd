@@ -1,5 +1,7 @@
 # Questions 3440 to 3449: the rest of the wildwood (ash, maple, hornbeam, fruit trees, aurochs)
 
+Unanswered questions here are open as issue #1230: answer there.
+
 Raised by the wildwood's second part (`docs/roadmap/wildwood.md`), which Kyle asked for on 2026-12-23.
 That it is built is Kyle's direction; how each part works below is this branch's suggestion, built so it can be seen and played, and none of it is decided.
 Answered questions stay, marked answered, so their numbers are never reused.

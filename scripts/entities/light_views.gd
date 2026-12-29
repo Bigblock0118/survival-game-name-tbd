@@ -6,22 +6,24 @@ extends RefCounted
 ## where its flame burns with a child Node3D named "flame_at"
 ## (HeldModels builds the torch and lamp models with it). Look only.
 ##
-## Held lights cast shadows (asked for by Block) under the Graphics option
+## Held and placed lights cast shadows (asked for by Block) under the Graphics option
 ## "Firelight shadows", like fires: each holder (you, or another player) has
 ## its own visual layer (HOLDER_LAYERS, `mark_holder`) that its own light
 ## leaves out of its shadows (`shadow_caster_mask`), so the hand, arm and
 ## torch holding it don't throw a huge shadow over everything. Only the
-## nearest MAX_SHADOWED held lights to the camera cast shadows at once
+## nearest MAX_SHADOWED held and placed lights to the camera cast shadows at once
 ## (`pick_shadows`, each frame from main); the rest still light.
 
+## Layer 16 carries placed torch and lamp bodies without the world layer.
+const PLACED_LAYER := 1 << 15
 const FLAME := "lit_flame"
-## Held lights, for pick_shadows.
-const HELD_GROUP := "held_light"
+## Held and placed lights, for pick_shadows.
+const LIGHT_GROUP := "torch_and_lamp"
 ## Visual layers 17 to 20: slot 0 is the local player (first-person tool and
 ## hands), 1 to 3 other players in co-op (2 to 4 players). Everything is also
 ## on layer 1, so cameras and the sun see it as before.
 const HOLDER_LAYERS: Array[int] = [1 << 16, 1 << 17, 1 << 18, 1 << 19]
-## How many held lights cast shadows at once (each omni shadow costs a
+## How many held and placed lights cast shadows at once (each omni shadow costs a
 ## shadow-atlas slot and six views of the scene around it).
 const MAX_SHADOWED := 2
 
@@ -34,9 +36,8 @@ static func anchor(model: Node) -> Node3D:
 
 
 ## Show or clear the flame at `at` for the glow Lights.glow gave ({} = out).
-## Rebuilds only when the kind or reach changes. `holder_layer` (one of
-## HOLDER_LAYERS) makes it a held light: it may cast shadows (pick_shadows),
-## never from things on that layer. 0 = a light set in the ground, no shadows.
+## Rebuilds only when the kind or reach changes. A zero holder layer
+## means a placed light, which excludes the placed models from its shadows.
 static func set_lit(at: Node3D, g: Dictionary, holder_layer := 0) -> void:
 	if at == null:
 		return
@@ -72,10 +73,10 @@ static func set_lit(at: Node3D, g: Dictionary, holder_layer := 0) -> void:
 	light.omni_range = float(g["range_m"])
 	light.light_energy = float(g["energy"])
 	light.shadow_enabled = false
-	if holder_layer != 0:
-		light.shadow_caster_mask = 0xFFFFFFFF & ~holder_layer
-		light.shadow_blur = 1.5
-		light.add_to_group(HELD_GROUP)
+	var excluded := holder_layer if holder_layer != 0 else PLACED_LAYER
+	light.shadow_caster_mask = 0xFFFFFFFF & ~excluded
+	light.shadow_blur = 1.5
+	light.add_to_group(LIGHT_GROUP)
 	light.position.y = 0.12 if torch else 0.05
 	f.add_child(light)
 	# Flicker: a loop of small random changes (a torch more than a lamp).
@@ -110,19 +111,29 @@ static func mark_holder(root: Node, layer: int) -> void:
 		mark_holder(c, layer)
 
 
-## Let the MAX_SHADOWED held lights nearest to `from` (the camera) cast
+## Let the MAX_SHADOWED held and placed lights nearest to `from` (the camera) cast
 ## shadows when `on` (Graphics "Firelight shadows"); the rest don't.
 static func pick_shadows(tree: SceneTree, from: Vector3, on: bool) -> void:
 	if tree == null:
 		return
-	var lights: Array = []
-	for n in tree.get_nodes_in_group(HELD_GROUP):
-		var l := n as OmniLight3D
-		if l != null and l.is_inside_tree():
-			lights.append([l.global_position.distance_squared_to(from), l])
-	lights.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
-	for i in lights.size():
-		var l: OmniLight3D = lights[i][1]
-		var want := on and i < MAX_SHADOWED
-		if l.shadow_enabled != want:
-			l.shadow_enabled = want
+	# Keep only the nearest candidates as we go, even in a room full of lamps.
+	var lights := tree.get_nodes_in_group(LIGHT_GROUP)
+	var nearest: Array[OmniLight3D] = []
+	var distances: Array[float] = []
+	if on:
+		for node in lights:
+			var light := node as OmniLight3D
+			var distance := light.global_position.distance_squared_to(from)
+			var slot := distances.bsearch(distance, false)
+			if slot >= MAX_SHADOWED:
+				continue
+			distances.insert(slot, distance)
+			nearest.insert(slot, light)
+			if nearest.size() > MAX_SHADOWED:
+				distances.pop_back()
+				nearest.pop_back()
+	for node in lights:
+		var light := node as OmniLight3D
+		var want := light in nearest
+		if light.shadow_enabled != want:
+			light.shadow_enabled = want

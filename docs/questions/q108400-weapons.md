@@ -1,5 +1,7 @@
 # Questions 108401 to 108499
 
+Unanswered questions here are open as issue #1209: answer there.
+
 Raised by weapons, shields and armour (pull request 1084, asked for by Kyle, 2026-12-28; `docs/design/weapons.md`).
 
 108401. **Do bandits and band people carry the new weapons and shields?** Not built: they fight with what pull request 1034 gives them. Options: (a) some bandits carry a war club, a sling or a hide shield, and metal only later in a world (recommended, since the fight is to be tuned again after the weapons); (b) every kind of weapon from the start; (c) no. Open.

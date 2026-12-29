@@ -1,5 +1,7 @@
 # Questions 4950 to 4959: coast and shore survival
 
+Unanswered questions here are open as issue #1259: answer there.
+
 Kyle picked eight coast features on 2026-12-24 (salt making, driftwood and flotsam, shell tools and beads, sea caves and tide pools, tides that cut you off, sea fog, fishing from canoes, bird cliffs) and left out shell middens.
 Questions 4950 to 4957 were put to him with a recommendation each, and he answered "all recommended" (2026-12-24).
 The numbers built for them are this branch's first draft and may change after a playtest.

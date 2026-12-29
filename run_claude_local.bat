@@ -35,7 +35,7 @@ for /f "delims=" %%b in ('git rev-parse --abbrev-ref HEAD') do set BRANCH=%%b
 if /i "%BRANCH%"=="main" goto onmain
 if /i "%BRANCH%"=="master" goto onmain
 
-claude --settings .claude\local_ai_settings.json --append-system-prompt "You are a small local model working on this Godot 4.8 GDScript game. Before your first edit, read CONVENTIONS.md and follow it. Work in small steps, read a file before editing it, run the smoke test after each change, and ask before committing or pushing. Never commit or push to main, never change git config, never use --no-verify, and never add notes, logs or helper scripts to the repository. Before fixing a bug, grep for the function you think is missing or wrong and confirm the cause."
+claude --settings .claude\local_ai_settings.json --append-system-prompt "You are a small local model working on this Godot 4.8 GDScript game. Before your first edit, read CLAUDE.md and follow it. Work in small steps, read a file before editing it, run the smoke test after each change, and ask before committing or pushing. Never commit or push to main, never change git config, never use --no-verify, and never add notes, logs or helper scripts to the repository. Before fixing a bug, grep for the function you think is missing or wrong and confirm the cause."
 endlocal
 goto :eof
 

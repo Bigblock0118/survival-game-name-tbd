@@ -23,12 +23,12 @@ static func cfg() -> Dictionary:
 
 
 ## Puts data/hand_moves/*.json (one file per slice) into `hm`: "looks",
-## "shapes" and "sets" beside its own, and each recipe of a "groups" entry as a recipe of
-## its own. A name given twice is an error.
+## "shapes", "sets" and "forms" beside its own, and each recipe of a "groups" entry as a
+## recipe of its own. A name given twice is an error.
 static func merge_parts(hm: Dictionary, errors: Array[String]) -> void:
 	for path in DataParts.files(PARTS_DIR):
 		var d := DataParts.read(path, errors)
-		var add := {"looks": d.get("looks", {}), "shapes": d.get("shapes", {}), "sets": d.get("sets", {}), "recipes": {}}
+		var add := {"looks": d.get("looks", {}), "shapes": d.get("shapes", {}), "sets": d.get("sets", {}), "forms": d.get("forms", {}), "recipes": {}}
 		for g: Dictionary in d.get("groups", []):
 			var entry := g.duplicate()
 			entry.erase("recipes")
@@ -195,7 +195,7 @@ static func validate(hm: Dictionary, recipes: Dictionary, errors: Array[String])
 		if str(looks[k].get("hint", "")) == "":
 			errors.append("hand_moves.json: look '%s' needs a hint" % k)
 		if not HandMoveModels.LOOKS.has(k) and not HideMoveModels.LOOKS.has(k) and not ClayMoveModels.LOOKS.has(k) \
-				and not VesselMoveModels.LOOKS.has(k) and not HaftMoveModels.LOOKS.has(k):
+				and not VesselMoveModels.LOOKS.has(k) and not HaftMoveModels.LOOKS.has(k) and not PieceMoveModels.LOOKS.has(k):
 			errors.append("hand_moves.json: nothing draws look '%s'" % k)
 	for k in ["pace", "rough_loss", "rough_floor"]:
 		if not hm.has(k):
@@ -206,7 +206,7 @@ static func validate(hm: Dictionary, recipes: Dictionary, errors: Array[String])
 		if not recipes.has(rid):
 			errors.append("hand_moves.json: unknown recipe '%s'" % rid)
 			continue
-		var ss: Array = recipes[rid].get("stages", [])
+		var ss := Crafting.stages(recipes[rid])   # a repair is one stage
 		var ls: Array = c.get("stages", [])
 		var rods: Array = c.get("rods", [])
 		if ss.is_empty() or ls.size() != ss.size():
@@ -214,6 +214,9 @@ static func validate(hm: Dictionary, recipes: Dictionary, errors: Array[String])
 			continue
 		if c.has("clay"):
 			_validate_clay(hm, rid, c, ss, errors)
+			continue
+		if c.has("piece"):
+			PieceForms.validate(hm, rid, c, errors)
 			continue
 		if c.has("vessel"):
 			for l in ls:

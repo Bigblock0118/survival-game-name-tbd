@@ -1,5 +1,7 @@
 # Open questions 93711–93719: sea biomes and shellfish
 
+Unanswered questions here are open as issue #1268: answer there.
+
 Part of the open questions in `ROADMAP.md`; the plan is in `docs/roadmap/ocean-and-coasts.md` and the design in `docs/design/sea-life.md`.
 Claimed by the sea biomes branch (Claude Code, 2026-12-24).
 

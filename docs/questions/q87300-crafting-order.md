@@ -1,5 +1,7 @@
 # Questions 87301
 
+Unanswered questions here are open as issue #1264: answer there.
+
 Raised by listing the crafting choices in order of when they can be made (asked for by Block, 2026-12-25; pull request 873). See "Open questions" in `ROADMAP.md` for the rules.
 
 87301. **Headings on a long pick list.** Block's answer to question 836 kept category headings (Tools, Hunting and traps, Fire and light, ...) on lists of 8 rows or more, but a list in making order mixes the categories, so each heading would repeat.

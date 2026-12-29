@@ -363,6 +363,7 @@ func _on_net_joined(pid: int) -> void:
 	# A player new to this world (no look chosen yet) gets the start tips too (Block, 2026-12-25).
 	start_tips.start(hud, "", PlayerLook.needs_choice(authority, pid), bool(GameSettings.get_value("gameplay", "start_tips")))
 	CharacterCreator.open_if_needed(self)   # the first time in this world: choose a look (question 3201)
+	hud.reset_gains()
 	hud.message("Joined as %s. The host saves the game." % str(authority.players[pid].get("name", "")), 8.0)
 	# The first frames make the land around where the host has us, which can
 	# take seconds: they still belong to the loading screen.
@@ -685,7 +686,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if hud.death.visible or CharacterCreator.is_open(self):   # only the death screen's or the character creator's buttons while up
 		return
-	if KeyBinds.hit(event, "inventory") and not _menu_open:
+	if KeyBinds.hit(event, "inventory") and not _menu_open and not spectator.active:   # out of a one-life world there is no pack to open
 		if get_viewport().gui_get_focus_owner() is LineEdit:
 			return
 		_toggle_panel(inv_panel)
@@ -931,7 +932,9 @@ func _jump_far(at: Vector3, title: String, on_ground := false) -> void:
 
 ## M: read the map in hand (or in the map slot) full-screen (Maps).
 func _toggle_map() -> void:
-	if _menu_open or map_panel.visible:
+	if _menu_open:
+		return   # closing panels would hand the player their legs back behind the menu
+	if map_panel.visible:
 		_close_panels()
 		return
 	_close_panels()
@@ -1090,7 +1093,7 @@ func _save(path: String, label: String, quick := false, final := false, before_s
 		SaveSlots.note_saved(world_id, clock.hours, _played_s)
 		_played_s = 0.0
 	else:
-		hud.message(r["error"])
+		hud.message(r["error"], 4.0, true)
 	return bool(r["ok"])
 
 
@@ -1111,7 +1114,7 @@ func _quickload() -> bool:
 		return false
 	var refusal := OneLife.reload_refusal(authority)
 	if refusal != "":
-		hud.message(refusal)
+		hud.message(refusal, 4.0, true)
 		return false
 	var path := SaveSlots.newest_save(world_id)
 	var err := "No save yet: Esc → Save (F5) makes one."
@@ -1124,7 +1127,7 @@ func _quickload() -> bool:
 		err = _load_save(path)
 		loading.finish()
 	if err != "":
-		hud.message(err)
+		hud.message(err, 4.0, true)
 		return false
 	if _menu_open:
 		_set_paused(false)
@@ -1138,6 +1141,7 @@ func _load_save(path: String) -> String:
 	var r := SaveSystem.load_game(path, world, entities, authority, clock)
 	if not r["ok"]:
 		return str(r["error"])
+	hud.reset_gains()   # what the save carries was not picked up just now
 	NetSync.park_absent(authority, [1])   # the save's other players wait aside until they join, playing alone too: standing in the world they got hungry, were hunted and kept land round them (2026-12-28)
 	_unlock_notes = UnlockNotes.new()   # what the save hasn't unlocked yet is news again
 	var pv: Dictionary = r["player_view"]

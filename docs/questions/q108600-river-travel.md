@@ -1,5 +1,7 @@
 # Questions 108601 to 108606: river travel by boat
 
+Unanswered questions here are open as issue #1211: answer there.
+
 Raised by the first draft of river travel (asked for by Kyle, 2026-12-28; `docs/design/canoes.md`, "On a river").
 These are suggestions, not decisions: each stays open until Block or Kyle answers it.
 Answered questions stay, marked answered, so their numbers are never reused.

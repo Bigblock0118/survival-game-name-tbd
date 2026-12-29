@@ -58,5 +58,5 @@ The rules are "Engine and code" and "Workflow" in `CLAUDE.md`; this is the list 
 
 - The system's file in `docs/design/` (and a line in `docs/design/README.md` for a new system, in its sorted place).
 - The part's file in `docs/roadmap/`, with status as it is on `main`.
-- A report in `docs/report/<yyyy-mm-dd>-<topic>.md`.
+- What was built and why, in the pull request description (no report file).
 - Choices the plan doesn't cover: skill `open-question`.

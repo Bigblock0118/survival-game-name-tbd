@@ -6385,9 +6385,9 @@ func _test_m3_survival() -> void:
 	_select("cattail_root")
 	var r := authority.request_eat(1, "")
 	check(r.get("ok", false) and _approx(float(authority.vitals(1)["kcal"]), 600.0) and _have("cattail_root") == 9, "eating a cattail root: +100 kcal, one fewer")
-	r = authority.request_place(1, "", {})
-	check(r.get("ok", false) and _have("cattail_root") == 8, "right-click with food selected eats it")
-	var ate := 2
+	authority.request_place(1, "", {})
+	check(_have("cattail_root") == 9, "a quick right click with food selected doesn't eat it: held, it does (EatHold; Block, 2026-12-28)")
+	var ate := 1
 	while authority.request_eat(1, "").get("ok", false):
 		ate += 1
 	check(ate == 7 and _have("cattail_root") == 3, "the stomach holds about 7 roots, then you're full")

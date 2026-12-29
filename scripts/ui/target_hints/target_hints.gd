@@ -41,10 +41,28 @@ static func info(c: HintCtx) -> Array:
 			b.acts.append(["Hold E", TakeUp.label(e), true])   # pick it up whole (Block, 2026-12-19)
 		var rmb := RmbHints.action(c, t)
 		if not rmb.is_empty():
+			if rmb[0] == "RMB" and RightClick.picks_up(c.authority, t, false, c.pid, c.held()):
+				rmb[0] = "Shift+RMB"   # a plain right click picks it up
 			b.acts.append(rmb)
+		_add_eating(c, b)
 		return b.result()
 	VoxelHints.fill(c, b)
+	_add_eating(c, b)
 	return b.result()
+
+
+## Holding right click eats the food in hand wherever it is aimed (EatHold),
+## so the box says so beside what a tap does here.
+static func _add_eating(c: HintCtx, b: HintBox) -> void:
+	var st = c.held()
+	if st == null or not Lifting.held(c.authority, c.pid).is_empty():
+		return
+	for act in b.acts:
+		if act[0] == "Hold RMB":
+			return
+	var row := ItemHints.eat_row(c, st)
+	if not row.is_empty():
+		b.acts.append(row)
 
 
 ## The one-line form of the box ("title  -  detail  -  [key] action ...").
