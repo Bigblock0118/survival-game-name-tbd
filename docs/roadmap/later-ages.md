@@ -67,7 +67,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   - Farming: an ard or plough (with draft animals), fertilizing at scale, irrigation, larger-scale farming.
   - Straw-tempered bloomery linings (decided by Block; see "Tall grass" under M4).
   - **Treadle spinning wheel (decided by Block, question 1562, 2026-12-21: yes, in the iron age):** a foot-driven wheel that spins faster than the hand-turned great wheel and leaves both hands free to draft the fibre.
-    Not built: it needs iron for its working parts, and there is no iron yet, so it waits on this stage (the great wheel, `docs/design/cordage.md`, is the Stone Age and copper one).
+    First draft on main (pull request 1318, carrying 1178): `treadle_wheel` with forged `iron_flyer` (wrought iron only), reusing `SpinningWheels` (`docs/design/spinning-and-weaving.md`); art preview waits on Block's look.
 - **Lighting through the ages (decided by Block):** after M5's torches, candles, lanterns and other light sources used in history, changing with each age.
 
 - **Suggested additions (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 332):**

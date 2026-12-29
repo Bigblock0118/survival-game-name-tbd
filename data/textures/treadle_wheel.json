@@ -1,0 +1,7 @@
+{
+	"_about": "Icons of the iron flyer and treadle spinning wheel, drawn by tools/items/treadle_wheel_art.py. Ground boxes live in assets/models/voxel_items_treadle_wheel.json (VoxelItems.VOXEL_TREADLE_WHEEL); placed view is built by SpinningWheelModel.",
+	"items": {
+		"iron_flyer": "iron_flyer",
+		"treadle_wheel": "treadle_wheel"
+	}
+}
