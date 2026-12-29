@@ -1,0 +1,6 @@
+{
+	"_about": "First-time tip for the first frost (FirstTips; form in data/tips.json). It brings up the guide page in data/guide/winter_signs.json.",
+	"tips": {
+		"winter_signs": {"page": "winter_signs", "when": {"aim": ["frost"]}, "text": "Frost on the ground: the cold is coming. Put food and firewood by while you can."}
+	}
+}

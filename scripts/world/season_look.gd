@@ -115,6 +115,7 @@ static func card_lift() -> Vector3:
 	return Vector3(float(l[0]), float(l[1]), float(l[2]))
 
 
-## Sets the shader global from the clock at a latitude (WeatherView).
-static func apply(hours: float, lat: float) -> void:
+## Sets the shader globals from the clock at a latitude and height (WeatherView).
+static func apply(hours: float, lat: float, cool := 0.0) -> void:
 	RenderingServer.global_shader_parameter_set("season_look", state(hours, lat))
+	RenderingServer.global_shader_parameter_set("frost_look", WinterSigns.frost(hours, lat, cool))

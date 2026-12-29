@@ -4,7 +4,7 @@ the HUD and field guide draw it, so nine-patch corners stay in proportion.
     python3 tools/ui/import_ui_art.py /path/to/survival_ui_art_v01
 
 Writes assets/ui/*.png, assets/fonts/*.ttf (+ licences) and the guide plates
-in assets/guide/. Margins below are the pack's SPRITE_MANIFEST margins times
+in assets/guide/, then soots the frames (soot_ui_art.py). Margins below are the pack's SPRITE_MANIFEST margins times
 the scale; UiStyle uses the same numbers (UiStyle.ART).
 """
 import os
@@ -12,6 +12,8 @@ import shutil
 import sys
 
 from PIL import Image
+
+from soot_ui_art import soot_all
 
 SCALES = {
     # name in the pack: (scale, output name)
@@ -66,6 +68,7 @@ def main(pack, repo):
                     os.path.join(repo, "assets", "guide", out + ".png"))
     for f in FONTS:
         shutil.copy(os.path.join(pack, "fonts", f), os.path.join(repo, "assets", "fonts", f))
+    soot_all(ui)   # the dreary mood
 
 
 if __name__ == "__main__":

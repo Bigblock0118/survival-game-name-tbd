@@ -110,6 +110,6 @@ static func _forgets(t) -> void:
 	h.reached["fire"] = true
 	h.dismissed["shelter"] = true
 	h.forget()
-	t.check(g.done.is_empty() and h.reached.is_empty() and h.dismissed.has("shelter"), "goals and hints start from the loaded world, and what was hidden stays hidden")
+	t.check(g.done.is_empty() and h.reached.is_empty() and h.dismissed.is_empty(), "goals and hints start from the loaded world, whose record says what is hidden")
 	var src := (load("res://scripts/main.gd") as GDScript).source_code.get_slice("func _load_save", 1).get_slice("\nfunc ", 0)
 	t.check(src.contains("player.forget()") and src.contains("goals.forget()") and src.contains("hints.forget()"), "main does so after every load")

@@ -372,20 +372,20 @@ func _new_page() -> void:
 	var name_edit := _field("World name", SaveSlots.next_name())
 	name_edit.name = "WorldName"
 	name_edit.max_length = SaveSlots.NAME_MAX
-	var note := _note("Early spring, day 1. You start with nothing, near a stream. Every new world is different, and keeps its own save and autosaves.")
+	var note := _note("Day 1, early spring. You start near a stream with nothing. Each world is new and saves on its own.")
 	note.name = "Note"
 	# One life only (Block, question 1062): the first death ends the world.
 	one_life_on = false
 	var ol := CheckButton.new()
 	ol.name = "OneLife"
-	ol.text = "One life only (the first death ends this world for good)"
+	ol.text = "One life: if you die, this world ends"
 	ol.toggled.connect(func(on: bool): one_life_on = on)
 	_box.add_child(ol)
 	# The testing tools, off unless ticked (Block, 2026-12-28; Cheats).
 	cheats_on = false
 	var ch := CheckButton.new()
 	ch.name = "AllowCheats"
-	ch.text = "Allow debug / cheats (F6 menu, flying, skipping time)"
+	ch.text = "Cheats: F6 menu, flying, skipping time"
 	ch.toggled.connect(func(on: bool): cheats_on = on)
 	_box.add_child(ch)
 	_host_rows()
@@ -654,7 +654,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _host_rows() -> void:
 	var sw := CheckButton.new()
 	sw.name = "Host"
-	sw.text = "Host for co-op (others can join this world)"
+	sw.text = "Co-op: let others join this world"
 	sw.button_pressed = host_on
 	_box.add_child(sw)
 	var r := _row()

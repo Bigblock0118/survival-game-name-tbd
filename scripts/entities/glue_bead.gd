@@ -56,6 +56,6 @@ static func _material(with: String, cache: Dictionary) -> Material:
 
 
 static func _mesh() -> Mesh:
-	var g := VoxelShapes.new(0.006)
+	var g := VoxelShapes.new(0.006, true)
 	g.ball(Vector3.ZERO, 0.012, Color.WHITE, Vector3(1.0, 0.7, 1.0))
 	return g.mesh()

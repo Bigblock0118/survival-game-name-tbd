@@ -12,6 +12,8 @@ extends GameAuthority
 const FORWARDED := {
 	"request_set_body": [TYPE_STRING],
 	"request_set_look": [TYPE_DICTIONARY],
+	"request_hide_hint": [TYPE_STRING],
+	"request_show_hints": [],
 	"request_sneak": [TYPE_BOOL],
 	"request_guard": [TYPE_BOOL],
 	"request_climb": [TYPE_BOOL],
@@ -259,6 +261,14 @@ func request_set_body(_pid: int, body: String) -> Dictionary:
 
 func request_set_look(_pid: int, look: Dictionary) -> Dictionary:
 	return _send("request_set_look", [look])
+
+
+func request_hide_hint(_pid: int, id: String) -> Dictionary:
+	return _send("request_hide_hint", [id])
+
+
+func request_show_hints(_pid: int) -> Dictionary:
+	return _send("request_show_hints", [])
 
 
 func request_swing(_pid: int, target: Dictionary) -> Dictionary:

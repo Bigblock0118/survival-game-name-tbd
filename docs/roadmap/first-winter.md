@@ -1,7 +1,7 @@
 # The first winter as the big goal, and landmarks (plan)
 
 Part of the plan in `ROADMAP.md`.
-Partly built: the autumn nut harvest (step 1).
+Partly built: the autumn nut harvest (step 1) and the signs of winter (step 2).
 
 ## Direction
 
@@ -26,7 +26,8 @@ Already in: day length, the autumn look, frost kill, snow and ice, cellars, snow
 
 1. Autumn harvest (built): acorns and beech nuts fall in autumn only, 12 to a patch, and fall again while autumn lasts ([design](../design/first-winter.md)).
    Spring and summer have none either, so a new world has no nuts until its first autumn.
-2. Signs of winter: autumn frost on the ground, geese leaving, a thought when looking at the sky, camp elders talking of winter.
+2. Signs of winter (built): autumn frost on the ground, geese flying south, a thought when looking at the sky, camp people talking of winter ([design](../design/first-winter.md)).
+   The flight is a sign only; grey geese stay and can be hunted all winter (Block, 2026-12-29).
 3. Judging the stores: inspecting stored food says roughly how many days it will last, and the journal notes the first spring reached.
 
 Migrating herds are left out of these steps.

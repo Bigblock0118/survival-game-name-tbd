@@ -106,7 +106,7 @@ func setup(a: GameAuthority, p: Player) -> void:
 	outer.add_child(UiStyle.title("Inventory"))
 	_hint = Label.new()
 	var hint := _hint
-	hint.text = "Drag: move, join, or drop off screen  ·  Ctrl+drag: just one  ·  Shift+click: send across, or put on  ·  Right-click: split, or put one down while dragging  ·  Tab / Esc closes"
+	hint.text = "Drag: move or join  ·  Drag off screen: drop  ·  Ctrl+drag: one  ·  Shift+click: move across or wear  ·  Right-click: split  ·  Tab / Esc closes"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	outer.add_child(hint)
@@ -786,7 +786,7 @@ func _on_hover(addr: String) -> void:
 ## time the inventory opens; stack sizes and wear are in the field guide's
 ## carrying page (Block, question 2710).
 static func empty_help() -> String:
-	return "Hover over an item to see its details.\n\nQuality tiers: Poor <25, Crude 25-45, Fair 45-65, Good 65-85, Fine 85+."
+	return "Point at an item to read about it.\n\nQuality: Poor under 25, Crude from 25, Fair from 45, Good from 65, Fine from 85."
 
 
 func _show_details() -> void:

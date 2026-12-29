@@ -22,10 +22,14 @@ const META := "survival_voxel_shapes"
 
 var v := 0.02
 var cells := {}   # Vector3i -> Color
+var worn := ModelWear.USED
 
 
-func _init(cell: float = 0.02) -> void:
+## `natural`: not a made thing (a nest, shore life, food, fire), so its mesh
+## has no wear (ModelWear).
+func _init(cell: float = 0.02, natural := false) -> void:
 	v = maxf(cell, 0.002)
+	worn = ModelWear.NONE if natural else ModelWear.USED
 
 
 ## The cell holding point p.
@@ -185,7 +189,7 @@ func mesh() -> Mesh:
 	for k: Vector3i in cells:
 		var c: Color = cells[k]
 		tone[k] = VoxelItems.seen(c)
-	return VoxelItems.grid_mesh(tone, v, Vector3.ZERO)
+	return VoxelItems.grid_mesh(tone, v, Vector3.ZERO, false, "", true, 0.0, worn)
 
 
 ## A node drawing the mesh.

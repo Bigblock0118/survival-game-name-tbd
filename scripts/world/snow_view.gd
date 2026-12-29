@@ -277,7 +277,8 @@ func update(hours: float, cam: Vector3) -> void:
 	block_mat.set_shader_parameter("tide_m", world.tide_m if world != null else 0.0)
 	_show_holes(hours, cam)
 	SeaWaves.to_shader(water_mat, world, cam, hours)
-	if snow_any < 0.05 and ground_wet < PUDDLE_WET:
+	# Frost needs the cover map too: none under a roof.
+	if snow_any < 0.05 and ground_wet < PUDDLE_WET and WinterSigns.frost(hours, lat, cool) < 0.01:
 		_build_row = -1
 		return
 	var want := Vector2i(floori((cam.x - WIN * 0.5) / STEP) * STEP, floori((cam.z - WIN * 0.5) / STEP) * STEP)
