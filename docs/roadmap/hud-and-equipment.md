@@ -27,6 +27,8 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
   "Overall should be simplified, health hunger/thirst. body temp, wet, and exhaustion should be indicated but it doesn't need a full bar", with exact data on an inventory screen (pull request 1129).
   Meters top left, the date and time box moved to bottom left, bars keep their numbers in less bright colours, hunger as a percentage with calories and nutrition in a menu.
   Block OK'd the look on a mock-up before it was built.
+- **Date box beside the hotbar (asked for by Block, 2026-12-29; first draft on main (the pull request that adds `HudBottom`)).**
+  "The box on the bottom left should land next to the hotbar not above it", said of a 1280×720 picture.
 - **Minimap and block coordinates (asked for by Block, 2026-12-28).** "We need to also improve the mini map display, and add a toggle for block coordinates."
   Block picked "Build it as drawn" on the mock-up (birch bark map): colour washes for water, woods and rock, compass points, a scale bar and the facing, with coordinates off until N or Options switch them on.
   First draft on main (pull request 1130).

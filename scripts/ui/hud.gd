@@ -223,6 +223,8 @@ var _tips_list: VBoxContainer
 var _tips: Array = []           # [label, seconds left, text]; only the first shows
 var _progress: ProgressBar
 var _bottom: HBoxContainer
+var _bottom_fit := HudBottom.new()
+var _row := Rect2()   # where the hotbar row is drawn (`HudBottom`)
 var _hotbar: HBoxContainer
 var _slots: Array[ItemSlot] = []
 var _held: Label
@@ -616,8 +618,8 @@ func _place_pin(vs: Vector2, right: float) -> void:
 		return
 	pin_box.size = pin_box.get_combined_minimum_size()
 	var at := Vector2(right - pin_box.size.x - 14.0, vs.y - pin_box.size.y - 12.0)
-	if at.x < _bottom.position.x + _bottom.size.x + 16.0:
-		at.y = _bottom.position.y - pin_box.size.y - 16.0
+	if at.x < _row.end.x + 16.0:
+		at.y = _row.position.y - pin_box.size.y - 16.0
 	pin_box.position = at
 	_captions.position.y = minf(_captions.position.y, at.y - _captions.size.y - 8.0)
 
@@ -649,15 +651,13 @@ func _process_step(delta: float) -> void:
 	var inset := GameSettings.hud_inset(vs)
 	var left := 14.0 + inset
 	var right := vs.x - inset
-	_clock_panel.position.x = left
 	_minimap.size = _minimap.get_combined_minimum_size()
 	_minimap.position.x = right - _minimap.size.x - 12.0
 	_perf.position.x = right - 420.0
-	_bottom.size = _bottom.get_combined_minimum_size()
-	_bottom.position = Vector2(roundf((vs.x - _bottom.size.x) * 0.5), vs.y - _bottom.size.y - 12.0)
+	_row = _bottom_fit.place(vs, left, _bottom, _held_use, _hotbar, _clock_panel)   # the row and the date box beside it
 	_target_box.size = _target_box.get_combined_minimum_size()
 	var drop := vs.y * 0.5 if target_bottom else (34.0 if not target_low else vs.y * 0.17)   # kept above the hotbar below
-	_target_box.position = Vector2(roundf((vs.x - _target_box.size.x) * 0.5), roundf(minf(vs.y * 0.5 + drop, vs.y - _target_box.size.y - _bottom.size.y - 16.0)))
+	_target_box.position = Vector2(roundf((vs.x - _target_box.size.x) * 0.5), roundf(minf(vs.y * 0.5 + drop, vs.y - _target_box.size.y - _row.size.y - 16.0)))
 	# A new target waits a moment, then fades and slides in, so panning over
 	# grass and pebbles doesn't flicker (Block, 2026-12-28).
 	_target_age += delta
@@ -665,21 +665,14 @@ func _process_step(delta: float) -> void:
 	_target_box.modulate.a = shown
 	_target_box.position.y += roundf((1.0 - shown) * SLIDE)
 	_hotbar_plate.visible = _bottom.visible
-	_hotbar_plate.position = _bottom.position - Vector2(14, 8)
-	_hotbar_plate.size = _bottom.size + Vector2(28, 14)
+	_hotbar_plate.position = _row.position - HudBottom.PLATE
+	_hotbar_plate.size = _row.size + Vector2(28, 14)
 	_vitals_panel.position = Vector2(left, 12.0)
 	_vitals_panel.size = _vitals_panel.get_combined_minimum_size()
-	# The date box sits in the bottom left corner, or above the hotbar when the
-	# window is too narrow for both side by side.
-	_clock_panel.size = _clock_panel.get_combined_minimum_size()
-	var floor_y := vs.y - 12.0
-	if left + _clock_panel.size.x > _hotbar_plate.position.x - 4.0:
-		floor_y = _hotbar_plate.position.y - 6.0
-	_clock_panel.position.y = floor_y - _clock_panel.size.y
 	var above_clock := maxf(_clock_panel.position.y - 8.0, minf(vs.y - 12.0, 120.0))   # chat and messages stack over it, never off a tiny window
 	_msg_box.size = _msg_box.get_combined_minimum_size()
-	chat_rect = Rect2(left, above_clock, _bottom.position.x - left - 16.0, 0.0)
-	var msg_floor := minf(above_clock, _bottom.position.y - 16.0)
+	chat_rect = Rect2(left, above_clock, _row.position.x - left - 16.0, 0.0)
+	var msg_floor := minf(above_clock, _row.position.y - 16.0)
 	if chat_height > 0.0:
 		msg_floor = minf(msg_floor, above_clock - chat_height - 10.0)
 	_msg_box.position = Vector2(left, msg_floor - _msg_box.size.y)
@@ -691,7 +684,7 @@ func _process_step(delta: float) -> void:
 		_target_box.position.x = maxf(_target_box.position.x, left + _msg_box.size.x + 8.0)   # a small window: beside the messages, off the piece
 	_step_tips(delta)
 	_captions.size = _captions.get_combined_minimum_size()
-	_captions.position = Vector2(right - _captions.size.x - 14.0, _bottom.position.y - _captions.size.y - 16.0)
+	_captions.position = Vector2(right - _captions.size.x - 14.0, _row.position.y - _captions.size.y - 16.0)
 	_place_pin(vs, right)
 	_place_card(vs, right, delta)
 	_place_thought(vs)
@@ -712,8 +705,8 @@ func _place_card(vs: Vector2, right: float, delta: float) -> void:
 	_tips_box.size = _tips_box.get_combined_minimum_size()
 	var x := right - _tips_box.size.x - 14.0
 	var floor_y := vs.y - 12.0
-	if x < _bottom.position.x + _bottom.size.x + 16.0:
-		floor_y = _bottom.position.y - 16.0
+	if x < _row.end.x + 16.0:
+		floor_y = _row.position.y - 16.0
 	if pin_box.visible:
 		floor_y = minf(floor_y, pin_box.position.y - 8.0)   # the pinned project keeps the corner
 	var y := floor_y - _tips_box.size.y
@@ -733,7 +726,7 @@ func _place_card(vs: Vector2, right: float, delta: float) -> void:
 func _place_thought(vs: Vector2) -> void:
 	if not _thought.visible:
 		return
-	var at := Vector2(roundf((vs.x - _thought.size.x) * 0.5), _bottom.position.y - _thought.size.y - 14.0)
+	var at := Vector2(roundf((vs.x - _thought.size.x) * 0.5), _row.position.y - _thought.size.y - 14.0)
 	if _target_box.visible and Rect2(at, _thought.size).intersects(Rect2(_target_box.position, _target_box.size)):
 		at.y = _target_box.position.y - _thought.size.y - 6.0
 	_thought.position = at
