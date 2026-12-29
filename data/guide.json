@@ -352,6 +352,7 @@
 						"The first copper anyone worked was never melted. Native copper, found as nuggets in a pan or freed from copper ore, is soft enough to hammer into shape cold, on a stone, with a {item:hammerstone}.",
 						"{img:cold_hammering}",
 						"[b]What you can make.[/b] Lay a {item:native_copper} on a rock and choose: a {item:copper_awl} ({recipe:copper_awl}) that pierces hide like a bone awl, two {item:copper_fishhook|fishhooks} ({recipe:copper_fishhooks}) to tie on a line as a {item:copper_hook_line} ({recipe:copper_hook_line}), which catches more fish than a gorge, three {item:copper_bead|beads} ({recipe:copper_beads}), or, from two nuggets, a {item:copper_blade} ({recipe:copper_blade}).",
+						"Lay {item:cordage} down and string three copper beads into a {recipe:copper_bead_necklace|necklace}. Wear it in the Neck slot to show your skill. It gives no warmth or protection.",
 						"[b]Hard, then brittle.[/b] Every blow makes copper harder. A few blows give a hard edge that holds well; too many make it brittle, and a brittle piece is weaker and wears out sooner.",
 						"[b]Annealing.[/b] Right-click a copper piece or tool onto a burning fire: it is heated to a dull red glow and quenched, and comes out soft again, ready to hammer. An annealed edge is soft until you hammer it hard again.",
 						"[b]Re-edging.[/b] A worn copper edge is hammered sharp again rather than knapped, and loses nothing. But each re-edging hardens it further: anneal it in a fire first, or it will turn brittle."
