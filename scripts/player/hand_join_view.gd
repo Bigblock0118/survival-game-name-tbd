@@ -79,7 +79,8 @@ func place() -> Transform3D:
 		var h := HandMoveModels.half(piece)
 		longest = maxf(maxf(h.x, h.z) * 2.0, h.y * 1.8)
 	if PieceMoveModels.handles(piece):
-		longest = PieceMoveModels.size(piece).x * 2.0
+		var s := PieceMoveModels.size(piece)
+		longest = maxf(s.x * 2.0, s.y * 4.0)   # a tall one is held smaller, so its top is in reach
 	var k := SPAN_M / longest
 	var at := AT + Vector3(0.0, LIFT if PieceMoveModels.handles(piece) else _raised(), 0.0)
 	return Transform3D(Basis(Vector3.RIGHT, deg_to_rad(TILT_ALL if _raised() > 0.0 else TILT)).scaled(Vector3(k, k, k)), at)

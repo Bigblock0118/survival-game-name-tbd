@@ -183,6 +183,7 @@ Systems, one file each:
 - [Wild foods and bees](wild-foods-and-bees.md): shellfish, grubs, nests, wild bees, kept hives, mead, the wild nest and brood comb (`BeeNests`), nests that move each spring and foretell the winter's snow (`BeeForecast`), honey, stings (`Stings`), hive raiders (`HiveRaiders`).
 - [Winter dangers](winter-dangers.md): blizzards (`Blizzards`), frostbite (`Frostbite`), hungry winter wolves (`Animals.at_season`), thin ice that cracks (`ThinIce`).
 - [Wind, storms and weather effects](wind-and-weather-effects.md): the `Wind` system, storms, lightning, rain and snow visuals, shader globals, wet look.
+- [Wood and tools by hand](wood-by-hand.md): beams, planks, walls, doors, shields and wooden tools hewn, split, carved, pegged and lashed place by place, and five mendings (`data/hand_moves/wood.json`, `PieceMoveModels`), first draft (pull request 1319).
 - [World details](world-details.md): springs, fords, marsh plants, cold water, unsafe pond water, generated entities.
 - [World layout and generation](world.md): map size, regions, rivers, streams, outcrops, mountain ranges and their tree line (`Mountains`), the endless map, latitude.
 - [World lighting](world-lighting.md): sky, sun and moon, eye adaptation, held-light shadows.
