@@ -22,6 +22,7 @@ The guide is [art_mood.md](../art_mood.md).
      The clear day look Block liked has today's textures under greyer light.
      Options: (a) **keep about today's colours and add soot and wear to made things, so only the weather drains the colour**; (b) tone textures down a little too, so even clear days look greyer than the trial's middle row.
      Recommended: (a).
+     **Answered by Block (2026-12-28): (a).**
 
 120006. **The mood's light values and how much of the dreary look each season gets:** the values in the guide's tables, with spring and summer overcast days at about half.
      **As built until a playtest (Block's rule, 2026-12-24).**

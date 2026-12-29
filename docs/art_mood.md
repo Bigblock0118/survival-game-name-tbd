@@ -35,7 +35,7 @@ So the draining of colour on a dreary day can't be one filter over the whole scr
 - For people, Block picked the "grim and sooty" level: colours clearly drained and soot on skin and clothes, while materials and dyes can still be told apart.
 - Keep the things listed under "What keeps its colour" saturated.
 - Don't add machine shapes to anything from an age without machines.
-- Whether redrawn block textures are also toned down is not settled (question 120005).
+- Redrawn textures keep about today's colours, and only dreary weather drains them (decided by Block, question 120005).
 
 ## Light, fog and colour strength (first draft)
 
