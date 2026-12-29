@@ -16,15 +16,19 @@ extends PanelContainer
 ## goal first": any one order suits only one point in progression): one tile
 ## per goal (Tools, Hunting and traps, ...) with how many things are ready,
 ## then a grid of recipe tiles inside the goal, earliest first, each with the
-## picture of what it makes and dimmed when something is missing. A short
-## list, or work already started, skips the goal tiles. Right click, Esc or Q
-## goes back from a goal to the goal tiles, and closes from them.
-## Recipe tiles come from CraftInWorld.rows (ordered and narrowed by
-## CraftChoices, headings left out: the dimmed tiles are the ones that can't
-## be made yet); "Show N more" lists what the held tool doesn't start. The
-## highlighted tile shows what it takes as icons with how many are carried,
-## short ones in red (Block, 2026-12-25). The choice goes out through signals
-## and main sends it to GameAuthority.
+## picture of what it makes, marked Ready or dimmed when something is missing,
+## and what the held tool starts at the top on a gold ground (Block,
+## 2026-12-28). A short list, or work already started, skips the goal tiles.
+## Right click, Esc or Q goes back from a goal to the goal tiles, and closes
+## from them. The first goal tile, "Last: <recipe>", takes what was made from
+## this stock last time straight away (Block, 2026-12-28).
+## A list of more than ten has a search box (Block, 2026-12-28): click it or
+## press / and type, and the tiles show what matches from every goal; Enter
+## takes the highlighted one, the up and down arrows move, Esc clears it.
+## Recipe tiles come from CraftInWorld.rows (ordered and marked by
+## CraftChoices). The highlighted tile shows what it takes as icons with how
+## many are carried, short ones in red (Block, 2026-12-25). The choice goes out
+## through signals and main sends it to GameAuthority.
 
 signal chosen(id: int, rid: String)
 signal take_back(id: int)
@@ -43,8 +47,11 @@ const TILE_NAME_PX := 12         # a tile's name, font size
 const TILE_NAME_LINES := 3       # lines a tile's name may take (tile_name)
 const VIEW_ROWS := 4          # rows of tiles visible at once; the grid scrolls past that
 const NEED_PX := 24.0         # an icon in the "takes" strip
+const LIQUID_ICON := "clay_pot"   # stands for a liquid part when none is carried
 const SHORT := Color(0.9, 0.45, 0.35)   # a part not carried in full
 const WIDTH := 372.0
+const READY := Color(0.55, 0.82, 0.5)   # the "Ready" badge
+const FIND_HINT := "Enter: take it  ·  Up and Down: move  ·  Esc: clear the search"
 const LIST_HINT := "Click or E: take it  ·  Wheel or WASD: move  ·  G: field guide  ·  Right click or Esc: back"
 const TILE_HINT := "Click or E: open  ·  Wheel or WASD: move  ·  Right click or Esc: close"
 
@@ -53,18 +60,21 @@ var pid: int:
 	get:
 		return authority.ui_pid if authority != null else 0
 var wp_id := -1
-var _rows: Array = []    # recipe tiles of the goal showing (no headings); [] on the goal tiles
+var _rows: Array = []    # recipe tiles of the goal showing, or what the search finds; [] on the goal tiles
 var _sel := 0
-var _show_all := false   # "Show N more" taken: list what the held tool doesn't start too
 var _tiles: Array = []   # the goal tiles (CraftInWorld.goals); empty for a short list
 var _on_tiles := false   # the goal tiles are showing, not a goal's recipes
 var _tsel := 0
 var _goal := ""          # the goal whose recipes are showing
 var _press := -1         # the tile the left button went down on
+var _find := ""          # letters typed in the search box
+var _from_tiles := false # the goal tiles were showing when the search began
+var _search: LineEdit
 var _title: Label
 var _scroll: ScrollContainer
 var _grid: GridContainer
 var _boxes: Array = []   # the StyleBoxFlat of each tile, restyled as the highlight moves
+var _gilt: Array[bool] = []   # which tiles lie on a gold ground
 var _needs: HBoxContainer
 var _detail: Label
 var _hint: Label
@@ -80,6 +90,13 @@ func setup(a: GameAuthority) -> void:
 	_title = Label.new()
 	UiStyle.heading(_title, 16)
 	box.add_child(_title)
+	_search = LineEdit.new()
+	_search.placeholder_text = "Search (/)"
+	_search.clear_button_enabled = true
+	_search.max_length = 40
+	_search.focus_mode = Control.FOCUS_CLICK   # the pad's D-pad moves over the tiles, never into the box (PadInput._focus_first)
+	_search.text_changed.connect(find)
+	box.add_child(_search)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -92,7 +109,7 @@ func setup(a: GameAuthority) -> void:
 	_scroll.add_child(_grid)
 	_needs = HBoxContainer.new()
 	_needs.add_theme_constant_override("separation", 8)
-	_needs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_needs.mouse_filter = Control.MOUSE_FILTER_PASS
 	box.add_child(_needs)
 	_detail = Label.new()
 	_detail.add_theme_font_size_override("font_size", 12)
@@ -120,8 +137,10 @@ func is_open() -> bool:
 func open_on(id: int) -> void:
 	wp_id = id
 	_press = -1
-	_show_all = false
 	_goal = ""
+	_find = ""
+	_search.text = ""
+	_search.visible = CraftInWorld.searchable(workpiece(), authority, pid)
 	_tiles = CraftInWorld.goals(workpiece(), authority, pid)
 	_on_tiles = not _tiles.is_empty()
 	_tsel = CraftInWorld.first_tile(_tiles, workpiece(), authority, pid)
@@ -133,6 +152,8 @@ func close() -> void:
 	if not visible:
 		return
 	visible = false
+	if _search.has_focus():
+		_search.release_focus()
 	closed.emit()
 	preview_changed.emit()
 
@@ -141,11 +162,12 @@ func workpiece() -> Dictionary:
 	return authority.entities.get_entity(wp_id)
 
 
-## The recipe tile picked now: its recipe id, CraftInWorld.TAKE, or "" (on the
-## goal tiles).
+## The recipe tile picked now: its recipe id, CraftInWorld.TAKE, or "" (on a
+## goal tile; the "Last" tile stands for its recipe).
 func selected_id() -> String:
 	if _on_tiles:
-		return ""
+		var tile: Dictionary = _tiles[_tsel] if _tsel < _tiles.size() else {}
+		return str(tile["row"]["id"]) if tile.has("row") else ""
 	return str(_rows[_sel]["id"]) if _sel >= 0 and _sel < _rows.size() else ""
 
 
@@ -182,12 +204,35 @@ func hover(i: int) -> void:
 	_apply_selection()
 
 
-## Back from a goal's recipes to the goal tiles; closes from the tiles, or
-## from a list that has no tiles (Esc, Q or right click).
+## Letters typed in the search box: the tiles show what they find in every
+## goal; with the box empty again, what was showing before comes back.
+func find(text: String) -> void:
+	var was := _find.strip_edges() != ""
+	_find = text
+	var typed := text.strip_edges() != ""
+	if typed and not was:
+		_from_tiles = _on_tiles
+		_on_tiles = false
+	elif was and not typed:
+		_on_tiles = _from_tiles and not _tiles.is_empty()
+	_refresh(true)
+
+
+func _searching() -> bool:
+	return _find.strip_edges() != ""
+
+
+## Esc, Q or right click: out of a search first, then back from a goal's
+## recipes to the goal tiles; closes from the tiles, or from a list that has
+## no tiles.
 func back() -> void:
+	if visible and (_searching() or _search.has_focus()):
+		_search.release_focus()
+		_search.text = ""
+		find("")
+		return
 	if visible and not _on_tiles and not _tiles.is_empty():
 		_on_tiles = true
-		_show_all = false
 		_refresh(false)
 		return
 	close()
@@ -196,10 +241,10 @@ func back() -> void:
 ## Take the highlighted tile (a click, E or Enter).
 func take() -> void:
 	var e := workpiece()
-	if _on_tiles:
-		if e.is_empty():
-			close()
-			return
+	if e.is_empty():
+		close()
+		return
+	if _on_tiles and not (_tiles[_tsel] as Dictionary).has("row"):
 		var tile: Dictionary = _tiles[_tsel]
 		if str(tile["goal"]) == CraftInWorld.TAKE:
 			var id := wp_id
@@ -208,17 +253,13 @@ func take() -> void:
 			return
 		_goal = str(tile["goal"])
 		_on_tiles = false
-		_show_all = false
 		_refresh(true)
 		return
-	if e.is_empty() or _rows.is_empty():
-		close()
-		return
-	var row: Dictionary = _rows[_sel]
-	if str(row["id"]) == CraftInWorld.MORE:
-		_show_all = not _show_all
-		_refresh(false)
-		return
+	if not _on_tiles and _rows.is_empty():
+		if not _searching():
+			close()
+		return   # nothing found: the box stays open to type on
+	var row: Dictionary = _tiles[_tsel]["row"] if _on_tiles else _rows[_sel]
 	if not bool(row["ok"]):
 		authority.feedback.emit(pid, str(row["why"]))
 		return
@@ -239,15 +280,15 @@ func _refresh(reset: bool) -> void:
 		var goal := str(_tiles[_tsel]["goal"])
 		_tiles = CraftInWorld.goals(e, authority, pid)
 		_on_tiles = _on_tiles and not _tiles.is_empty()
+		if _tiles.is_empty():
+			_goal = ""   # work has started meanwhile: the whole list
 		_tsel = clampi(_tsel, 0, maxi(0, _tiles.size() - 1))
 		for i in _tiles.size():
 			if str(_tiles[i]["goal"]) == goal:
 				_tsel = i
 	_rows = []
 	if not _on_tiles:
-		for r in CraftInWorld.rows(e, authority, pid, _show_all, _goal):
-			if bool(r.get("heading", false)):
-				continue   # the tiles are dimmed instead of headed
+		for r in CraftInWorld.rows(e, authority, pid, _goal, _find):
 			if str(r["id"]) == CraftInWorld.TAKE and not _tiles.is_empty():
 				continue   # the goal tiles have it
 			_rows.append(r)
@@ -259,6 +300,8 @@ func _refresh(reset: bool) -> void:
 	var from := ItemDefs.stack_name(e["src"]).to_lower()
 	if _on_tiles:
 		_title.text = "Make from the %s: what for?" % from
+	elif _searching():
+		_title.text = "Make from the %s: %d found" % [from, _rows.size()]
 	elif _goal != "" and not _tiles.is_empty():
 		_title.text = "Make from the %s: %s" % [from, _goal]
 	else:
@@ -272,6 +315,7 @@ func _build() -> void:
 		_grid.remove_child(c)
 		c.queue_free()
 	_boxes.clear()
+	_gilt.clear()
 	var e := workpiece()
 	var n := _tiles.size() if _on_tiles else _rows.size()
 	for i in n:
@@ -281,18 +325,19 @@ func _build() -> void:
 			if not e.is_empty():
 				tex = BlockTextures.icon(ItemDefs.look_id(e["src"])) if str(t["goal"]) == CraftInWorld.TAKE else output_icon(e, str(t["out"]))
 			var dim := str(t["goal"]) != CraftInWorld.TAKE and int(t["ready"]) == 0
-			_grid.add_child(_tile_box(i, tex, str(t["label"]), str(t["sub"]), dim))
+			var pinned := t.has("row")
+			_grid.add_child(_tile_box(i, tex, str(t["label"]), "" if pinned and not dim else str(t["sub"]), dim, pinned and not dim, pinned))
 		else:
 			var row: Dictionary = _rows[i]
 			var tex2: Texture2D = null
 			if not e.is_empty():
 				var id := str(row["id"])
-				tex2 = BlockTextures.icon(ItemDefs.look_id(e["src"])) if id == CraftInWorld.MORE else icon_for(e, id)
+				tex2 = icon_for(e, id)
 			var sub := str(row["tag"])
 			if bool(row["current"]):
 				sub = (sub + " (chosen)").strip_edges()
 			var dim2 := not bool(row["ok"]) or bool(row.get("greyed", false))
-			_grid.add_child(_tile_box(i, tex2, str(row["label"]), sub, dim2))
+			_grid.add_child(_tile_box(i, tex2, str(row["label"]), sub, dim2, bool(row.get("ready", false)), bool(row.get("by_tool", false))))
 	var lines := ceili(float(n) / COLS)
 	var scrolls := lines > VIEW_ROWS
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if scrolls else ScrollContainer.SCROLL_MODE_DISABLED
@@ -308,14 +353,20 @@ func _build() -> void:
 func _apply_selection() -> void:
 	var cur := _tsel if _on_tiles else _sel
 	for i in _boxes.size():
-		_style_box(_boxes[i], i == cur)
+		_style_box(_boxes[i], i == cur, _gilt[i])
 	var e := workpiece()
 	if _on_tiles:
 		_draw_goal_detail(e)
 	else:
 		_draw_needs(e)
-		_detail.text = "" if e.is_empty() or _rows.is_empty() else "\n".join(CraftInWorld.row_detail(e, _rows[_sel]))
-		_hint.text = KeyBinds.words(LIST_HINT if not _tiles.is_empty() else LIST_HINT.replace("Right click or Esc: back", "Right click or Esc: close"))
+		if _rows.is_empty() and _searching():
+			_detail.text = "Nothing made from this is called that."
+		else:
+			_detail.text = "" if e.is_empty() or _rows.is_empty() else "\n".join(CraftInWorld.row_detail(e, _rows[_sel]))
+		var out := "back" if not _tiles.is_empty() else "close"
+		_say_keys(LIST_HINT.replace("Esc: back", "Esc: " + out), "take it", out)
+	if _search.has_focus() or _searching():
+		_say_keys(FIND_HINT, "take it", "clear the search")
 	reset_size()
 	_place()
 	_show_tile.call_deferred(cur)
@@ -333,27 +384,35 @@ func _show_tile(i: int) -> void:
 
 
 func _draw_goal_detail(e: Dictionary) -> void:
-	for c in _needs.get_children():
-		_needs.remove_child(c)
-		c.queue_free()
-	_needs.visible = false
+	_draw_needs(e)
 	var tile: Dictionary = _tiles[_tsel]
 	var names: Array = tile["names"]
 	if str(tile["goal"]) == CraftInWorld.TAKE:
 		_detail.text = "Put the stock back in your hands." if not Crafting.started(e) else "Give back what was put in, or lose the work."
+	elif tile.has("row"):
+		_detail.text = "\n".join(CraftInWorld.row_detail(e, tile["row"]))
 	elif names.is_empty():
 		_detail.text = "Nothing here can be made yet: open it to see what each needs."
 	else:
 		_detail.text = "Ready now: %s%s" % [", ".join(names), " ..." if int(tile["ready"]) > names.size() else ""]
-	_hint.text = KeyBinds.words(TILE_HINT)
+	_say_keys(TILE_HINT, "open", "close")
+
+
+## The keys line; with the pad in use, its buttons as they work in a panel.
+func _say_keys(keys: String, take_it: String, out: String) -> void:
+	if not PadPrompts.active():
+		_hint.text = KeyBinds.words(keys)
+		return
+	_hint.text = "%s: %s  ·  D-pad or left stick: move  ·  %s: field guide  ·  %s: %s" % [
+		PadPrompts.name_of("a"), take_it, PadPrompts.name_of("back"), PadPrompts.name_of("b"), out]
 
 
 ## The icon of what row `id` makes from this piece, in the stock's stone or
 ## metal (a flint hand axe from flint); for the take-back row the stock's
-## own; null for "Show N more". Never a gap for a recipe: a made thing
-## without its own picture falls back to its plain one, then the stock's.
+## own. Never a gap for a recipe: a made thing without its own picture falls
+## back to its plain one, then the stock's.
 static func icon_for(e: Dictionary, id: String) -> Texture2D:
-	if e.is_empty() or id == "" or id == CraftInWorld.MORE:
+	if e.is_empty() or id == "":
 		return null
 	var src: Dictionary = e["src"]
 	if id == CraftInWorld.TAKE:
@@ -372,28 +431,17 @@ static func output_icon(e: Dictionary, out: String) -> Texture2D:
 	return tex if tex != null else BlockTextures.icon(ItemDefs.look_id(src))
 
 
-## What recipe `rid` takes besides the piece itself, with how many are
-## carried: [{"item", "need", "have"}, ...] in the recipe's own order.
-static func needs_for(a: GameAuthority, pid: int, rid: String) -> Array:
-	var out := []
-	var r := GameData.recipe(rid)
-	if r.is_empty():
-		return out
-	var have := CraftChoices.carried(a, pid)
-	var uses := Crafting.all_uses(r)
-	for k in uses:
-		out.append({"item": str(k), "need": int(uses[k]), "have": int(have.get(k, 0))})
-	return out
+func _style_box(sb: StyleBoxFlat, sel: bool, gilt := false) -> void:
+	sb.bg_color = Color(UiStyle.ACCENT, 0.22) if sel else (Color(UiStyle.ACCENT, 0.09) if gilt else Color(0.0, 0.0, 0.0, 0.28))
+	sb.border_color = UiStyle.ACCENT if sel else Color(UiStyle.ACCENT, 0.5 if gilt else 0.22)
 
 
-func _style_box(sb: StyleBoxFlat, sel: bool) -> void:
-	sb.bg_color = Color(UiStyle.ACCENT, 0.22) if sel else Color(0.0, 0.0, 0.0, 0.28)
-	sb.border_color = UiStyle.ACCENT if sel else Color(UiStyle.ACCENT, 0.22)
 
-
-## One tile: the picture, the name and a small line under it. The cursor over
-## it highlights it, a left click taken on release takes it.
-func _tile_box(i: int, tex: Texture2D, name_text: String, sub: String, dim: bool) -> PanelContainer:
+## One tile: the picture, the name and a small line under it, with a green
+## "Ready" when everything for it is carried. `gilt`: on a gold ground (the
+## held tool starts it, or it is the last pick). The cursor over it highlights
+## it, a left click taken on release takes it.
+func _tile_box(i: int, tex: Texture2D, name_text: String, sub: String, dim: bool, ready := false, gilt := false) -> PanelContainer:
 	var pc := PanelContainer.new()
 	pc.custom_minimum_size = Vector2(TILE_W, TILE_H)
 	pc.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -401,9 +449,10 @@ func _tile_box(i: int, tex: Texture2D, name_text: String, sub: String, dim: bool
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(4)
 	sb.set_content_margin_all(4)
-	_style_box(sb, false)
+	_style_box(sb, false, gilt)
 	pc.add_theme_stylebox_override("panel", sb)
 	_boxes.append(sb)
+	_gilt.append(gilt)
 	pc.mouse_entered.connect(hover.bind(i))
 	pc.gui_input.connect(_tile_input.bind(i))
 	var v := VBoxContainer.new()
@@ -423,11 +472,20 @@ func _tile_box(i: int, tex: Texture2D, name_text: String, sub: String, dim: bool
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	l.custom_minimum_size = Vector2(TILE_W - 14.0, 0)   # without a width the wrapped name is one letter wide and tall
 	v.add_child(l)
-	var sl := _plain_label(sub, UiStyle.TEXT_DIM, 11)
-	sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sl.clip_text = true
-	sl.custom_minimum_size = Vector2(TILE_W - 14.0, 0)
-	v.add_child(sl)
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 5)
+	foot.alignment = BoxContainer.ALIGNMENT_CENTER
+	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	foot.custom_minimum_size = Vector2(TILE_W - 14.0, 0)
+	v.add_child(foot)
+	if ready:
+		foot.add_child(_plain_label("Ready", READY, 11))
+	if sub != "" or not ready:
+		var sl := _plain_label(sub, UiStyle.TEXT_DIM, 11)
+		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sl.clip_text = true
+		sl.custom_minimum_size = Vector2(minf(TILE_W - 14.0 - (40.0 if ready else 0.0), sl.get_theme_font("font").get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 2.0), 0)
+		foot.add_child(sl)
 	return pc
 
 
@@ -470,7 +528,7 @@ func _draw_needs(e: Dictionary) -> void:
 		_needs.remove_child(c)
 		c.queue_free()
 	var rid := selected_id()
-	var list := [] if e.is_empty() or rid == "" or rid == CraftInWorld.TAKE or rid == CraftInWorld.MORE else needs_for(authority, pid, rid)
+	var list := [] if e.is_empty() or rid == "" or rid == CraftInWorld.TAKE else RecipeRequirements.parts(authority, pid, rid)
 	_needs.visible = not list.is_empty()
 	if list.is_empty():
 		return
@@ -479,12 +537,20 @@ func _draw_needs(e: Dictionary) -> void:
 		var short := int(n["have"]) < int(n["need"])
 		var cell := HBoxContainer.new()
 		cell.add_theme_constant_override("separation", 2)
-		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cell.add_child(_icon_rect(BlockTextures.icon(str(n["item"])), NEED_PX, short))
+		cell.mouse_filter = Control.MOUSE_FILTER_STOP   # so its tooltip shows
+		cell.tooltip_text = RecipeRequirements.part_name(n) + ("" if int(n["near"]) <= 0 else ", %d from the pile beside you" % int(n["near"]))
+		cell.add_child(_icon_rect(_need_icon(n), NEED_PX, short))
 		var l := _plain_label("%d/%d" % [mini(int(n["have"]), int(n["need"])), int(n["need"])], SHORT if short else UiStyle.TEXT, 12)
-		l.tooltip_text = ItemDefs.item_name(str(n["item"]))
 		cell.add_child(l)
 		_needs.add_child(cell)
+
+
+## A part's picture; a liquid's is the container it is carried in, or a clay jar.
+func _need_icon(n: Dictionary) -> Texture2D:
+	if not bool(n["liquid"]):
+		return BlockTextures.icon(str(n["item"]))
+	var from := LiquidUses.holders(authority, pid, str(n["item"]))
+	return BlockTextures.icon(str(from[0]["item"]) if not from.is_empty() else LIQUID_ICON)
 
 
 func _icon_rect(tex: Texture2D, px: float, dim: bool) -> TextureRect:
@@ -531,8 +597,21 @@ func _input(event: InputEvent) -> void:
 		else:
 			return   # a left click goes on to the tile under the cursor
 		get_viewport().set_input_as_handled()
+	elif KeyBinds.is_press(event) and _search.has_focus():
+		match KeyBinds.event_code(event):   # every other key is a letter for the box
+			KEY_ESCAPE:
+				back()
+			KEY_ENTER, KEY_KP_ENTER:
+				take()
+			KEY_UP:
+				move(-COLS)
+			KEY_DOWN:
+				move(COLS)
+			_:
+				return
+		get_viewport().set_input_as_handled()
 	elif KeyBinds.is_press(event):
-		var k := KeyBinds.event_code(event)   # the arrows, Enter and Esc stay as they are
+		var k := KeyBinds.event_code(event)   # the arrows, Enter, / and Esc stay as they are
 		var act := KeyBinds.action(event)
 		var slot := KeyBinds.hotbar_slot(event)
 		var inv := authority.inventory(pid)
@@ -540,6 +619,9 @@ func _input(event: InputEvent) -> void:
 			take()
 		elif k == KEY_ESCAPE or act == "drop":
 			back()
+		elif k == KEY_SLASH and _search.visible:
+			_search.edit()   # takes the focus too
+			_apply_selection()
 		elif k == KEY_UP or act == "forward":
 			move(-COLS)
 		elif k == KEY_DOWN or act == "back":
@@ -548,7 +630,7 @@ func _input(event: InputEvent) -> void:
 			move(-1)
 		elif k == KEY_RIGHT or act == "right":
 			move(1)
-		elif act == "guide" and not _on_tiles:
+		elif act == "guide" and (not _on_tiles or selected_id() != ""):
 			var e := workpiece()
 			if not e.is_empty():
 				var page := CraftInWorld.guide_page(e, selected_id())
@@ -556,7 +638,7 @@ func _input(event: InputEvent) -> void:
 				guide_requested.emit(page)
 		elif slot >= 0 and slot < Inventory.hotbar_size(inv):
 			authority.request_select(pid, slot)
-			_refresh(false)   # the held tool narrows the list
+			_refresh(false)   # the held tool brings its own work to the top
 		else:
 			return
 		get_viewport().set_input_as_handled()

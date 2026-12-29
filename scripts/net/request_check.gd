@@ -7,7 +7,7 @@ extends RefCounted
 
 ## Requests whose last argument is what the player aims at.
 const AIMED := ["request_swing", "request_scoop", "request_interact", "request_take_up", "request_place",
-	"request_hold_e", "request_lift_down"]
+	"request_hold_e", "request_lift_down", "request_craft_again"]
 ## What a target may hold and as what (Player._update_target and what placing
 ## adds). A key that isn't here only has to be `sound`.
 const TARGET := {"kind": [TYPE_STRING], "id": [TYPE_INT], "micro": [TYPE_VECTOR3I], "normal": [TYPE_VECTOR3I],

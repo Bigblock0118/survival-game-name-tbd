@@ -191,8 +191,13 @@ static func _bark(t, a: GameAuthority) -> void:
 			r = H._swing(t, a, id, k)
 		if sealed:
 			t.check(int(e["stage"]) == 3, "stitched round: on to the pitch")
+			a.request_craft_orient(1, id, Workpieces.APPLY)   # yes to the optional sealing
 			for k in 3:
 				r = H._swing(t, a, id, k)
+		else:
+			t.check(not r.get("completed", false) and Workpieces.asks(a, 1, e), "with no pitch it still asks before the sealing is left out")
+			for k in Workpieces.SKIP_N:
+				r = H._swing(t, a, id, -1)
 		t.check(r.get("completed", false) and str(r["output"]["item"]) == "bark_container", "a bark container%s (%s)" % [", sealed" if sealed else " with no pitch at hand", str(r.get("reason", ""))])
 		qs.append(r.get("output", {}))
 	t.check(float(qs[1].get("q", 0.0)) < float(qs[0].get("q", 0.0)) and float(qs[1].get("q", 0.0)) > float(qs[0].get("q", 0.0)) * 0.8,

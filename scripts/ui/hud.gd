@@ -81,7 +81,8 @@ Craft       right mouse with material (stick, knapping stone, raw timber, stalks
             knap/carve it where it lies: R turns the outline, right
             mouse moves it, left mouse strikes the aimed cell off
             Assembly: hold left mouse on it, one step after another;
-            where it shows gold marks, sweep along them
+            where it shows gold marks, sweep along them. At a step you
+            may leave out it asks: right mouse does it, hold left skips it
 Repair      right mouse with a worn stone tool or digging stick lays it
             down; hold left mouse on it to re-edge (a bit worse each time)
 Resin       hold left mouse on a spruce with a sharp flake to scrape
@@ -1183,8 +1184,8 @@ func _action_row(key: String, text: String, possible: bool) -> HBoxContainer:
 	kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	kl.add_theme_color_override("font_color", Color(0.08, 0.07, 0.05) if possible else UiStyle.TEXT_DIM)
 	row.add_child(badge)
-	var tl := _label(row, 13)
-	tl.text = KeyBinds.words(text)
+	var tl := _label(row, 13, false)
+	tl.text = PadPrompts.words(text)
 	fit_label(tl, ACTION_W)
 	if not possible:
 		tl.modulate = Color(1, 1, 1, 0.5)

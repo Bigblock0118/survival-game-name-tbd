@@ -11,7 +11,7 @@ It holds data only, never scripts: the game reads just these files of it.
 
 - `mod.json` (optional): `{"name": "Shown name", "version": "1.0", "about": "..."}`; the name is shown on the start screen and in messages.
 - `items.json`: `{"items": {id: {...}}}`, written like `data/items.json`'s items (a `data/items/` part).
-- `recipes.json`: `{"recipes": {id: {...}}}`, written like `data/recipes.json`'s recipes.
+- `recipes.json`: `{"recipes": {id: {...}}}`, written like the recipes in `data/recipes/`.
 - `guide.json`: `chapters`, `sources` and `search_words`, like a `data/guide/` part: a chapter the game has gets the pages at its end, a new chapter needs a `title`.
 - `textures.json`: `{"items": {id: "icons/name"}}`: an inventory icon for one of the mod's own items, a PNG in the mod's folder given without `.png`. Icons only in this step: a mod has no blocks, entity looks or 3D models.
 

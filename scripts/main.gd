@@ -402,6 +402,9 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 				_open_trade(int(res["id"]))
 			elif res.has("lie_at"):
 				player.lie_at(res["lie_at"])
+		"request_board":
+			if res.get("ok", false) and args[0] == true and inv_panel.visible:
+				_close_panels()   # seated from the boat's panel: back to the game, as at the host
 
 
 ## Another player swung, scooped, struck, placed, threw, ate or drank: play
