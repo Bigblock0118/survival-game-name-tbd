@@ -496,14 +496,14 @@ func _take_hello(peer: int, args: Array, held_done := false) -> void:
 	if key_why != "":   # the character is another computer's (Block, 2026-12-25)
 		_h_refused.rpc_id(peer, key_why)
 		return
-	if not held_done and Arrivals.join_held(authority, peer, Arrivals.join_spot(authority, player_name_clean, spawn_point)):
+	if not held_done and Arrivals.join_held(authority, peer, JoinSpot.toward(authority, player_name_clean, spawn_point)):
 		_hellos[peer] = args   # answered once the land where they'll stand is made (poll)
 		return
 	# Bring everyone else up to date first, so the snapshot and the deltas
 	# that follow it line up.
 	flush(false)
 	sync.baseline()   # the first player to join: every entity hashed now, matching the snapshot
-	var pid := NetSync.join_player(authority, player_name_clean, spawn_point)
+	var pid := NetSync.join_player(authority, player_name_clean, JoinSpot.place(authority, player_name_clean, spawn_point))
 	JoinGuard.claim(authority, pid, key)
 	interest.forget(pid)   # the snapshot has everything
 	authority.players[pid]["rate_slack"] = CLIENT_RATE_SLACK

@@ -1324,12 +1324,16 @@ func _update_hud(slow := true) -> void:
 		one_life_hud.set_state(OneLife.is_on(authority), OneLife.is_over(authority), spectator.status_text())
 		var badges := HudStatus.badges(v, felt, warmth, authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false)),
 			PlayerSurvival.cold_causes(authority, local_pid))
+		var friend := CoopSleep.badge(authority, local_pid)
+		if not friend.is_empty():
+			badges.append(friend)
 		_badges = badges.map(func(b): return str(b[0]))
 		if FoodPoisoning.is_ill(v):
 			_badges.append("ill")   # one name for every poisoning badge
+		if not friend.is_empty():
+			_badges.append(CoopSleep.STATUS)
 		hud.set_status(badges)
-	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs %.0f times as fast.  %s  Z to get up." % [
-		clock.label(), clock.time_scale, ("Rested; sleep on or get up." if float(v["awake"]) <= 0.0 else "%.0f h of exhaustion left." % float(v["awake"]))])
+	hud.set_sleeping(bool(v.get("asleep", false)), CoopSleep.sleep_text(authority, local_pid, clock, v))
 	hud.set_inventory(inv)
 	hud.set_load(authority.carry_kg(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), authority.heavy_kg())
 	var info := _target_info()
