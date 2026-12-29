@@ -11,8 +11,7 @@ What the repository provides:
 | File | What it does |
 | --- | --- |
 | `run_claude_local.bat` / `run_claude_local.sh` | Starts Claude Code on Ollama with the settings below, for that window only. |
-| `CONVENTIONS.md` | The project rules, short enough for a small model. The launcher tells the model to read it first. |
-| `CLAUDE.md` | The full rules. Claude Code loads it every session (about 10k tokens), unless you start lean. |
+| `CLAUDE.md` | The project rules, about 4k tokens. Claude Code loads it every session, and the launcher tells the model to read it first. |
 
 ## 1. Install (once)
 
@@ -58,13 +57,13 @@ otherwise ask for a Claude model. It also tells Claude Code the context size
 (`CONTEXT`, default 65536; set it to match Ollama), turns off the Explore and
 Plan sub-agents and auto memory (they eat a small model's context), and turns
 off non-essential network traffic. It adds a short instruction to read
-`CONVENTIONS.md` first and work in small steps. Run `/status` inside to check
+`CLAUDE.md` first and work in small steps. Run `/status` inside to check
 that it's talking to Ollama.
 
 - Another model: `run_claude_local.bat qwen3-coder:30b`.
 - **Lean start** for a 32k window: `set LEAN=1` (or `LEAN=1 ./run_claude_local.sh`)
-  and `set CONTEXT=32768`. That skips loading `CLAUDE.md`; the model then works
-  from `CONVENTIONS.md` alone.
+  and `set CONTEXT=32768`. That skips loading `CLAUDE.md` up front; the model then
+  reads it when the launcher's instruction tells it to.
 
 Leave permission prompts on (don't use `--dangerously-skip-permissions`): a
 small model does make wrong edits, and the prompt is where you catch them.
@@ -136,6 +135,6 @@ bypass for it.
   - edits to `game_authority.gd` beyond one forwarding line;
   - data keys renamed without updating `GameData`'s validation.
 
-  `CONVENTIONS.md` lists these, but small models still slip.
+  `CLAUDE.md` lists most of these, but small models still slip.
 - If it starts looping or forgetting the task, `/clear` and restate the job in
   one or two sentences, naming the files.

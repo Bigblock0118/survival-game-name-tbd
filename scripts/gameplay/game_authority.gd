@@ -113,10 +113,14 @@ func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	world.log_edits = true
 	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid) * Classes.mult(self, pid, "fire_warmth")
 	warmth_sources["shelter"] = func(pid: int) -> float: return Shelters.warmth_for(self, pid)
-	world.on_filled = func(cc: Vector2i) -> void: Trails.restamp(self, cc)
+	world.on_filled = _on_column_filled   # not a lambda: one reads as valid after its authority is freed
 	warmth_sources["wind"] = func(pid: int) -> float: return Weather.wind_chill_for(self, pid)
 	warmth_sources["cave"] = func(pid: int) -> float: return Caves.warmth_for(self, pid)
 	inventory_changed.connect(func(pid: int) -> void: Maps.fill_found(self, pid))   # old maps found at camps
+
+
+func _on_column_filled(cc: Vector2i) -> void:
+	Trails.restamp(self, cc)
 
 
 func add_player(id: int, pos: Vector3) -> void:
@@ -390,9 +394,18 @@ static func entity_stack(e: Dictionary) -> Dictionary:
 	return st
 
 
+## True while `feedback` carries a refusal, so it can be shown as a warning.
+var refusing := false
+## In front of a refusal a co-op host sends a client (NetSession.host_feedback);
+## `HUD.message` takes it off.
+const WARN_MARK := "\u2063"
+
+
 func _fail(pid: int, text: String) -> Dictionary:
 	if text != "":
+		refusing = true
 		feedback.emit(pid, text)
+		refusing = false
 	return {"ok": false, "reason": text}
 
 
@@ -745,6 +758,7 @@ func tick(delta: float) -> void:
 		FrameTimes.add(Animals.FT_SPAWN, ta)   # the F10 animals line in parts (Block, question 1920)
 		Animals.step_all(self, delta)
 		Strandings.step(self)   # now and then a dead whale on a beach (sea animals)
+		WildFliers.finds(self)   # and a half-eaten deer with ravens over it
 		HarpoonLines.tick(self)   # lines whose animal died or was let go
 	t = FrameTimes.lap("tick: animals", t)
 	if people:
@@ -1011,6 +1025,11 @@ func request_move(pid: int, from: String, to: String, count := -1, selection := 
 	return {"ok": true, "action": "move"}
 
 
+## One part dragged onto another in the inventory: one to each hand.
+func request_join_parts(pid: int, from: String, to: String) -> Dictionary:
+	return JoinPartner.join(self, pid, from, to)
+
+
 ## Keys 1-8 / mouse wheel: choose the hotbar slot you hold.
 func request_select(pid: int, index: int) -> Dictionary:
 	var inv := inventory(pid)
@@ -1125,6 +1144,26 @@ func request_quick_move(pid: int, addr: String, selection := {}) -> Dictionary:
 	Storage.touched(self, pid, addr, "store:0" if v.has("store") else addr, took)
 	inventory_changed.emit(pid)
 	return {"ok": true, "action": "move"}
+
+
+## The switch that fills a worn basket before the hotbar (BagRules).
+func request_bag_first(pid: int, on: bool) -> Dictionary:
+	if not players.has(pid):
+		return _fail(pid, "")
+	BagRules.set_first(inventory(pid), on)
+	inventory_changed.emit(pid)
+	return {"ok": true, "action": "bag"}
+
+
+## Keep a kind of item for the basket once its stacks are full, or stop.
+func request_bag_item(pid: int, item_id: String, on: bool) -> Dictionary:
+	if not players.has(pid):
+		return _fail(pid, "")
+	var why := BagRules.set_item(inventory(pid), item_id, on)
+	if why != "":
+		return _fail(pid, why)
+	inventory_changed.emit(pid)
+	return {"ok": true, "action": "bag"}
 
 
 ## The inventory as the inventory panel sees it: with the open storage's
@@ -1375,7 +1414,7 @@ func to_save() -> Dictionary:
 	var saved_players := GodMode.without(players.duplicate(true))   # god mode is never saved
 	return {"players": saved_players, "work": work.duplicate(), "cured_until": cured_until,
 		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow), "dams": Dams.to_save(dams), "dam_next": dam_next,
-		"flow_pending": WaterFlow.pending_to_save(self), "dam_checks": Dams.checks_to_save(dam_checks), "lightning": Lightning.to_save(self),
+		"flow_pending": WaterFlow.pending_to_save(self), "dam_checks": Dams.checks_to_save(self), "lightning": Lightning.to_save(self),
 		"floated_until": floated_until, "away": GodMode.without(away.duplicate(true)), "beams": beams.duplicate(true),
 		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self),
 		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self), "jimbo": Jimbo.to_save(self), "pvp": Pvp.to_save(self), "ice_holes": ice_holes.duplicate()}

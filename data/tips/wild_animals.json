@@ -1,0 +1,12 @@
+{
+	"_about": "First-time tip for the wild animals (Kyle's PR 1107, data/guide/wild_animals.json). Read by FirstTips.",
+	"tips": {
+		"wild_animals": {
+			"page": "wild_animals",
+			"when": {
+				"have": ["wolverine_pelt", "marten_pelt", "squirrel_pelt", "eagle_feathers", "turtle_shell"]
+			},
+			"text": "Circling ravens mark a carcass, shoes stop an adder's bite, and a wolverine robs traps left unemptied."
+		}
+	}
+}

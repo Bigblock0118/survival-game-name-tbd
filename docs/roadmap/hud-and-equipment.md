@@ -11,6 +11,11 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 Block asked for a better HUD and a player inventory and equipment screen that shows the player model with its worn clothes, bags and belts.
 The plan below is a proposal in three steps; what Block hasn't confirmed is listed under "Open questions" (40–43).
 
+- **Smaller popups (asked for by Block, 2026-12-28; first draft on main (pull request 1160); Block OK'd the look from before and after pictures).**
+  The crosshair prompt hugs its text on a see-through pill with one or two actions on a line and a short work bar.
+  Pickups become small icon lines, refusals get a coloured edge, and thoughts sit unboxed above the hotbar.
+  The step and tip card moves to the bottom right and shows one tip at a time.
+  The health, food and water bars always show, not just their pictures (Block, 2026-12-29: "the health bar is still intended to show top left not just the icons").
 - **HUD pass (first draft built).** Every exact number first stayed on the meters (Kyle, question 5); Block and Kyle agreed to the simpler meters below (question 113001, 2026-12-28).
   A meter at its normal stage fades back; one that reaches a stage lights up.
   Status badges under the meters show what is acting on you now (`HudStatus`): losing heat or warming up, each warmth source with its degrees, a heavy load, a low nutrient group, asleep.
@@ -39,7 +44,7 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
     Harm with no side to it (hunger, a cave-in from above, a bee sting) doesn't push.
   - **Where a hit came from (asked for by Block, 2026-12-21, question 1112; built, first draft on `claude/project-thread-27kcd0`):** a red mark at the screen edge toward the animal or fire that threw you, for about a second (`HitMarks`); stings and arrows don't push, so show none (question 1393).
   Decided by Block (2026-12-21): keep the hit flash and jolt as built (1110), no option to turn off the jolt (1111), keep the dark rim and heartbeat only at low health (1113), and bites and burns push but stings and arrows don't (1114).
-- **Wear slots and equipment screen (first draft built).** Block's nine wear slots (see "Hide work", `GameData.WEAR_SLOTS`) are a `worn` area of the inventory: eight slots in `Inventory.WORN_SLOTS` order (hat, face, shirt, jacket, belt, pants, gloves, shoes), addresses `worn:N`; the back slot stays `back:0` (save VERSION 16).
+- **Wear slots and equipment screen (first draft built).** The wear slots (see "Hide work", `GameData.WEAR_SLOTS`) are a `worn` area of the inventory: nine slots in `Inventory.WORN_SLOTS` order (hat, face, shirt, jacket, belt, pants, gloves, shoes, neck), addresses `worn:N`; the back slot stays `back:0` (save VERSION 16).
   Worn items are never counted, taken or auto-picked up for crafting (`worn` is not in `Inventory.AREAS`).
   A slot refuses an item whose `wear` is another slot; shift-click puts clothing on its empty slot and takes it off into the basket or hotbar.
   Survival passes the worn stacks to `Survival.comfort_c` through `Clothing.comfort_shift` (M4.1's fur cloak, foot wraps and mitts now keep you warmer when worn), and so do the HUD's "need" temperature and status badges.
@@ -123,7 +128,7 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
   The M4.1 fur clothing ships with its own models in `PlayerModel` (Block's rule).
   Front, three-quarter and back previews went to Block first.
 
-## A jewellery slot (planned, not built)
+## Jewellery (first draft on branch)
 
-- Shell beads (pull request 781) and copper beads have no slot to be worn in, so for now they are trade goods only.
+- A copper bead necklace fits the neck slot. Shell beads remain trade goods pending an answer to question 4958.
 - Plan, following the recommendation of question 4958 (not yet confirmed by Kyle): one jewellery slot later for every ornament, shell and copper beads alike, drawn on the player with no stats, instead of a neck slot for shell beads alone.

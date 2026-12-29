@@ -1,5 +1,7 @@
 # Questions 3790 to 3799: old work sites on the map
 
+Unanswered questions here are open as issue #1239: answer there.
+
 Raised while building Block's answer to question 3401 (c): an old work site is also marked on a map you carry (`docs/design/old-work-sites.md`).
 These are suggestions, not decisions: each is built as its recommended option until Block or Kyle answers it.
 Answered questions stay, marked answered, so their numbers are never reused.

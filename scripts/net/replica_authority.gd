@@ -23,6 +23,7 @@ const FORWARDED := {
 	"request_throw_ready": [TYPE_BOOL],
 	"request_thrust": [TYPE_VECTOR3],
 	"request_haul_line": [],
+	"request_join_parts": [TYPE_STRING, TYPE_STRING],
 	"request_scoop": [TYPE_DICTIONARY],
 	"request_interact": [TYPE_DICTIONARY],
 	"request_take_up": [TYPE_DICTIONARY],
@@ -49,6 +50,8 @@ const FORWARDED := {
 	"request_map_sign": [TYPE_STRING, TYPE_INT, TYPE_FLOAT, TYPE_FLOAT, TYPE_STRING, TYPE_STRING, TYPE_BOOL],
 	"request_map_unsign": [TYPE_STRING, TYPE_INT],
 	"request_quick_move": [TYPE_STRING, TYPE_DICTIONARY],
+	"request_bag_first": [TYPE_BOOL],
+	"request_bag_item": [TYPE_STRING, TYPE_BOOL],
 	"request_store_close": [],
 	"request_store_take_up": [],
 	"request_hitch": [],
@@ -310,6 +313,10 @@ func request_move(pid: int, from: String, to: String, count := -1, selection := 
 	return _send("request_move", [from, to, count, chosen])
 
 
+func request_join_parts(_pid: int, from: String, to: String) -> Dictionary:
+	return _send("request_join_parts", [from, to])
+
+
 func request_select(pid: int, index: int) -> Dictionary:
 	# Show the new slot at once; the host's answer confirms it.
 	if players.has(pid):
@@ -374,6 +381,14 @@ func request_map_unsign(_pid: int, addr: String, idx: int) -> Dictionary:
 func request_quick_move(pid: int, addr: String, selection := {}) -> Dictionary:
 	var chosen := Storage.move_selection(self, pid, addr) if selection.is_empty() else selection
 	return _send("request_quick_move", [addr, chosen])
+
+
+func request_bag_first(_pid: int, on: bool) -> Dictionary:
+	return _send("request_bag_first", [on])
+
+
+func request_bag_item(_pid: int, item_id: String, on: bool) -> Dictionary:
+	return _send("request_bag_item", [item_id, on])
 
 
 func request_store_close(_pid: int) -> Dictionary:

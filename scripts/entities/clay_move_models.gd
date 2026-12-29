@@ -16,10 +16,11 @@ extends RefCounted
 ## (_plan).
 
 const LOOKS := ["chop", "heap", "mix", "shape", "hollow", "pegs", "raise", "arch", "roll_tube", "bore",
-	"set", "pack", "plaster", "smash"]
+	"set", "pack", "plaster", "smash", "melt", "roll_up", "scrape_tar", "grind"]
 ## What a craft can start as: a lump of its stock, a flat panel, a pot, a
-## bowl, or a brick lying ready beside the work.
-const STARTS := ["lump", "panel", "pot", "bowl", "brick"]
+## bowl, a brick lying ready beside the work, or a flat stone to work on
+## (SlabMoveModels).
+const STARTS := ["lump", "panel", "pot", "bowl", "brick", "slab"]
 const FOLDS := ["heap", "mix"]
 const META := "survival_clay_moves"
 const PLANS_MAX := 48
@@ -226,7 +227,7 @@ static func _start(e: Dictionary) -> Dictionary:
 			return _vessel(0.12, 0.2, pal)
 		"bowl":
 			return _vessel(0.14, 0.09, pal)
-		"brick":
+		"brick", "slab":
 			return {}
 	return _tint(_blob(LUMP_R, LUMP_H, 1), pal)
 
@@ -243,6 +244,8 @@ static func _after(e: Dictionary, i: int) -> Dictionary:
 	var plan := _plan(e, i, n)
 	if FOLDS.has(plan["look"]):
 		return _heap(plan, n, 0)
+	if SlabMoveModels.LOOKS.has(plan["look"]):
+		return {}   # the next step is worked from the stone up
 	var out := _copy(plan["base"])
 	if str(plan["look"]) == "chop":
 		return _strew(out, _fibre(e, i), 0.3, 0.008)
@@ -259,7 +262,8 @@ static func _plan(e: Dictionary, i: int, n: int) -> Dictionary:
 		Engine.set_meta(META, {})
 	var plans: Dictionary = Engine.get_meta(META)
 	var side := int(e.get("side", 0))
-	var key := "%s:%d:%d:%s:%d" % [e["recipe"], i, n, e["src"]["item"], side]
+	var warm := int(e.get("warm", 0))   # the side the fire is on, in quarter turns
+	var key := "%s:%d:%d:%s:%d:%d" % [e["recipe"], i, n, e["src"]["item"], side, warm]
 	for j in i + 1:
 		if not (Crafting.stages(Crafting.recipe_of(e))[j].get("alt", []) as Array).is_empty():
 			key += ":" + str(HandMoveModels._used(e, j)["item"])
@@ -267,8 +271,10 @@ static func _plan(e: Dictionary, i: int, n: int) -> Dictionary:
 		return plans[key]
 	var lk := HandMoves.look_of(str(e["recipe"]), i)
 	var look := str(lk["look"])
-	var out := {"look": look, "base": {}, "pieces": [], "raw": {}, "whole": [],
+	var out := {"look": look, "base": {}, "pieces": [], "raw": {}, "whole": [], "warm": warm,
 		"pal": _palette(str(lk["as"])) if lk.has("as") else _palette(str(e["src"]["item"]))}
+	if lk.has("tone"):
+		out["pal"] = SlabMoveModels.tones(str(lk["tone"]))
 	match look:
 		"chop":
 			_plan_chop(out, e, i, n)
@@ -290,6 +296,8 @@ static func _plan(e: Dictionary, i: int, n: int) -> Dictionary:
 			_plan_panel(out, e, i, n)
 		"smash":
 			_plan_smash(out, e, i, n)
+		_:
+			SlabMoveModels.plan(out, e, n, warm)
 	_whole(out)
 	_reach(out)
 	if plans.size() >= PLANS_MAX:
@@ -337,8 +345,13 @@ static func _plan_fold(out: Dictionary, e: Dictionary, i: int, n: int) -> void:
 	var u := _uses(e, i)
 	var own := _palette(str(e["src"]["item"]))
 	var r := _radius(_lumps(e, i))
+	var lift := 0.0
+	if SlabMoveModels.on_stone(e):
+		r = minf(r, SlabMoveModels.HEAP_R)
+		lift = SlabMoveModels.STONE_H
 	out["r"] = r
 	out["n"] = n
+	out["lift"] = lift
 	var seeds := [[Vector2.ZERO, own]]
 	if str(out["look"]) == "heap":   # strewn over the lump, worked in with the folds
 		out["pal"] = _palette(str(u.keys()[0]))
@@ -362,7 +375,7 @@ static func _plan_fold(out: Dictionary, e: Dictionary, i: int, n: int) -> void:
 		for c: Vector2i in out["heap"]:
 			if _mid(c).dot(Vector2(d)) > 0.0:
 				cells[c] = "#"
-		var p := _piece(cells, 0.0, 0.03)
+		var p := _piece(cells, 0.0, 0.03 + lift)
 		p["from"] = d
 		out["pieces"].append(p)
 
@@ -632,6 +645,9 @@ static func _cells(plan: Dictionary, k: int, off: int) -> Dictionary:
 ## Puts piece `k` into the field, rough as it was laid or smoothed in.
 static func _lay(field: Dictionary, plan: Dictionary, k: int, off: int, rough: bool) -> void:
 	var p: Dictionary = plan["pieces"][k]
+	if SlabMoveModels.LOOKS.has(plan["look"]):
+		SlabMoveModels.lay(field, plan, k, off)
+		return
 	if p.has("done"):
 		field.merge(p["done"], true)
 		return
@@ -745,7 +761,8 @@ static func _field(e: Dictionary, plan: Dictionary, n: int) -> Dictionary:
 	var done := mini(int(e.get("hits", 0)), n)
 	var wait := clampi(int(e.get("lay", 0)), 0, n - done)
 	if FOLDS.has(plan["look"]):
-		return _heap(plan, done, mini(wait, 1))
+		var heap := _heap(plan, done, mini(wait, 1))
+		return SlabMoveModels.under(heap, int(plan["warm"])) if SlabMoveModels.on_stone(e) else heap
 	var out := _copy(plan["base"])
 	var seams: Array = e.get("seams", [])
 	var struck := HandMoves.done(e, done, n) if str(plan["look"]) == "smash" else range(done + wait)
@@ -754,6 +771,7 @@ static func _field(e: Dictionary, plan: Dictionary, n: int) -> Dictionary:
 			_lay(out, plan, k, ClayForm.off_at(e, k), k >= done or seams.has(k))
 		elif (plan["raw"] as Dictionary).has(k) and str(plan["look"]) != "set":
 			out.merge(plan["raw"][k], true)
+	SlabMoveModels.scorch(out, plan, e.get("thin", []))
 	if str(plan["look"]) == "set":
 		for k in range(n - 1, done + wait - 1, -1):   # the pile, from its foot up
 			for c: Vector2i in plan["raw"][k]:
@@ -815,7 +833,7 @@ static func _frame(plan: Dictionary, k: int, off: int, laid := false) -> Array:
 		for c: Vector2i in plan["heap"]:
 			if not cells.has(c):
 				on[c] = "#"
-		return _edge(on, 0.02)
+		return _edge(on, 0.02 + float(plan["lift"]))
 	var out := _edge(cells, float(p["top"]) + 0.004)
 	if not laid and str(plan["look"]) in ["shape", "set"]:
 		out.append_array(_edge(cells, float(p["bot"]) + 0.004))
@@ -852,6 +870,11 @@ static func _whole(plan: Dictionary) -> void:
 	match look:
 		"smash", "arch", "bore":
 			pass
+		"melt":   # where the lumps are pushed to
+			var to := {}
+			for p: Dictionary in plan["pieces"]:
+				to.merge(p["to"])
+			out = _edge(to, SlabMoveModels.STONE_H + 0.018)
 		"set":
 			for k in (plan["pieces"] as Array).size():
 				out.append_array(_edge(plan["pieces"][k]["cells"], float(plan["pieces"][k]["top"])))
@@ -879,7 +902,7 @@ static func marks(e0: Dictionary, cell: int, eye: Vector3) -> Array:
 		out.append([_frame(plan, k, ClayForm.off_at(e, k), true), BLUE, 0.004])
 	var k := ClayForm.next(e)
 	if k < n and ClayForm.waiting(e) == 0:
-		var on := ClayForm.refuse(e, cell, true) == "" if cell >= 0 else false
+		var on := ClayForm.refuse(e, cell, true) == "" and ClayForm.piece_of(cell) == k if cell >= 0 else false
 		var off := ClayForm.off_of(cell) if on else 0
 		var c := GOLD if not on else Color.WHITE if off == 0 else OutlineColours.risk(false)
 		out.append([_frame(plan, k, off), c, 0.004])
@@ -941,6 +964,11 @@ static func cell_at(e0: Dictionary, origin: Vector3, dir: Vector3) -> int:
 		return ClayForm.cell(k, ClayForm.MISS)
 	var y := float(p["top"])
 	var hit := o + d * ((y - o.y) / d.y)
+	if str(plan["look"]) == "melt":
+		var flat := o + d * ((SlabMoveModels.STONE_H + 0.014 - o.y) / d.y)
+		var shining := SlabMoveModels.shining_at(plan, ClayForm.smoothed(e), Vector2(flat.x, flat.z) / V)
+		if shining >= 0:
+			return ClayForm.cell(shining, 0)   # one that shines already: working it scorches it
 	return ClayForm.cell(k, _off_flat(plan, p, Vector2(hit.x, hit.z) / V))
 
 

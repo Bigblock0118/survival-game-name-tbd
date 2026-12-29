@@ -1,5 +1,7 @@
 # Questions 4630 to 4639: the glowing sea
 
+Unanswered questions here are open as issue #1253: answer there.
+
 Raised by Kyle's pick of glowing water on warm summer nights, 2026-12-24 (`docs/roadmap/glowing-sea.md`).
 The numbers below are this branch's suggestion, written as notes for Block's graphics work; none of them is decided.
 Answered questions stay, marked answered, so their numbers are never reused.

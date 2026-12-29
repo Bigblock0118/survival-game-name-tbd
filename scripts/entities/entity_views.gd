@@ -85,6 +85,7 @@ var _log_shader: Shader
 var _surface_shader: Shader
 var _flame_shader: Shader
 var _surfaces := {}            # "key|tint|flat|tiles" -> Material, shared by built pieces
+var _glue_mats := {}           # GlueBead's two materials
 ## Logs, stumps and their marks share their materials (Kyle, 2026-12-20): a
 ## material each for the thousands of generated logs used up the graphics
 ## card's descriptor heap on a long run, and then new trees, water and
@@ -472,6 +473,11 @@ func _trees_first(want: Array, least: int) -> bool:
 	return budget > 0
 
 
+## The node thing `id` is drawn as now, or null.
+func node_of(id: int) -> Node3D:
+	return _nodes.get(id)
+
+
 ## Build every tile in range now (startup), instead of a few per frame.
 func build_near_now() -> void:
 	if _streaming():
@@ -693,6 +699,12 @@ func _process_step(delta: float) -> void:
 		if not n.scale.is_equal_approx(sc):
 			n.scale = sc
 		_animal_far(n, e, to, cam_at)
+		if str(e.get("species", "")) in LandModels.POSED:
+			for ch in n.get_children():
+				if ch is AnimalRig:
+					LandModels.pose(ch as AnimalRig, e)   # flying, or up a trunk
+		if str(e.get("type", "")) == "animal":
+			WoundLook.apply(entities, n, e)   # flinch and limp
 		var lie := str(e.get("state", "")) == "bed"
 		var tucked := ShoreLife.hidden(e)
 		if bool(n.get_meta("lie", false)) == lie and n.has_meta("lie") and bool(n.get_meta("tucked", false)) == tucked:
@@ -1017,6 +1029,7 @@ func _rebuild_models() -> void:
 			if e["type"] == "plant":
 				# Seaweed stands no higher than the water (SeaweedDroop).
 				reach = Sea.plant_reach(world, e)
+			var look := MaterialLook.tint(e) if e["type"] == "item" else Color.WHITE   # green wood, wet clay
 			for mp0 in shown:
 				var mp := mp0
 				if reach < INF:
@@ -1024,7 +1037,7 @@ func _rebuild_models() -> void:
 				if not models.has(mp):
 					models[mp] = []
 				for xf in xfs:
-					(models[mp] as Array).append([xf, Color.WHITE, model_band(pair, mp0), anchor])
+					(models[mp] as Array).append([xf, look, model_band(pair, mp0), anchor])
 		# Pack trees: every one the dithered hand-over could show before the
 		# camera next moves MODEL_REFOCUS_M (the shaders pick by distance).
 		for e in entities.within_xz(_focus, _tree_model_m + MODEL_REFOCUS_M, ["tree"]):
@@ -1849,7 +1862,8 @@ static func item_color(st: Dictionary) -> Color:
 		elif not parts.is_empty() and parts[0]["condition"] == "punky":
 			col = col.darkened(0.3)
 		if d.has("greenware"):
-			col = col.darkened(0.3 * (1.0 - Pottery.dryness(st)))   # wet clay is darker; it pales as it dries
+			var wet_clay := MaterialLook.tint(st)   # wet clay is darker; it dries to pale buff
+			col *= Color(wet_clay.r, wet_clay.g, wet_clay.b)
 		return col
 	if not st.get("state", {}).get("parts", []).is_empty():
 		return ItemSlot._part_color(st, 0)
@@ -2313,6 +2327,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			else:
 				_workpiece_mesh(e, root, mat)
 				IronGlow.apply(root, e)   # hot iron glows by its heat (question 99804)
+			GhostPart.add(self, e, root)
 		"fire":
 			FireMeshes._fire_mesh(self, e, root, mat)
 		"woodpile":
@@ -2470,6 +2485,7 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 	var col := item_color(e["src"])
 	mat.albedo_color = col
 	var r := Crafting.recipe_of(e)
+	GlueBead.add(root, e, Transform3D(HandMoveModels.place(e).basis if HandMoves.applies(e) else Basis.IDENTITY, Vector3.ZERO), _glue_mats)
 	if HandWorkModels.handles(e):
 		_hand_work_mesh(e, root, col)
 		return
@@ -2749,6 +2765,8 @@ func _animal_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 func _animal_far(n: Node3D, e: Dictionary, at: Vector3, cam: Vector3) -> void:
 	if not is_finite(cam.x):
 		return   # no camera known: every animal keeps its parts
+	if str(e.get("species", "")) in LandModels.FLIERS:
+		return   # watched in the air from afar: its wings have to show
 	var far := n.has_meta("far_mi") and (n.get_meta("far_mi") as MeshInstance3D).visible
 	var d2 := at.distance_squared_to(cam)
 	var go_far := d2 > AnimalFar.FAR_M * AnimalFar.FAR_M

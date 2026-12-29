@@ -472,6 +472,9 @@ static func take_entity(a: GameAuthority, pid: int, e: Dictionary) -> Dictionary
 		return a._fail(pid, "The %s is too big to carry full. Empty it first." % name)
 	if a.give_stack(pid, st.duplicate(true)) == 0:
 		return a._fail(pid, a._room_for(pid, st["item"]))
+	# Only unwind once the frame fits. A partial take leaves the loom usable.
+	if Looms.is_loom(e):
+		Looms.unwarp(a, pid, id)
 	Ownership.tell_owner(a, e, pid, "picked up your %s%s." % [name, " with what was in it" if used(e) > 0 else ""])
 	if int(a.players[pid].get("open_store", -1)) == id:
 		close(a, pid)
