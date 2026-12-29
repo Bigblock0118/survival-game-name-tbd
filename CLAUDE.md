@@ -123,6 +123,8 @@ Skill `start-work` has the commands.
 
 - One system or theme per pull request, with its art, guide page, tests and plan lines; fewer, larger ones.
 - Merge only through reviewed pull requests; never push to `main`.
+- **When Block says a picture or video looks good, that pull request may merge once its checks pass, unless Block adds more (Block, 2026-12-28).**
+  Still ask separately about anything risky or anything that changes one of Kyle's decisions.
 - The description says what changed, why and how it was tested; it and the git history are the build log, so write no per-change report file.
 - Keep the plan, design and `STATUS.md` lines current in the same branch (only Block or Kyle choose `STATUS.md`'s priorities).
 - **Split as you go (Block, 2026-12-28):** a feature added to a very large script (`entity_views`, `animal_models`, `world_generator`, `game_data`, `tall_grass_view`, `voxel_world`, `guide_book`, `player`) moves that slice into its own helper, under 400 lines, in the same pull request.
@@ -142,6 +144,7 @@ Skill `start-work` has the commands.
 - **No free items:** nothing placed, broken, dropped or taken apart gives back more than went in (`tests/smoke_no_free_items.gd`).
 - Run locally before committing; add the boot test for UI or input and the walk test for new land (skill `run-tests`; CI details in `.claude/rules/ci.md`).
   Re-run only what failed while fixing it.
+- CI also fails a branch, drafts included, on a known trap (`python3 tools/lint/known_traps.py --strict`) or an item left with no giver or no use (`python3 tools/progression/progression_check.py --against origin/main`); ready ones also boot the real game.
 - Draft pull requests run only the quick checks, so run the smoke test before marking ready, and don't push and mark ready in the same moment.
 - **Hold no save version numbers:** a save format or generation change bumps the version only in the last merge of `main` (skill `bump-save-version`).
 - The weekly playtest is played from a tagged build (`docs/playtest/README.md`).

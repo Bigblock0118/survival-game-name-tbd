@@ -33,6 +33,7 @@ var camera: Camera3D
 var velocity := Vector3.ZERO
 var on_floor := false
 var flying := false
+var soft_land := false   # flying was switched off in the air: come down unhurt (Cheats.land)
 var yaw := 0.0
 var pitch := 0.0
 ## Getting hurt (HurtEffects): the view jolts down and tilts, then settles.
@@ -51,6 +52,8 @@ var _sprinting := false   # moving at a sprint this frame (a sprint thrust's rec
 var move_feel := MoveFeel.new()   # step easing, forgiving jumps, sprint and load view angle
 var _highlight: MeshInstance3D
 var _hl_mesh: ImmediateMesh
+var _fill_mesh: ImmediateMesh   # the see-through copy of the piece a right click would place (PlaceGhost.fill)
+var _fill_node: MeshInstance3D
 var _last_hl_key := ""
 var _beam_start := {}   # first click of a beam or rafter run: {block, level, item}
 var _beam_pitch := ""   # "" = automatic, or a fixed 1_2, 1_1, 2_1 (C cycles)
@@ -108,6 +111,7 @@ var _wind_open := false    # open to the wind here (rechecked every _wind_t s)
 var _wind_t := 0.0
 var _wind_where: Dictionary = {}   # Weather.place here (rechecked with _wind_open)
 var feedback: ActionFeedback
+var _kick := Vector2.ZERO   # your blow's dip and roll of the view (HitFeel), radians
 var hand_join: HandJoinView   # a piece held up and worked in the hands (HandMoves; Block, question 109101)
 
 
@@ -132,12 +136,21 @@ func setup(a: GameAuthority, w: VoxelWorld, e: EntityManager) -> void:
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED   # the see-through copy shows from any side
 	_highlight.material_override = mat
+	_fill_mesh = ImmediateMesh.new()
+	_fill_node = MeshInstance3D.new()
+	_fill_node.mesh = _fill_mesh
+	_fill_node.top_level = true
+	_fill_node.material_override = mat   # unshaded, vertex colours, alpha
+	_fill_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_highlight.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_highlight)
+	add_child(_fill_node)
 	feedback = ActionFeedback.new()
 	add_child(feedback)
 	feedback.setup(camera)
+	feedback.kicked.connect(_set_kick)
 	hand_join = HandJoinView.new()
 	camera.add_child(hand_join)
 
@@ -156,7 +169,15 @@ func eye_position() -> Vector3:
 
 
 func look_dir() -> Vector3:
-	return -camera.global_transform.basis.z
+	var dir := -camera.global_transform.basis.z
+	if _kick.x != 0.0:   # a blow's dip is only seen: the aim stays where it was
+		dir = dir.rotated(global_transform.basis.x.normalized(), -_kick.x)
+	return dir
+
+
+func _set_kick(angles: Vector2) -> void:
+	_kick = angles
+	_aim_camera()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -241,8 +262,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif act == "work":
 			_say_why_not_joined(event.shift_pressed)
 		elif act == "fly":
-			flying = not flying
-			velocity = Vector3.ZERO
+			Cheats.toggle_fly(self)
 
 
 ## The aimed knapping or carving piece whose outline can still be placed
@@ -496,7 +516,7 @@ func set_sway(s: Vector2) -> void:
 
 func _aim_camera() -> void:
 	var k := _flinch_t * _flinch_t
-	camera.rotation = Vector3(pitch - _flinch.x * k + sway.x, 0, _flinch.y * k + sway.y)
+	camera.rotation = Vector3(pitch - _flinch.x * k + sway.x + _kick.x, 0, _flinch.y * k + sway.y + _kick.y)
 
 
 ## Thrown a little by a hit (Knockback): the push joins the body's velocity, and
@@ -801,13 +821,16 @@ func _physics_process_step(delta: float) -> void:
 			velocity.y = 0.0
 		if r["hit_ceiling"] and velocity.y > 0.0:
 			velocity.y = 0.0
+	# The hands bob with the steps and lag behind a turn (HandCarry).
+	feedback.carry.moving(yaw, pitch, Vector2(velocity.x, velocity.z).length() if on_land and on_floor else 0.0, _sprinting and on_land)
 	# Falls (FallDamage): the drop from the top of the time in the air to the
 	# ground or the water, but no more than the most the player was above the
 	# ground under them (running down a slope), goes to the authority, which
 	# works out the harm.
 	var airborne := not (flying or climbing or in_water or on_floor)
 	var gap := FallDamage.ground_gap(world, position, mover.half_width, FallDamage.gap_look_m()) if airborne else INF
-	var drop := FallDamage.track(_fall, position, airborne, flying or climbing, velocity.length(), delta, gap)
+	var drop := FallDamage.track(_fall, position, airborne, flying or climbing or soft_land, velocity.length(), delta, gap)
+	soft_land = soft_land and not (on_floor or in_water or flying)
 	if drop >= FallDamage.report_min_m():
 		camera.position.y -= FallDamage.dip_m(drop)   # the view dips on a hard landing and rises back
 		authority.request_land(player_id, drop, position)
@@ -1376,6 +1399,8 @@ func _coil_in_view(t: Dictionary) -> bool:
 
 func _draw_highlight() -> void:
 	_hl_mesh.clear_surfaces()
+	_fill_mesh.clear_surfaces()
+	_fill_node.position = -WorldOrigin.at()
 	# Drawn in world coordinates on a top-level node: moved back by the
 	# floating origin (WorldOrigin), since it doesn't follow main.
 	_highlight.position = -WorldOrigin.at()
@@ -1453,6 +1478,7 @@ func _draw_highlight() -> void:
 			else:
 				_lines(ln, col)
 	_hl_mesh.surface_end()
+	RockMark.draw(_hl_mesh, authority, player_id, target)
 
 
 ## The aimed cell of a workpiece: white when it can be struck now (on the
@@ -1590,8 +1616,17 @@ func _draw_ghost() -> void:
 		return
 	var good: bool = _ghost["ok"]
 	var col: Color = OutlineColours.ok() if good else OutlineColours.no()
+	var solids: Array = _ghost.get("solids", [])
+	var line := col
+	if not solids.is_empty():
+		line = Color(col.r, col.g, col.b, col.a * 0.22)   # the copy is the main look: only a faint frame round it (Block, 2026-12-28)
 	for bx in _ghost["boxes"]:
-		_ghost_box((bx as AABB).grow(0.01), col, good)
+		_ghost_box((bx as AABB).grow(0.01), line, good)
+	if not solids.is_empty():
+		var tint := Color(col.r, col.g, col.b, 0.045 if good else 0.04)
+		_fill_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		PlaceGhost.fill(_fill_mesh, solids, tint)
+		_fill_mesh.surface_end()
 
 
 ## One place outline: a "can't" box is drawn twice in the colour-blind sets

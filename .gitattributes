@@ -10,6 +10,7 @@
 *.ogv binary
 *.glb binary
 *.res binary
+*.scn binary
 
 # The commit a downloaded zip was made from, for the Update button (GameUpdate).
 scripts/update/build_commit.txt export-subst
