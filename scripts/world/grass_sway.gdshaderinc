@@ -150,5 +150,6 @@ void fragment() {
 		discard;
 	}
 	ALBEDO = dreary_look(season_dry(season_spring_grass(COLOR.rgb * grass_tint * grass_tone)));   // fresh in early spring (question 910), straw in autumn and winter (question 202)
+	ALBEDO = mix(ALBEDO, FROST_COLOUR, frost_look * 0.16);   // rimed blades (WinterSigns)
 	ROUGHNESS = 1.0;
 }

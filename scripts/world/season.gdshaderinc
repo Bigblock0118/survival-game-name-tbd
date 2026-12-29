@@ -11,6 +11,9 @@
 // A deciduous species' leaves turn its autumn colour from turn.x to turn.y
 // of the autumn and fall from turn.z to turn.w.
 global uniform vec4 season_look;
+// White frost on the ground, 0 to 1 (WinterSigns.frost).
+global uniform float frost_look;
+const vec3 FROST_COLOUR = vec3(0.36, 0.43, 0.5);
 
 float season_hash(vec3 p) {
 	p = fract(p * vec3(0.1031, 0.1030, 0.0973));

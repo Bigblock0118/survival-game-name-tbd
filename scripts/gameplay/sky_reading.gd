@@ -22,6 +22,13 @@ static func line(look: Vector3, hours: float, z: float, night: float, overcast: 
 	look = look.normalized()
 	if rad_to_deg(asin(clampf(look.y, -1.0, 1.0))) < UP_DEG:
 		return ""
+	var way := _way(look, hours, z, night, overcast, decl, reads_rise)
+	var season := WinterSigns.sky_thought(hours)   # "" outside autumn
+	return season if way == "" else way if season == "" else "%s %s" % [way, season]
+
+
+## What the sky says of the way, looking up along `look`.
+static func _way(look: Vector3, hours: float, z: float, night: float, overcast: float, decl: float, reads_rise: bool) -> String:
 	var sun := SkyLight.sun_dir(fposmod(hours, 24.0), decl)
 	if sun.y > 0.0:
 		if overcast > 0.7:
