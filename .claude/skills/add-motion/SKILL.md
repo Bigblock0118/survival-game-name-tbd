@@ -23,13 +23,14 @@ The design is `docs/design/action-animations.md`.
 
 ## A new motion or kind
 
+- A motion that runs on while its button is held takes a row in "loops", `[from, to]` with matching poses at both ends (`MotionFlow`); "linear" keys play without easing.
 - A new kind of action goes in `ActionMotions.KINDS` and `by_kind`, or `GameData` warns and every smoke step fails in setup.
 - Player code plays it with `feedback.play_motion` and emits `acted`; a `request_*` that others should see goes in `NetSession.ACTIONS`.
 
 ## Weight and hands
 
 - A blow is slow to wind up and fast into `impact`: put the last wind-up key well before it and check the gap on the sheet.
-- Where `data/motions.json` has "impact_feel" (branch `claude/project-thread-lga64w`), a striking hand-made motion takes `"snap": true`, a motion gets a row or takes "default", one with no blow gets a zero row, and swing sounds and chips fire at `impact`.
+- With `data/motions.json` "impact_feel", a striking hand-made motion takes `"snap": true`, a motion gets a row or takes "default", one with no blow gets a zero row, and swing sounds and chips fire at `impact`.
   Baked motions ignore "snap".
 - The forearms run from the fist out of the bottom of the view and never point at the camera (`FpHands`, `data/motions.json` "fp_hands"); this holds for baked motions too.
 

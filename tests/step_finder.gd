@@ -12,6 +12,20 @@ extends RefCounted
 
 const DIR := "res://tests"
 const SOURCE := "res://tests/smoke_test.gd"
+## The steps of the fast tier (`-- --fast`; Block, 2026-12-28): a step name a
+## line, "#" starts a comment. They run with no world, so a step goes in only if
+## it passes that way and takes a few seconds at most; a new step counts as slow.
+const FAST_LIST := "res://tests/fast_steps.txt"
+
+
+## The names in FAST_LIST.
+static func fast_names() -> Array[String]:
+	var out: Array[String] = []
+	for line in FileAccess.get_file_as_string(FAST_LIST).split("\n"):
+		var name := line.get_slice("#", 0).strip_edges()
+		if name != "":
+			out.append(name)
+	return out
 
 
 ## The shard (1 to n) a found step runs in: a fixed hash of its name, so a

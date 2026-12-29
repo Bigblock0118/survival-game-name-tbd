@@ -30,7 +30,7 @@ A tag publishes a public prerelease, so push one only when Block or Kyle ask for
    ```
    gh api repos/Bigblock0118/survival-game-name-tbd/releases/tags/playtest-YYYY-MM-DD --jq '.html_url, .assets[].name'
    ```
-5. Give the person the release's link, the commit and the save version, and say that everyone plays from that one zip, not from a clone.
+5. Give the person the release's link, the commit and the save version, and tell each tester pair to use the same zip and follow the included `Joining.md`.
 6. For the playtest's own check sheet (`docs/playtest/sheets/`), list what merged since the last playtest build, sorted by system.
    ```
    git fetch origin main --tags

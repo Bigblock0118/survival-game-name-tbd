@@ -23,7 +23,7 @@ cd "$(dirname "$0")" || exit 1
 
 # Guardrails (docs/local_ai.md, "Guardrails"): the git hooks in .githooks
 # refuse commits on main, stray top-level files, pushes to main and pushes
-# that fail the smoke test; the settings file blocks git commands that would
+# that fail the smoke test's fast tier; the settings file blocks git commands that would
 # get round them and asks before every commit, push, merge or pull.
 git config core.hooksPath .githooks
 BRANCH="$(git rev-parse --abbrev-ref HEAD)"
