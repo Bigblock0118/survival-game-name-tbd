@@ -58,7 +58,9 @@ static func finished(ev: EntityViews, key: String) -> Node3D:
 static func _machine(ev: EntityViews, key: String, site: Dictionary, st: Dictionary, root: Node3D) -> void:
 	var e := {"id": FAKE_ID, "pos": Vector3.ZERO, "yaw": 0.0, "axis": "x", "side": [1, 0], "w": 0.0, "load": {}, "mid": {}, "done": [], "stack": st}
 	e.merge(site["as"], true)
-	if site.has("hub"):
+	if key.ends_with(BuildParts.FLIPPED):
+		e["mirror"] = true   # its system draws it the other way round (OvershotViews)
+	elif site.has("hub"):
 		var at := key.get_slice("|", 1).split_floats(",") if key.contains("|") else PackedFloat64Array([site["hub"][1], site["hub"][2]])
 		e["hub"] = Vector3(0, at[0], at[1])
 	var mi := MeshInstance3D.new()
@@ -254,9 +256,10 @@ static func _cut(arrays: Array, xf: Transform3D, mat: int, own: Array, out: Dict
 		ix = PackedInt32Array(range(vs.size()))
 	var at := {}      # cell: key, since the two faces of a square lie together
 	var bins := {}    # key: [material index, vertices, normals, colours, uvs]
+	var order := [0, 2, 1] if xf.basis.determinant() < 0.0 else [0, 1, 2]   # a mirrored part keeps its faces turned out
 	for t in ix.size() / 3:
 		var tri := []
-		for j in 3:
+		for j: int in order:
 			var q := ix[t * 3 + j]
 			tri.append([xf * vs[q], (xf.basis * ns[q]).normalized(), cs[q] if not cs.is_empty() else Color.WHITE, us[q] if not us.is_empty() else Vector2.ZERO])
 		_share(tri, mat, own, at, bins, 0)

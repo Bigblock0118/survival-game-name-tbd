@@ -13,7 +13,8 @@ const AIMED := ["request_swing", "request_scoop", "request_interact", "request_t
 const TARGET := {"kind": [TYPE_STRING], "id": [TYPE_INT], "micro": [TYPE_VECTOR3I], "normal": [TYPE_VECTOR3I],
 	"position": [TYPE_VECTOR3], "distance": [TYPE_FLOAT, TYPE_INT], "material": [TYPE_INT], "cell": [TYPE_INT],
 	"spot": [TYPE_INT], "over": [TYPE_INT, TYPE_BOOL], "beam_start": [TYPE_VECTOR3I], "beam_level": [TYPE_STRING],
-	"beam_pitch": [TYPE_STRING], "inset": [TYPE_STRING], "roof_pitch": [TYPE_STRING], "mark": [TYPE_STRING]}
+	"beam_pitch": [TYPE_STRING], "inset": [TYPE_STRING], "roof_pitch": [TYPE_STRING], "mark": [TYPE_STRING],
+	"flip": [TYPE_BOOL]}
 const KINDS := ["", "voxel", "water", "entity"]
 ## Requests that name a cell (half blocks) or a block with their Vector3i.
 const CELLS := ["request_drink", "request_study_outcrop"]
