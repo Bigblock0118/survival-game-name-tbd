@@ -40,3 +40,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3517. **How common are shoals, and how far out?** Kyle asked for shoals off the beach with small islets as a base spot (2026-12-23); first draft: none to three a sea basin (about 4 in 5 basins have one), the first islet 45 to 110 m out, 10 to 28 m round.
       Options: (a) **keep the draft until a playtest** (recommended); (b) more of them, closer together; (c) fewer, so each is a find.
       Open.
+      **As built until a playtest (Block's rule, 2026-12-24).**

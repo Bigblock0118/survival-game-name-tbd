@@ -1,6 +1,6 @@
 # Questions 87301
 
-Unanswered questions here are open as issue #1264: answer there.
+Nothing here waits on an answer; issue #1264 is closed.
 
 Raised by listing the crafting choices in order of when they can be made (asked for by Block, 2026-12-25; pull request 873). See "Open questions" in `ROADMAP.md` for the rules.
 

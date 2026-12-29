@@ -15,6 +15,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Built: a wolf or bear killed takes 0.25 of the stock (a young one half that), and the gap to full closes by about two thirds in 30 game days, slower than any other group.
       A pack of three wolves killed leaves a quarter: one wolf at most comes near on a wolf night and no pack; four kills empties the square for about a week.
       Options: (a) **keep these and tune after a playtest** (recommended); (b) a bear takes more than a wolf (a bear 0.5, a wolf 0.25), since there are far fewer bears; (c) grow back faster (about two weeks, like deer).
+      **As built until a playtest (Block's rule, 2026-12-24).**
 
 3842. **Should a thin stock also mean fewer raids by animals nobody sees?**
       Built: no. Stored food and kept hives are raided by hourly rolls for animals that aren't there as entities (`Raiders`, `HiveRaiders`), and those rolls follow no stock, for foxes and badgers too.

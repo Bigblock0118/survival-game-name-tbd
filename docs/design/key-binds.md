@@ -10,7 +10,7 @@ Asked for by Block, 2026-12-28 ("Keys can't be changed. This is a bigger job.");
   Those last are read as `event.shift_pressed` or `Input.is_key_pressed(KEY_SHIFT)`, as before.
   Because Shift and Ctrl change what other keys do, only the walking actions can sit on them: Ctrl on "set down" would set down everything each time.
 - The wheel button and the two side buttons of a mouse can take an action too (a code below zero is minus the mouse button's number).
-- A key already in use swaps places with the one it replaces, so no action loses its key (question 105901).
+- A key already in use swaps places with the one it replaces, so no action loses its key (Block, question 105901, 2026-12-29).
 - The keys are the player's own setting, in `user://settings.cfg` under `[keys]`, only the changed ones, by name.
   They are never in the save and never sent in co-op.
   A line that makes no sense leaves the default; a key named twice stays with the player's choice, and the other action shows "not set".
