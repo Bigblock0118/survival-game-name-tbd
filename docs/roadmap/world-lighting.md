@@ -44,4 +44,5 @@ What it costs is at the end of block-looks.md; numbers left for a playtest are q
 Block wants "an overall dreary industrial feel to the basic design style", with the light first ([art_mood.md](../art_mood.md)).
 Clear days get a greyer sky, a bit more haze and a softer sun, and overcast days, mostly autumn and winter ones, lose about half their colour, while flames, embers, blood, ripe food and fresh metal keep theirs.
 First draft on main (`WorldLighting`, `DrearyDays`): [dreary-days.md](../design/dreary-days.md).
+Block approved the look from pictures of twelve views in the game (2026-12-28).
 The numbers are question 120006, as built until a playtest.
