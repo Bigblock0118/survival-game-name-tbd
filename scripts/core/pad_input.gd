@@ -35,6 +35,7 @@ const META_DEAD_ZONE := "pad_dead_zone"
 ## and the arrows never pressed or moved between a menu's buttons (Block's pad
 ## test, 2026-12-25). Keys made here are known by `_own` instead.
 const SYNTH_DEVICE := 7101
+const META_SENT := "from_pad"   # on the keys made here, so the player can tell (HoldToggle)
 ## How many keys sent recently are remembered as made here.
 const OWN_KEEP := 64
 
@@ -491,6 +492,7 @@ func _send(b: String, pressed: bool, as_named := false) -> void:
 		return
 	var k := InputEventKey.new()
 	k.device = InputEvent.DEVICE_ID_KEYBOARD
+	k.set_meta(META_SENT, true)
 	k.keycode = code as Key
 	k.physical_keycode = k.keycode
 	k.pressed = pressed

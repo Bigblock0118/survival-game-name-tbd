@@ -62,7 +62,7 @@ func eye_y(now: float, eye: float, stepped: float, delta: float) -> float:
 ## and `slowest` the least a load ever leaves.
 func fov(now: float, sprinting: bool, load_mult: float, slowest: float, delta: float) -> float:
 	var loaded := clampf((1.0 - load_mult) / maxf(1.0 - slowest, 0.001), 0.0, 1.0)
-	var want := (FOV_SPRINT if sprinting else 0.0) + FOV_LOADED * loaded
+	var want := ((FOV_SPRINT if sprinting else 0.0) + FOV_LOADED * loaded) * GameSettings.camera_motion()   # Options → Accessibility
 	var was := _fov
 	_fov = lerpf(_fov, want, 1.0 - exp(-FOV_EASE * delta))
 	if absf(_fov - want) < 0.01:
