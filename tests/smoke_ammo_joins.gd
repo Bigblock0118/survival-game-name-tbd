@@ -20,8 +20,13 @@ static func run(t: SceneTree) -> void:
 		inv["hotbar"][3] = Quality.make_stack("chert_flake")
 		var res := Join._hold(t, a, 1)
 		t.check(res.has("piece") and res.get("recipe") == rid, "first join: " + str(res.get("reason", rid)))
-		t.check(int(inv["offhand"][0]["count"]) == 2 and a.count_item(1, "arrowhead" if rid == "arrow" else "withies") == 2, "one pair consumed")
+		t.check(int(inv["offhand"][0]["count"]) == 2 and a.count_item(1, "arrowhead" if rid == "arrow" else "withies") == 2, "one pair consumed (%s)" % rid)
 		Join._clear_off(inv)
+		inv["offhand"][0] = Quality.make_stack("feathers")
+		t.check(not HandAssembly.is_piece(Inventory.held(inv)) and CraftWhy.hands(a, 1).contains("goes on the %s (unfinished) you carry" % rid),
+			"the stack stays in the hand and the words say to take the piece (%s)" % CraftWhy.hands(a, 1))
+		inv["offhand"][0] = null
+		Join._to_main(inv, Join._find(inv, func(st: Dictionary) -> bool: return HandAssembly.is_piece(st)))
 		for part: String in ["spruce_pitch", "feathers", "sinew"]:
 			if part == "spruce_pitch" and rid == "arrow":
 				continue

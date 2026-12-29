@@ -15,7 +15,8 @@ static func run(t) -> void:
 	fb.setup(cam)
 	var carry := fb.carry
 	carry.set_process(false)   # stepped by hand below
-	t.check(fb._tool_root.get_parent() == carry.raise and fb._off_root.get_parent() == carry,
+	t.check(fb._tool_root.get_parent() == fb.stance and fb.stance.get_parent() == carry.raise \
+		and fb._off_root.get_parent() == carry,
 		"both hands hang from the carry node, the tool side under its raise")
 
 	_raise(t, fb)

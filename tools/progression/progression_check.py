@@ -106,6 +106,14 @@ def load_items():
     return {k: v for k, v in items.items() if not k.startswith("_")}
 
 
+def load_recipes():
+    recipes = dict(load("data/recipes.json")["recipes"])
+    for path in part_files("recipes"):
+        with open(path, encoding="utf-8") as f:
+            recipes.update(json.load(f).get("recipes", {}))
+    return recipes
+
+
 def load_guide():
     guide = load("data/guide.json")
     sources = dict(guide.get("sources", {}))
@@ -141,7 +149,7 @@ def analyse():
     items = load_items()
     ids = set(items)
     recipes_file = load("data/recipes.json")
-    recipes = recipes_file["recipes"]
+    recipes = load_recipes()
     sources, guide_text = load_guide()
 
     ev = {i: defaultdict(list) for i in ids}  # item -> evidence kind -> list of short notes

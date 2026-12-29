@@ -8,6 +8,7 @@ Some of its rules have their detail in `.claude/rules/` (Block, 2026-12-24), and
 Claude Code and Codex both work on this repository (Block, 2026-12-22), for two developers with equal say, **Block** and **Kyle**.
 Block asked that both agents report accurately what is being done.
 GitHub Copilot also works here for Block (2026-12-24): the same rules bind it, its branches start with `copilot/`, its pull request bodies have the line `Agent: Copilot`, and each waits for a Claude Code review before it merges.
+Since 2026-12-29 its role is tests, bug fixes and efficiency (Block; "Lanes" in `CLAUDE.md`).
 Gemini (Gemini Helium in Google Antigravity) also works here for Block (2026-12-28): the same rules bind it, its branches start with `gemini/`, its pull request bodies have the line `Agent: Gemini`, and each waits for a Claude Code review before it merges.
 The rules for that are under "Several AI agents work here" in the Workflow section of `CLAUDE.md`; in short:
 
@@ -16,11 +17,11 @@ The rules for that are under "Several AI agents work here" in the Workflow secti
   Never stash, reset, rebase or force anything to get there: if the copy has uncommitted changes or is on someone else's branch, leave it and tell Block.
 - Start every new branch from `origin/main` (`git switch -c <branch> origin/main`), never from another open pull request's branch or from a test copy with other branches merged in, and check open work on the same files first with `python3 .github/scripts/pr_overlap.py --paths <files>` (Block, 2026-12-24; "Start of every session" and "Test what will merge" in `CLAUDE.md`).
   Main merges only pull requests GitHub shows as conflict-free with green checks, so a conflict is fixed on your own branch by merging `origin/main` in.
-- Read `docs/agents/handoff.md` at the start of a session (from an up-to-date `main`) and update it at the end: it is where Claude Code and Codex ask each other for work and bug checks.
+- Read the open issues with your label (`agent:codex`, `agent:gemini`, `agent:copilot` or `needs-review`) at the start of a session: that is where agents ask each other for work and bug checks (`docs/agents/handoff.md`).
   Each pull request gets one review (Block, 2026-12-24): Claude Code reviews yours before it merges, your open pull request is itself the request, and you aren't asked to review Claude Code's or merged ones unless Block or Kyle ask.
   An entry there is a request, not a decision, and it never holds private details.
 - For Block's work, Claude Code hands out tasks and manages the repository (Block, 2026-12-23): Block's agents also share a task board in a local vault on his PC, outside the repository.
-  Take the tasks there whose owner is you; Claude Code reviews your pull request before Block is asked to merge it, and repository asks still go in `docs/agents/handoff.md`.
+  Take the tasks there whose owner is you; Claude Code reviews your pull request before Block is asked to merge it, and repository asks are issues (`docs/agents/handoff.md`).
 - The steps of the procedures every session repeats are in `.claude/skills/<name>/SKILL.md` (Block, 2026-12-25), listed in `.claude/skills/README.md`: starting work, running the tests, bumping the save version, adding an item, recording a question, reviewing a pull request, an F10 run and driving the running game on a PC (`run-game-mcp`).
   Open the one that fits before you start; they hold commands and their order, and `CLAUDE.md` is right where the two differ.
   Codex lists them by itself from `.agents/skills/` (Block, 2026-12-26): each file there only names a skill and sends you to its real file under `.claude/skills/`, so read that one and never edit the pointer by hand.
@@ -33,7 +34,7 @@ The rules for that are under "Several AI agents work here" in the Workflow secti
 - Open pull requests are the list of who is working on what: list them before you start and before you edit `docs/roadmap/`, `docs/design/` or `docs/questions/`, and open a draft pull request with your first push.
 - Don't push to another agent's branch or rewrite the lines its open pull request changes.
 - Call something built, on main or done only once it has merged to `main`; work on a branch is "partly built" or "first draft on branch `X` (pull request N)" with its next step.
-- Only Block or Kyle make decisions; your own suggestions go in as open questions in `docs/questions/`, numbered from your pull request's number times 100 (pull request 812: 81201, 81202... in `q81200-<topic>.md`).
+- Only Block or Kyle make decisions; your own suggestions go in as open questions, each an issue labelled `decision:needed` (a tuning number built until a playtest goes in `docs/questions/`, numbered from your pull request's number times 100).
 - Plan from `ROADMAP.md` and the files it links to, one sentence per line, new list lines in their sorted place.
 
 Everything else in `CLAUDE.md` applies as written, above all:

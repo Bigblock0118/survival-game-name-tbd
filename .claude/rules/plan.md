@@ -19,8 +19,7 @@ The plan, the design notes and the open questions used to live in three very lon
 They are now split into small files, one per part of the game:
 
 - `ROADMAP.md` is a short index: the vision, the status table and links. The plan for each milestone or system is in `docs/roadmap/<part>.md`.
-- Open questions are in `docs/questions/q<NNN>-<topic>.md`, one file per group.
-  A new question takes its number from its pull request (see "Open questions" in `ROADMAP.md`).
+- Open questions are GitHub issues labelled `decision:needed` (Block, 2026-12-28); answered ones and tuning numbers are in `docs/questions/q<NNN>-<topic>.md` (see "Open questions" in `ROADMAP.md`).
 - Each system's design is in `docs/design/<system>.md`, indexed one line per system in `docs/design/README.md` (the "Current design" list, moved there on 2026-12-27 at Block's request); the list of authority helpers is in `docs/design/authority-helpers.md`.
 - No per-change report files are written (Block, 2026-12-28): the pull request description and git history are the build log. `docs/report/` keeps the old ones.
 - `docs/MOVED.md` maps every old heading to its new file, and says how to bring a branch started before the split up to date.
@@ -85,8 +84,9 @@ Don't work from a general idea of what a survival game needs.
 
 - **Write status as it is on `main`.** "Built", "first draft on main" or "done" only for what has merged to `main`; work on a branch is "partly built" or "first draft on branch `X` (pull request N)" with its next step.
   Before a pull request is marked ready, change its own lines to how they read once it merges ("first draft on main (pull request N)"), and the status table row if the milestone's stage changes, so nothing is left saying "draft pull request" after the merge.
-- **Question numbers come from the pull request's number (Block, 2026-12-24).** Open the draft pull request first, then number its new questions from its number times 100 (pull request 812: 81201 to 81299, in `docs/questions/q81200-<topic>.md`), so no two agents can pick the same number and nobody has to search the open pull requests.
-  CI fails a new question file numbered from another pull request's hundred; a pull request opened before the rule keeps its numbers unless they clash with `main`.
+- **A new question that needs an answer is an issue (Block, 2026-12-28):** labelled `decision:needed`, one per group, referred to as `#N`; only a comment Block or Kyle typed answers it (from their account, with no agent's footer or `Agent:` line).
+- **A tuning number recorded as built keeps a question number from the pull request's number (Block, 2026-12-24):** number it from that number times 100 (pull request 812: 81201 to 81299, in `docs/questions/q81200-<topic>.md`).
+  CI fails a new question file numbered from another pull request's hundred.
 - **Check the roadmap against `main` when you touch it.** When a line you read is out of date (a merged branch still called a draft, a decision still called a suggestion), fix it in your branch and say so in the pull request.
 - **Keep `STATUS.md` current (suggested by an outside review Block shared, 2026-12-23).** It lists the top three to five priorities for the next playtest, each with its owner (the developer who asked for it), who is driving it, its state and its next step, linking into `docs/roadmap/`.
   Only Block or Kyle choose, reorder, add or drop a priority; record their choice there with who made it.

@@ -105,7 +105,7 @@ static func merge_data(it: Dictionary, rc: Dictionary, gd: Dictionary, mods: Arr
 			if typeof(got) == TYPE_DICTIONARY:
 				own = got
 		DataParts.merge_items(it2, e, "", files_of(one, "items"))
-		DataParts.merge_recipes(rc2, e, files_of(one, "recipes"))
+		DataParts.merge_recipes(rc2, e, "", files_of(one, "recipes"))
 		DataParts.merge_guide(gd2, e, "", files_of(one, "guide"))
 		_check_icons(m, own, e)
 		if not e.is_empty():

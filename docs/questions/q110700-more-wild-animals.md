@@ -1,5 +1,7 @@
 # Questions 110701 to 110706
 
+Unanswered questions here are open as issue #1213: answer there.
+
 Raised by building Kyle's eight wild animals (`docs/roadmap/more-wild-animals.md`).
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.

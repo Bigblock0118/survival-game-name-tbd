@@ -157,7 +157,7 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 	if Pottery.fires(item):
 		return ["RMB", Fires.pot_pit_refusal(fe).trim_suffix("."), false]   # 2026-12-24 playtest
 	if Survival.is_food(item):   # playtest finding 19: food aimed at a fire isn't eaten
-		return ["RMB", "Aim away from the fire to eat the %s" % name, false]
+		return ItemHints.eat_row(c, st)
 	return ["RMB", "The %s won't help the fire" % name, false]
 
 

@@ -1,5 +1,7 @@
 # Questions 4300 to 4309: store rooms and keeping food longer
 
+Unanswered questions here are open as issue #1249: answer there.
+
 Raised by Kyle's ask "food spoiling add store rooms and stuff to keep food longer" (2026-12-24; `docs/design/shelters-cellars-smokehouses.md`, "Store rooms" in `docs/roadmap/spoilage-and-preservation.md`).
 Kyle was away when the first draft was built, so these are the choices it left open, each with a recommendation; Kyle answered 4300 to 4302 the same day, and 4303 to 4305 stay open.
 Answered questions stay, marked answered, so their numbers are never reused.

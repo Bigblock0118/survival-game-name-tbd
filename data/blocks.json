@@ -315,6 +315,8 @@
 		{"name": "framed_plank_wall", "label": "Framed plank wall", "shape": "full_block", "properties": ["wood"], "drops": "framed_plank_wall", "carries": true, "seals": true, "covers": true, "insulation": 0.55, "color": [0.52, 0.42, 0.3]},
 		{"name": "grey_copper_ore", "label": "Grey copper ore", "solid": true, "ground": true, "harvest": "stone", "breaks_to": "grey_copper_ore_rubble", "toughness": 3.5, "insulation": 0.45, "color": [0.5, 0.47, 0.45]},
 		{"name": "grey_copper_ore_rubble", "label": "Grey ore rubble", "solid": true, "harvest": "loose", "toughness": 1.0, "yields": "grey_copper_ore", "falls": true, "repose": 1, "insulation": 0.35, "color": [0.52, 0.49, 0.47]},
-		{"name": "grey_copper_ore_half", "label": "Grey copper ore", "half_of": "grey_copper_ore", "harvest": "none", "toughness": 3.5, "color": [0.5, 0.47, 0.45]}
+		{"name": "grey_copper_ore_half", "label": "Grey copper ore", "half_of": "grey_copper_ore", "harvest": "none", "toughness": 3.5, "color": [0.5, 0.47, 0.45]},
+		{"name": "weathered_limestone", "label": "Weathered limestone", "solid": true, "harvest": "stone", "breaks_to": "limestone_rubble", "toughness": 4.0, "insulation": 0.45, "color": [0.46, 0.47, 0.46]},
+		{"name": "weathered_limestone_half", "label": "Weathered limestone", "half_of": "weathered_limestone", "harvest": "none", "toughness": 4.0, "color": [0.46, 0.47, 0.46]}
 	]
 }

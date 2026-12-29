@@ -2,9 +2,10 @@ class_name HudMeters
 extends PanelContainer
 ## The meters, top left (Block, 2026-12-28): bars with their numbers for
 ## health, food and water, a small sign each for body heat, exhaustion and wet
-## clothes, and chips only for urgent things nothing else here shows. A meter
-## at its normal stage fades back so the ones that matter stand out. The exact
-## figures (temperatures, hours, kcal, diet) are on the inventory screen.
+## clothes, and chips only for urgent things nothing else here shows. The bars
+## always show (Block, 2026-12-29); a sign that needs no attention shrinks to
+## its picture without the word. The exact figures (temperatures, hours, kcal,
+## diet) are on the inventory screen.
 
 const GOOD := Color(0.45, 0.8, 0.45)
 const WARN := Color(0.95, 0.75, 0.3)
@@ -143,6 +144,8 @@ func _set_word(key: String, word: String, col: Color, fine: bool, fine_a: float)
 	(r[1] as Label).text = word
 	(r[1] as Label).add_theme_color_override("font_color", UiStyle.TEXT if fine else UiStyle.TEXT.lerp(col, 0.85))
 	(r[3] as Control).modulate.a = fine_a if fine else 1.0
+	if r[0] == null:   # a calm sign is its picture alone
+		(r[1] as Label).visible = not fine
 
 
 func _set_bar(key: String, frac: float, number: String, word: String, col: Color, fine: bool) -> void:

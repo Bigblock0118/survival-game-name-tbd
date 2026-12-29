@@ -1,5 +1,7 @@
 # Questions 3840 to 3842: the predator stock
 
+Unanswered questions here are open as issue #1242: answer there.
+
 Raised while building Block's answer to question 2233 (b): wolves and bears get a stock that thins when they are killed (`docs/design/wild-stocks.md`).
 These are suggestions, not decisions: each is built as its recommended option until Block or Kyle answers it.
 Answered questions stay, marked answered, so their numbers are never reused.

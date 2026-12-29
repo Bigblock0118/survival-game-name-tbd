@@ -16,6 +16,8 @@ var raise := Node3D.new()
 var steady := false
 ## How much of the walking bob and the lag behind a turn is shown, 0 to 1.
 var motion_scale := 1.0
+## Both hands brought to a piece being worked (CraftStance).
+var work := Vector3.ZERO
 
 var _cfg := {}
 var _pivot := Vector3.ZERO   # where the tool root rests, for tilts about the hand
@@ -96,7 +98,7 @@ func step(delta: float) -> void:
 	var breath := sin(_clock / maxf(0.5, _n("breath_s", 4.0)) * TAU) * (1.0 - minf(1.0, _walk))
 	bob.y += breath * _n("breath_m", 0.004)
 	var keep := 1.0 - _still
-	position = bob * keep
+	position = bob * keep + work
 	rotation = Vector3(
 		_lag.y * motion + deg_to_rad(_n("breath_deg", 0.3)) * breath,
 		_lag.x * motion,

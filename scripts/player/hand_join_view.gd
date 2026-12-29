@@ -11,6 +11,7 @@ extends Node3D
 const AT := Vector3(0.0, -0.1, -0.52)   # the middle of the piece, before the camera
 const TILT := 52.0                        # degrees its top is turned up toward the eye
 const SPAN_M := 0.44                      # how wide the longest rod is drawn
+const LIFT := 0.07                        # a head on its haft held higher, clear of the crosshair box
 const REACH := Vector2(0.34, 0.2)         # how far from the middle the hand goes
 const LOOK_S := 0.15                      # how often what the hands hold is read again
 
@@ -71,8 +72,11 @@ func place() -> Transform3D:
 	var longest := 0.1
 	for r in HandMoves.craft(str(piece.get("recipe", ""))).get("rods", []):
 		longest = maxf(longest, float(r["len"]))
+	if PieceMoveModels.handles(piece):
+		longest = PieceMoveModels.size(piece).x * 2.0
 	var k := SPAN_M / longest
-	return Transform3D(Basis(Vector3.RIGHT, deg_to_rad(TILT)).scaled(Vector3(k, k, k)), AT)
+	var at := AT + Vector3(0.0, LIFT, 0.0) if PieceMoveModels.handles(piece) else AT
+	return Transform3D(Basis(Vector3.RIGHT, deg_to_rad(TILT)).scaled(Vector3(k, k, k)), at)
 
 
 ## The hand's place before the camera.

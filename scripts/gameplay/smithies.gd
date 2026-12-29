@@ -278,9 +278,17 @@ static func mended_piece(st: Dictionary) -> Dictionary:
 	var q := float(Quality.compute(calc, state.get("mods", []), str(state.get("stage", GameData.item(str(st["item"]))["stage"])))["final"])
 	out["q"] = maxf(float(st.get("q", 0.0)), q)
 	out.erase("wear_acc")
+	# The smith anneals it and hammers the edge up afresh, so the blows it had
+	# taken no longer count toward growing brittle (ColdWork).
+	out.erase("work")
+	var brittle := false
+	for p in state.get("parts", []):
+		if str(p.get("condition", "")) == "brittle":
+			p["condition"] = "work_hardened"
+			brittle = true
 	Durability.init(out)
 	var worn := int(st.get("dur", 0)) < Durability.max_of(st)
-	return out if worn or float(out["q"]) > float(st.get("q", 0.0)) + 0.5 else {}
+	return out if worn or brittle or float(out["q"]) > float(st.get("q", 0.0)) + 0.5 else {}
 
 
 ## Hours of work in an order. Mending costs more the more worn or the poorer
@@ -310,7 +318,7 @@ static func offers(inv: Dictionary) -> Array:
 			continue
 		var better := mended_piece(st)
 		if not better.is_empty():
-			var note := "worn: comes back like new"
+			var note := "worn: comes back like new" if Durability.fraction(st) < 1.0 else "brittle from hammering: comes back sound"
 			if float(better["q"]) > float(st.get("q", 0.0)) + 0.5:
 				note = "comes back like new, and better made (%s)" % Quality.tier(float(better["q"])).to_lower()
 			out.append({"kind": "mend", "what": addr, "key": Storage.selection_key(st), "st": better, "work_h": work_h("mend", str(st["item"]), st), "note": note, "ok": true})

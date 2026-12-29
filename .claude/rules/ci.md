@@ -38,6 +38,10 @@ The gate itself (the smoke test, never merging a red check, the suite's steps, t
   The warning stays off in `project.godot`: it would flag about 27,000 spots in 750 files already on main, and adding the types everywhere would conflict with every open branch.
   Godot 4.8 prints these warnings only when they are turned into errors, so the tool uses a temporary, git-ignored `override.cfg` and `godot --headless --check-only`; it needs no import.
   Run it before pushing with `python3 tools/lint/untyped_new_lines.py` (against `origin/main`).
+- CI also takes the **visual sheet** (`.github/workflows/visual-sheet.yml`, the `visual sheet (not required)` check; asked for by Block, 2026-12-28): `tools/bench/visual_sheet.gd` boots the real game with the game's own renderer on a software Vulkan driver and takes seven pictures (daylight forest, sunset campfire and water, inventory, craft list, tech tree, the HUD with its hint box, a character close-up), joined into `sheet.png` and also kept one by one in the run's `visual-sheet` artifact.
+  It runs on a pull request, draft or not, that touches art, scenes, UI, shaders or the scripts that build what is drawn (the workflow's `paths`), and can be started by hand; a drawing file it misses is added to `paths`.
+  By hand: `godot --path . --rendering-driver vulkan --resolution 1600x900 -s res://tools/bench/visual_sheet.gd -- --out=DIR` (`xvfb-run` with no screen; `--shots=a,b` for some of them).
+  It extends the trailer capture tool (`tests/capture/capture_shots.gd`), so a change to that tool's helpers is tried on the sheet too.
 
 - CI also boots the real game and presses its keys and buttons (`tests/boot_test.gd`, the `boot test` job; asked for by Block, 2026-12-28), about 5 minutes on a ready pull request.
   It has no required check of its own: the `smoke` check fails when it does.

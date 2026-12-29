@@ -123,27 +123,12 @@ static func stone_refusal(r: Dictionary, st: Dictionary) -> String:
 
 ## Choose (or change, before any work) what to make. "" or the reason not.
 static func choose(wp: Dictionary, rid: String) -> String:
+	var no := RecipeRequirements.stock(rid, wp["src"], str(wp["surface"]))
+	if not no.is_empty():
+		return str(no["say"])
 	var r := GameData.recipe(rid)
-	if r.is_empty() or r["input"] != wp["src"]["item"]:
-		return "That can't be made from this."
-	if HandAssembly.hands_only(r):
-		return HandAssembly.ground_refusal(r)   # joined in the hands, never on the ground (Block, 2026-12-26)
-	if StoneStriking.is_struck(rid):
-		return str(r["refuse"])   # struck in the hand on rock, never laid (Block, 2026-12-28)
-	if not metal_ok(r, wp["src"]):
-		return metal_refusal(r)   # the bronze saw (Block, question 3469)
-	var soft := stone_refusal(r, wp["src"])
-	if soft != "":
-		return soft   # limestone won't make a hammerstone (Block, 2026-12-25)
 	if started(wp) and wp["recipe"] != rid:
 		return "Work has started on it; finish it or abandon it."
-	if not r["surfaces"].has(wp["surface"]):
-		return "%s can't be made on %s." % [r["name"], GameData.surfaces().get(wp["surface"], wp["surface"]).to_lower()]
-	if bool(r.get("dry_wood", false)) and not Fires.stack_dry(wp["src"]):
-		return "Green or rotten wood won't make an ember: the %s for %s must be dry (seasoned or deadwood)." % [
-			ItemDefs.item_name(wp["src"]["item"]).to_lower(), str(r["name"]).to_lower()]
-	if r["kind"] == "repair" and Durability.fraction(wp["src"]) >= 0.999:
-		return "The %s is still sharp: there's nothing to re-edge yet." % ItemDefs.item_name(wp["src"]["item"]).to_lower()
 	wp["recipe"] = rid
 	if not started(wp) and str(wp["src"].get("hammered", "")) == rid:
 		Machines.start_hammered(wp, rid)   # the trip hammer did its hammer stages (question 1901 (c))
@@ -208,6 +193,16 @@ static func tool_ok(r: Dictionary, tool_id: String) -> bool:
 	if str(r.get("edge", "")) != "" and edge_category(tool_id) != str(r["edge"]):
 		return false
 	return need == "" or ToolDefs.tool_data(tool_id).has(need)
+
+
+## Does the recipe, or one of its steps, ask for a tool that this item is?
+static func uses_tool(r: Dictionary, tool_id: String) -> bool:
+	if str(r.get("tool", "")) != "" and tool_ok(r, tool_id):
+		return true
+	for sg: Dictionary in r.get("stages", []):
+		if str(sg.get("tool", "")) != "" and tool_ok(sg, tool_id):
+			return true
+	return false
 
 
 ## The material category ("stone", "metal", ...) of a tool's cutting edge as
@@ -288,7 +283,7 @@ static func stages(r: Dictionary) -> Array:
 		"seconds": float(r["seconds"]), "uses": r.get("extras", {})}]
 
 
-## Can this stage be skipped on this piece: an optional one, or one marked
+## Can this stage be left out on this piece: an optional one, or one marked
 ## "unless_glued" once an earlier stage glued it (a flake glued into its
 ## handle needs no binding: glue or cordage, either holds; Block, 2026-12-25).
 static func optional_now(wp: Dictionary, sg: Dictionary) -> bool:
@@ -787,7 +782,7 @@ static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, to
 			taken_all[k] = extras[k]
 		return replaced(wp["src"], str(r["replace_part"]), taken_all, mods_for(wp, tool_id, tool_q, skill) + body_mods)
 	if r["kind"] == "repair":
-		return repaired(wp["src"], float(r["quality_loss"]))
+		return repaired(wp["src"], repair_loss(wp, r, skill))
 	var have: Dictionary = (wp.get("taken", {}) as Dictionary).duplicate()
 	for k in extras:
 		have[k] = extras[k]
@@ -838,6 +833,13 @@ static func replaced(st: Dictionary, role: String, taken: Dictionary, mods: Arra
 	return out
 
 
+## The share of its quality a re-edged tool loses: the recipe's, and a little
+## more for each place of the edge left uneven (HandMoves, question 109103).
+static func repair_loss(wp: Dictionary, r: Dictionary, skill: float) -> float:
+	var rough := HandMoves.quality_line(wp, skill)
+	return 1.0 - (1.0 - float(r["quality_loss"])) * (1.0 if rough.is_empty() else float(rough[1]))
+
+
 ## A re-edged tool: full durability for its new quality, quality x(1 - loss).
 static func repaired(st: Dictionary, loss: float) -> Dictionary:
 	var out := st.duplicate(true)
@@ -858,7 +860,8 @@ static func preview(wp: Dictionary, tool_id: String, tool_q: float, body_mods: A
 		return {}
 	var st := output_stack(wp, {}, tool_id, tool_q, body_mods, skill)
 	if r["kind"] == "repair":
-		return {"stack": st, "lines": [], "base": float(wp["src"]["q"]), "mod": 1.0 - float(r["quality_loss"]),
+		var rough := HandMoves.quality_line(wp, skill)
+		return {"stack": st, "lines": [] if rough.is_empty() else [rough], "base": float(wp["src"]["q"]), "mod": 1.0 - repair_loss(wp, r, skill),
 			"ceiling": 100.0, "limited": false, "final": float(st["q"])}
 	var parts := []
 	for p in st.get("state", {}).get("parts", []):
