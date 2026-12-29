@@ -387,7 +387,10 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 			var at = res.get("position", (args[1] as Dictionary).get("position") if args.size() > 1 and args[1] is Dictionary else null)
 			if res.get("ok", false) and at is Vector3:
 				player.feedback.play("place", at, -4.0)
+				MaterialCues.after(player.feedback, res, at)
 		"request_interact":
+			if args.size() > 1 and args[1] is Dictionary:
+				MaterialCues.after(player.feedback, res, (args[1] as Dictionary).get("position", player.position))
 			if res.get("action", "") == "workpiece":
 				_open_workpiece(int(res["id"]))
 			elif res.get("action", "") == "open_storage":
@@ -412,6 +415,7 @@ func _on_net_acted(pid: int, method: String, res: Dictionary, target: Dictionary
 		player.feedback.later(lands, res, target)
 	elif method == "request_place" and res.get("ok", false) and res.has("position"):
 		player.feedback.play("place", res["position"], -4.0)
+		MaterialCues.after(player.feedback, res, res["position"])
 
 
 ## The host paused or resumed the world for everyone (Block, question 88).
