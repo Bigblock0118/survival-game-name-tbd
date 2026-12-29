@@ -12,17 +12,17 @@ static func run(t) -> void:
 
 static func _sounds_exist(t) -> void:
 	var all: Array = ProcessSounds.ACTIONS.values() + ProcessSounds.PLAIN.values() + [ProcessSounds.DRILL]
-	for by in ProcessSounds.MOVES.values():
-		t.check((by as Dictionary).has(""), "every move has a sound for any other material")
-		all += (by as Dictionary).values()
+	for by: Dictionary in ProcessSounds.MOVES.values():
+		t.check(by.has(""), "every move has a sound for any other material")
+		all += by.values()
 	var missing := PackedStringArray()
-	for p in all:
+	for p: Array in all:
 		var name := str(p[0])
 		for take in maxi(1, int(MaterialSounds.SOUNDS.get(name, 0))):
 			if not MaterialSounds.has(name) or not ResourceLoader.exists(MaterialSounds.path(name, take)):
 				missing.append(name)
 	t.check(missing.is_empty(), "every hand job's sound is recorded (missing: %s)" % ", ".join(missing))
-	for move in HandMoves.MOVES:
+	for move: String in HandMoves.MOVES:
 		t.check(ProcessSounds.MOVES.has(move), "the %s move has a sound" % move)
 
 
@@ -33,7 +33,7 @@ static func _actions_are_real(t) -> void:
 		if f.ends_with(".gd"):
 			code += FileAccess.get_file_as_string("res://scripts/gameplay/" + f)
 	var unknown := PackedStringArray()
-	for a in ProcessSounds.ACTIONS:
+	for a: String in ProcessSounds.ACTIONS:
 		if not code.contains('"%s"' % a):
 			unknown.append(a)
 	t.check(unknown.is_empty(), "every hand job named is one the game answers with (unknown: %s)" % ", ".join(unknown))
