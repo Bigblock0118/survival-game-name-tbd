@@ -668,6 +668,7 @@ func _option_changed(section: String, _key: String) -> void:
 		"gameplay":
 			if _key == "hints" and ProgressHints.on():
 				hints.show_hidden()   # turning hints on again shows the hidden ones
+				authority.request_show_hints(local_pid)
 			if _key == "step_help":
 				GhostPart.show_all(get_tree())
 
@@ -778,6 +779,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_hints_due = true
 			elif _hint_id != "":
 				hints.dismiss(_hint_id)
+				authority.request_hide_hint(local_pid, _hint_id)   # saved with the world (question 136)
 				_hints_due = true
 
 

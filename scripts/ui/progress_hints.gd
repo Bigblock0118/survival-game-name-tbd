@@ -16,10 +16,12 @@ extends RefCounted
 ## The steps form a ladder, the next one after the furthest the player has
 ## reached, so skipping a step never leaves an old line behind. "fire" and
 ## "shelter" are sticky once reached this session, and so is "hafted" (a hafted
-## tool; the night-3 path review, 2026-12-24). H hides the shown line (kept in
-## user://settings.cfg with the other player settings); Esc → Options →
-## Gameplay → "Warnings and new-thing tips" turns them off and on (GameSettings
-## "gameplay/hints"; turning them on again shows the hidden ones again).
+## tool; the night-3 path review, 2026-12-24). H hides the shown line in this
+## world, for this player: main asks the authority to keep it in the player's
+## record (HiddenHints; Block, question 136). Esc → Options → Gameplay →
+## "Warnings and new-thing tips" turns them off and on (GameSettings
+## "gameplay/hints"; turning them on again shows the hidden ones again). Which
+## first-time tips have been met is kept in user://settings.cfg.
 
 const SECTION := "hints"
 const STEPS := ["sticks", "digging_stick", "hammerstone", "chert", "edge", "tinder", "drill", "fire", "timber", "hafted", "shelter",
@@ -59,7 +61,7 @@ const NIGHT_TO_H := 7.0        # ... to after dawn
 const LOAD_FIRE_H := 3.0       # game hours of wood left below which "load the fire" shows
 const COMPASS := ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"]
 
-var dismissed := {}          # step id -> true (hidden with H)
+var dismissed := {}          # id -> true, hidden with H since the load; the saved list is the facts' "hidden"
 var reached := {}            # sticky steps reached this session ("fire", "shelter")
 var persist := true          # tests pass false so the settings file is left alone
 var first_tips := FirstTips.new()   # the tips for added content, once each
@@ -73,8 +75,6 @@ func _init(load_settings := true) -> void:
 		return
 	var cf := ConfigFile.new()
 	if cf.load(Units.SETTINGS_PATH) == OK:
-		for id in cf.get_value(SECTION, "dismissed", []):
-			dismissed[str(id)] = true
 		for id in cf.get_value(SECTION, "met", []):
 			first_tips.met[str(id)] = true
 
@@ -534,7 +534,7 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 	for e in Fires.fires_near(authority.entities, pos, FIRE_NEAR_M, Fires.LIT):
 		fire_ids.append(int(e["id"]))
 		fire_h = maxf(fire_h, Fires.hours_left(e))
-	return {"have": carried(inv), "bronze": bronze_carried(inv), "iron": iron_carried(inv), "worn_copper": worn_copper(inv), "held": "" if held == null else str(held["item"]),
+	return {"hidden": HiddenHints.of(authority, pid), "have": carried(inv), "bronze": bronze_carried(inv), "iron": iron_carried(inv), "worn_copper": worn_copper(inv), "held": "" if held == null else str(held["item"]),
 		"aim": str(target.get("kind", "")), "pos": pos, "fire": not fire_ids.is_empty(), "fire_ids": fire_ids, "fire_h": fire_h, "outcrops": authority.world.outcrops,
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
 		"day": floori(authority.clock.hours / 24.0) if authority.clock != null else 0,
@@ -557,15 +557,16 @@ func hint(f: Dictionary) -> Dictionary:
 	for s in ["fire", "timber", "hafted", "shelter"]:
 		if bool(done[s]):
 			reached[s] = true
+	var gone := dismissed.merged(f.get("hidden", {}))
 	var held := held_hint(f)
-	if not held.is_empty() and not dismissed.has(held[0]):
+	if not held.is_empty() and not gone.has(held[0]):
 		return {"id": held[0], "text": held[1]}
 	var night := night_hint(f, done)
 	if not night.is_empty():
 		var nid := str(night[0])
 		if nid.begins_with("night_shelter_"):
 			var nidx := night_id(f)
-			if not dismissed.has(nid) and (_active_night == nid or int(_night_seen.get(nid, -999)) != nidx):
+			if not gone.has(nid) and (_active_night == nid or int(_night_seen.get(nid, -999)) != nidx):
 				_active_night = nid
 				_night_seen[nid] = nidx
 				return {"id": nid, "text": night[1]}
@@ -573,7 +574,7 @@ func hint(f: Dictionary) -> Dictionary:
 				_active_night = ""
 		else:
 			_active_night = ""
-			if not dismissed.has(nid):
+			if not gone.has(nid):
 				return {"id": nid, "text": night[1]}
 	else:
 		_active_night = ""
@@ -581,17 +582,17 @@ func hint(f: Dictionary) -> Dictionary:
 	var cold := cold_hint(f, done)
 	if not cold.is_empty():
 		reached["cold"] = true
-		if not dismissed.has(cold[0]):
+		if not gone.has(cold[0]):
 			return {"id": cold[0], "text": cold[1]}
 	var pelt := pelt_hint(f, done)
-	if not pelt.is_empty() and not dismissed.has(pelt[0]) and not before_fire(step):
+	if not pelt.is_empty() and not gone.has(pelt[0]) and not before_fire(step):
 		return {"id": pelt[0], "text": pelt[1]}
 	var fish := fish_hint(f, done)
-	if not fish.is_empty() and not dismissed.has(fish[0]) and not before_fire(step):
+	if not fish.is_empty() and not gone.has(fish[0]) and not before_fire(step):
 		return {"id": fish[0], "text": fish[1]}
 	# The first time something added is met: its own tip.
 	if not before_fire(step) and not bool(f.get("asleep", false)):
-		var first := first_tips.next(f, dismissed, GameData.tips())
+		var first := first_tips.next(f, gone, GameData.tips())
 		if first.get("saved", false):
 			_save()
 		if first.has("text"):
@@ -599,22 +600,22 @@ func hint(f: Dictionary) -> Dictionary:
 	return {}
 
 
-## A save was loaded: what was reached in the world before it isn't here yet.
-## What the player hid with H stays hidden.
+## A save was loaded: what was reached or hidden in the world before it isn't
+## here; the loaded record says what is hidden.
 func forget() -> void:
+	dismissed.clear()
 	reached.clear()
 	_night_seen.clear()
 	_active_night = ""
 
 
-## H: hide this step's hint for good.
+## H: hide this hint at once (main also asks the authority to keep it).
 func dismiss(step: String) -> void:
 	if step == "":
 		return
 	dismissed[step] = true
 	if step.begins_with(FirstTips.PREFIX):
 		first_tips.dismissed(step)
-	_save()
 
 
 ## The Options setting (Gameplay → "Warnings and new-thing tips").
@@ -634,6 +635,5 @@ func _save() -> void:
 		return
 	var cf := ConfigFile.new()
 	cf.load(Units.SETTINGS_PATH)
-	cf.set_value(SECTION, "dismissed", dismissed.keys())
 	cf.set_value(SECTION, "met", first_tips.met.keys())
 	cf.save(Units.SETTINGS_PATH)
