@@ -40,7 +40,7 @@ Two tries came first: one with wrinkles, cheekbones and a shaped nose (Block: "t
 - Then, asked for by Block (2026-12-28: "eyes are too big/defined, the heads look out of proportion"): eyes about half the size with no outline, lighter brows, and a head fitted to the body, narrower and a little lower.
 - Asked for by Block (2026-12-28): "an overall dreary industrial feel to the basic design style", since much of the art was brighter and more cheerful than the game should be; here that is drained colours and soot on people and their clothes.
   Decided by Block on a card (2026-12-28), of three levels shown: "B, grim and sooty", drained and sooty but with hides, fibres and dyes still told apart.
-  How small the head is waits for Block's pick of four; the third, "smaller all round", is built.
+  Decided by Block on a card (2026-12-28), of four head sizes: "3, smaller all round", about a tenth shorter and a fifth narrower.
 - The Wanderer's ash mark moved from under the eyes, where it read as eye bags, to a faint smudge on the cheeks.
 - Every choice in the character creator (brows, noses, jaws, hair, beards, colours) is still there, and saved looks don't change.
 
