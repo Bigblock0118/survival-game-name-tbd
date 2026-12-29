@@ -121,7 +121,7 @@ static func throw_line(a: GameAuthority, pid: int, dir: Vector3, power: float) -
 	var boat := Canoes.riding(a, pid)
 	var least := float(c["min_depth_m"]) if not boat.is_empty() else float(c["bank_depth_m"])
 	var eye := a._eye(pid)
-	var p: Vector3 = boat["pos"] if not boat.is_empty() else eye + _flat(dir) * throw_m(str(held["item"]), power)
+	var p: Vector3 = HandLines.over_side(a, boat, a.players[pid]["pos"], dir, least) if not boat.is_empty() else eye + _flat(dir) * throw_m(str(held["item"]), power)
 	var wh := FishHabits.water_here(a, p.x, p.z) if not boat.is_empty() else FishHabits.water_here(a, p.x, p.z, eye.y)
 	var depth := wh.x
 	p.y = wh.y + depth

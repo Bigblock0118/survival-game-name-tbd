@@ -81,3 +81,18 @@ static func roll_bite(a: GameAuthority, pid: int, ln: Dictionary, odds: Dictiona
 		ln["species"] = sp
 		if pick <= 0.0:
 			break
+
+
+## Where a line let down from canoe `e` goes into the water: beside the hull, on
+## the side looked to, or the other side or right under it where it's too shallow.
+static func over_side(a: GameAuthority, e: Dictionary, from: Vector3, dir: Vector3, least: float) -> Vector3:
+	var yaw := float(e.get("yaw", 0.0))
+	var bow := Vector3(-sin(yaw), 0, -cos(yaw))
+	var side := Vector3(cos(yaw), 0, -sin(yaw)) * (Canoes.half_size(e).x + 0.6)
+	if side.dot(dir) < 0.0:
+		side = -side
+	var by := from + bow * clampf(bow.dot(dir), -1.0, 1.0) * 0.9
+	for p: Vector3 in [by + side, by - side]:
+		if FishHabits.water_here(a, p.x, p.z).x >= least:
+			return p
+	return e["pos"]

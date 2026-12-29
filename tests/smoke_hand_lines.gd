@@ -50,6 +50,9 @@ static func run(t, site: Vector3i) -> void:
 	var ln := LineFishing.line_of(a, 1)
 	t.check(r.get("ok", false) and str(r.get("action", "")) == "throw_line" and not ln.is_empty(), "in the canoe a right-click lets the line down (%s)" % str(r.get("reason", "")))
 	t.check(a.count_item(1, "fish_raw") == 2 and a.count_item(1, "bone_hook_line") == 1, "one bait goes on the hook and the line stays in your hand")
+	var hull: Dictionary = Canoes.riding(a, 1)
+	var off: Vector3 = ((ln.get("at", hull["pos"]) as Vector3) - (hull["pos"] as Vector3)).rotated(Vector3.UP, -float(hull.get("yaw", 0.0)))
+	t.check(absf(off.x) > Canoes.half_size(hull).x + 0.3 and absf(off.x) < 2.0, "the float sits beside the canoe, not in it (%.2f m from its middle)" % off.x)
 	t.check(absf(float(ln.get("depth", 0.0)) - 3.0) < 0.3, "the line goes down to the bed, 3 m (%s)" % str(ln.get("depth", 0.0)))
 	r = a.request_place(1, "", {})
 	t.check(r.get("ok", false) and str(r.get("action", "")) == "line_in" and a.count_item(1, "fish_raw") == 3 and LineFishing.line_of(a, 1).is_empty(),
