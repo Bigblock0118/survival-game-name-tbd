@@ -1,6 +1,6 @@
 # Questions 3800 to 3809: waves on the deep sea
 
-Unanswered questions here are open as issue #1240: answer there.
+Only 3802's bigger boats are still open, for when they exist; issue #1240 is closed.
 
 Raised by Kyle's ask of 2026-12-23: "can we add bigger waves in storms in the deep seas", then "keep in mind we have to add boats later".
 The first draft is in `docs/design/sea.md` ("Waves") and `docs/roadmap/ocean-and-coasts.md`.
@@ -37,6 +37,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Leave both flat for now (recommended).
       (b) Low breaking waves along sea beaches in a storm (a look of its own: foam lines running up the sand).
       (c) Low wind waves on lakes too.
+      **Answered by Block (2026-12-24, on a card): (a), leave both flat for now.** As built.
 3804. **Should things on the water ride the waves?**
       **Answered by Block (2026-12-26, on a card): (a), floating items bob with the waves; the rest stays as it is. First draft on main (pull request 1000, carrying 969).**
       Only the drawn height of floating items changes, leaving sea ice, fish, seaweed and crabs as they were.
@@ -50,6 +51,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Keep it (recommended).
       (b) Follow the wind at once.
       (c) A long swell that lasts a game day after a storm.
+      **Answered by Block (2026-12-24, on a card): (a), keep it.** As built.
 3806. **How easily should a wave throw you out of a canoe?** (Kyle decided that it can, 2026-12-23; the numbers are a first guess)
       Built: the paddler is thrown out when the water's slope across the canoe passes 0.2 (about 11 degrees; 0.15 until the bigger storm waves of 2026-12-26), with a warning from 0.85 of that.
       With that a gale or a thunderstorm from the side does it within a short while, bow or stern on to the waves never, a calm sea never.
@@ -59,3 +61,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (b) Harder to tip: only a gale's waves from the side do it.
       (c) The canoe turns over too and must be righted before you can get back in.
       Claude's suggestion, not decided: (a) until it has been played.
+      **Answered by Block (2026-12-24, on a card): (a), as built.**

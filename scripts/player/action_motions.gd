@@ -287,8 +287,9 @@ static func tp_sample(motion: String, t: float) -> Dictionary:
 ## walking, sitting, crouching, swimming; joint -> degrees, "hips_pos" -> m):
 ## the motion's joints replace the stance's, the rest keep the stance, so a
 ## crouched player knaps with the legs still bent. Rest rotations are kept on
-## each joint the first time it is touched.
-static func pose(model: Node3D, motion: String, t: float, base: Dictionary = {}, from_pose: Dictionary = {}, blend := 1.0, leave: Array = []) -> void:
+## each joint the first time it is touched. `add` turns joints further over
+## the result (degrees; LookPitch.lean).
+static func pose(model: Node3D, motion: String, t: float, base: Dictionary = {}, from_pose: Dictionary = {}, blend := 1.0, leave: Array = [], add: Dictionary = {}) -> void:
 	var offs := base.duplicate()
 	if motion != "" and t > 0.0 and t < 1.0:
 		var m := tp_sample(motion, t)
@@ -304,6 +305,13 @@ static func pose(model: Node3D, motion: String, t: float, base: Dictionary = {},
 				offs[j] = Quaternion.from_euler(stance_offset * (stance_weight * PI / 180.0)) * (m[j] as Quaternion)
 			else:
 				offs[j] = (m[j] as Vector3) + stance_offset * stance_weight
+	for j in add:
+		var turn: Vector3 = add[j]
+		var now = offs.get(j, Vector3.ZERO)
+		if now is Quaternion:
+			offs[j] = Quaternion.from_euler(turn * (PI / 180.0)) * (now as Quaternion)
+		else:
+			offs[j] = (now as Vector3) + turn
 	for j in JOINTS:
 		var n := _joint(model, j)
 		if n == null:
@@ -436,6 +444,7 @@ static func validate(mo: Dictionary, errors: Array[String]) -> void:
 	if not motions.has(str(mo.get("default", ""))):
 		errors.append("motions.json: default names no motion")
 	PeopleLife.validate(mo.get("camp_life", {}), errors)
+	WorkPose.validate(mo, errors)
 	var st: Dictionary = mo.get("stances", {})
 	for key in ["gait", "idle", "sit", "crouch", "swim"]:
 		if not st.has(key):

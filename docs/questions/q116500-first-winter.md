@@ -1,6 +1,6 @@
 # Questions 116501 to 116599: the first winter and landmarks
 
-Unanswered questions here are open as issue #1220: answer there.
+Nothing here waits on an answer; issue #1220 is closed.
 
 Raised while planning the first winter as the big goal (`docs/roadmap/first-winter.md`, asked for by Block, 2026-12-28).
 Nothing is built.
@@ -17,3 +17,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 116503. **May the game ever say a number of days until winter?**
       Options: (a) no, only signs in the world (recommended: Block asked for no artificial quests); (b) yes, a plain count when looking at the sky.
+     **Answered by Block (2026-12-29, on a card): (a), no, only signs in the world.**

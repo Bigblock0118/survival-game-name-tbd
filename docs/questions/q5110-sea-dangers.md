@@ -13,6 +13,7 @@ Claimed by the sea dangers branch (Claude Code, 2026-12-24).
 - **5112. How common the dangers are (open).** Lion's mane spawn at 35% of tries in summer, moon jellyfish swarms at 50%, stingrays at 40%, congers at 50%, orcas at 12%, and the weever is 0.4% a metre waded barefoot over summer sand.
   Options: a) keep these until a playtest at the coast; b) fewer; c) more.
   Recommendation: a).
+  **As built until a playtest (Block's rule, 2026-12-24).**
 - **5113. Orcas tipping canoes (open; built as a).** Options: a) a 30% chance as one passes within 4 m, then not again for 40 s; b) only when the canoe is near seals or porpoises it is hunting; c) never.
   Recommendation: a), then b) once orcas really chase prey.
 - **5114. Orcas really hunting (open).** They put porpoises and dolphins to flight now, but never catch one.

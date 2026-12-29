@@ -1,6 +1,6 @@
 # Questions 98801 to 98807: mud and topsoil over subsoil
 
-Unanswered questions here are open as issue #1274: answer there.
+Nothing here waits on an answer; issue #1274 is closed.
 
 Raised by the plan in `docs/roadmap/mud-and-topsoil.md` (pull request 988; item 5 of the six terrain additions Block approved on 2026-12-27).
 Answered questions stay, marked answered, so their numbers are never reused.
@@ -23,6 +23,7 @@ Where the first draft had to pick something to be built at all, it took the reco
        Digging the topsoil off and tilling what is left gives a poor plot until it is fed.
        Options: (a) as built; (b) subsoil can't be tilled at all.
        Only matters if question 98801 is (a) or (b).
+       **Answered by Block (2026-12-29, on a card): (a), it can be tilled but farms poorly, as built.**
 98805. **How is the subsoil layer laid?**
        Built: the lowest soil block of a column with soil three or more blocks deep is subsoil, unless it is a floodplain's deep silt, which stays topsoil all the way down; thin hill soil (one or two blocks) has none.
        A typical flat column is therefore turf, dirt, subsoil over rock.

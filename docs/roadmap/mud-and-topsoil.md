@@ -5,6 +5,7 @@ Started as a draft pull request on branch `claude/project-thread-uiwbl5` (owner:
 
 ## Status
 
+- Decided by Block (2026-12-29, question 98804): bare subsoil can be tilled but farms poorly, as built.
 - First draft on main (pull request 988): subsoil and mud blocks and items, the generator (subsoil layer, mud on pond and lake floors and low shores, estuary flats), mud as soft ground, tilling bare subsoil, cob, daub and mud brick recipes from subsoil and mud, field guide page, check `tests/smoke_mud_topsoil.gd`, a ground heap model for each item.
 - Decided by Block, 2026-12-27 (cards): own items, poor to farm, cob base (question 98801 (a)); soft like the bog (98802 (a)); still water, low shores and estuaries (98803 (a)).
 - Art OK'd by Block, 2026-12-27 (`previews/mud-topsoil/mud_subsoil_v1.png`: "the art is good").

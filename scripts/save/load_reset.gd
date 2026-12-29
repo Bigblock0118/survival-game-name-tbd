@@ -35,6 +35,7 @@ static func keys() -> Array[String]:
 		"settle_acc",
 		BlockPrank.TIMERS,
 		Arrivals.META,           # joined players' held moves
+		LookPitch.META,          # where each player was looking
 	]
 
 

@@ -1,6 +1,6 @@
 # Questions 93301 to 93399 (numbered 5110 to 5112 in pull request 725; moved in the fixes pack, pull request 902, since the sea dangers use 5110, then to 93301 in its carry, pull request 933, which CI numbers from)
 
-Unanswered questions here are open as issue #1266: answer there.
+Nothing here waits on an answer; issue #1266 is closed.
 
 Raised by the loading pass (asked for by Kyle, 2026-12-24: "big performance patch", "work on the world loading faster"; `docs/roadmap/hardware-targets.md`, `docs/report/2026-12-24-loading-pass.md`).
 Each stays open until Block or Kyle answers it.
@@ -15,6 +15,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Built on Kyle's ask for faster loading: the view distance + 48 m (`WorldStart.start_reach`), with the rest of the land kept round a player (`keep_m`, the view + 160 m, at least 384 m) made in the background over the first seconds of play; it was `keep_m` + 128 m.
       Nothing in view changes; what changes is that land past the view is still being made for some seconds after a start (about 15 s on the 4-core test machine), which costs a few frames a second meanwhile.
       Options: (a) **keep the view + 48 m** (recommended); (b) the view + 160 m (`keep_m`), one or two regions more behind the screen; (c) back to `keep_m` + 128 m.
+      **As built until a playtest (Block's rule, 2026-12-24).**
 93303. **Should the models built behind the loading screen be kept on disk between runs?**
       Each start of the game builds about 850 voxel item models and the trees' trunk points again, about 3 s on the test machine after this pass (it was 4 s).
       Options: (a) keep the built surfaces in a file in the user folder, named by a hash of the model files and the builder, and read that in a fraction of a second; (b) **leave it until a slow machine's F10 or load times say it matters** (recommended: a stale file is a trap for anyone changing art).
