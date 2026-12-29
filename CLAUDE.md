@@ -106,7 +106,8 @@ Skill `start-work` has the commands.
 
 - **At most 3 tracks at once, for Block's agents only (Block, 2026-12-28; Kyle's work isn't covered):** everything already open is finished and merged first; new suggestions wait in a list; then no more than 3 tracks run at the same time.
 - Branches start `claude/`, `codex/`, `copilot/` or `gemini/`; every pull request body has `Agent:`, `Owner: Block` or `Owner: Kyle`, and `Model:` if known (`.github/pull_request_template.md`).
-- **Lanes, for Block's work (Block, 2026-12-28):** Gemini does read-only audits, mock-ups and plan checks, and may take self-contained tasks as a worker; Claude Code builds multi-system features and architecture and gives the final review; Codex and Copilot take well-specified single-module fixes, tests and data or lint clean-ups that don't touch `main.gd`, `player.gd` or `game_authority.gd`.
+- **Lanes, for Block's work (Block, 2026-12-28):** Gemini does read-only audits, mock-ups and plan checks, and may take self-contained tasks as a worker; Claude Code builds multi-system features and architecture and gives the final review; Codex takes well-specified single-module fixes, tests and data or lint clean-ups that don't touch `main.gd`, `player.gd` or `game_authority.gd`.
+  Copilot is the agent for tests, bug fixes and efficiency (Block, 2026-12-29): it reproduces a bug on `main`, writes a test that fails because of it and makes the smallest fix, checks one system at a time, and looks for wasted time in testing and workflow without weakening any check; it builds no new features and leaves design choices to Block or Kyle, under the same limit on those three files.
   Grok never changes the repository.
 - **Short spec first (Block, 2026-12-28):** before a new UX, UI or multi-file change, write a spec of about a page, with a mock-up for UI or art, and get Block's or Kyle's OK before coding.
   Bug fixes and number tuning need none.
