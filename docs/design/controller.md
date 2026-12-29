@@ -44,7 +44,6 @@ First draft (stage 1 of `docs/roadmap/controller-support.md`; asked for by Block
   Where the wheel may not open (`Main._can_emote` says when), a long press is still a step.
 - In an open inventory `InventoryPad` (`scripts/ui/inventory_pad.gd`, a child of the panel) takes the D-pad: `PadInput` warps the cursor to the next slot, drop zone or button that way instead of sending an arrow key, and A clicks there instead of pressing Enter.
   With nothing under the cursor the D-pad goes to the held slot, and the cursor starts there when the panel opens with the pad in use.
-  When the screen is too small to show everything, the D-pad scrolls its next spot into view.
 - The pad's click on a slot picks the stack up and a second puts it down (move, merge or swap, through the panel's `_on_dropped`), so nothing is held down.
   It acts as the button comes up, so holding A or RT and moving the stick still drags.
   A with a picked-up stack off the inventory screen drops it, as dragging it off does (Block, 2026-12-28).
