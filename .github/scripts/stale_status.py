@@ -21,13 +21,14 @@ reported. "First draft on main" is how a merged first draft reads
 
 Which pull requests merged comes from main's history: the merge commits'
 subjects ("Merge pull request #N from owner/branch"). CI checks out only two
-commits, so --fetch first fetches main's commits (no trees or files).
+commits, so --fetch reads them from a bare clone of main's commits (no trees
+or files) in a temporary folder.
 
 Prints file:line, what the line says and what is true, then a count.
 Never fails: it is a report only.
 
 Usage: stale_status.py [--fetch] [--ref REF]
-  --fetch    fetch main's history first (CI)
+  --fetch    read main's history from a fresh clone of its commits (CI)
   --ref REF  the ref whose history says what merged (default origin/main,
              or HEAD when there is no origin/main)
 (run from the repository root)
@@ -37,6 +38,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 MERGE = re.compile(r"^Merge pull request #(\d+) from [^/\s]+/(\S+)")
 # Pull request numbers: "pull request 892", "pull requests 474, 482 and 484",
@@ -54,25 +56,32 @@ MERGED = re.compile(r"\bon main\b|(?<!not )(?<!not yet )\bmerged\b", re.IGNORECA
 PARTS = re.compile(r";\s*|\.\s+(?=[A-Z`(\[*])")
 
 
-def git(*args):
-    return subprocess.run(["git", *args], capture_output=True, text=True, check=False).stdout
+def git(*args, git_dir=None):
+    cmd = ["git", *(["--git-dir", git_dir] if git_dir else []), *args]
+    return subprocess.run(cmd, capture_output=True, text=True, check=False).stdout
 
 
-def fetch_main():
-    """main's commits, without their trees, into origin/main (CI's checkout
-    is two commits deep)."""
-    out = subprocess.run(["git", "fetch", "-q", "--no-tags", "--filter=tree:0", "--unshallow", "origin",
-                          "+refs/heads/main:refs/remotes/origin/main"], capture_output=True, text=True)
-    if out.returncode != 0:   # not shallow: an ordinary fetch
-        subprocess.run(["git", "fetch", "-q", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main"],
-                       capture_output=True, text=True)
+def fetch_main(tmp):
+    """A bare clone of main's commits, without trees or files, in `tmp`.
+    CI's checkout is two commits deep, and unshallowing it with a filter
+    crashes git, so the history goes in a clone of its own. Returns its
+    git dir, or None when the clone failed."""
+    url = git("remote", "get-url", "origin").strip()
+    if not url:
+        return None
+    out = subprocess.run(["git", "clone", "-q", "--bare", "--filter=tree:0", "--single-branch", "--branch", "main",
+                          url, tmp], capture_output=True, text=True)
+    if out.returncode != 0:
+        print(f"Couldn't fetch main's history: {out.stderr.strip()}")
+        return None
+    return tmp
 
 
-def merged_prs(ref):
+def merged_prs(ref, git_dir=None):
     """({pull request number: branch}, {branch: pull request number}) of the
     pull requests merged into `ref`."""
     by_number, by_branch = {}, {}
-    for subject in git("log", ref, "--first-parent", "--format=%s").split("\n"):
+    for subject in git("log", ref, "--first-parent", "--format=%s", git_dir=git_dir).split("\n"):
         m = MERGE.match(subject)
         if m:
             n, branch = int(m.group(1)), m.group(2)
@@ -135,13 +144,18 @@ def plan_files():
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Report stale status lines in the plan files (never fails).")
-    ap.add_argument("--fetch", action="store_true", help="fetch main's history first (CI)")
+    ap.add_argument("--fetch", action="store_true", help="read main's history from a fresh clone of its commits (CI)")
     ap.add_argument("--ref", default=None, help="the ref whose history says what merged (default origin/main)")
     args = ap.parse_args(argv)
     if args.fetch:
-        fetch_main()
-    ref = args.ref or ("origin/main" if git("rev-parse", "--verify", "-q", "origin/main").strip() else "HEAD")
-    by_number, by_branch = merged_prs(ref)
+        with tempfile.TemporaryDirectory() as tmp:
+            git_dir = fetch_main(os.path.join(tmp, "main.git"))
+            ref = args.ref or "main"
+            by_number, by_branch = merged_prs(ref, git_dir) if git_dir else ({}, {})
+            ref = "main (fetched)"
+    else:
+        ref = args.ref or ("origin/main" if git("rev-parse", "--verify", "-q", "origin/main").strip() else "HEAD")
+        by_number, by_branch = merged_prs(ref)
     if not by_number:
         print(f"No merged pull requests found in the history of {ref}: nothing checked.")
         print("(A shallow checkout has no history; run with --fetch.)")
