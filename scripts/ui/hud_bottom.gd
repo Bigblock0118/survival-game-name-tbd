@@ -59,7 +59,7 @@ func place(vs: Vector2, left: float, row: Control, slots: Control, message: Cont
 	message.size = message.get_combined_minimum_size()
 	message.position = Vector2(roundf(clampf(middle - message.size.x * 0.5, EDGE, maxf(EDGE, vs.x - message.size.x - EDGE))),
 		roundf(_plate_top - GAP - message.size.y))
-	_message = message.get_rect()
+	_message = message.get_rect() if message.visible else Rect2()
 	var floor_y := vs.y - 12.0
 	if not beside:
 		floor_y = message.position.y - GAP
@@ -70,7 +70,7 @@ func place(vs: Vector2, left: float, row: Control, slots: Control, message: Cont
 ## The lowest something whose left side is at `x` may reach without covering
 ## the item boxes or the message above them.
 func top_at(x: float) -> float:
-	if x < _message.end.x + GAP:
+	if _message.size.x > 0.0 and x < _message.end.x + GAP:
 		return _message.position.y - GAP
 	return _plate_top - 8.0
 

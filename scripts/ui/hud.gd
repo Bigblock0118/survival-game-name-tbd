@@ -660,6 +660,7 @@ func _process_step(delta: float) -> void:
 	_minimap.size = _minimap.get_combined_minimum_size()
 	_minimap.position.x = right - _minimap.size.x - 12.0
 	_perf.position.x = right - 420.0
+	_held_box.visible = _bottom.visible and _held.text != ""
 	_row = _bottom_fit.place(vs, left, _bottom, _hotbar, _held_box, _clock_panel)   # the item boxes, the held message and the date box
 	_target_box.size = _target_box.get_combined_minimum_size()
 	var drop := vs.y * 0.5 if target_bottom else (34.0 if not target_low else vs.y * 0.17)   # kept above the hotbar below
