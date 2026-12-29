@@ -8,6 +8,11 @@ extends RefCounted
 ## 2026-12-28 from Block's rule that bad work only lowers quality (question
 ## 109103); Block can change it. Numbers: "poor_batch" in
 ## data/hand_moves/pitch.json, on the crafts whose group says "batch".
+##
+## Cob, mortar, plaster and limewash (Block's card pick 2026-12-29, "Build it
+## as planned") go less far: a poor one crumbles now and then as it is laid, and
+## a second goes into the same place (spend_more). How it is paid is Claude's
+## reading; Block can change it.
 
 const KEY := "poor"
 
@@ -51,6 +56,22 @@ static func glue(factor: float, used: Array) -> float:
 ## How strongly a mark in this paint shows, 0 to 1.
 static func cover(st: Dictionary) -> float:
 	return clampf(1.0 - lost(st) * float(cfg()["paint_fade"]), 0.1, 1.0)
+
+
+## A poor building mix crumbles in the share of places it lost: takes `per` more
+## of it from the same player's things, poor ones only, and never when none are
+## left. Returns the words for it, or "". `laid` is the stack just laid at `at`.
+static func spend_more(inv: Dictionary, laid: Dictionary, at: Vector3i, per := 1) -> String:
+	var item := str(laid.get("item", ""))
+	var share := lost(laid)
+	if share <= 0.0 or absi(hash([at, Inventory.count_item(inv, item)])) % 100 >= roundi(share * 100.0):
+		return ""
+	for addr in Inventory.addresses(inv):
+		var st = Inventory.get_slot(inv, addr)
+		if st != null and str(st["item"]) == item and lost(st) > 0.0:
+			Inventory.remove(inv, addr, per)
+			return "The poor %s crumbles, and more goes in to fill the gap." % ItemDefs.item_name(item).to_lower()
+	return ""
 
 
 static func tag(st: Dictionary) -> String:

@@ -248,7 +248,8 @@ static func _lay_cob(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: S
 		return a._fail(pid, why)
 	var c := cfg()
 	var before := stage(e)
-	Inventory.remove(a.inventory(pid), addr, 1)
+	var laid := Inventory.remove(a.inventory(pid), addr, 1)
+	var crumbled := PoorBatch.spend_more(a.inventory(pid), laid, Vector3i(id, cob(e), 0))
 	if not built(e):
 		e["oven"] = {"cob": 0, "dry": 0.0, "heat": 0.0, "loaves": [], "fired_n": 0}
 	var o := of(e)
@@ -268,7 +269,7 @@ static func _lay_cob(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: S
 		text = "You finish %s (%d of %d cob)." % [STAGE_NAMES[stage(e) - 1], n, need]
 	else:
 		text = "You press another cob into %s (%d of %d)." % [STAGE_NAMES[mini(stage(e), STAGE_NAMES.size() - 1)], n, need]
-	a.feedback.emit(pid, text)
+	a.feedback.emit(pid, text + ("" if crumbled == "" else " " + crumbled))
 	return {"ok": true, "action": "lay_oven_cob", "id": id, "cob": n}
 
 

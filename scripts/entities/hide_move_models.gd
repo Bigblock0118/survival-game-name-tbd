@@ -13,7 +13,8 @@ extends RefCounted
 ## which spot each square belongs to) is worked out once and kept (_plan).
 
 const LOOKS := ["scrape", "dehair", "brush", "work_in", "stretch", "spiral", "cut_out", "holes",
-	"lace", "sew", "stuff", "grease", "lay", "pin"]
+	"lace", "sew", "stuff", "grease", "lay", "pin",
+	"clean", "flatten", "tiers", "quilt", "lace_plates", "cut_plates"]   # LayerMoveModels.LOOKS
 ## Looks whose spots cover the whole face, in rows back and forth.
 const FACE := ["scrape", "dehair", "brush", "work_in", "stretch", "stuff", "grease", "lay"]
 ## Looks that run along a seam of the pattern, and which of its letters.
@@ -125,17 +126,19 @@ static func _plan(e: Dictionary, i: int, n: int) -> Dictionary:
 	if not Engine.has_meta(META):
 		Engine.set_meta(META, {})
 	var plans: Dictionary = Engine.get_meta(META)
-	var item := str(e["src"]["item"])
-	var plain := EntityViews.item_color(e["src"]) if item == "cloth" else Color.WHITE
+	var lk := HandMoves.look_of(str(e["recipe"]), i)
+	var stock: Dictionary = HandMoveModels._used(e, i) if lk.has("shape") else e["src"]   # cut from its own sheet
+	var item := str(stock["item"])
+	var plain := EntityViews.item_color(stock) if item == "cloth" else Color.WHITE
 	var key := "%s:%d:%d:%s:%s" % [e["recipe"], i, n, item, plain.to_html(false)]
 	if plans.has(key):
 		return plans[key]
 	if plans.size() >= PLANS_MAX:
 		plans.clear()
-	var from := _top(item, Color(minf(1.0, plain.r * 1.25), minf(1.0, plain.g * 1.25), minf(1.0, plain.b * 1.25)))
-	var look := str(HandMoves.look_of(str(e["recipe"]), i)["look"])
+	var from := LayerMoveModels.sheet(item) if HandMoves.craft(str(e["recipe"])).has("spread") else _top(item, Color(minf(1.0, plain.r * 1.25), minf(1.0, plain.g * 1.25), minf(1.0, plain.b * 1.25)))
+	var look := str(lk["look"])
 	var out := {"from": from, "look": look}
-	var shape := _shape(e)
+	var shape := str(lk.get("shape", _shape(e)))
 	if shape == "hide":
 		out["v"] = from["v"]
 		out["cells"] = from["cells"]
@@ -145,14 +148,17 @@ static func _plan(e: Dictionary, i: int, n: int) -> Dictionary:
 		var pat := _pattern(shape, _extent(from["cells"], float(from["v"])) * 0.96)
 		out["v"] = pat["v"]
 		out["cells"] = pat["cells"]
-		if look == "cut_out":
+		if _cuts(look):
 			_offcuts(out, pat, from)
-	var lk := HandMoves.look_of(str(e["recipe"]), i)
 	var at := _spots(out, look, n, str(lk.get("seam", SEAM.get(look, ""))))
 	out["pts"] = at[0]
 	out["own"] = at[1]
 	plans[key] = out
 	return out
+
+
+static func _cuts(look: String) -> bool:
+	return look == "cut_out" or look in LayerMoveModels.CUT
 
 
 static func _makes(e: Dictionary) -> String:
@@ -182,12 +188,12 @@ static func _offcuts(out: Dictionary, pat: Dictionary, from: Dictionary) -> void
 static func _spots(plan: Dictionary, look: String, n: int, seam: String) -> Array:
 	var cells: Dictionary = plan["cells"]
 	var v := float(plan["v"])
-	if look in FACE:
+	if look in FACE or look in LayerMoveModels.FACE:
 		return _face(cells, v, n)
 	var path := []
 	if look == "spiral":
 		path = _spiral(cells)
-	elif look == "cut_out":
+	elif _cuts(look):
 		path = _edge(cells)
 	else:
 		path = _seam(cells, seam)
@@ -199,7 +205,7 @@ static func _spots(plan: Dictionary, look: String, n: int, seam: String) -> Arra
 		pts.append(Vector2(c.x + 0.5, c.y + 0.5) * v)
 		mids[c] = true
 	plan["mids"] = mids
-	if look == "cut_out":
+	if _cuts(look):
 		for c: Vector2i in plan["waste"]:
 			own[c] = _nearest(pts, Vector2(c.x + 0.5, c.y + 0.5) * v)
 	for j in path.size():
@@ -424,7 +430,9 @@ static func _pattern_squares(shown: Dictionary, e: Dictionary, plan: Dictionary,
 		var side := 1 if c.x >= 0 else -1
 		var gap := side * 0.1 * (1.0 - did.size() / float(n)) if look == "lay" else 0.0
 		shown[c] = [_sample(plan["from"], Vector2(c.x + 0.5, c.y + 0.5) * v), h, Vector2(gap, 0.0)]
-	if look == "cut_out":   # the outline is drawn on in charcoal; what is cut loses it and the skin round it
+		if look in LayerMoveModels.FACE and not did.has(int(own.get(c, -1))):
+			LayerMoveModels.before(shown[c], look, c, h, _extent(plan["cells"], v) * 0.5 / v)
+	if _cuts(look):   # the outline is drawn on in charcoal; what is cut loses it and the skin round it
 		for c: Vector2i in own:
 			if did.has(int(own[c])):
 				continue
@@ -438,7 +446,7 @@ static func _pattern_squares(shown: Dictionary, e: Dictionary, plan: Dictionary,
 			continue
 		var pl := plan if i == now else _plan(e, i, int(ss[i]["hits"]))
 		var look_i := str(pl["look"])
-		if look_i in ["cut_out", "lay"]:
+		if look_i in ["cut_out", "cut_plates", "lay"]:
 			continue
 		var used := EntityViews.item_color(HandMoveModels._used(e, i))
 		used = Color(minf(1.0, used.r * 1.3), minf(1.0, used.g * 1.3), minf(1.0, used.b * 1.3))
@@ -472,6 +480,8 @@ static func _sewn(shown: Dictionary, look: String, c: Vector2i, used: Color, h: 
 			shown[c][0] = (shown[c][0] as Color).darkened(0.2)
 		"pin":
 			shown[c] = [WorkpieceModels.FRESH_WOOD[r % 3], h + 0.02, Vector2.ZERO]
+		_:
+			LayerMoveModels.after(shown, look, c, used, h, slack)
 
 
 ## A square's colour as the mesh takes it: as bright as the hide lying on the

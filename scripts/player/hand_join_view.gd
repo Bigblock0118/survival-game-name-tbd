@@ -70,8 +70,12 @@ func spot() -> int:
 ## Where the piece is drawn, before the camera.
 func place() -> Transform3D:
 	var longest := 0.1
-	for r in HandMoves.craft(str(piece.get("recipe", ""))).get("rods", []):
+	var rods: Array = HandMoves.craft(str(piece.get("recipe", ""))).get("rods", [])
+	for r in rods:
 		longest = maxf(longest, float(r["len"]))
+	if rods.is_empty():   # a skin, a net or a basket: all of it in view
+		var h := HandMoveModels.half(piece)
+		longest = maxf(maxf(h.x, h.z) * 2.0, h.y * 1.8)
 	if PieceMoveModels.handles(piece):
 		longest = PieceMoveModels.size(piece).x * 2.0
 	var k := SPAN_M / longest

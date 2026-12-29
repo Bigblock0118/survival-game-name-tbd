@@ -86,7 +86,10 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 		return a._fail(pid, Shapes.WRITE_REFUSAL)
 	Inventory.remove(a.inventory(pid), addr, 1)
 	if mortar != "":
-		Inventory.take_item(a.inventory(pid), mortar, 1)
+		for laid in Inventory.take_item(a.inventory(pid), mortar, 1):
+			var crumbled := PoorBatch.spend_more(a.inventory(pid), laid, c)
+			if crumbled != "":
+				a.feedback.emit(pid, crumbled)
 	a.inventory_changed.emit(pid)
 	a.disturb(c)
 	return {"ok": true, "action": "place", "cell": c, "position": center}

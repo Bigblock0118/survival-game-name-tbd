@@ -194,7 +194,9 @@ static func place_cell(a: GameAuthority, pid: int, addr: String, item: String, t
 		return a._fail(pid, why)
 	if not world.set_micro(c.x, c.y, c.z, ItemDefs.places_cell(item)):
 		return a._fail(pid, Shapes.WRITE_REFUSAL)
-	Inventory.remove(a.inventory(pid), addr, 1)
+	var crumbled := PoorBatch.spend_more(a.inventory(pid), Inventory.remove(a.inventory(pid), addr, 1), c)
 	a.inventory_changed.emit(pid)
+	if crumbled != "":
+		a.feedback.emit(pid, crumbled)
 	a._settle_next[c] = true   # it may slump off a steep edge
 	return {"ok": true, "action": "place", "cell": c, "position": center}
