@@ -33,11 +33,11 @@ It carries on an older plan of Block's: crafting was to move from patterns to ac
   The machines (33) come next.
 - The rest under "Proposed" is not decided.
 - The questions behind these answers, 109101 to 109104, are in [`docs/questions/q109100-hands-on-crafting.md`](../questions/q109100-hands-on-crafting.md).
-- Tuning numbers built for slice 1 are questions 109105 to 109107, for slice 2 questions 112701 and 112702 ([`q112700-hide-moves.md`](../questions/q112700-hide-moves.md)), for clay questions 113301 and 113302 ([`q113300-clay-forming.md`](../questions/q113300-clay-forming.md)), and for pitch and paint questions 117301 and 117302 ([`q117300-pitch-and-paint.md`](../questions/q117300-pitch-and-paint.md)), and for stone and bone questions 119601 and 119602 ([`q119600-stone-moves.md`](../questions/q119600-stone-moves.md)), as built until a playtest.
+- Tuning numbers built for slice 1 are questions 109105 to 109107, for slice 2 questions 112701 and 112702 ([`q112700-hide-moves.md`](../questions/q112700-hide-moves.md)), for clay questions 113301 and 113302 ([`q113300-clay-forming.md`](../questions/q113300-clay-forming.md)), and for pitch and paint questions 117301 and 117302 ([`q117300-pitch-and-paint.md`](../questions/q117300-pitch-and-paint.md)), and for stone and bone questions 119601 and 119602 ([`q119600-stone-moves.md`](../questions/q119600-stone-moves.md)), and for racks and boats questions 128201 to 128203 ([`q128200-build-sites.md`](../questions/q128200-build-sites.md)), as built until a playtest.
 - Next step: slice 5's machines (33), on their own pull request.
 - Open: cob, mortar, plaster and limewash (slice 3's clay, on main) have no quality either, so rough work on them costs nothing although the game says it does; a poor batch could cover them too.
   What Block finds when playing slices 2 and 3 from main is fixed alongside it.
-- The thread adding machines waits for slice 5 with its big water mill, so it is told when slice 5's design starts.
+- Slice 5's machines include the big water mill: an outline over several blocks with a flume whose length depends on the site, the head of water checked at the first right click, and a facing side for the drive.
 
 ## Where crafting stands (counted on main at cc6a5987, 2026-12-28)
 
