@@ -13,6 +13,7 @@ signal quit_pressed
 signal menu_pressed   # Esc → Main menu: save and go back to the start screen (StartMenu)
 signal coop_pressed
 signal world_pause_pressed
+signal cheats_toggled(on: bool)   # Esc → Allow debug / cheats (Cheats)
 
 const HELP := """## Moving and your kit
 Move        WASD, Space jump, Shift sprint, Ctrl sneak, V fly
@@ -151,8 +152,9 @@ Thrust      left mouse with a spear, leister or harpoon: jab where
             sprint hits harder but takes longer to recover from
 Throw       right mouse with a throwing stick or spear: hold to
             keep it drawn back, let go to throw (pick it up again)
-Shoot       right mouse with a bow or spear-thrower; carry arrows or
-            darts. The bow needs the off-hand empty
+Shoot       right mouse with a bow, spear-thrower or sling: hold
+            to draw, let go to loose; carry arrows, darts or
+            stones. The bow needs the off-hand empty
 Butcher     hold left mouse on a carcass with a flake, knife, scraper
             or hand axe: skin, gut, joint
 Traps       right mouse a snare, deadfall or pit cover onto the ground,
@@ -233,6 +235,7 @@ var _help: PanelContainer
 var _pause: PanelContainer
 var _world_pause_btn: Button
 var _world_pause_note: Label
+var _cheats_box: CheckButton
 var pin_box: HudPin   # the pinned tech tree project, bottom right
 var _messages: Array = []    # [Label, time_left]
 var _clock_panel: HudDateBox   # the date and time box, bottom left
@@ -549,6 +552,14 @@ func _build_pause() -> void:
 			_world_pause_btn.visible = false
 			UiStyle.menu_button(_world_pause_btn, "coop")
 			box.add_child(_world_pause_btn)
+		if pair[0] == "Load last save (F9)":
+			# This world's testing tools (Cheats), above the ways out.
+			_cheats_box = CheckButton.new()
+			_cheats_box.name = "AllowCheats"
+			_cheats_box.text = "Allow debug / cheats"
+			_cheats_box.tooltip_text = "For this world. On: the F6 debug menu, Shift+T and flying with V work. Only the host can change it."
+			_cheats_box.toggled.connect(func(on: bool): cheats_toggled.emit(on))
+			box.add_child(_cheats_box)
 		if pair[0] == "Resume":
 			# Graphics, sound, accessibility (units, HUD size) and gameplay
 			# options, kept in user://settings.cfg (GameSettings).
@@ -763,6 +774,12 @@ func perf_bottom() -> float:
 
 func set_perf(text: String) -> void:
 	_perf.text = text
+
+
+## What the pause menu's "Allow debug / cheats" shows; greyed on a joined client.
+func show_cheats(on: bool, client: bool) -> void:
+	_cheats_box.set_pressed_no_signal(on)
+	_cheats_box.disabled = client
 
 
 func set_paused(p: bool) -> void:

@@ -18,6 +18,13 @@ var _players: Array[AudioStreamPlayer3D] = []
 var _next_player := 0
 var _particles: Array[CPUParticles3D] = []
 var _next_particles := 0
+var _tool_tint := Color.WHITE   # the held stacks' MaterialLook
+var _off_tint := Color.WHITE
+var _look_materials := {}
+var _puffs: Array[CPUParticles3D] = []   # dust, steam and smoke (MaterialCues)
+var _next_puff := 0
+var _sparks: Array[CPUParticles3D] = []
+var _next_spark := 0
 var _tool_root: Node3D
 var _tool_pivot: Node3D
 var _tool_id := ""
@@ -46,6 +53,7 @@ var _motion := ""          # ActionMotions motion playing on the held tool
 var _motion_t := 0.0
 var _motion_len := 0.5
 var _hold_at := -1.0      # a motion waiting here (the raised spear); -1 = runs on
+var _raised := "throw"   # the motion being held drawn (ThrowWindup)
 var _rewind := false      # a raised throw being lowered again
 var _loosed := false      # the thing thrown has left the hand: not drawn till the motion ends
 var _arms_aimed := false  # a baked motion has turned the FpHands forearms
@@ -67,19 +75,6 @@ signal kicked(angles: Vector2)
 
 func setup(camera: Camera3D) -> void:
 	name = "ActionFeedback"
-	_sounds = {
-		"thud": _synth(0.18, 0.08, 26.0, 95.0, 0.5, false),
-		"chip": _synth(0.10, 0.6, 55.0, 2300.0, 0.35, false),
-		"chop": _synth(0.22, 0.22, 24.0, 300.0, 0.6, false),
-		"ring": _synth(0.45, 0.5, 9.0, 1850.0, 0.5, false),   # a hammer on hot metal on the anvil (Smithing)
-		"crumble": _synth(0.35, 0.15, 9.0, 0.0, 0.0, true),
-		"crash": _synth(1.6, 0.05, 2.2, 48.0, 0.6, true),
-		"place": _synth(0.15, 0.06, 30.0, 120.0, 0.4, false),
-		"whiff": _synth(0.12, 0.3, 30.0, 0.0, 0.0, false),
-		"hurt": _synth(0.28, 0.12, 13.0, 68.0, 0.75, false),   # taking a hit (HurtEffects)
-		"heartbeat": _synth_heart(),                            # low health (HurtEffects)
-		"swoosh": HitFeel.whoosh(),                             # a tool coming down
-	}
 	for i in 8:
 		var p := AudioStreamPlayer3D.new()
 		p.unit_size = 6.0
@@ -111,6 +106,24 @@ func setup(camera: Camera3D) -> void:
 		cp.top_level = true
 		add_child(cp)
 		_particles.append(cp)
+	for i in 4:
+		var sm := _puff_emitter()
+		add_child(sm)
+		_puffs.append(sm)
+	for i in 3:
+		var sk := FireModels.sparks(i + 1.0)
+		sk.emitting = false
+		sk.one_shot = true
+		sk.preprocess = 0.0
+		sk.lifetime = 0.25
+		sk.explosiveness = 0.95
+		sk.spread = 60.0
+		sk.initial_velocity_min = 1.2
+		sk.initial_velocity_max = 2.8
+		sk.gravity = Vector3(0, -6.0, 0)
+		sk.top_level = true
+		add_child(sk)
+		_sparks.append(sk)
 	carry = HandCarry.new(TOOL_ROOT)
 	camera.add_child(carry)
 	_tool_root = Node3D.new()
@@ -127,60 +140,15 @@ func setup(camera: Camera3D) -> void:
 
 ## Short mono 16-bit sound: filtered noise with exponential decay, plus an
 ## optional decaying sine "body". `grainy` adds crumbly amplitude flutter.
-static func _synth(length: float, lp: float, decay: float, tone_hz: float, tone_amp: float, grainy: bool) -> AudioStreamWAV:
-	var n := int(length * RATE)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(length * 1000.0 + tone_hz)
-	var y := 0.0
-	var grain := 1.0
-	for i in n:
-		var t := float(i) / RATE
-		var env := exp(-decay * t) * minf(1.0, t * 400.0)
-		y += lp * (rng.randf_range(-1.0, 1.0) - y)
-		if grainy and i % 300 == 0:
-			grain = rng.randf_range(0.2, 1.0)
-		var s := y * (grain if grainy else 1.0) * 2.2
-		if tone_hz > 0.0:
-			s += sin(TAU * tone_hz * t) * tone_amp
-		var v := clampf(s * env, -1.0, 1.0)
-		data.encode_s16(i * 2, int(v * 30000.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = RATE
-	w.stereo = false
-	w.data = data
-	return w
-
-
-## A low "lub-dub" heartbeat (HurtEffects at low health).
-static func _synth_heart() -> AudioStreamWAV:
-	var n := int(0.5 * RATE)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in n:
-		var t := float(i) / RATE
-		var v := 0.0
-		for beat in [[0.0, 1.0], [0.17, 0.7]]:
-			var dt: float = t - float(beat[0])
-			if dt >= 0.0:
-				v += sin(TAU * 48.0 * dt) * exp(-dt * 22.0) * minf(1.0, dt * 300.0) * float(beat[1])
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 30000.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = RATE
-	w.stereo = false
-	w.data = data
-	return w
-
-
 func play(sound: String, at: Vector3, volume_db := 0.0) -> void:
-	if not _sounds.has(sound):
+	var stream: AudioStream = MaterialSounds.stream(sound)
+	if stream == null:
+		stream = _sounds.get(sound)
+	if stream == null:
 		return
 	var p := _players[_next_player]
 	_next_player = (_next_player + 1) % _players.size()
-	p.stream = _sounds[sound]
+	p.stream = stream
 	WorldOrigin.place(p, at)
 	p.volume_db = volume_db
 	p.pitch_scale = randf_range(0.9, 1.1)
@@ -196,6 +164,55 @@ func burst(at: Vector3, normal: Vector3, color: Color, amount := 12) -> void:
 	cp.amount = amount
 	cp.restart()
 	cp.emitting = true
+
+
+## A soft little cloud: pale dust, white steam or smoke, drifting up.
+static func _puff_emitter() -> CPUParticles3D:
+	var p := FireModels.smoke(0.5, 3.0)
+	p.remove_from_group(FireModels.SMOKE_GROUP)
+	p.emitting = false
+	p.one_shot = true
+	p.preprocess = 0.0
+	p.lifetime = 1.3
+	p.explosiveness = 0.75
+	p.emission_sphere_radius = 0.06
+	p.spread = 35.0
+	p.gravity = Vector3(0, 0.1, 0)
+	p.scale_amount_min = 0.35
+	p.scale_amount_max = 0.65
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1, 1, 1, 0.75))
+	ramp.set_color(1, Color(1, 1, 1, 0.0))
+	p.color_ramp = ramp
+	p.top_level = true
+	return p
+
+
+func puff(at: Vector3, color: Color, amount: int, rise: float) -> void:
+	if _puffs.is_empty():
+		return
+	var p := _puffs[_next_puff]
+	_next_puff = (_next_puff + 1) % _puffs.size()
+	WorldOrigin.place(p, at)
+	p.color = color
+	p.amount = maxi(1, amount)
+	p.initial_velocity_min = rise * 0.6
+	p.initial_velocity_max = rise
+	p.restart()
+	p.emitting = true
+
+
+func sparks(at: Vector3, normal: Vector3, color: Color, amount: int) -> void:
+	if _sparks.is_empty():
+		return
+	var p := _sparks[_next_spark]
+	_next_spark = (_next_spark + 1) % _sparks.size()
+	WorldOrigin.place(p, at)
+	p.direction = normal if normal != Vector3.ZERO else Vector3.UP
+	p.color = color
+	p.amount = amount
+	p.restart()
+	p.emitting = true
 
 
 var _forge_fx: CPUParticles3D
@@ -228,9 +245,10 @@ func forge_sparks(at: Vector3, moved: bool) -> void:
 ## its held model, else its voxel item model scaled to the hand, held in a
 ## left fist (FpHands.build_off) so the part shows in the left hand
 ## (Block, 2026-12-27: parts weren't visible while combining them).
-func set_offhand(item_id: String, pigment := "") -> void:
-	if (item_id == _off_id and pigment == _off_pigment and _hands_look == _off_look) or _off_root == null:
+func set_offhand(item_id: String, pigment := "", look := Color.WHITE) -> void:
+	if (item_id == _off_id and pigment == _off_pigment and _hands_look == _off_look and look == _off_tint) or _off_root == null:
 		return
+	_off_tint = look
 	if (item_id != "") != _off_busy:
 		_off_busy = item_id != ""
 		_tool_id = "-"   # the main hand's left grip comes and goes with it (set_tool next frame)
@@ -250,6 +268,7 @@ func set_offhand(item_id: String, pigment := "") -> void:
 	if model != null:
 		PlayerModel.paint_held(model, pigment)
 		_off_root.add_child(model)
+		MaterialLook.paint(model, look, _look_materials)
 		LightViews.mark_holder(model, LightViews.HOLDER_LAYERS[0])
 	if show_hands:
 		FpHands.build_off(_off_root, _hands_look if not _hands_look.is_empty() else PlayerModel.SKIN, PlayerModel.body_material)
@@ -267,8 +286,8 @@ func set_lights(main_g: Dictionary, off_g: Dictionary) -> void:
 
 ## Rebuild the held-tool model (and the hands holding it, FpHands) when the
 ## selection or the hands' look (bare skin or worn mitts) changes.
-func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN, pigment := "") -> void:
-	if _loosed or (tool_id == _tool_id and hands_look == _hands_look and pigment == _pigment):
+func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN, pigment := "", look := Color.WHITE) -> void:
+	if _loosed or (tool_id == _tool_id and hands_look == _hands_look and pigment == _pigment and look == _tool_tint):
 		return   # just thrown: the hands stay as they are till the arm has followed through
 	var same_grip := tool_id == _tool_id
 	var arm_pose := _arm_points() if same_grip else {}
@@ -285,6 +304,8 @@ func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN, pigment := 
 		_build_tool(tool_id)
 	_pigment = pigment
 	PlayerModel.paint_held(_tool_pivot, pigment)
+	_tool_tint = look
+	MaterialLook.paint(_tool_pivot, look, _look_materials)   # green wood, wet clay
 	if show_hands:
 		FpHands.build(_tool_pivot, StoneLooks.split(tool_id)[0], hands_look, PlayerModel.body_material, not _off_busy)
 		if not arm_pose.is_empty():
@@ -459,19 +480,23 @@ func play_motion(motion: String, seconds: float) -> void:
 		_join_hold = _motion_len + float(FpHands.join_cfg().get("hold_s", 0.4))
 
 
-## Draw back to throw and wait there (ThrowWindup), until let_fly.
-func raise_throw() -> void:
-	play_motion("throw", 0.6)
-	_hold_at = float(ActionMotions.throw_windup()["hold"])
+## Draw back to throw, or draw a bow ("shoot"), and wait there (ThrowWindup)
+## until let_fly. `draw_s` is how long a bow takes to draw.
+func raise_throw(motion := "throw", draw_s := 0.0) -> void:
+	_raised = motion
+	play_motion(motion, draw_s if draw_s > 0.0 else 0.6)
+	_hold_at = float(ActionMotions.windup(motion)["hold"])
 
 
 ## The arm is all the way back.
 func throw_drawn() -> bool:
-	return _motion == "throw" and _motion_t >= _hold_at
+	return _motion == _raised and _motion_t >= _hold_at
 
 
 func let_fly() -> void:
 	_hold_at = -1.0
+	if _raised == "throw":   # a slow draw (the sling) still follows through at a throw's pace
+		_motion_len = ActionMotions.duration("throw", 0.6)
 
 
 ## Where the playing motion is, 0-1.
@@ -489,7 +514,7 @@ func loose() -> void:
 
 ## Lower a raised throw again (let go of, not thrown).
 func lower_throw() -> void:
-	if _motion == "throw":
+	if _motion == _raised:
 		_hold_at = -1.0
 		_rewind = true
 
@@ -755,15 +780,21 @@ func effects(res: Dictionary, target: Dictionary) -> void:
 			var m: int = res.get("material", VoxelDefs.DIRT)
 			var stony: bool = VoxelDefs.harvest_class(m) == VoxelDefs.CLASS_STONE
 			var col: Color = VoxelDefs.color(m)
+			# Stone being worked rings or thuds by what it is (rubble picked
+			# up by hand doesn't).
+			var stone_feel := MaterialCues.feel(VoxelDefs.material_name(m)) if stony and res.get("action", "") != "scoop" else ""
+			var spoke := MaterialCues.struck(self, stone_feel, at, normal, MaterialCues.sparks_with(_tool_id))
 			if res.get("completed", false):
 				play("crumble", at, -2.0)
 				burst(at, normal, col, 24)
 			else:
-				play("chip" if stony else "thud", at, -4.0)
+				if not spoke:
+					play("chip" if stony else "thud", at, -4.0)
 				burst(at, normal, col, 8)
 		"strike_stone":   # a cobble struck on rock in the hand (StoneStriking): chips off the stone and the face
 			var face: Color = VoxelDefs.color(int(res.get("material", VoxelDefs.DIRT)))
-			play("chip", at, -3.0)
+			if not MaterialCues.struck(self, MaterialCues.feel(VoxelDefs.material_name(int(res.get("material", VoxelDefs.DIRT)))), at, normal, true, -3.0):
+				play("chip", at, -3.0)
 			burst(at, normal, face, 8)
 			burst(at, normal, face.lightened(0.35), 6)
 			if res.get("completed", false):   # the last blow, or a soft stone crumbling
@@ -782,9 +813,13 @@ func effects(res: Dictionary, target: Dictionary) -> void:
 				play("whiff", at, -6.0)
 		"strike":   # knapping or carving a workpiece where it lies
 			var stony := str(res.get("look", "")) == "stone"
-			play("chip" if stony else "chop", at, -6.0)
+			if not MaterialCues.struck(self, MaterialCues.feel(str(res.get("stone", ""))), at, Vector3.UP, true, -6.0):
+				play("chip" if stony else "chop", at, -6.0)
 			burst(at, Vector3.UP, res.get("color", Color(0.7, 0.6, 0.5)), 6 if stony else 4)
+		"drill", "drill_light":   # smoke from a fire or torch drill
+			MaterialCues.drilled(self, res, at)
 		"craft", "hand_craft":   # a place on a piece worked by hand moves (HandMoves)
+			MaterialCues.worked(self, res, at)
 			match str(res.get("move", "")):
 				"cut":
 					play("chop", at, -11.0)

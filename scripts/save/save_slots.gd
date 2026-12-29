@@ -167,6 +167,7 @@ static func info(id: String) -> Dictionary:
 		"hours": float(cf.get_value("world", "hours", -1.0)),
 		"version": int(cf.get_value("world", "version", -1)),
 		"one_life": bool(cf.get_value("world", "one_life", false)),
+		"cheats": bool(cf.get_value("world", "cheats", false)),   # "Allow debug / cheats" (Cheats)
 		"ended": bool(cf.get_value("world", "ended", false)),
 		"ended_cause": str(cf.get_value("world", "ended_cause", "")),
 		"ended_who": str(cf.get_value("world", "ended_who", "")),
@@ -177,8 +178,8 @@ static func info(id: String) -> Dictionary:
 	out["autosave"] = SaveSystem.recoverable_path(autosave_path(id)) != ""
 	out["saves"] = all.size()
 	out["backup"] = not all.is_empty() and bool(all[0]["backup"])
-	out["loadable"] = out["saved"] and int(out["version"]) == SaveSystem.VERSION and not out["ended"]   # a one-life world that ended can't be played again (question 1062)
-	out["lookable"] = out["saved"] and int(out["version"]) == SaveSystem.VERSION and out["ended"]   # but it can be looked around (question 1391)
+	out["loadable"] = out["saved"] and SaveMigrations.loads(int(out["version"])) and not out["ended"]   # a one-life world that ended can't be played again (question 1062)
+	out["lookable"] = out["saved"] and SaveMigrations.loads(int(out["version"])) and out["ended"]   # but it can be looked around (question 1391)
 	return out
 
 
@@ -206,6 +207,8 @@ static func describe(w: Dictionary) -> String:
 		line += "\n" + ended_text(w)
 	elif not bool(w["saved"]):
 		line += "\nNot saved yet."
+	elif SaveMigrations.can_migrate(int(w["version"])):
+		line += "\nMade on an earlier version: it is brought up to date when loaded, and the old file is kept."
 	elif int(w["version"]) != SaveSystem.VERSION:
 		line += "\n" + SaveSystem.version_error(int(w["version"]))
 	if bool(w.get("backup", false)):
@@ -246,7 +249,7 @@ static func _utc_offset_s() -> int:
 # --- changes --------------------------------------------------------------------
 
 ## A new world folder with its world.cfg; returns its info.
-static func create(world_name: String, world_seed: int, one_life := false) -> Dictionary:
+static func create(world_name: String, world_seed: int, one_life := false, cheats := false) -> Dictionary:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(root()))
 	var base := _slug(world_name)
 	var id := base
@@ -257,7 +260,7 @@ static func create(world_name: String, world_seed: int, one_life := false) -> Di
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_of(id)))
 	var now := int(Time.get_unix_time_from_system())
 	_write(id, {"name": clean_name(world_name), "seed": world_seed, "created": now, "played": now,
-		"play_s": 0.0, "hours": -1.0, "version": SaveSystem.VERSION, "one_life": one_life})
+		"play_s": 0.0, "hours": -1.0, "version": SaveSystem.VERSION, "one_life": one_life, "cheats": cheats})
 	return info(id)
 
 
@@ -272,6 +275,15 @@ static func note_saved(id: String, hours: float, played_s: float) -> void:
 	d["play_s"] = float(w["play_s"]) + maxf(played_s, 0.0)
 	d["hours"] = hours
 	d["version"] = SaveSystem.VERSION
+	_write(id, d)
+
+
+## The world's "Allow debug / cheats" switch (Cheats).
+static func set_cheats(id: String, on: bool) -> void:
+	if id == "" or not FileAccess.file_exists(info_path(id)):
+		return
+	var d := _record(info(id))
+	d["cheats"] = on
 	_write(id, d)
 
 
@@ -292,7 +304,7 @@ static func mark_ended(id: String, rec: Dictionary) -> void:
 ## doesn't lose the others).
 static func _record(w: Dictionary) -> Dictionary:
 	var d := {}
-	for k in ["name", "seed", "created", "played", "play_s", "hours", "version", "one_life"]:
+	for k in ["name", "seed", "created", "played", "play_s", "hours", "version", "one_life", "cheats"]:
 		d[k] = w[k]
 	if bool(w.get("ended", false)):
 		for k in ["ended", "ended_cause", "ended_who", "ended_hours"]:

@@ -408,6 +408,7 @@
 	"_about_fp_guard": "fp_guard: a shield in the off-hand raised with right click held (Guard; Kyle, 2026-12-28). at: where the off-hand's model moves under the camera (metres, x right, y up, z toward you), low enough to see over; turn: its turn there (degrees); ease: how fast it comes and goes (1/s). Other players: tp turns the left arm's joints (degrees) while it is up.",
 	"fp_guard": {"at": [-0.13, -0.27, -0.5], "turn": [0, -8, 0], "ease": 8.0, "tp": {"shoulder_l": [-50, 0, 8], "elbow_l": [-38, 25, -95]}},
 	"_about_throw": "Throwing by hand (ThrowWindup; Block, 2026-12-28: spear throwing needs animation). throw_windup: hold, where the throw motion waits with the arm drawn back while right click is held, and release, where the thing leaves the hand (both 0-1 of the motion). throw_flight: how the thrown thing is seen to fly (ThrownViews): speed_mps, arc (how high it lifts, per metre thrown), min_s, and from, where your own leaves the hand (metres in the view: right, up, ahead is -z), wide and low enough that the shaft is seen along its side and not end on. fp_override: first-person keys that replace a baked motion's own (the motion pack's third person stays): [t, [x, y, z], [x, y, z] degrees] as for a hand-made motion, and optionally where the left fist and its elbow go, {hand_l, arm_l}, in the tool root's space.",
+	"shoot_windup": {"hold": 0.65, "release": 0.7},
 	"throw_windup": {"hold": 0.45, "release": 0.56},
 	"throw_flight": {"speed_mps": 17.0, "arc": 0.075, "min_s": 0.15, "from": [0.6, -0.25, -1.15]},
 	"fp_override": {

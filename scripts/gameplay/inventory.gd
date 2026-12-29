@@ -8,8 +8,8 @@ extends RefCounted
 ##   hotbar:0-5  what you carry at hand; the selected slot ("sel") is the item
 ##               you hold and use (an empty slot = bare hands).
 ##   back:0      a worn container (bark basket).
-##   worn:0-7    clothing, one per wear slot in WORN_SLOTS (Block's slots; the
-##               back is the ninth). A new player wears the rough fibre
+##   worn:0-8    clothing, one per wear slot in WORN_SLOTS (Block's slots; the
+##               back is the tenth). A new player wears the rough fibre
 ##               starting clothes (decided by Block). Worn clothing is not in
 ##               AREAS, so crafting and auto-pickup never take or fill it.
 ##   offhand:0   what the other hand holds (Hands): any one-handed item, such
@@ -40,8 +40,8 @@ extends RefCounted
 
 const AREAS := ["hotbar", "back"]
 ## Wear slots (decided by Block): worn:i holds an item whose "wear" is WORN_SLOTS[i].
-const WORN_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes"]
-const WORN_NAMES := {"hat": "Hat", "face": "Face", "shirt": "Shirt", "jacket": "Jacket or cloak", "belt": "Belt",
+const WORN_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes", "neck"]
+const WORN_NAMES := {"neck": "Neck", "hat": "Hat", "face": "Face", "shirt": "Shirt", "jacket": "Jacket or cloak", "belt": "Belt",
 	"pants": "Pants", "gloves": "Gloves", "shoes": "Shoes"}
 
 
@@ -73,10 +73,16 @@ static func ensure_areas(inv: Dictionary) -> bool:
 		bar.resize(hotbar_slots())
 		inv["hotbar"] = bar
 		changed = true
+	var worn: Array = inv.get("worn", [])
+	if worn.size() < WORN_SLOTS.size():
+		worn.resize(WORN_SLOTS.size())
+		inv["worn"] = worn
+		changed = true
 	if not inv.has("map"):
 		inv["map"] = [null]
 		changed = true
-	var off = (inv.get("offhand", [null]) as Array)[0]
+	var hand: Array = inv.get("offhand", [null])
+	var off: Variant = hand[0] if not hand.is_empty() else null
 	if off != null and Maps.is_map(str(off["item"])) and inv["map"][0] == null and Maps.is_live(str(off["item"])):
 		inv["map"][0] = off
 		inv["offhand"][0] = null
@@ -670,7 +676,7 @@ static func label(st: Variant) -> String:
 		s = s.replace(" (fresh)", "")
 	if int(st["count"]) > 1:
 		s += " x%d" % int(st["count"])
-	s += FishFrames.tag(st) + Spoilage.tag(st) + Paint.tint_tag(st) + Dyes.tag(st) + Domestication.tag(st)
+	s += FishFrames.tag(st) + Spoilage.tag(st) + Paint.tint_tag(st) + Dyes.tag(st) + Domestication.tag(st) + PoorBatch.tag(st)
 	if float(st["q"]) >= 0.0:
 		s += " (%s %d)" % [Quality.tier(st["q"]), roundi(st["q"])]
 	if bool(st.get("hardened", false)):
