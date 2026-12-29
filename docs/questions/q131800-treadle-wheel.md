@@ -1,6 +1,6 @@
-# Questions 117800 to 117809: treadle spinning wheel
+# Questions 131800 to 131809: treadle spinning wheel
 
-Follow-ups from building the iron-age treadle spinning wheel (Block, question 1562 (a), 2026-12-21; pull request 1178; `docs/design/spinning-and-weaving.md`).
+Follow-ups from building the iron-age treadle spinning wheel (Block, question 1562 (a), 2026-12-21; pull request 1178, carried as pull request 1318, which renumbered its questions 117801 and 117802 to 131801 and 131802; `docs/design/spinning-and-weaving.md`).
 See "Open questions" in `ROADMAP.md` for the rules.
 
 ## Tuning numbers
@@ -18,7 +18,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 ## Open questions for Block
 
-117801. **Should the treadle wheel keep its separate forged part (`iron_flyer`), or use existing iron stock (wire/nails/bar) straight in the wheel recipe?** Built: a dedicated `iron_flyer` forged hot from 1 wrought iron bar on an anvil (`forge_iron_flyer`), refusing copper and bronze bars, so the player visits the forge and shapes the crank/flyer before building the wheel.
+131801. **Should the treadle wheel keep its separate forged part (`iron_flyer`), or use existing iron stock (wire/nails/bar) straight in the wheel recipe?** Built: a dedicated `iron_flyer` forged hot from 1 wrought iron bar on an anvil (`forge_iron_flyer`), refusing copper and bronze bars, so the player visits the forge and shapes the crank/flyer before building the wheel.
         Options: (a) **keep the forged `iron_flyer` part** (recommended: gives the treadle wheel a distinct iron-age forging step and reuses the smithing minigame); (b) forge the iron crank/flyer inside a stage of the wheel recipe itself; (c) take plain iron bar/wire directly with no dedicated forging recipe.
-117802. **What should "both hands free to draft the fibre" let the player do while the treadle wheel runs?** Built: the plainest reading reusing `SpinningWheels` directly — standing at the wheel with an empty hand and holding right click spins faster and finer than the great wheel, with no extra off-hand or multitasking rule yet.
+131802. **What should "both hands free to draft the fibre" let the player do while the treadle wheel runs?** Built: the plainest reading reusing `SpinningWheels` directly — standing at the wheel with an empty hand and holding right click spins faster and finer than the great wheel, with no extra off-hand or multitasking rule yet.
         Options: (a) **keep holding right click with an empty hand** (recommended until a playtest asks for more: simple, matches the great wheel, zero extra input); (b) let the player spin while holding an item in the off-hand (unlike the drop spindle and great wheel, which need both hands); (c) let the player tap to start a hands-free run for a single thread while standing beside it.

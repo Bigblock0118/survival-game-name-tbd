@@ -10,7 +10,7 @@ Question 332, Block's answers to questions 570-573; first draft.
   `Looms.sync` keeps the loom entity's `web` (`share`, `mat`, `up`) for `RackModels.loom`, which draws no cloth of its own when `up` is set; anything that removes or advances a loom workpiece calls `Looms.on_removed`.
 - The spinning wheel (`SpinningWheels`, hand-turned, after copper tools) spins thread faster and better than the spindle and plies two threads into twine; flax and milkweed stalks spin too (2 a thread).
   See [cordage, twine, rope and the spinning wheel](cordage.md).
-- The iron-age treadle spinning wheel (`treadle_wheel`, `rack: "treadle_wheel"`, Block's answer 1562 (a), pull request 1178) reuses `SpinningWheels` and `Spinning` with no second spinning system.
+- The iron-age treadle spinning wheel (`treadle_wheel`, `rack: "treadle_wheel"`, Block's answer 1562 (a), pull request 1318, carrying 1178) reuses `SpinningWheels` and `Spinning` with no second spinning system.
   It adds `iron_flyer` (forged hot from 1 wrought iron bar via `forge_iron_flyer`, refusing copper and bronze) and builds a compact Saxony-style voxel wheel (`SpinningWheelModel.build_treadle`) with a turning spoked flywheel (`Pivot`) and rocking foot treadle (`Treadle`), spinning the same fibres faster and finer (`stroke_s` 0.30, `strokes` 3, `ply_strokes` 2, `q_mult` 1.15).
   Target box lines under the crosshair live in `StorageHints.fill` and `StorageHints.rmb_put`.
 - Cloth garments (`cloth_tunic`, `cloth_leggings`, `cloth_cloak`), the `cloth_blanket` bedding block, the `cloth_pouch` (belt) and the `cloth_sack` (back) take their fibre as parts.
