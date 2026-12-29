@@ -57,6 +57,7 @@ Their buildings are stamped like the camp lean-to (`Shapes.stamp_generated`), le
 ### What players do with them
 
 **Decided by Block (question 2262, 2026-12-22):** barter, learn techniques, and supply what a settlement is short of; hiring help is not planned.
+Block put learning, hearing what they need, a place at their fire and their coming to you on the list to build, without quests (2026-12-29; [hand-work.md](hand-work.md)).
 
 - **Barter** (question 2263 for how): goods for goods, valued by need.
 - **Learn:** each settlement knows a few techniques; staying near its people while they work (or trading for it) writes the technique in the journal and unlocks its hint, the same reward as an old work site (question 2212).
