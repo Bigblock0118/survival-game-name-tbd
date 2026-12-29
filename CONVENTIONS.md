@@ -70,6 +70,8 @@ when this file and they disagree, they win. Keep this file in step with them
 - State is keyed by id; entity ids are stable; timing uses game time
   (`a.clock.hours`), never real time; the save file is the truth.
 - Change the save format → bump `SaveSystem.VERSION`.
+- Before adding an item stack key, saved state or a request, read
+  `.claude/rules/state-and-saves.md`.
 - Co-op: a new `request_*` also needs its override in `ReplicaAuthority`
   (`scripts/net/replica_authority.gd`) and an entry in its `FORWARDED`, or
   clients can't use it. UI and player code use the local player's id
