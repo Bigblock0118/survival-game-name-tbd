@@ -1260,6 +1260,8 @@ func _process(delta: float) -> void:
 	weather_view.set_light(lighting.last)
 	weather_view.set_veil(lighting.blizzard, lighting.env.fog_light_color * lighting.env.fog_light_energy)
 	lighting.flash = weather_view.flash
+	lighting.rain_haze = weather_view.haze
+	weather_view.far_rain.open_sky = lighting.cave_sky
 	Ice.refresh(world, clock.hours)
 	world.ice_holes = authority.ice_holes
 	snow_view.ground_wet = weather_view.wet

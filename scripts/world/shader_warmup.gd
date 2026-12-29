@@ -62,6 +62,17 @@ func build() -> void:
 	ground.follow_camera_enabled = false
 	ground.update_mode = GPUParticlesCollisionHeightField3D.UPDATE_MODE_ALWAYS
 	add_child(ground)
+	for n in weather.far_rain.get_children():
+		var far := n.duplicate() as GeometryInstance3D
+		far.position = Vector3.ZERO
+		far.visible = true
+		if far is MultiMeshInstance3D:   # no roof yet: one drop to draw
+			var mm := (far as MultiMeshInstance3D).multimesh.duplicate() as MultiMesh
+			mm.instance_count = 1
+			(far as MultiMeshInstance3D).multimesh = mm
+		else:
+			far.scale = Vector3.ONE * 0.05   # the ring, small enough to be in front
+		add_child(far)
 	var sky := weather.clouds.duplicate() as MeshInstance3D
 	sky.visible = true
 	sky.scale = Vector3.ONE * 20.0

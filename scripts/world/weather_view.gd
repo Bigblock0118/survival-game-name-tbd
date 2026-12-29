@@ -7,7 +7,7 @@ extends Node3D
 ##
 ## - Rain: thin streaks along their own velocity (rain_streak.gdshader), so
 ##   wind slants them, with a splash where each drop lands (a sub-emitter at
-##   collision). Drops stop on whatever is overhead (a height-field collider
+##   collision). RainLook adds the rain further off and drips off roof edges. Drops stop on whatever is overhead (a height-field collider
 ##   that follows the camera), so rain doesn't fall inside a roofed hut.
 ## - Snow: soft flakes, blown sideways by the wind and swirling.
 ## - Clouds: a deck drifting with the wind (clouds.gdshader), as thick as
@@ -29,9 +29,10 @@ signal lightning_struck(strike: Dictionary)
 
 const AREA_M := 22.0          # half-width of the box drops fall in
 const HEIGHT_M := 14.0
-const RAIN_MAX := 9000
+const RAIN_MAX := 16000
 const SNOW_MAX := 4000
-const SPLASH_MAX := 2500
+const SPLASH_MAX := 8000
+const SPLASH_PER_DROP := 3   # droplets thrown up by each drop (1 on the Low preset)
 const RAIN_FALL_MS := 9.0     # drops fall at about this speed
 const SNOW_FALL_MS := 1.1
 const SNOW_BLOW_MAX := 5.0    # flakes blow sideways at most this fast (m/s)
@@ -54,6 +55,8 @@ var _bolt: MeshInstance3D
 var _bolt_mat: StandardMaterial3D
 var _bolt_t := 0.0
 var rain: GPUParticles3D
+var far_rain: RainLook
+var haze := 0.0             # how hard it rains, for the haze (WorldLighting.rain_haze)
 var snow: GPUParticles3D
 var splash: GPUParticles3D
 var blizzard: BlizzardSnow    # the driven snow of a blizzard
@@ -82,14 +85,18 @@ func _ready() -> void:
 	name = "WeatherView"
 	rain_mat = ShaderMaterial.new()
 	rain_mat.shader = load("res://scripts/world/rain_streak.gdshader")
+	rain_mat.set_shader_parameter("width_m", 0.012)
+	rain_mat.set_shader_parameter("near_m", 0.9)   # no thick bars by the eye
 	rain = _make(RAIN_MAX, _rain_mesh(), Vector3(0, -RAIN_FALL_MS, 0), 1.4, 0.03, true)
 	snow = _make(SNOW_MAX, _snow_mesh(), Vector3(0, -SNOW_FALL_MS, 0), 12.0, 0.6, false)
 	splash = _make_splash()
+	far_rain = RainLook.new()
+	add_child(far_rain)
 	blizzard = BlizzardSnow.new()
 	add_child(blizzard)
 	var rm: ParticleProcessMaterial = rain.process_material
 	rm.sub_emitter_mode = ParticleProcessMaterial.SUB_EMITTER_AT_COLLISION
-	rm.sub_emitter_amount_at_collision = 1
+	rm.sub_emitter_amount_at_collision = SPLASH_PER_DROP
 	rain.sub_emitter = rain.get_path_to(splash)
 	collider = GPUParticlesCollisionHeightField3D.new()
 	collider.size = Vector3(AREA_M * 2.0, HEIGHT_M * 2.0, AREA_M * 2.0)
@@ -166,15 +173,15 @@ func _make_splash() -> GPUParticles3D:
 	var m := ParticleProcessMaterial.new()
 	m.direction = Vector3.UP
 	m.spread = 55.0
-	m.initial_velocity_min = 0.6
-	m.initial_velocity_max = 1.5
+	m.initial_velocity_min = 0.7
+	m.initial_velocity_max = 1.7
 	m.gravity = Vector3(0, -9.8, 0)
 	m.scale_min = 0.6
 	m.scale_max = 1.2
 	p.process_material = m
 	var q := QuadMesh.new()
-	q.size = Vector2(0.025, 0.025)
-	q.material = _mat(Color(0.8, 0.84, 0.9, 0.5), BaseMaterial3D.BILLBOARD_PARTICLES)
+	q.size = Vector2(0.035, 0.065)
+	q.material = _mat(Color(0.76, 0.79, 0.83, 0.65), BaseMaterial3D.BILLBOARD_PARTICLES)
 	p.draw_pass_1 = q
 	add_child(p)
 	return p
@@ -234,6 +241,7 @@ func set_veil(share: float, air: Color) -> void:
 	cloud_mat.set_shader_parameter("veil", clampf(share, 0.0, 1.0))
 	var lin := air.srgb_to_linear()
 	cloud_mat.set_shader_parameter("veil_col", Vector3(lin.r, lin.g, lin.b))
+	far_rain.set_air(air)
 
 
 ## Each frame from main: the weather at the clock's time, around `cam`.
@@ -276,14 +284,21 @@ func update(hours: float, cam: Vector3, delta := 0.016, far_m := 180.0) -> void:
 	WorldOrigin.place(snow, top - Vector3(snow_back.x, 0, snow_back.y))
 	aim(rain, Vector3(rain_h.x, -RAIN_FALL_MS, rain_h.y))
 	aim(snow, Vector3(snow_h.x, -SNOW_FALL_MS, snow_h.y))
-	rain.amount_ratio = precip if kind == "rain" else 0.0
+	haze = precip if kind == "rain" else 0.0
+	var few := RainLook.low()
+	rain.amount_ratio = haze * (RainLook.LOW_SHARE if few else 1.0)
+	var per := 1 if few else SPLASH_PER_DROP
+	var rm: ParticleProcessMaterial = rain.process_material
+	if rm.sub_emitter_amount_at_collision != per:
+		rm.sub_emitter_amount_at_collision = per
 	snow.amount_ratio = precip * (1.0 - storm) if kind == "snow" else 0.0   # the storm brings its own flakes
 	rain.emitting = kind == "rain" and precip > 0.0
 	snow.emitting = kind == "snow" and precip > 0.0
 	_drops_s = snow.lifetime + 1.0 if rain.emitting or snow.emitting else maxf(0.0, _drops_s - delta)
 	_collide(_drops_s > 0.0, cam)
-	# Heavier rain is drawn a little longer and denser looking.
-	rain_mat.set_shader_parameter("length_m", 0.6 + 0.5 * precip)
+	far_rain.update(haze, rain_h, cam, world, delta)
+	# Heavier rain is drawn a little longer.
+	rain_mat.set_shader_parameter("length_m", 0.35 + 0.3 * precip)
 	# Clouds.
 	_cloud_off += dir * mean * CLOUD_SPEED * delta
 	clouds.visible = cloud > 0.02 and not Climate.is_fixed()

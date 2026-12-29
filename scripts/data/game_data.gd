@@ -1679,6 +1679,9 @@ static func _validate_lighting(db: Dictionary, errors: Array[String]) -> void:
 	if float(lt["fog"].get("min_view_m", 0.0)) <= 0.0:
 		errors.append("lighting.json fog: min_view_m must be above 0")
 	DrearyDays.validate(lt, errors)
+	for k: String in ["haze", "fog_cut", "ambient_cut"]:
+		if not (lt.get("rain", {}) as Dictionary).has(k):
+			errors.append("lighting.json rain: missing '%s'" % k)
 	for k in ["white", "contrast", "saturation"]:
 		if float(lt["agx"].get(k, 0.0)) <= 0.0:
 			errors.append("lighting.json agx: %s must be above 0" % k)
