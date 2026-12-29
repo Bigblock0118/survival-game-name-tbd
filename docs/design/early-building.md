@@ -135,7 +135,10 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
 - A crafted block that has nothing directly under it still stands when a block that does stand is next to it along the same level, up to a reach in blocks that depends on the material (`data/survival.json` `building.hang_reach`, read by `Shapes.hang_reach`).
   Wood and planks reach two (log, rough log, plank block, plank floor); cut stone, brick, mud brick, wattle and daub and the framed walls reach one.
   The reach is counted through blocks that are there, so a gap that is wider than the reach needs a hewn beam, a post or a wall, and a hanging block does not carry another hanging block past its own reach.
-  Earth blocks (sod, dirt) still float beside any block.
+  Earth blocks (sod, dirt) reach two blocks as well (Block, question 105602, 2026-12-29: "Beam past about 3 m", then reach two), but only when they are placed: `Digging.place_block` refuses an earth block over open air with no standing block within two blocks along its row, with the same "reaches only 2 m" line.
+  A roof laid from both walls therefore spans up to 4 m clear, and a wider one needs a hewn beam or a post.
+  Earth never settles, so an earth roof already laid (an old save) or one whose wall is dug away stays, natural ground is never checked, and a block set on ground, a wall top or another block always passes.
+  Water under the cell is left as before (dam walls).
 - The same test (`Shapes.supported`) runs when a block is placed and when the blocks under it are taken away (`Shapes.settle`), so a block that lost its holder falls as before.
 - Block chose "reach two blocks" and asked that realism stay a main goal beside creative building and freedom, so the numbers differ by material; the per-material numbers are tuning numbers, as built until a playtest (Block's rule, 2026-12-24).
 - Checks: `tests/smoke_house_varied.gd`.

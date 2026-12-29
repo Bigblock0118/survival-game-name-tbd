@@ -108,8 +108,8 @@ Finding one writes its step in the journal and unlocks its hint.
   Question 3401 answered (c): the hints stay as they are, and a site is also marked on a map you carry.
 - **Old work sites on the map (Block, question 3401 c): first draft on main (pull request 650).**
   Walking up to a site marks it on every map you carry whose marked page covers it, once per map, with an "Old work site" sign named for the kind ("Old charcoal mound"), not counted against the page's sign cap (`Maps.mark_place`, `OldSites.step`).
-  Open questions 3790 and 3791 (`docs/questions/q3790-old-sites-on-maps.md`): one sign for every kind or one each, and whether a blank map gets a page laid for the site.
-  Waits on: Block's answers to questions 3790 and 3791.
+  One sign per kind (question 3790), and a map marks a site only where its page already covers it (question 3791; Block, on cards, 2026-12-24 and again 2026-12-29).
+  Nothing here waits on an answer.
 - **A worksite for each change of age (asked for by Block, 2026-12-28): first draft on main (pull request 1142).**
   Two or three rare abandoned worksites tied to the change between ages, so players learn what a station looks like and which ground holds the next age by exploring.
   Built as the three Block named: a caved-in firing pit where clay lies, an old panning place with a worn dish on a tin stream below a granite moor, and a ruined bloomery in bog-iron country.

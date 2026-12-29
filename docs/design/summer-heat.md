@@ -30,7 +30,8 @@ When a branch changes this system, it updates this file in the same pull request
   - Food drying on a drying rack (`DryingRacks.dry_food`, beside the sun and fire speed-ups), and wet fur and leather hung on a drying rack or a clothes rack (`Clothing.rack_dry`, `Clothing.dry_hung` with the hours scaled).
   - Greenware and wet mud bricks lying out (`Pottery.dry_item`, `dry_stack`'s `heat`), whose rain now comes from `Weather.wet_share` (the share of the hours rain falls on them) instead of one minus `dry_share`.
   - A finished clay oven's damp cob walls (`Oven.dry_heat`, passed to `Oven.step` by `Fires.step_all`).
-  - A wet player out in the open (not roofed over): the sun's heat counts as felt warmth for drying (`Survival.step` ctx `sun_c`), and for the worn fur and leather that dry with them (`Clothing.step_wet`); body warmth below normal ignores it (question 3633), and the heat load above uses it.
+  - A wet player out in the open (not roofed over): the sun's heat counts as felt warmth for drying (`Survival.step` ctx `sun_c`), and for the worn fur and leather that dry with them (`Clothing.step_wet`); body warmth below normal ignores it, and the heat load above uses it.
+    Block decided that the sun should warm a cold body too (2026-12-29, question 3633); not built yet.
 - **Not touched:** greenware carried in the hands, retting fibre (rotting, not drying), salt boiling, ponds and troughs (water doesn't evaporate), crops.
 - **A fixed climate (tests)** keeps everything as before: `sun_c` is 0, `dry_mult` is 1 and food in the sun keeps the flat `sun_mult`.
 - **Nothing is saved:** it is all worked out from the game clock and the weather, so there is no save version change and co-op clients agree; the host steps every one of these.

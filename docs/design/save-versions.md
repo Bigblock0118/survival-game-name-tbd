@@ -80,7 +80,7 @@ Asked for by Block (2026-12-28); `SaveMigrations` (`scripts/save/save_migrations
 - A save loads when every step from its version to this build's is there, and is refused as before when one is missing.
   The Load game list offers it and says it will be brought up to date.
 - There are no steps yet and `PROMISED_FROM` is 0, so nothing older loads today.
-- From the first public demo (the coordinator's pick, question 116901) `PROMISED_FROM` is that build's version, and `tests/smoke_save_migrations.gd` fails on any later bump without its step.
+- From the first public demo (Block, question 116901, 2026-12-29) `PROMISED_FROM` is that build's version, and `tests/smoke_save_migrations.gd` fails on any later bump without its step.
 - A step changes only what the file holds.
   Land nobody edited is made again from the seed, so after a bump that changes what the generator makes, the world round the player's edits changes too: after the promise, such a bump has to keep old worlds' land as it was, or is refused for them.
 - A co-op host and client still need the same build.

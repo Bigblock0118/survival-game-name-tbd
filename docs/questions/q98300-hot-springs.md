@@ -1,6 +1,6 @@
 # Questions 98301 to 98306: hot springs and steaming ground
 
-Unanswered questions here are open as issue #1272: answer there.
+Nothing here waits on an answer; issue #1272 is closed.
 
 Raised while planning `docs/roadmap/hot-springs.md` (Block's go-ahead on the missing blocks and terrain list, 2026-12-27).
 The first draft is built to the recommendations until Block answers; any can change after a playtest.
@@ -18,6 +18,7 @@ The first draft is built to the recommendations until Block answers; any can cha
 98303. **Warm water to carry.** Block's report called the springs "warm water to warm up in during winter".
      Options: (a) **the pool is for soaking only**, its water can't be drunk or bottled; (b) a clay pot or bark container can be filled with the hot water to heat a camp or start a boil with a head start; (c) as (b) but the mineral taste makes it unfit to drink or cook with.
      Recommended: (a) for the first draft; (b) or (c) after a playtest shows whether soaking is enough.
+     **Answered by Block (2026-12-29, on a card): (a).** Soaking only.
 
 98304. **How warm and how big.** The pool's water is 38 to 42 degrees all year, 2.5 to 4.0 m across, deep enough to swim in its middle, with two to four vents round it on the field's slopes.
      The soak warms the core back to normal at the same rate as sitting by a big fire.
