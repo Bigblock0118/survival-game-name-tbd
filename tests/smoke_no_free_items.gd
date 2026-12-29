@@ -365,7 +365,8 @@ static func _workpiece(t, a: GameAuthority, site: Vector3i) -> void:
 		load("res://tests/build_helper.gd").set_parts(a, id)
 		for i in 4:
 			t.tick(5000)
-			load("res://tests/build_helper.gd").stroke(a, id)
+			if int(a.entities.get_entity(id).get("stage", 0)) == 0:   # a practised hand needs fewer strokes
+				load("res://tests/build_helper.gd").stroke(a, id)
 		if a.count_item(1, "plank") == 0:
 			parts_in += 1
 		t.tick(1000)

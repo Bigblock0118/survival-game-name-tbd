@@ -41,7 +41,8 @@ static func run(t, site: Vector3i) -> void:
 	load("res://tests/build_helper.gd").set_parts(a, id, 2)   # set by hand on the piece (question 109104)
 	for i in 4:
 		t.tick(5000)
-		load("res://tests/build_helper.gd").stroke(a, id, 2)
+		if int(a.entities.get_entity(id).get("stage", 0)) == 0:   # a practised hand needs fewer strokes
+			load("res://tests/build_helper.gd").stroke(a, id, 2)
 	var e: Dictionary = a.entities.get_entity(id)
 	t.check(a.count_item(2, "plank") == 0 and int(e.get("stage", 0)) == 1, "player 2 cuts the boards and their planks go in")
 	var tb: Array = (e.get("taken_by", {}) as Dictionary).get("plank", [])
@@ -66,7 +67,8 @@ static func run(t, site: Vector3i) -> void:
 	load("res://tests/build_helper.gd").set_parts(a, id, 2)   # set by hand on the piece (question 109104)
 	for i in 4:
 		t.tick(5000)
-		load("res://tests/build_helper.gd").stroke(a, id, 2)
+		if int(a.entities.get_entity(id).get("stage", 0)) == 0:   # a practised hand needs fewer strokes
+			load("res://tests/build_helper.gd").stroke(a, id, 2)
 	heard.clear()
 	a.request_craft_take_back(2, id)
 	t.check(a.count_item(2, "leather") == 1 and a.count_item(2, "plank") == 2 and a.count_item(1, "leather") == 0,
