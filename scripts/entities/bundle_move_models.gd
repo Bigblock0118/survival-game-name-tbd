@@ -22,7 +22,6 @@ static func spots(s: Dictionary, look: String, n: int) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var l := float(s["len"])
 	var r := float(s.get("r", 0.05))
-	var d := float(s.get("d", l))
 	for k in n:
 		var u := (k + 0.5) / n
 		match look:
