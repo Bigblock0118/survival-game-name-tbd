@@ -114,11 +114,7 @@ func setup(a: GameAuthority, p: Player) -> void:
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 10)
 	add_child(outer)
-	var title := Label.new()
-	title.text = "Inventory"
-	title.add_theme_font_size_override("font_size", 20)
-	title.add_theme_font_override("font", UiStyle.heading_font())
-	outer.add_child(title)
+	outer.add_child(UiStyle.title("Inventory"))
 	_hint = Label.new()
 	var hint := _hint
 	hint.text = "Drag to move, or off this screen to drop  ·  Ctrl+drag: just one  ·  Shift+click: send across, or put on  ·  Right-click: split, or put one down while dragging  ·  Tab / Esc closes"
