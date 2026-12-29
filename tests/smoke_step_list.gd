@@ -65,6 +65,25 @@ static func run(t) -> void:
 	var strays: Array[String] = FINDER.strays()
 	t.check(strays.is_empty(), "every tests/smoke_*.gd file not named in smoke_test.gd has static func run(t) or no run at all (%s)" % ", ".join(strays))
 
+	# The fast tier's list (`-- --fast`): a renamed or removed step would drop
+	# out of it without a word, and a step that needs a fixture world can't run
+	# there.
+	var quick: Array[String] = FINDER.fast_names()
+	var unknown: Array[String] = []
+	var fresh: Array[String] = []
+	var repeated: Array[String] = []
+	var named := {}
+	for name in quick:
+		if not seen.has(name):
+			unknown.append(name)
+		if t.FRESH_STEPS.has(name):
+			fresh.append(name)
+		if named.has(name):
+			repeated.append(name)
+		named[name] = true
+	t.check(not quick.is_empty() and unknown.is_empty(), "every name in tests/fast_steps.txt is a step (%s)" % ", ".join(unknown))
+	t.check(fresh.is_empty() and repeated.is_empty(), "no fixture step or repeated name in tests/fast_steps.txt (%s)" % ", ".join(fresh + repeated))
+
 	# The hash is fixed: changing it would move every found step to another shard.
 	t.check(FINDER.shard_of("smoke_step_list", 4) == 2 and FINDER.shard_of("smoke_b", 4) == 3
 			and FINDER.shard_of("smoke_c", 4) == 4 and FINDER.shard_of("smoke_d", 4) == 1,

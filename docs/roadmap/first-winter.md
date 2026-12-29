@@ -33,7 +33,7 @@ Migrating herds are left out of these steps.
 
 ## Proposed landmarks
 
-Old work sites (and the worksites on pull request 1142) show how a station works, and [ruins](../design/ruins.md) give knowledge.
+Old work sites (and the worksites of the changes of age) show how a station works, and [ruins](../design/ruins.md) give knowledge.
 A landmark is rare, seen from far off, and gives something that can't be had at home.
 
 1. A yearly autumn gathering of camps and walking traders under one tall smoke column: winter goods, and word of where the other landmarks are.
