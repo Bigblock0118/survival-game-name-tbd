@@ -3,6 +3,7 @@
 Written by **Block** (2026-12-15). This is the baseline for all future block textures.
 
 - **Style:** clean stylized realism. Readable at distance, with clear distinction between materials. Not photorealistic and not pure pixel art. Restrained detail, not busy or overly textured.
+- **Mood:** the whole game's look is dreary industrial (Block, 2026-12-28); see [art_mood.md](art_mood.md).
 - **Lighting:** neutral and even, with no directional shadows or strong highlights. Soft and flat enough for voxel lighting.
 - **Tiling:** must be seamless. Edges match so blocks sit cleanly next to each other.
 - **Variants:** variants of one material share the same colour, density and overall look. They only rearrange detail (stones, blades, grain), so that blocks placed together don't form obvious repeating patterns.
