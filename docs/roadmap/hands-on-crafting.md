@@ -32,11 +32,15 @@ It carries on an older plan of Block's: crafting was to move from patterns to ac
 - **Partly built:** the first half of slice 5, 13 racks and boats, is a first draft on main (pull request 1282): [design](../design/building-big-things.md).
 - **Partly built:** the second half of slice 5, machines and mills, is a first draft on main (pull request 1304), same design file.
   It is 40 rather than the plan's 33: the bucket elevator, threshing drum, rope walk jack, sorting gate, bin trip, copper clutch and pulley block are the same kind of thing and had been missed in the count.
+- **Decided (Block, 2026-12-29, on a card):** the last small crafts are built as the short plan below says ("Build it as planned"): soft things first (71), then wood and tools (51), each with a video and a test build before it is asked to merge.
+- **Partly built:** the first half of those, 71 soft things, is a first draft on main (pull request 1312): [design](../design/soft-things.md).
+  With it badly mixed cob, mortar, plaster and limewash become a poor batch that goes on slower and uses up no more, which closes the gap slice 3 left.
+  Shown the video and test builds 18 and 19 with it in, Block answered "Those are good" (2026-12-29).
 - The rest under "Proposed" is not decided.
 - The questions behind these answers, 109101 to 109104, are in [`docs/questions/q109100-hands-on-crafting.md`](../questions/q109100-hands-on-crafting.md).
 - Tuning numbers built for slice 1 are questions 109105 to 109107, for slice 2 questions 112701 and 112702 ([`q112700-hide-moves.md`](../questions/q112700-hide-moves.md)), for clay questions 113301 and 113302 ([`q113300-clay-forming.md`](../questions/q113300-clay-forming.md)), and for pitch and paint questions 117301 and 117302 ([`q117300-pitch-and-paint.md`](../questions/q117300-pitch-and-paint.md)), and for stone and bone questions 119601 and 119602 ([`q119600-stone-moves.md`](../questions/q119600-stone-moves.md)), and for racks and boats questions 128201 to 128203 ([`q128200-build-sites.md`](../questions/q128200-build-sites.md)), as built until a playtest.
-- Next step: about 130 small crafts still made by holding the button (listed at the end of slice 5's plan below).
-- Open: cob, mortar, plaster and limewash (slice 3's clay, on main) have no quality either, so rough work on them costs nothing although the game says it does; a poor batch could cover them too.
+- Tuning numbers for the soft things are questions 131201 and 131202 ([`q131200-soft-things.md`](../questions/q131200-soft-things.md)).
+- Next step: wood and tools, in a pull request of their own.
   What Block finds when playing slices 2 and 3 from main is fixed alongside it.
 - Still to come with the big water mill, which is not on main yet: an outline over several blocks with a flume whose length depends on the site, the head of water checked at the first right click, and a facing side for the drive.
 
@@ -176,6 +180,55 @@ It covers 46 things in two parts, racks and boats first (13), then machines (33)
 
 Left for later: about 130 small crafts that are still made by holding the button (baskets, nets, planks, doors, shields, bows, and pelts added to the game since the hides were done).
 Most can use moves that exist already.
+
+## The last small crafts: short plan (2026-12-29)
+
+Approved by Block on a card (2026-12-29, "Build it as planned").
+On main today, 131 crafts are still made by holding the button until a count ends.
+This covers 122 of them in two parts: soft things first (71), then wood and tools (51).
+After it, the 9 foods are the only crafts from the list that are still a held button.
+
+### How it plays
+
+Nothing new to learn: hold left click and go from mark to mark, and one place shows in gold where the order matters.
+
+#### Part 1: soft things (71)
+
+| Crafts | What the player does | What can come out worse |
+|---|---|---|
+| Wolverine, marten and squirrel pelts and clothes, rain cape, padded tunic, hide armour (22) | The same scraping, cutting and stitching as the other hides; the tunic is quilted row by row, the armour laced plate by plate | A patch not scraped, a skipped hole |
+| Baskets, nets, fishing lines, bowstrings, ropes, bead strings (22) | Go round or along, knot by knot, and the basket or net grows as you go | A skipped knot sits loose |
+| Bark bowls, baskets, pouches and hive, bladder flask, stomach bag, bark map (7) | Fold each side up along its line, then stitch from hole to hole | A skipped hole |
+| Thatch, bedding, tinder, grass brush, moss dressing (16) | Pull the handful into shape in two or three strokes, then tie it | A loose band |
+| Clay moulds for spear, dagger, halberd and sword (4) | The same as the other clay moulds | A hollow left rough |
+
+Part 1 also closes a gap from the clay work: badly mixed cob, mortar, plaster and limewash becomes a poor batch, as pitch and paint do.
+Today rough work on those four costs nothing, although the game says it does.
+
+#### Part 2: wood and tools (51)
+
+| Crafts | What the player does | What can come out worse |
+|---|---|---|
+| Planks, beams, rafters, posts, wall logs, framed walls, floors, stairs, doors, shutters, ladder (21) | Hew along the marked line, drive the wedge down the split, lay each board in its outline, peg it | A rough face, a loose peg |
+| Shields, bow staves, harpoons, box, trough, trap, log hive, saddle, yoke, mallet, club, slab maps and other tools, and five quick repairs (30) | Carve along the line, seat each part, bind it | A place left thick, a skipped wrap |
+
+### Rules
+
+- Each craft takes about the time it does now. Tinder and bedding stay two or three strokes.
+- You make many walls and planks, so this matters most there: practice lets one stroke cover two or three places (question 109102), and holding the button while sweeping is enough.
+- Worse work only lowers the quality, and nothing is lost (question 109103).
+- Recipes and amounts stay as they are.
+
+### Order
+
+1. Soft things (71), with a video and a test build before I ask to merge.
+2. Wood and tools (51), the same way.
+
+### Left for later
+
+- Jam, cheese and honeyed food (9), which fit better with cooking.
+- Work at stations, which was never in this list: mortar, threshing floor, crushing stone, spinning and butchery.
+- Hot metal on the anvil is done already.
 
 ## How it would be built
 

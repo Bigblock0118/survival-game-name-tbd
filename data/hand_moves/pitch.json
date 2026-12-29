@@ -21,7 +21,7 @@
 		"flakes": {"move": "fit", "hint": "Press a flake in at each mark"}
 	},
 	"sets": {
-		"poor_batch": {"per_place": 0.05, "step": 0.1, "most": 0.2, "paint_fade": 3.0}
+		"poor_batch": {"per_place": 0.05, "step": 0.1, "most": 0.2, "lay_s": 5.0, "paint_fade": 3.0}
 	},
 	"groups": [
 		{"recipes": ["spruce_pitch"], "clay": "slab", "batch": true, "stages": ["melt", {"look": "mix", "tone": "8a5220"}]},

@@ -199,6 +199,9 @@ static func place_cell(a: GameAuthority, pid: int, addr: String, item: String, t
 	var why := blocked_by_bodies(a, AABB(Vector3(c) * 0.5, Vector3.ONE * 0.5))
 	if why != "":
 		return a._fail(pid, why)
+	var slow := PoorBatch.hold_up(a, pid, Inventory.get_slot(a.inventory(pid), addr))
+	if not slow.is_empty():
+		return slow
 	if not world.set_micro(c.x, c.y, c.z, ItemDefs.places_cell(item)):
 		return a._fail(pid, Shapes.WRITE_REFUSAL)
 	Inventory.remove(a.inventory(pid), addr, 1)

@@ -45,6 +45,7 @@ var guard_up := false    # the off-hand's shield raised in front (Guard; set by 
 var _guard_k := 0.0      # how far it is raised, 0 to 1
 var _joint := false          # a piece is held up and worked (show_joint)
 var _joint_at := Vector3.ZERO
+var _joint_up := 0.0        # how much higher than a haft the piece is held
 var _joint_hid: Array = []   # the parts' models hidden meanwhile
 var _jab := 0.0
 var _off_id := "-"
@@ -661,7 +662,7 @@ func _pose_join(delta: float) -> void:
 		_jab = maxf(0.0, _jab - delta * 6.0)
 		var press := Vector3(0.0, -0.012, -0.02) * sin(_jab * PI)
 		_tool_root.position = TOOL_ROOT.lerp(_joint_at + FpHands._v(c.get("work_hand"), Vector3.ZERO), k) + press
-		_off_root.position = OFF_ROOT.lerp(FpHands._v(c.get("hold_hand"), OFF_ROOT), k)
+		_off_root.position = OFF_ROOT.lerp(FpHands._v(c.get("hold_hand"), OFF_ROOT) + Vector3(0.0, _joint_up, 0.0), k)
 		_off_root.rotation_degrees = OFF_TURN.lerp(FpHands._v(c.get("left_turn"), OFF_TURN), k)
 		return
 	var wob := sin(float(Time.get_ticks_msec()) * 0.012) * float(c.get("wobble_m", 0.006)) * k
@@ -685,9 +686,10 @@ func _pose_guard(delta: float) -> void:
 ## Hold a joined piece up and work it at `at` (before the camera): the models
 ## of the parts in the hands are hidden meanwhile, the hands stay
 ## (HandJoinView; Block, 2026-12-28). `on` false puts them back.
-func show_joint(on: bool, at := Vector3.ZERO) -> void:
+func show_joint(on: bool, at := Vector3.ZERO, up := 0.0) -> void:
 	if on:
 		_joint_at = at
+		_joint_up = up
 		_join_hold = maxf(_join_hold, 0.12)
 		for root in [_tool_pivot, _off_root]:
 			for c in root.get_children():

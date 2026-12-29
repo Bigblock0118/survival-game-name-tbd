@@ -105,6 +105,7 @@
 			"pages": [
 				"workpieces",
 				"hand_moves",
+				"soft_things",
 				"big_things",
 				"pattern_work",
 				"timed_jobs",
@@ -336,6 +337,7 @@
 				"drive_parts",
 				"machines",
 				"grindstones",
+				"big_water_mill",
 				"moving_things"
 			]
 		},
@@ -589,6 +591,7 @@
 		"stews": "Several foods boiled together in a clay pot into filling stew.",
 		"fire_hardening": "Hardening a digging stick's point in the fire so it lasts longer.",
 		"workpieces": "Crafting starts by laying a material down on a rock, stump, log or the ground.",
+		"soft_things": "Baskets, nets, lines, thatch, bark and layered clothes made place by place.",
 		"hand_moves": "Crafts worked by sweeping from mark to mark on the piece, on the ground or in your hands.",
 		"big_things": "Racks, frames, boats, sledges and the loom, put up part by part where they will stand.",
 		"pattern_work": "Knapping stone and carving wood cell by cell to an outline, and what a mistake costs.",
@@ -730,6 +733,7 @@
 		"drive_parts": "Crown gears and upright shafts, the flywheel, the full-bin trip, leather belts and the treadwheel.",
 		"machines": "The stamp mill, saw mill, mill bellows, trip hammer, threshing drum and rope frame.",
 		"grindstones": "The treadle and powered grindstones that grind worn stone, bronze and iron edges keen.",
+		"big_water_mill": "The overshot waterwheel below a dam's spill that drives the machines, and the powered winch for a hoist.",
 		"moving_things": "Hoppers, chutes, the sorting gate, the belt conveyor and the bucket elevator that move things between stores and machines.",
 		"copper_smith": "The smith at a band camp who casts and mends copper tools, and what the work costs.",
 		"traders": "The walking traders who bring copper and salt, and when to meet them.",

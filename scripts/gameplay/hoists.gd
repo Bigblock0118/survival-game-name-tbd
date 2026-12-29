@@ -422,6 +422,9 @@ static func pull(a: GameAuthority, pid: int, id: int, e: Dictionary, _tool_id: S
 	# (GameAuthority._rate_ok): hauling tires you (Block, question 1747).
 	if not a._rate_ok(pid, pull_seconds(a, pid, e)):
 		return a._fail(pid, "")
+	var wr := Winches.cord(a, pid, e)   # a powered winch at the top: the pull tugs its cord
+	if not wr.is_empty():
+		return wr
 	var down := bool((a.players.get(pid, {}) as Dictionary).get("sneak", false))
 	if not down and load_kg(e) > lift_kg(e) + 0.001:
 		return a._fail(pid, "Too heavy to haul up.")

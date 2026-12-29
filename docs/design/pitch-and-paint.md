@@ -34,6 +34,7 @@ This way was picked by the project's coordinator (a Claude session) on 2026-12-2
 - **As glue** it gives less of the glue's bonus, and the worst gives none; it is never worse than leaving the glue out.
 - **As salve** it heals less.
 - **As paint** its mark is fainter, but lasts as long: the face keeps `[mark, colour, -1, strength]`.
+- Cob, mortar, plaster and limewash go on slower ([soft things](soft-things.md)).
 - It seals bark, burns in a torch, tints and marks maps as a good batch does.
 - Its name says "[poor batch]", and it stays in a stack of its own.
 

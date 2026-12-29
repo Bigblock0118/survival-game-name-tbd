@@ -271,7 +271,8 @@
 		"spin_rad_s": 2.2,
 		"min_spin_rad_s": 0.35,
 		"water": {"radius_m": 1.2, "width_m": 1.0, "dip_m": 0.5, "min_depth_m": 0.5, "reach_blocks": 2, "max_bank_m": 2.5, "max_along": 0.75, "min_head_m": 0.5, "share": 0.5},
-		"wind": {"sail_m": 3.0, "hub_m": 4.2, "turn_deg": 20.0}
+		"wind": {"sail_m": 3.0, "hub_m": 4.2, "turn_deg": 20.0},
+		"overshot": {"_about": "The big water mill's overshot wheel (automation step 3, slice 2; OvershotWheels): a wheel radius_m in radius, its hub hub_m over its foot, the flume flume_m over its top with over_m of water in it, so the dam's pool must stand that high over the wheel's foot; a spill reach_blocks blocks out in line with it (exactly three for now, so the flume it goes up with fits: question 131001); its wheelhouse house_blocks blocks to its right as you face the dam, the shaft leaving the last; share of the pool's stream the flume takes. The fall counted is the wheel's own height (WaterPower overshot_eff).", "radius_m": 2.0, "hub_m": 2.3, "flume_m": 0.25, "over_m": 0.1, "reach_blocks": 3, "house_blocks": 3, "share": 0.9}
 	},
 
 	"power": {
@@ -306,6 +307,7 @@
 		"conveyor": {"min_w": 10.0, "max_w": 150.0, "kj_per_kg": 1.0, "hopper": 32, "height_cells": 1,
 			"_about": "The belt conveyor (Block, questions 100802 and 100803, 2026-12-28; Chutes.carry): while it holds something and at least min_w reaches it, it carries what lies on it off its far end onto the next thing, kj_per_kg of work for each kg moved (150 W: about half a tonne an hour). hopper: how much lies on it at once.",
 			"takes_line": "The conveyor carries anything that isn't a container."},
+		"winch": {"_about": "The powered winch (automation step 3, slice 2; Block, question 101914; Winches): set down beside a hoist's pulley (within reach_m across, its pulley no more than above_m over the winch's feet), it winds the hook up on the drive's power, taking min_w to max_w while it winds, at most up_mps, lifting up to lift_kg (hook_kg of hook and sling counted too, eff of the power reaching the rope), and lets it down on its brake at down_mps.", "min_w": 30.0, "max_w": 1500.0, "height_cells": 4, "lift_kg": 400.0, "hook_kg": 10.0, "eff": 0.8, "up_mps": 0.5, "down_mps": 0.6, "reach_m": 2.0, "above_m": 4.0},
 		"elevator": {"min_w": 15.0, "max_w": 200.0, "kj_per_kg": 3.0, "hopper": 32, "height_cells": 5,
 			"_about": "The bucket elevator (Block, questions 100802 and 100803, 2026-12-28; Chutes.carry): it lifts what is put in its boot and tips it out of its spout two blocks up into the thing in front (or one or two blocks lower), kj_per_kg for each kg (more than a conveyor: it lifts as well as carries). hopper: how much its boot holds.",
 			"takes_line": "The bucket elevator lifts anything that isn't a container."},

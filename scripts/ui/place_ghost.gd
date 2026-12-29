@@ -37,7 +37,7 @@ static func plan(a: GameAuthority, pid: int, st: Variant, target: Dictionary) ->
 	if Roofs.wants(a, pid, item, target):
 		return _roof(a, pid, item, target)
 	if not Shapes.is_shape_item(item):
-		return {}
+		return _earth(a, item, target)
 	var kind := str(target.get("kind", ""))
 	if kind != "voxel" and kind != "water":
 		return {}
@@ -63,6 +63,27 @@ static func plan(a: GameAuthority, pid: int, st: Variant, target: Dictionary) ->
 		if tip != "":
 			text += " (%s)" % tip   # what a building block is for (round 3 of simpler building)
 	return _done("shape", p, boxes, text, solids)
+
+
+## A sod or dirt block aimed at an empty cell over open air: the one case where
+## laying earth can be refused (it reaches two blocks from a block that stands,
+## question 105602), so it shows its cell green or red like a building piece.
+## Earth set on ground, a wall or a block, or into water, shows nothing, as before.
+static func _earth(a: GameAuthority, item: String, target: Dictionary) -> Dictionary:
+	var placed := ItemDefs.places_block(item)
+	if placed < 0 or Shapes.hang_reach(placed) <= 0 or str(target.get("kind", "")) != "voxel":
+		return {}
+	var w := a.world
+	var b := GameAuthority.block_of(target["micro"] + target["normal"])
+	if not w.in_bounds_block(b.x, b.y, b.z) or w.get_block(b.x, b.y, b.z) != VoxelDefs.AIR \
+			or w.get_block(b.x, b.y - 1, b.z) != VoxelDefs.AIR or HalfSteps.sets_in(w, target):
+		return {}
+	var ok := Shapes.supported(w, b, placed)
+	var why := "" if ok else Shapes.unsupported_why(w, b, placed, item)
+	var box := AABB(Vector3(b), Vector3.ONE)
+	var name := ItemDefs.item_name(item).to_lower()
+	var p := {"ok": ok, "why": why, "block": b, "state": placed}
+	return _done("block", p, [box], "Lay the %s here" % name if ok else why, [box])
 
 
 ## A big thing the player chose, where it would be started (BuildSites; drawn by BuildPreview).

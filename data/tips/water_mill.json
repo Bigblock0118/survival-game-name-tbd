@@ -1,0 +1,6 @@
+{
+	"_about": "First-time tip for the big water mill (FirstTips; form in data/tips.json). It brings up the guide page in data/guide/water_mill.json.",
+	"tips": {
+		"big_water_mill": {"page": "big_water_mill", "when": {"aim_entity": ["mill"]}, "text": "With bronze, an overshot wheel set three blocks out below a spilling dam drives far more than this mill."}
+	}
+}

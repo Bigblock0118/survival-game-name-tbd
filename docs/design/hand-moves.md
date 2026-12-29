@@ -26,6 +26,7 @@ This is an early draft that may change; a branch that changes it updates this fi
 `data/hand_moves/clay.json` (slice 3): 37 clay crafts ([clay forming](clay-forming.md)).
 `data/hand_moves/stone.json` (slice 4, first half): 71 stone, bone, antler, shell and tusk crafts ([stone and bone](stone-and-bone.md)).
 `data/hand_moves/metal.json` (slice 4, second half): 37 copper and bronze crafts ([copper by hand](copper-by-hand.md)).
+`data/hand_moves/soft.json`: 48 baskets, nets, cords, bundles, bark and layered crafts ([soft things](soft-things.md)).
 Coil pots were aimed at already and stay as they are ([pottery](pottery.md)); the framed walls' daub waits for the carpentry slice.
 The leather drive belt and the bellows are left to the slice for machines.
 Every other steps recipe still counts held swings.
