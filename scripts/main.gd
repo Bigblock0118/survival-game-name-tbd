@@ -377,18 +377,28 @@ func _on_net_joined(pid: int) -> void:
 ## The host's answer to something this client asked for.
 func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 	player.held_stopped(method, res)   # a held left click or E the host stopped (HeldStop)
+	if not method in ["request_swing", "request_scoop"]:   # (a swing's lands with the motion)
+		var aimed: Dictionary = args.back() if not args.is_empty() and args.back() is Dictionary else {}
+		ProcessSounds.play(player.feedback, res, ProcessSounds.place_of(res, aimed, player.eye_position() + player.look_dir() * 0.5))
 	match method:
 		"request_throw":
 			thrown_views.show_throw(local_pid, res)
 		"request_swing", "request_scoop":
 			player.feedback.answer(res, args[0])
+		"request_craft_strike":   # a joined player's knapping: heard when the host answers
+			var we := entities.get_entity(int(args[0]))
+			if not we.is_empty():
+				res["look"] = CraftLook.kind_of(we)
+				res["color"] = EntityViews.item_color(we["src"])
+			player.feedback.answer(res, {"position": we.get("pos", player.position)})
 		"request_place":
 			# Most ways of placing answer without a "position" (a script
 			# error on the client at every such place; the bug hunt,
 			# 2026-12-24): the sound then plays where the client aimed.
 			var at = res.get("position", (args[1] as Dictionary).get("position") if args.size() > 1 and args[1] is Dictionary else null)
 			if res.get("ok", false) and at is Vector3:
-				player.feedback.play("place", at, -4.0)
+				if not ProcessSounds.handles(res):
+					player.feedback.play("place", at, -4.0)
 				MaterialCues.after(player.feedback, res, at)
 		"request_interact":
 			if args.size() > 1 and args[1] is Dictionary:
@@ -418,8 +428,12 @@ func _on_net_acted(pid: int, method: String, res: Dictionary, target: Dictionary
 		thrown_views.show_throw(pid, res)
 	if method in ["request_swing", "request_scoop", "request_thrust"] and target.has("position"):
 		player.feedback.later(lands, res, target)
-	elif method == "request_place" and res.get("ok", false) and res.has("position"):
-		player.feedback.play("place", res["position"], -4.0)
+		return
+	var theirs: Vector3 = authority.players.get(pid, {}).get("pos", player.position) + Vector3.UP
+	ProcessSounds.play(player.feedback, res, ProcessSounds.place_of(res, target, theirs))
+	if method == "request_place" and res.get("ok", false) and res.has("position"):
+		if not ProcessSounds.handles(res):
+			player.feedback.play("place", res["position"], -4.0)
 		MaterialCues.after(player.feedback, res, res["position"])
 
 

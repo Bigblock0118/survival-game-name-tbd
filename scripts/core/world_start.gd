@@ -122,6 +122,8 @@ static func world(m: Node, launch: Dictionary) -> void:
 	player.feedback.stance.find_piece = views.node_of   # a struck piece jolts
 	# A finished craft is lifted in the hands (MotionFlow; Block, 2026-12-28).
 	player.acted.connect(func(_m: String, res: Dictionary, _t: Dictionary) -> void: player.feedback.finish_beat(res))
+	player.acted.connect(func(_m: String, res: Dictionary, t: Dictionary) -> void:   # the sound of a hand job
+		ProcessSounds.acted(player.feedback, res, ProcessSounds.place_of(res, t, player.eye_position() + player.look_dir() * 0.5)))
 	player.swing_result.connect(func(res: Dictionary, _t: Dictionary) -> void: player.feedback.finish_beat(res))
 	LoadProgress.stage("models")
 	EntityViews.prewarm_models()
