@@ -28,6 +28,7 @@ It also covers 31 machines and mills put up where they will stand (both mills, t
   A windmill goes up square on its cross-trees and swings round to the wind once it is done.
 - **Stands:** a piece worked at its final height before what carries it is there rests on rough trestles, which are only drawn and are gone once it is carried.
 - **Small ones** are not placed from an outline: picked, the piece stays where it was laid and turns to face the player, the parts are set and worked there, and the finished thing goes to the hands.
+  Until a part is set or a mark worked, E opens the list again, so something else can be made of the piece.
 - **Practice** lets one stroke cover two or three places (question 109102), going on along the same joint.
 - **Together:** anyone can set parts and work marks on the same one at the same time.
 - **Finished ones** are picked up and set down as before, and so are those bought or found.
@@ -38,7 +39,9 @@ It also covers 31 machines and mills put up where they will stand (both mills, t
 - A half-built thing is a workpiece with `"site": true` (`BuildSites`, `scripts/gameplay/build_sites.gd`), so quality, practice, wear, saves and co-op work as for every craft.
   New on it: `yaw`, `set` (parts in place this stage), `log` (what each was made of) and `logs` (the stages before, so they can be opened again).
 - `BuildParts` (`scripts/entities/build_parts.gd`) knows where parts, joints and marks lie, what a look line hits and which parts a mark waits for.
-- `BuildSiteViews` (`scripts/entities/build_site_views.gd`) cuts up the finished thing's own model: every face goes to the part or joint it lies nearest.
+- `BuildUndo` (`scripts/gameplay/build_undo.gd`) takes the last part or the last stage's work back out.
+- `BuildSiteViews` (`scripts/entities/build_site_views.gd`) draws what is set, what is next and what comes later.
+- `BuildPieces` (`scripts/entities/build_pieces.gd`) cuts up the finished thing's own model: every face goes to the part or joint it lies nearest.
   So what is set looks just as it will when it stands, and the outline is the same faces see-through.
   The cut runs on a worker thread once a recipe, its meshes are made over a few frames, and a stroke only makes nodes.
 - `BuildPreview` draws the outline before it is started, where `PlaceGhost` says.
