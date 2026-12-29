@@ -17,15 +17,17 @@ const RINGS := 3         # at once per line
 var authority: GameAuthority
 var player: Player
 var remote: RemotePlayers
+var sounds: AnimalSounds   # splashes; null in tests
 var _out := {}   # pid -> {"root", "float", "from", "t", "ph", "at", "dip", "bend", "ring", "next"}
 static var _mats := {}
 static var _box: BoxMesh
 
 
-func setup(a: GameAuthority, p: Player, others: RemotePlayers) -> void:
+func setup(a: GameAuthority, p: Player, others: RemotePlayers, animals: AnimalSounds = null) -> void:
 	authority = a
 	player = p
 	remote = others
+	sounds = animals
 
 
 static func _mat(c: Color) -> StandardMaterial3D:
@@ -184,8 +186,8 @@ func _splash(o: Dictionary, at: Vector3, size: float, db: float) -> void:
 	rings.append({"at": at, "t": 0.0, "m": size})
 	if rings.size() > RINGS:
 		rings.pop_front()
-	if db > -90.0 and player != null:
-		player.feedback.play("fish_splash", at, db)
+	if db > -90.0 and sounds != null:
+		sounds.play_at("fish_splash", at, db)
 
 
 func _rings(o: Dictionary, dt: float) -> void:

@@ -217,7 +217,7 @@ static func surroundings(m: Node) -> void:
 	harpoon_lines.setup(authority, player)
 	pausable(m, harpoon_lines)
 	var fishing_lines := FishingLineViews.new()   # fishing lines, floats and bending poles (LineFishing)
-	fishing_lines.setup(authority, player, m.remote_players)
+	fishing_lines.setup(authority, player, m.remote_players, ambience.animals)
 	pausable(m, fishing_lines)
 	var footprints := FootprintViews.new()   # footprints and animal tracks in snow, mud and sand (Footprints)
 	footprints.setup(authority, player, m.local_pid)

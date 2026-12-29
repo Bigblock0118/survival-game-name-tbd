@@ -234,8 +234,8 @@ func _play(sound: String, e: Dictionary, extra_db := 0.0, caption := "") -> void
 
 ## Play one sound at a place where no animal stands (the gannets over a
 ## fishing bank: BankLife).
-func play_at(sound: String, at: Vector3) -> void:
-	_play(sound, {"id": -1, "species": "gull", "pos": at})
+func play_at(sound: String, at: Vector3, extra_db := 0.0) -> void:
+	_play(sound, {"id": -1, "species": "gull", "pos": at}, extra_db)
 
 
 func _stream(file: String, loop: bool) -> AudioStream:
