@@ -7,6 +7,7 @@ Asked for by Block, 2026-12-28 ("Keys can't be changed. This is a bigger job.");
   `tests/smoke_key_binds.gd` fails when `main.gd`, `player.gd`, `spectator.gd`, the emote wheel or the trade and woodpile panels read a key directly.
 - A new action is one row in `ACTIONS` with a default key no other action has.
 - What stays fixed: left and right click and the wheel, Esc, Enter, the arrow keys in menus, F1 to F10, the field guide's search keys, the map's page keys, the numbers on the emote wheel, and Shift or Ctrl held with a click or another key (Shift+E, Ctrl+Q).
+- Left and right click are to become changeable too (Block, question 105902, 2026-12-29); not built yet.
   Those last are read as `event.shift_pressed` or `Input.is_key_pressed(KEY_SHIFT)`, as before.
   Because Shift and Ctrl change what other keys do, only the walking actions can sit on them: Ctrl on "set down" would set down everything each time.
 - The wheel button and the two side buttons of a mouse can take an action too (a code below zero is minus the mouse button's number).
