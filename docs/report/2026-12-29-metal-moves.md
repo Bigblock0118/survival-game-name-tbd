@@ -1,4 +1,4 @@
-# Copper and bronze by hand (pull request NNNN)
+# Copper and bronze by hand (pull request 1196)
 
 The second half of slice 4 of hands-on crafting, built to the short plan Block approved on a card ("Build it as planned", 2026-12-28).
 It carries on the [stone and bone crafts](2026-12-28-stone-moves.md); the plan is [`docs/roadmap/hands-on-crafting.md`](../roadmap/hands-on-crafting.md) and the design [`docs/design/copper-by-hand.md`](../design/copper-by-hand.md).

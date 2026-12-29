@@ -1,4 +1,4 @@
-# Stone, bone, antler, shell and tusk by hand (pull request NNNN)
+# Stone, bone, antler, shell and tusk by hand (pull request 1196)
 
 The first half of slice 4 of hands-on crafting, built to the short plan Block approved on a card ("Build it as planned", 2026-12-28).
 It carries on the [pitch and paint crafts](2026-12-28-pitch-moves.md); the plan is [`docs/roadmap/hands-on-crafting.md`](../roadmap/hands-on-crafting.md) and the design [`docs/design/stone-and-bone.md`](../design/stone-and-bone.md).

@@ -1,6 +1,6 @@
 # Stone, bone, antler, shell and tusk: worked by hand
 
-First draft on main (pull request NNNN), part of [hands-on crafting](../roadmap/hands-on-crafting.md).
+First draft on main (pull request 1196), part of [hands-on crafting](../roadmap/hands-on-crafting.md).
 The plan was approved by Block on a card ("Build it as planned", 2026-12-28).
 This is an early draft that may change; a branch that changes it updates this file.
 It covers 71 crafts, listed in `data/hand_moves/stone.json`.
