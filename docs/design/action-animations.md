@@ -75,7 +75,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   A piece held up (R) makes the same gestures without reaching down.
   Looks only: times, materials and results are unchanged.
 
-- Held jobs run on and a finished craft is lifted (asked for by Block, 2026-12-28, spec approved by Block; first draft on branch `claude/project-thread-lga64w`; `MotionFlow`, `scripts/player/motion_flow.gd`).
+- Held jobs run on and a finished craft is lifted (asked for by Block, 2026-12-28, spec approved by Block; first draft on main, pull request 1281; `MotionFlow`, `scripts/player/motion_flow.gd`).
   Grinding, turning a great wheel and hauling a harpoon line have their own motions (`grind`, `turn`, `haul`), for you and for other players.
   In first person a motion named in `data/motions.json` "loops" goes round that stretch while its button is held and strokes keep coming, instead of starting from rest each stroke (grind, turn, haul, spin, the two drills, eating), then plays on to its end.
   When a craft's result says what was made, the hands lift that thing once the last stroke is done, then take up what you held again; any new action cuts it short.
