@@ -10,9 +10,6 @@ joints and chipped board edges, and small round wooden pegs by each joint (no
 nails: there is no iron yet).
 
 It writes
-  - the block faces `assets/textures/blocks/plank_block.png` (the side: boards
-    laid in courses) and `plank_block_top.png` (the top and bottom: the boards
-    run the other way), 64x64 and seamless;
   - the three inventory icons in `assets/textures/items/` (`plank_block`,
     `plank_floor`, `wooden_stairs`), drawn with the art generator's isometric
     box renderer; and
@@ -20,18 +17,18 @@ It writes
     metres, centred on x and z, base at y = 0).
 With a third argument it also writes a preview sheet.
 
-usage (from the repository root, needs numpy and Pillow):
+usage (from the repository root, needs Pillow):
   python3 tools/items/plank_parts_art.py GENERATOR_DIR [SHEET.png]
 GENERATOR_DIR holds pottery_icons_voxel.py (textures/generator in the project
 files). Run `godot --headless --path . --import` afterwards for the new images.
-The block faces' `.import` files are copied from a neighbour (importer "image").
+The block faces `plank_block` and `plank_block_top` come from Material Maker
+(`tools/materials/`, Block, 2026-12-28).
 """
 import json
 import os
 import random
 import sys
 
-import numpy as np
 from PIL import Image, ImageDraw
 
 GEN = sys.argv[1]
@@ -42,65 +39,8 @@ sys.argv = [_args[0], "/tmp/plank_icons"]   # pottery_icons_voxel reads OUT from
 import pottery_icons_voxel as pv   # noqa: E402
 sys.argv = _args
 
-BLOCK_DIR = "assets/textures/blocks"
 ICON_DIR = "assets/textures/items"
 BOX_FILE = "assets/models/voxel_items_planks.json"
-WARM = np.array([172, 132, 84], float)
-GREY = np.array([142, 128, 108], float)
-
-
-def board_face(seed, boards=4, vertical=False, size=64):
-    """A 64 px tile of weathered boards laid in `boards` rows."""
-    rnd = random.Random(seed)
-    n = np.random.RandomState(seed)
-    img = np.zeros((size, size, 3), float)
-    bh = size // boards
-    for b in range(boards):
-        mix = rnd.uniform(0.25, 0.7)
-        base = WARM * (1 - mix) + GREY * mix
-        y0, y1 = b * bh, (b + 1) * bh
-        img[y0:y1] = base * (1.0 + rnd.uniform(-0.13, 0.10))
-        for _ in range(3):   # sun-bleached and damp patches along the board
-            px, pl, py = rnd.randrange(0, size), rnd.randrange(10, 26), rnd.randrange(y0 + 1, y1 - 3)
-            amp = rnd.uniform(-16, 12)
-            for x in range(px, px + pl):
-                img[py:py + rnd.randrange(2, 4), x % size] += amp
-        for _ in range(9):   # coarse grain, some of it broken
-            gy = rnd.randrange(y0 + 1, y1 - 1)
-            amp = rnd.uniform(-24, -8) if rnd.random() < 0.8 else rnd.uniform(6, 12)
-            x0, ln = rnd.randrange(0, size), rnd.randrange(10, 60)
-            for x in range(x0, x0 + ln):
-                if rnd.random() < 0.9:
-                    img[gy, x % size] += amp
-        if rnd.random() < 0.7:   # a check along the grain
-            cy, cx, cl = rnd.randrange(y0 + 3, y1 - 3), rnd.randrange(0, size), rnd.randrange(8, 22)
-            for x in range(cx, cx + cl):
-                img[cy + (1 if (x // 5) % 2 else 0), x % size] -= 48
-        if rnd.random() < 0.6:   # a knot
-            kx, ky = rnd.randrange(8, size - 8), rnd.randrange(y0 + 3, y1 - 3)
-            for dx in range(-3, 4):
-                for dy in range(-2, 3):
-                    r = dx * dx + dy * dy * 2.4
-                    if r <= 9:
-                        img[ky + dy, (kx + dx) % size] -= 44 if r <= 3 else 22
-        jx = (b * 23 + seed * 11) % size   # a rough end joint, staggered per board
-        img[y0:y1, jx] -= 40
-        img[y0:y1, (jx + 1) % size] += 8
-        for nx in ((jx - 5) % size, (jx + 6) % size):   # wooden pegs: a pale end with a dark ring
-            for ny in (y0 + 3, y1 - 6):
-                for dx in range(-1, 3):
-                    for dy in range(-1, 3):
-                        ring = dx in (-1, 2) or dy in (-1, 2)
-                        img[ny + dy, (nx + dx) % size] += -34 if ring else 16
-        img[y1 - 1] = base * 0.42   # the gap between boards, chipped here and there
-        for x in range(size):
-            if rnd.random() < 0.25:
-                img[y1 - 2, x] -= 26
-            if rnd.random() < 0.18:
-                img[y0, x] -= 22
-    img += n.normal(0, 4.2, img.shape)
-    im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
-    return im.rotate(90) if vertical else im
 
 
 # Model colours (sRGB), weathered like the faces.
@@ -175,9 +115,6 @@ def finish(boxes, scale=0.01):
 
 
 def main():
-    board_face(3).save(os.path.join(BLOCK_DIR, "plank_block.png"))
-    board_face(5, vertical=True).save(os.path.join(BLOCK_DIR, "plank_block_top.png"))
-    print("wrote block faces")
     icons = {}
     for name, boxes in MODELS.items():
         icons[name] = pv.render([(b[:6], b[6]) for b in boxes])

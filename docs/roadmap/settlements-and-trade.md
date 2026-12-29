@@ -144,11 +144,13 @@ Block's answers to the test version's questions (2026-12-23), first draft on mai
 - **Goods at the season's turn (decided by Block, question 3421 (a)):** food and fuel players brought are used up, and the band keeps half of everything else (tools, pots, hides, stone) beside the new season's goods.
 - **Copper before traders (decided by Block, question 3424 (a)):** bands keep their copper goods until walking traders are built (step 4), then copper comes only with the traders. The traders are a first draft on main (pull request 1070), and bands no longer have copper of their own.
 
+- **Small signs of life (asked for by Block, 2026-12-28):** people breathe out of step, blink, turn their heads to whoever is near, carry a spear or basket, stir a pot or tend the fire, and have a soft shadow under their feet; first draft on main (pull request 1149).
+
 Left for later steps (each with its age, as before):
 - Learning techniques from bands (step 2), farming villages (step 3), walking traders and smiths (step 4), towns and standard goods (step 5).
 - People being hurt, fighting back and raids both ways (questions 2265, 2270 to 2275): people being struck, fighting back and fleeing, and bands raiding a player's stores are a first draft on main (pull request 1034, built with Kyle's bandits, `docs/roadmap/bandits.md`); players raiding a band (question 2274) is not built yet.
 - Growing and shrinking with supply (question 2269), founding a settlement (question 2261), gestures or speech beside the bar (question 2267).
-- Their own art: tents, drying racks and work motions at the camp; people use the player body and camp lean-tos for now.
+- Their own art: tents and drying racks at the camp; people use the player body and camp lean-tos for now.
 
 ## Proposed build order (when: decided by Block, question 2268, then 2026-12-23; the steps themselves are a proposal)
 

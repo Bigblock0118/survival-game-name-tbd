@@ -47,3 +47,10 @@ In his suggested order they come fifth, after the bugs, progression clarity, the
   **Asked for by Kyle (2026-12-22): settings apply once you're done changing them.** Graphics changes in Options wait until Apply is pressed or Options is left, so dragging the view distance or stepping through grass distances rebuilds the world once instead of on every step; built on main (PR 478).
   Sound, accessibility and gameplay options still change at once, since they cost nothing and a volume is set by ear (the thread's reading of Kyle's ask; he can ask for them to wait too).
   Open choices: questions 120 and 121.
+
+## Comfort options and death tips
+
+**Asked for by Block (2026-12-28):** an option to toggle hold actions (click once to keep chopping, mining or sweeping until clicked again or done), a camera motion slider (0 to 100%) in Accessibility, a tip for every kind of death, and a warm-up of shaders behind the loading screen against first-use stalls.
+First draft on main (pull request 1166): the toggle, the slider, the tips and the warm-up of rain, snow and campfire shaders; design in `docs/design/comfort-options.md`.
+Still to do: time the first rain and first fire on a Windows PC with Direct3D 12, which the build machines can't.
+

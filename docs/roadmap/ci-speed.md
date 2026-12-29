@@ -68,6 +68,13 @@ Asked for by Block on 2026-12-25, from the tools review (`docs/roadmap/agent-too
   Main's first run after the merge (commit 8dd614ed) found none, imported from nothing in 61 to 76 s a job and saved one from shard 4; what a restored one saves on GitHub's runners has not been measured yet.
   The Windows export and the playtest release are left alone: they run on the PC or rarely.
 
+## First draft on main: gates the repository had but didn't run (asked for by Block, 2026-12-28; pull request 1168)
+
+- `tools/lint/known_traps.py --strict` fails on the known GDScript traps, in the `changes` job and in the `check_gd.sh` edit hook.
+- `tools/progression/progression_check.py --against` fails a change that leaves an item with no giver or no use.
+- A `boot test` job runs `tests/boot_test.gd` on ready pull requests, about 5 minutes; the required `smoke` check covers it, so the "Protect main" ruleset needs no change.
+  It takes one more of GitHub's job slots for each code pull request.
+
 ## Done: CI survives GitHub's API limit (decided by Block, 2026-12-24)
 
 On 2026-12-24 from about 16:59 UTC the repository's Actions token ran out of its hourly GitHub API allowance, and every pull request's Smoke test failed at the `changes` job's draft check (`API rate limit exceeded for installation`), so the shards and the walk were skipped and `smoke` went red with nothing wrong in the code.
@@ -107,3 +114,24 @@ wsl -d ci-runner -u root -- systemctl disable --now actions.runner.Bigblock0118-
 To stop all of them for a while, set `PC_RUNNER` to `off` (above), or end the scheduled task and run `wsl --terminate ci-runner`.
 
 To remove the runner: set `PC_RUNNER` to `off`, delete the runners in the repository's Actions runner settings, unregister the scheduled task, and run `wsl --unregister ci-runner`.
+
+## First draft on main: a fast tier and a quicker world setup (asked for by Block, 2026-12-28; pull request 1185)
+
+Block asked for a test tier that runs in under a minute before a push and on drafts, and approved the short spec on a card ("Build it all").
+
+- **Fast tier.** `-- --fast` on the smoke test makes no world and runs the steps listed in `tests/fast_steps.txt`: 132 steps and 2,884 checks of about 15,900, in about 40 s in a 4-thread cloud container.
+  A new step counts as slow unless someone adds it to the list, and `tests/smoke_step_list.gd` fails on a name there that is no step.
+- **Where it runs.** The push hook (`.githooks/pre-push`) runs it instead of the whole suite, and the `fast tier` job runs it on draft pull requests.
+  The required `smoke` check fails when that job does, so the ruleset is unchanged.
+- **Quicker setup.** Only shard 1 and a whole run make the test world a second time on one thread, to show the generator is deterministic, and shard 1 reuses it as its first fixture world.
+  Setup in the same container takes about 40 s without it and 100 s with it.
+- **Left out.** Saving the world to disk between runs (at most about 35 s more, and tests would check a loaded copy) and the boot test in the fast tier (about 5 minutes).
+
+## First draft on main: fewer merges of main into branches (asked for by Block, 2026-12-29)
+
+Block: "Merge `main` in only when there's a conflict or just before merging. The rule already exists, but the history shows it isn't being followed."
+Counted on 2026-12-29 over pull requests merged since 12-27 or still open: 444 merges of `main` into branches, 160 of them for a conflict.
+Of the 284 that merged cleanly, 167 were followed by another one on the same branch.
+Three texts asked for more merges than that rule: "Test what will merge" (before every look), `AGENTS.md` (at the start of every session) and the overlap report (whenever a branch was 15 pull requests behind).
+All three now say the same as the rule, and the older step of merging `main` in before a look (Block, 2026-12-24) is dropped.
+No check fails a branch for it: from the history alone a needless merge looks the same as the last one before merging.

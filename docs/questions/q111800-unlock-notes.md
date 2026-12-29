@@ -2,6 +2,8 @@
 
 Follow-up choices made while building `UnlockNotes` (`scripts/ui/unlock_notes.gd`) for Block's answer to question 4122 (`docs/questions/q4120-tech-tree.md`, pull request 1118; `docs/design/progression-hints.md`).
 
+Both are superseded by Block's change to question 4122 (2026-12-28): there is one grouped line at once and no queue or gap (`docs/questions/q4120-tech-tree.md`).
+
 111801. **One-minute gap clock (real time vs game time):** `UnlockNotes.COOLDOWN_S := 60.0` uses `hf["now"]` (`Time.get_ticks_msec() / 1000.0`, real seconds) rather than game clock hours.
         Real time keeps the tips box readable when sleeping (time x10) or jumping the clock, and matches `FirstTips`.
         Should the gap stay real time, or follow game time?

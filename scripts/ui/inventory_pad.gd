@@ -97,12 +97,14 @@ func pad_move(dir: Vector2, from: Vector2) -> Vector2:
 	if here == null:
 		var held := held_slot()
 		return held.get_global_rect().get_center() if held != null else from
-	var all := targets()
+	return _next_of(targets(), here, dir).get_global_rect().get_center()
+
+
+func _next_of(all: Array[Control], here: Control, dir: Vector2) -> Control:
 	var rects: Array[Rect2] = []
 	for c in all:
 		rects.append(c.get_global_rect())
-	var i := next_rect(rects, all.find(here), dir)
-	return rects[i].get_center()
+	return all[next_rect(rects, all.find(here), dir)]
 
 
 ## The index of the rect next from `at` toward `dir` (a unit axis), or `at`.
@@ -136,10 +138,13 @@ func act(t: Control) -> void:
 			cancel()
 		else:
 			var to := s.addr
-			panel._on_dropped(carry, to, -1, _selection(s))
+			panel._on_let_go(carry, to, -1, _selection(s))
 			cancel()
 	elif t is InventoryPanel.DropZone and carry != "":
 		panel.drop_from(carry, -1)
+		cancel()
+	elif t is BagRow.AddButton and carry != "":
+		(t as BagRow.AddButton).row.keep(carry)
 		cancel()
 
 
@@ -178,6 +183,7 @@ func cancel() -> void:
 	_sel = {}
 	_stale = false
 	_preview.visible = false
+	panel.show_hints("")
 
 
 func _pick(s: ItemSlot) -> void:
@@ -190,6 +196,7 @@ func _pick(s: ItemSlot) -> void:
 	_preview.show_stack(s.stack)
 	_preview.visible = true
 	_preview.position = s.get_global_rect().position + Vector2(10, -10)
+	panel.show_hints(carry)
 
 
 func _selection(to: ItemSlot) -> Dictionary:
@@ -234,6 +241,10 @@ func _input(event: InputEvent) -> void:
 				var t := target_at(m.position)
 				if t != null and t == _press_on and not get_viewport().gui_is_dragging():
 					act(t)
+				elif t == null and _press_on == null and carry != "" \
+						and not panel.get_global_rect().has_point(m.position):
+					panel.drop_from(carry, -1)   # put down off the screen: dropped
+					cancel()
 				_press_on = null
 		elif m.button_index == MOUSE_BUTTON_RIGHT and carry != "":
 			if m.pressed:
@@ -280,4 +291,4 @@ func _process(_delta: float) -> void:
 	_frame.visible = t != null
 	if t != null:
 		_frame.position = t.get_global_rect().position - Vector2(2, 2)
-		_frame.size = t.size + Vector2(4, 4)
+		_frame.size = t.get_global_rect().size + Vector2(4, 4)

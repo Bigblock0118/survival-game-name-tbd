@@ -21,6 +21,7 @@ func validate(db: Dictionary, errors: Array[String], trade: Dictionary) -> void:
 	_processes(db, blocks, metals)
 	_stations(db["fire"])
 	_recipes(db, metals)
+	_mending()
 	_fields(db["metal"].get("tin", {}), "metal.json tin", ["item", "washed"])
 	var camps: Dictionary = db["discovery"].get("camps", {})
 	_fields(camps.get("found_map", {}), "discovery.json camps.found_map", ["item"])
@@ -66,7 +67,8 @@ func _processes(db: Dictionary, blocks: Dictionary, metals: Dictionary) -> void:
 		_refs(row.get("spin", {}), path + ".spin", ["material"], db["materials"])
 		_refs(row.get("tool", {}).get("ignite", {}).get("spark", {}),
 			path + ".tool.ignite.spark", ["stones"], db["materials"])
-		_fields(row, path, ["grinds_into", "bakes_into"])
+		_fields(row, path, ["grinds_into", "bakes_into", "kiln_bakes_to"])
+		_fields(row.get("greenware", {}), path + ".greenware", ["fires_into", "dries_into"])
 		for key in ["draws_into", "saws_into"]:
 			_fields(row.get(key, {}), path + "." + key, ["item"])
 		_fields(row.get("mould", {}), path + ".mould", ["casts"])
@@ -106,6 +108,7 @@ func _recipes(db: Dictionary, metals: Dictionary) -> void:
 			_check(path + ".metals", str(metal), metals)
 		for metal in row.get("not_metals", []):
 			_check(path + ".not_metals", str(metal), metals)
+		_refs(row, path, ["stones"], db["materials"])
 		if str(row.get("form", "")) != "":
 			_check(path + ".form", str(row.form), forms)
 		var stages: Array = row.get("stages", [])
@@ -149,6 +152,7 @@ func _actions(db: Dictionary, trade: Dictionary) -> void:
 	_refs(fire.get("stew", {}), "fire.json stew", ["thickeners"], _items)
 	var metal: Dictionary = db["metal"]
 	_fields(metal.get("smith_tongs", {}), "metal.json smith_tongs", ["item"])
+	_fields(metal.get("bloomery", {}), "metal.json bloomery", ["clay_item", "tuyere_item"])
 	var smelt: Dictionary = metal.get("smelting", {})
 	_refs(smelt.get("dross", {}), "metal.json smelting.dross", ["items", "skim_with"], _items)
 	_refs(smelt.get("pour_tongs", {}), "metal.json smelting.pour_tongs", ["heavy"], _items)
@@ -186,3 +190,10 @@ func _ground(db: Dictionary, blocks: Dictionary) -> void:
 	var species: Dictionary = plants.get("species", {})
 	_refs(plants.get("reaping", {}), "plants.json reaping", ["sweeps"], species)
 	_refs(plants.get("trails", {}), "plants.json trails", ["trample"], species)
+
+
+func _mending() -> void:
+	for id in Mending.AWLS:
+		_check("mending.gd AWLS", id, _items)
+	for id in Mending.THREADS:
+		_check("mending.gd THREADS", id, _items)

@@ -1,25 +1,24 @@
 class_name ProgressHints
 extends RefCounted
-## Contextual next-step hints for the early game (decided by Block, M6
-## playtest): one short line in the tips box, top right (Block), about the next step
-## from nothing to tools, fire and shelter, shown only while the player is
-## missing that step. Read-only: it looks at the local player's inventory,
+## The tips box's lines (top right, Block): warnings about what is at hand (two
+## parts to join in the hands, the first night by a fire, cold in thin clothes,
+## a pelt or fish that will spoil) and the first-time tips. The next step along
+## the road is no longer pushed there (Block, 2026-12-28: merge it into
+## pull-based discovery): the journal asks for it (`next_step`, `text_for`).
+## Read-only: it looks at the local player's inventory,
 ## what they hold and aim at, fires near them and the structure class where
 ## they stand, and never changes anything, so it needs no request_* and works
 ## the same for every co-op player (main asks for its own `local_pid`).
-## Since Block's 2026-12-19 playtest the early lines say plainly what to do
-## and which key does it (they used to be observations), the fire steps say
-## "Before dark" from late afternoon, and once a fire is lit the first night
-## gets its own lines (night_hint: stay by the fire, load it, sleep by it).
+## Since Block's 2026-12-19 playtest the lines say plainly what to do and which
+## key does it, and once a fire is lit the first night gets its own lines
+## (night_hint: stay by the fire, load it, sleep by it).
 ##
-## The steps form a ladder. The hint is for the step after the furthest one
-## the player has reached, so skipping a step (finding chert before a digging
-## stick) never leaves an old hint behind. "fire" and "shelter" are sticky
-## once reached this session, and so is "hafted" (a hafted tool, the third
-## thing ProgressGoals asks for by night 3, with its cordage, head and haft
-## hinted in parts; the night-3 path review, 2026-12-24). H hides the shown hint (kept in
+## The steps form a ladder, the next one after the furthest the player has
+## reached, so skipping a step never leaves an old line behind. "fire" and
+## "shelter" are sticky once reached this session, and so is "hafted" (a hafted
+## tool; the night-3 path review, 2026-12-24). H hides the shown line (kept in
 ## user://settings.cfg with the other player settings); Esc → Options →
-## Gameplay → "Next-step hints" turns them off and on (GameSettings
+## Gameplay → "Warnings and new-thing tips" turns them off and on (GameSettings
 ## "gameplay/hints"; turning them on again shows the hidden ones again).
 
 const SECTION := "hints"
@@ -55,7 +54,6 @@ const SHELTERED := ["shelter", "solid_shelter"]
 ## 2026-12-28, Block).
 const WALL_PIECES := ["brush_wall", "wattle_panel", "bark_panel", "hurdle_door", "plank_door", "plank_shutter",
 	"wall_log", "cob", "wattle_daub_block", "log_block", "rough_log_block", "mud_brick_block", "plank_block", "stone_block", "brick_block"]
-const EVENING_H := 15.0       # from here the steps to a fire say "Before dark"
 const NIGHT_FROM_H := 18.0     # the first-night lines show from dusk ...
 const NIGHT_TO_H := 7.0        # ... to after dawn
 const LOAD_FIRE_H := 3.0       # game hours of wood left below which "load the fire" shows
@@ -352,7 +350,7 @@ static func shelter_hint(have: Dictionary) -> Array:
 	return ["shelter_poles", "Quickest shelter: cut sod or dirt blocks with a wooden spade. Brush walls or woven willow rods also work."]
 
 
-## Steps on the way to the first fire (they say "Before dark" in the evening).
+## Steps on the way to the first fire (the other lines wait for it).
 static func before_fire(step: String) -> bool:
 	var i := STEPS.find(step)
 	return i >= 0 and i <= STEPS.find("fire")
@@ -402,36 +400,9 @@ static func _has_spade(f: Dictionary) -> bool:
 	return int(have.get("wooden_spade", 0)) + int(have.get("iron_shod_spade", 0)) > 0
 
 
-## A hint for what is in the hand, before the ladder: clay and limestone
-## rubble place as ground unless laid to craft with Shift+RMB.
+## Two parts in the hands that can be joined: hold R (HandAssembly).
 static func held_hint(f: Dictionary) -> Array:
-	if str(f.get("hand_craft", "")) != "":
-		return ["hand_craft", str(f["hand_craft"])]   # two parts in the hands: hold R (HandAssembly)
-	if str(f.get("aim", "")) != "voxel":
-		return []
-	match str(f.get("held", "")):
-		"clay":
-			# The pot first: this line hides the ladder's pottery step while clay
-			# is held (the held-item review, 2026-12-24).
-			return ["lay_clay", "Shift+right-click to lay clay down, then press E on it to coil a pot. Later it makes chimney blocks too."]
-		"limestone_rubble":
-			return ["lay_limestone", "Shift+right-click lays limestone rubble down to craft with: it can be made into a fat lamp."]
-	return []
-
-
-## A first map (asked for by Block, 2026-12-22: maps useful early): once the
-## first fire is lit, a player who carries birch bark and a sharp edge but no
-## map is told a bark map can be made, and what the map slot does with it.
-static func map_hint(f: Dictionary, done: Dictionary) -> Array:
-	if not bool(done.get("fire", false)):
-		return []
-	var have: Dictionary = f.get("have", {})
-	for id in have:
-		if Maps.is_map(str(id)):
-			return []
-	if int(have.get("birch_bark", 0)) <= 0 or not _has_action(have, "carve"):
-		return []
-	return ["map_first", "You can make a map: lay birch bark (Shift+right-click) and scratch it with a sharp edge. In your map slot it records where you walk."]
+	return ["hand_craft", str(f["hand_craft"])] if str(f.get("hand_craft", "")) != "" else []
 
 
 ## Pelts and hides (the pelt-to-clothes review, 2026-12-24: no hint ever
@@ -555,6 +526,8 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 			aim_blocks.append(BlockRegistry.type_name(bm))
 		if target.has("material"):
 			aim_blocks.append(BlockRegistry.type_name(int(target["material"])))
+	var wc: Vector3i = target.get("micro", Vector3i.ZERO)
+	var channel := str(target.get("kind", "")) == "water" and ChannelHints.is_dug(authority.world, wc.x >> 1, wc.y >> 1, wc.z >> 1)
 	var pos: Vector3 = authority.players.get(pid, {}).get("pos", Vector3.ZERO)
 	var fire_ids: Array = []
 	var fire_h := 0.0   # the most wood left in a lit fire near (night_hint)
@@ -568,7 +541,7 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 		"sheltered": SHELTERED.has(str(structure.get("class", ""))), "solid": str(structure.get("class", "")) == "solid_shelter",
 		"timber_house": bool((structure.get("timber", {}) as Dictionary).get("done", false)),
 		"dressed": dressed_warm(inv),
-		"aim_entity": aim_entity, "aim_blocks": aim_blocks,
+		"aim_entity": aim_entity, "aim_blocks": aim_blocks, "channel": channel,
 		"hand_craft": HandAssembly.hint_text(authority, pid) if HandAssembly.is_piece(Inventory.get_slot(inv, Hands.OFFHAND)) or (held != null and (Inventory.get_slot(inv, Hands.OFFHAND) != null or HandAssembly.is_piece(held))) else ""}
 
 
@@ -615,29 +588,22 @@ func hint(f: Dictionary) -> Dictionary:
 	var fish := fish_hint(f, done)
 	if not fish.is_empty() and not dismissed.has(fish[0]) and not before_fire(step):
 		return {"id": fish[0], "text": fish[1]}
-	var first_map := map_hint(f, done)
-	if not first_map.is_empty() and not dismissed.has(first_map[0]) and not before_fire(step):
-		return {"id": first_map[0], "text": first_map[1]}
-	# The first time something added is met, its own tip comes before the ladder.
+	# The first time something added is met: its own tip.
 	if not before_fire(step) and not bool(f.get("asleep", false)):
 		var first := first_tips.next(f, dismissed, GameData.tips())
 		if first.get("saved", false):
 			_save()
 		if first.has("text"):
 			return {"id": first["id"], "text": first["text"]}
-	var id := step
-	if step == "shelter":
-		id = str(shelter_hint(f.get("have", {}))[0])
-	elif step == "hafted":
-		id = str(hafted_hint(f.get("have", {}))[0])
-	# The steps up to the first fire are the start steps' job now (Block,
-	# 2026-12-26: "couldn't we remove the original tips?"): the ladder starts
-	# at what comes after the fire.
-	# While the shelter start step shows it says how to build one, so only the
-	# shelter line waits for it (StartTips.hint_beside).
-	if step == "" or before_fire(step) or dismissed.has(id) or (step == "shelter" and bool(f.get("shelter_step", false))):
-		return {}
-	return {"id": id, "text": text_for(step, f)}
+	return {}
+
+
+## A save was loaded: what was reached in the world before it isn't here yet.
+## What the player hid with H stays hidden.
+func forget() -> void:
+	reached.clear()
+	_night_seen.clear()
+	_active_night = ""
 
 
 ## H: hide this step's hint for good.
@@ -650,7 +616,7 @@ func dismiss(step: String) -> void:
 	_save()
 
 
-## The Options setting (Gameplay → "Next-step hints").
+## The Options setting (Gameplay → "Warnings and new-thing tips").
 static func on() -> bool:
 	return bool(GameSettings.get_value("gameplay", "hints"))
 

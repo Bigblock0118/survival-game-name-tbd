@@ -34,7 +34,7 @@ Both are boats like the dugout canoe (`docs/design/canoes.md`): every container 
 
 ## The hide boat
 
-- Worked in steps from a pole like the pole drag sled (recipe `hide_boat` in `data/recipes.json`): ribs of willow rods lashed between gunwale poles, a keel and stringers, three red deer or boar rawhides (or two aurochs or bear rawhides) sewn over the frame, fat (or tallow) rubbed into the seams.
+- Worked in steps from a pole like the pole drag sled (recipe `hide_boat` in `data/recipes/`): ribs of willow rods lashed between gunwale poles, a keel and stringers, three red deer or boar rawhides (or two aurochs or bear rawhides) sewn over the frame, fat (or tallow) rubbed into the seams.
 - The `hide_boat` item (45 kg) is set down from the hand by the water like other placed storage and, empty and unmanned, taken up again (`carry` in its boat block, `Canoes.take_up_refusal`; the open panel shows Take).
 - Three seats, as fast as a canoe or a little faster (`paddle_mps` 1.7), and a wave must be about twice as steep to roll it (`tip_slope` 0.32 against the canoe's 0.15).
   Its size is its own (`length_m` 4.5, `half_beam_m` 0.65), not a log's (`Canoes.length_of`, `Canoes.aabb`).

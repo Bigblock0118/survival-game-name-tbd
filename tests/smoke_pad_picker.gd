@@ -116,8 +116,11 @@ static func _inventory(t, a: GameAuthority, player: Player) -> void:
 	inv["hotbar"][0] = {"item": "stick", "count": 4, "q": 60.0}
 	inv["hotbar"][1] = null
 	a.request_select(1, 0)
+	# A window a player would have, so nothing on the screen is scrolled away
+	# (a slot scrolled into view only moves at the next layout).
+	var window: Vector2i = t.root.size
+	t.root.size = Vector2i(1920, 1080)
 	var panel := InventoryPanel.new()
-	panel.persist_goals = false
 	t.root.add_child(panel)
 	panel.setup(a, player)
 	panel.open()
@@ -206,7 +209,7 @@ static func _inventory(t, a: GameAuthority, player: Player) -> void:
 	p.free()
 	panel.close()
 	panel.free()
-
+	t.root.size = window
 
 static func _list(t) -> void:
 	var pages := HUD.help_pages()

@@ -215,8 +215,14 @@ static func _raiders(t, a: GameAuthority, tree: Dictionary) -> void:
 	e["combs_h"] = a.clock.hours
 	var far := Vector3(at.x + 200.0, at.y, at.z)
 	a.players[1]["pos"] = far
-	e["raid_h"] = a.clock.hours - 24.0 * 30.0
-	var raided := HiveRaiders.step(a, hid, e)
+	# The rolls go by the hive's id, which every step before this one shifts, and
+	# now and then a hive is spared a whole month: then the month before counts too.
+	var raided := false
+	for months in [1, 2, 3, 4]:
+		if raided:
+			break
+		e["raid_h"] = a.clock.hours - 24.0 * 30.0 * months
+		raided = HiveRaiders.step(a, hid, e)
 	t.check(raided and bool(e.get("tipped", false)) and (e.get("hive_raided", {}) as Dictionary).has("by"), "left alone a month, the hive is raided and knocked over (%s)" % str(e.get("hive_raided", {})))
 	var c_tipped := Bees.combs(a, e)
 	a.clock.hours += 24.0 * 20.0

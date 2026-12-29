@@ -11,12 +11,9 @@ extends RefCounted
 const DRY := ["deadwood", "seasoned"]
 const STICKS_FOR_KIT := 5     # 2 for the drill, 3 to lay on the tinder
 const STICKS_FOR_FIRE := 3
-const STICKS_FOR_WALLS := 12  # 4 a brush wall, three walls
 ## Carried things whose count going up means the player is getting somewhere.
 const COUNTED := ["stick", "birch_bark", "tinder_bundle", "fire_drill", "bow_drill", "hammerstone",
-	"chert_flake", "stone_hand_axe", "stone_knife", "pole", "stake", "boughs", "withies",
-	"pole_upright", "brush_wall", "hurdle_door", "raw_timber", "billet",
-	"wooden_spade", "sod_block", "dirt_block"]
+	"chert_flake", "stone_hand_axe", "stone_knife"]
 
 
 ## What is carried, as the steps count it: {"hard": cobbles a hammerstone can
@@ -86,20 +83,15 @@ static func card(id: String, f: Dictionary, inv: Dictionary) -> Dictionary:
 					_pic("tinder_bundle", "Tinder", c["tinder_bundle"], 1), _pic("fire_drill", "Drill", c["fire_drill"] + c["bow_drill"], 1)],
 				"keys": [["RMB", "pick up sticks"], ["LMB", "peel a birch with a flake"], ["E", "shred the bark, or carve a drill"]]}
 		"fire":
-			return {"title": "Light it and sleep",
+			return {"title": "Light a fire",
 				"pics": [_pic("tinder_bundle", "Tinder", c["tinder_bundle"], 1), _pic("stick", "Dry sticks", c["dry"], STICKS_FOR_FIRE), _pic("fire_drill", "Drill")],
-				"keys": [["RMB", "set the tinder down and add sticks"], ["Hold LMB", "light it with the drill"], ["Z", "sleep beside it"]]}
-		"shelter":   # earth walls first, or three brush walls (Block, question 105101)
-			return {"title": "Build a shelter before night 3",
-				"pics": [_pic("wooden_spade", "Spade"), _pic("sod_block", "Sod or dirt"), {"or": true},
-					_pic("brush_wall", "3 walls"), _pic("boughs", "Bough roof")],
-				"keys": [["Hold LMB", "cut sod or dirt with the spade"], ["RMB", "place walls, then a roof"], ["G", "how to build it"]]}
+				"keys": [["RMB", "set the tinder down and add sticks"], ["Hold LMB", "light it with the drill"]]}
 	return {}
 
 
 ## What the step still needs from the world, for the outlines and the stuck
 ## line, the most wanted first: "hard_cobble", "knap_stone", "rock" (solid
-## rock to work on), "dry_stick", "birch", "dead_log", "shelter_stuff".
+## rock to work on), "dry_stick", "birch".
 static func wants(id: String, f: Dictionary, inv: Dictionary) -> Array:
 	var c := counts(f, inv)
 	var out: Array = []
@@ -120,17 +112,10 @@ static func wants(id: String, f: Dictionary, inv: Dictionary) -> Array:
 			if c["tinder_bundle"] == 0 and c["birch_bark"] == 0:
 				out.append("birch")
 		"fire":
-			if bool(f.get("fire", false)):
-				out.append("dead_log")
-			else:
-				if c["dry"] < STICKS_FOR_FIRE:
-					out.append("dry_stick")
-				if c["tinder_bundle"] == 0 and c["birch_bark"] == 0:
-					out.append("birch")
-		"shelter":
-			out.append("shelter_stuff")
-			if c["stick"] < STICKS_FOR_WALLS and c["brush_wall"] < 3 and c["sod_block"] + c["dirt_block"] == 0:
-				out.append("stick")
+			if c["dry"] < STICKS_FOR_FIRE:
+				out.append("dry_stick")
+			if c["tinder_bundle"] == 0 and c["birch_bark"] == 0:
+				out.append("birch")
 	return out
 
 
@@ -145,14 +130,8 @@ static func matches(want: String, e: Dictionary) -> bool:
 			return type == "item" and str(e.get("item", "")) == "chert_nodule" and stone_kind(e) == "knap"
 		"dry_stick":
 			return type == "item" and str(e.get("item", "")) == "stick" and is_dry(e)
-		"stick":
-			return type == "item" and str(e.get("item", "")) == "stick"
-		"shelter_stuff":
-			return type == "item" and str(e.get("item", "")) in ["pole", "stake", "boughs", "brush_wall", "sod_block", "dirt_block"]
 		"birch":
 			return type == "tree" and str(e.get("species", "")) == "birch"
-		"dead_log":
-			return type == "log" and str(e.get("condition", "")) == "deadwood"
 	return false
 
 
@@ -163,6 +142,4 @@ static func type_of(want: String) -> String:
 			return ""
 		"birch":
 			return "tree"
-		"dead_log":
-			return "log"
 	return "item"

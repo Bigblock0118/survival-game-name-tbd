@@ -138,7 +138,7 @@
 	},
 
 	"nutrition": {
-		"_about": "Energy (kcal) is burned all the time, more with work and shivering. Nutrient groups (0-100) fade slowly and are refilled by food; each one that is low has its own effect. The stomach limits how fast you can eat: each food has a bulk, and the stomach empties at digest_per_hour. At 0 kcal you are starving, and die after fatal_hours_starving game hours. Easing the early game (Block, 2026-12-19, the realistic digestion set): you start with a full belly (start_kcal = max_kcal); the stomach empties a full meal in about 3 game hours (digest_per_hour 30, a real stomach takes 3-4 hours), so raw forage can keep up with a working day; nutrient groups fade at 0.4 an hour (low after about 2.5 game days); a stage with heals true (Hungry) doesn't stop health recovering, only Very hungry and Starving do. Block, 2026-12-19: calories drain slower: burn 35 kcal an hour resting (was 50), 30 more working (was 45), 30 more shivering (was 40).",
+		"_about": "Energy (kcal) is burned all the time, more with work and shivering. Nutrient groups (0-100) fade slowly and are refilled by food; each one that is low has its own effect. The stomach limits how fast you can eat: each food has a bulk, and the stomach empties at digest_per_hour. At 0 kcal you are starving, and die after fatal_hours_starving game hours. Easing the early game (Block, 2026-12-19, the realistic digestion set): you start with a full belly (start_kcal = max_kcal); the stomach empties a full meal in about 3 game hours (digest_per_hour 30, a real stomach takes 3-4 hours), so raw forage can keep up with a working day; nutrient groups fade at 0.4 an hour (low after about 2.5 game days); a stage with heals true (Hungry) doesn't stop health recovering, only Very hungry and Starving do. Block, 2026-12-19: calories drain slower: burn 35 kcal an hour resting (was 50), 30 more working (was 45), 30 more shivering (was 40). Eating is held, not clicked (EatHold; Block, 2026-12-28, 0.4 to 0.5 s): right click held for eat_hold_s seconds eats, the hand starts for the mouth after eat_cue_s, and held on it eats another every eat_next_s.",
 		"start_kcal": 3000.0,
 		"max_kcal": 3000.0,
 		"burn_per_hour": 35.0,
@@ -146,6 +146,9 @@
 		"shiver_burn_per_hour": 30.0,
 		"stomach_size": 100.0,
 		"digest_per_hour": 30.0,
+		"eat_hold_s": 0.45,
+		"eat_cue_s": 0.12,
+		"eat_next_s": 0.9,
 		"fatal_hours_starving": 72.0,
 		"group_start": 50.0,
 		"group_fade_per_hour": 0.4,
@@ -214,7 +217,8 @@
 	"water": {
 		"_about": "Moving water and swimming (asked for by Block, first draft). river_mps and stream_mps: the current mid-channel (slower toward the banks; ponds are still). swim_mps: swimming speed before the walking speed factor. swim_up_mps: Space swims up and Ctrl dives at this speed. float_mps: how fast you rise back to float with your chest at the surface. chest_m: height of the chest above the feet. wading_push: share of the current felt while standing on the bottom. climb_out_m: how far above the surface a pull out at a bank lifts your feet; climb_from_m: how close to the surface your chest must be to pull out. fill_minutes: game minutes before water flows into an empty block beside or under it (WaterFlow); max_fills_per_step caps fills per frame. breath_minutes: game minutes of breath with your head under water (1 game minute = 2 real seconds, so 20 is about 40 s); breath_recover_minutes: back to full in the air; drown_minutes: out of breath this long and you drown. float_categories: an item floats when every part is one of these material categories (FloatingItems); others sink. float_step_minutes: how often floating items move with the current. Cold water (asked for by Block): water_c is the water temperature; in water you lose cool_per_c_hour for every degree skin_c is above it, scaled by how deep you stand (full at soaked_depth_m), on top of the air's cooling. At 8 degrees fully in, that is about 3.8 degrees of core an hour before work and shivering, so a long swim brings on hypothermia within the hour.",
 		"power": {"_about": "Water power (asked for by Block, ready for waterwheels later; WaterPower): water_kg_m3 and gravity for the sums; *_eff is the share of the water's power a wheel of that kind turns into work (undershot: paddles dipped in the current; breastshot: water meets the wheel half way up; overshot: water poured on top from a race). discharge_reach: how many blocks either side a channel's cross-section is summed over. slope_m: how many metres up and down the current (following the channel) the water's fall is measured over.", "water_kg_m3": 1000.0, "gravity": 9.81, "undershot_eff": 0.25, "breastshot_eff": 0.45, "overshot_eff": 0.65, "discharge_reach": 24, "slope_m": 64, "seasonal": {"_about": "Block, question 166: the current changes with the seasons and rain, water levels stay. season_mult at the middle of each season (eased between), rain_gain times the mean rain over the last rain_hours (rain_samples samples), clamped to min..max; 1 in a fixed climate.", "season_mult": {"spring": 1.4, "summer": 0.7, "autumn": 1.0, "winter": 0.85}, "rain_gain": 0.6, "rain_hours": 24, "rain_samples": 5, "min": 0.4, "max": 2.0}},
-		"dams": {"_about": "Dams (Block chose real pools behind a closed dam; Dams): check_minutes after building beside running water the water is looked at; a closed dam raises its pool a block every rise_minutes game minutes up to its lowest point; max_pool_blocks caps how far one layer of a pool may spread (past it the pool stops rising).", "check_minutes": 2, "rise_minutes": 20, "downstream_m": 12, "current_share": 0.5, "max_pool_blocks": 20000, "beaver": {"_about": "Beaver dams (world generation phase 2, held for it by Block): each stream gets one with this chance where it runs narrow (at most max_width wide, banks rising to the dam top within bank_reach) through lowland forest, end_margin blocks from its spring and its mouth; the dam stands height blocks above the water; the lodge, a mound of the same sticks and mud, sits on the bank lodge_up blocks upstream. Beavers spawn around a lodge within lodge_m.", "chance": 0.6, "max_width": 6, "bank_reach": 6, "end_margin": 30, "height": 1, "lodge_up": 6, "lodge_m": 10, "max_pool_cols": 4000}},
+		"dams": {"_about": "Dams (Block chose real pools behind a closed dam; Dams): check_minutes after building beside running water the water is looked at; a closed dam raises its pool a block every rise_minutes game minutes up to its lowest point; max_pool_blocks caps how far one layer of a pool may spread (past it the pool stops rising). max_hollow_blocks: a closed hollow the rising water meets (a dip in the bank, a dug pit) of up to this many blocks fills first; a bigger drop counts as a way out.", "check_minutes": 2, "rise_minutes": 20, "downstream_m": 12, "current_share": 0.5, "max_pool_blocks": 20000, "max_hollow_blocks": 600, "beaver": {"_about": "Beaver dams (world generation phase 2, held for it by Block): each stream gets one with this chance where it runs narrow (at most max_width wide, banks rising to the dam top within bank_reach) through lowland forest, end_margin blocks from its spring and its mouth; the dam stands height blocks above the water; the lodge, a mound of the same sticks and mud, sits on the bank lodge_up blocks upstream. Beavers spawn around a lodge within lodge_m.", "chance": 0.6, "max_width": 6, "bank_reach": 6, "end_margin": 30, "height": 1, "lodge_up": 6, "lodge_m": 10, "max_pool_cols": 4000}},
+		"races": {"_about": "Dug channels with a current (Block, question 116203; WaterRaces): check_minutes after a block changes in or beside dug water it is looked at; water joined to a stream, pond or dam pool that ends lower runs at min_mps (barely any fall) to max_mps (full_slope metres of fall a metre of length, or more); parts slower than still_mps stand still. More than max_cols joined columns is a dug lake, not a channel, and stands still. A dam's pool keeps its level beside up to max_mouths columns of channel mouth.", "check_minutes": 1.0, "min_mps": 0.25, "max_mps": 0.9, "full_slope": 0.1, "still_mps": 0.05, "max_cols": 1500, "max_mouths": 3},
 		"river_mps": 0.9,
 		"stream_mps": 0.6,
 		"swim_mps": 2.0,
@@ -240,6 +244,7 @@
 			"in_m": 0.9,
 			"sea": {"lag_share": 0.17, "swing": 0.5, "min_c": 1.0, "max_c": 18.0},
 			"fresh": {"lag_share": 0.05, "swing": 0.8, "min_c": 0.5, "max_c": 22.0},
+			"lagoon": {"_about": "A lagoon behind its pebble bar (SeaPlaces; Kyle, 2026-12-28): a few feet of still water the sun warms through, the warmest water in summer and quick to cool.", "lag_share": 0.04, "swing": 1.0, "min_c": 0.0, "max_c": 24.0},
 			"shock": {"below_c": 15.0, "full_c": 5.0, "minutes": 15.0, "breath_cut": 0.75},
 			"tire": {"below_c": 20.0, "full_c": 5.0, "minutes_cold": 90.0, "minutes_warm": 300.0, "recover_minutes": 60.0, "slow_from": 50.0, "slow_mult": 0.35, "no_climb": 100.0},
 			"clothes": {"keep_per_c": 0.03, "keep_max": 0.35, "free_kg": 1.5, "slow_per_kg": 0.06, "slow_max": 0.3}
@@ -389,6 +394,7 @@
 			"bite": {"name": "Eel bite", "says": "A {who} lunges out of the rocks and bites you", "eased": "The eel bite has eased.", "hours": 2.0, "speed": 1.0, "feet": 0.0},
 			"jelly": {"name": "Jellyfish stings", "says": "A {who} drifts against you and its tentacles sting your skin", "eased": "The jellyfish stings have eased.", "hours": 3.0, "speed": 1.0, "feet": 0.0},
 			"stingray": {"name": "Stingray wound", "says": "You tread on a {who} and its tail spine lashes into your foot", "eased": "The stingray wound in your foot has eased.", "hours": 12.0, "speed": 0.6, "feet": 0.5},
+			"adder": {"name": "Adder bite: sick and lame", "says": "You tread on an {who} and it bites your foot. The leg swells and you feel sick; it will be about a day", "eased": "The adder bite has healed enough to walk on.", "hours": 24.0, "speed": 0.6, "feet": 1.0},
 			"weever": {"name": "Weever sting", "says": "Something in the sand stabs your bare foot: a weever's spines. The pain is fierce", "eased": "The weever sting in your foot has eased.", "hours": 6.0, "speed": 0.7, "feet": 1.0}
 		},
 		"weever": {"months": [3, 5], "max_depth_m": 0.9, "per_m": 0.004, "damage": 6.0}
@@ -669,6 +675,14 @@
 		}
 	},
 
+	"building": {
+		"_about": "How far a crafted wall, roof or floor block reaches past what holds it (Block, 2026-12-28, after the varied-house test: realism is the goal but building stays free). A block with solid ground, a wall or a post under it stands as always. Over a gap it also hangs from a block that does stand, along a row of blocks at its own height, up to this many blocks away: so a lid, a lintel over a doorway, a short overhang or a stepped-in dome goes up without beams, while a wider room still needs a hewn beam or a post. Stone and brick hold little out; timber holds more; a block type not listed holds none (earth blocks, which stay where they are put, are not affected). Tuning numbers: as built until a playtest.",
+		"hang_reach": {
+			"stone_block": 1, "brick_block": 1, "mud_brick_block": 1, "wattle_daub_block": 1,
+			"framed_wall": 1, "framed_braced_wall": 1, "framed_plank_wall": 1,
+			"log_block": 2, "rough_log_block": 2, "plank_block": 2, "plank_floor": 2, "bough_flat": 1
+		}
+	},
 	"trail_markers": {
 		"_about": "Trail markers for finding the way back and along a route (Block, 2026-12-22: simple, easy ways to mark trails; TrailMarkers). Cheap, first-day things: a cairn of stones, a stick pushed into the ground with a tie, a blaze cut through a tree's bark. A cairn's top stone and a stick's lean point the way the player faced.",
 		"cairn": {

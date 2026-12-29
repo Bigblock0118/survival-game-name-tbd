@@ -10,6 +10,9 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var wl := Crafting.describe(e)
 	var r := Crafting.recipe_of(e)
 	b.title = wl[0]
+	if BuildSites.is_site(e):
+		b.early = SiteHints.site(c, e)   # a big thing going up piece by piece
+		return
 	if e.has("in_fire"):
 		b.title = str(wl[0]).trim_suffix(" on fire") + " in the coals"
 	if Smithing.lifts(e):
@@ -39,27 +42,29 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			var ss := Crafting.stages(r)
 			var si := int(e.get("stage", 0))
 			b.info = "%s  ·  step %d of %d (%d/%d)" % [r["name"], si + 1, ss.size(), int(e["hits"]), int(sg["hits"])]
+			if Workpieces.asks(c.authority, c.pid, e):   # do the optional step or leave it out (Block, 2026-12-28)
+				b.info += "\nThis step is optional."
+				b.acts.append(["RMB", Workpieces.optional_words(c.authority, c.pid, e), Workpieces.optional_refusal(c.authority, c.pid, e) == ""])
+				b.acts.append(["Hold LMB", "Leave it out", true])
+				b.acts.append(["E", "What to make  ·  take it apart", true])
+				return
 			var iron := IronHeat.applies(e, sg)
 			if iron:
 				b.info += "\n" + IronHeat.describe(c.authority, e)   # its heat by glow (question 99804)
-			var miss := Workpieces.missing(c.authority, c.pid, Workpieces.stage_variant(c.authority, c.pid, sg).get("uses", {}), bool(r.get("dry_wood", false)))   # the alternative carried counts (Q1332)
-			if bool(sg.get("optional", false)) and miss != "" and int(e["hits"]) == 0:
-				b.acts.append(["Hold LMB", "Skip this optional step (no %s)" % Crafting._uses_text(sg["uses"]), true])
-			elif iron and IronHeat.refusal(c.authority, e) != "":
+			var step := Workpieces.stage_variant(c.authority, c.pid, sg)   # the alternative carried counts (Q1332)
+			var unmet := RecipeRequirements.stage(c.authority, c.pid, r, step, RecipeRequirements.GROUND, e["pos"], ["fire"] if iron else [])
+			var draws := {} if iron and tool == ToolDefs.HAND else ToolSwap.best(c.authority, c.pid, sg)   # taken out by the first stroke
+			if iron and IronHeat.refusal(c.authority, e) != "":
 				b.acts.append(["Hold LMB", "%s: needs a blown forge hearth beside it" % sg["verb"], false])
 			elif iron and str(sg.get("tool", "")) != "" and tool == ToolDefs.HAND:
 				b.acts.append(["Hold LMB", "Put it back in the fire for a heat", true])
-			elif not Crafting.tool_ok(sg, tool) or not IronGate.tool_ok(sg, Inventory.held(c.authority.inventory(c.pid))):
-				b.acts.append(["Hold LMB", "%s: needs %s" % [sg["verb"], Crafting.tool_word(sg)], false])
-			elif not iron and bool(sg.get("fire", false)) and not Resin.fire_near(c.authority, e["pos"]):
-				b.acts.append(["Hold LMB", "%s: needs a fire right beside it" % sg["verb"], false])
-			elif miss != "":
-				b.acts.append(["Hold LMB", "%s: needs %s" % [sg["verb"], miss], false])
+			elif not unmet.is_empty():
+				b.acts.append(["Hold LMB", "%s: needs %s" % [sg["verb"], unmet["short"]], false])
 			else:
-				if HandMoves.applies(e):
-					b.early = HandMoveHints.ground(e)   # worked place by place (question 109101)
+				if HandMoves.applies(e) and draws.is_empty():
+					b.early = HandMoveHints.ground(e, int(c.target.get("cell", -1)))   # worked place by place (question 109101)
 					return
-				b.acts.append(["Hold LMB", str(sg["verb"]), true])
+				b.acts.append(["Hold LMB", str(sg["verb"]) + ToolSwap.words(draws), true])
 			b.acts.append(["E", "What to make  ·  take it apart", true])
 
 
@@ -91,7 +96,8 @@ static func _forging(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	if no != "":
 		b.acts.append(["Hold LMB", "Too cold to shape: heat it in the coals" if Smithing.surface_refusal(e) == "" else Smithing.surface_refusal(e), false])
 	elif Smithing.tool_refusal(e, Inventory.held(a.inventory(c.pid))) != "":
-		b.acts.append(["Hold LMB", "Shape it: needs %s" % Crafting.tool_word(Smithing.hammer_stage(str(e["recipe"]))), false])
+		var hammer := ToolSwap.best(a, c.pid, Smithing.hammer_stage(str(e["recipe"])))
+		b.acts.append(["Hold LMB", "Shape it" + ToolSwap.words(hammer) if not hammer.is_empty() else "Shape it: needs %s" % Crafting.tool_word(Smithing.hammer_stage(str(e["recipe"]))), not hammer.is_empty()])
 	elif miss != "":
 		b.acts.append(["Hold LMB", "Shape it: needs %s" % miss, false])
 	else:
@@ -106,11 +112,15 @@ static func _forging(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 
 ## Laying the held item down to craft with it (or placing it). Null when it has no recipe to start.
 static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
+	if BuildSites.wants(c.authority, item, t):
+		return []   # SiteHints says it
 	if Smithing.is_piece(item):
 		var at := Workpieces.surface_at(c.authority, t)
 		if at.has("error"):
 			return ["RMB", str(at["error"]), false] if t.get("kind", "") == "voxel" else []
 		return ["RMB", "Lay the %s down %s" % [Smithing.held_name(st), str(at.get("where", "here"))], true]
+	if Hunting.can_throw(item) and not Input.is_key_pressed(KEY_SHIFT):
+		return null   # a plain right click throws it (ItemHints.rmb_throw)
 	if not GameData.recipes_for_input(item).is_empty() and Crafting.refuse_lay(st) == "" and ItemDefs.placeable(item) and not Input.is_key_pressed(KEY_SHIFT):
 		if t.get("kind", "") == "voxel":
 			return ["RMB", "Place the %s (Shift+right-click lays it down to craft with)" % name, true]

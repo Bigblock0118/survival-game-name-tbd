@@ -99,6 +99,7 @@ static func _hit(a: GameAuthority, pid: int, id: int, e: Dictionary, dmg: float,
 	dmg *= Jimbo.strike_mult(a, pid)   # the F6 Jimbo debuff (Block, 2026-12-23)
 	var nm := Animals.name_of(e).to_lower()
 	res["hit"] = true
+	res["target"] = id
 	if Animals.hurt(a, e, dmg, pid):
 		var c := Butchery.make(e)
 		a.entities.remove(id)

@@ -155,7 +155,8 @@ static func look_at_elevation(elev: float) -> Dictionary:
 ## `night_mult` scales how bright the night is (Graphics "Night brightness").
 ## `overcast` (0-1, weather hook) dims the sun, greys the sky and thickens fog.
 ## `decl_deg` is the sun's declination for the season (NAN reads the data).
-static func state(total_hours: float, night_mult := 1.0, overcast := 0.0, decl_deg := NAN) -> Dictionary:
+## `dreary` (0-1, DrearyDays.strength) drains the sky and haze of colour.
+static func state(total_hours: float, night_mult := 1.0, overcast := 0.0, decl_deg := NAN, dreary := 0.0) -> Dictionary:
 	var c := cfg()
 	var hour := fposmod(total_hours, 24.0)
 	var sd := sun_dir(hour, decl_deg)
@@ -195,6 +196,10 @@ static func state(total_hours: float, night_mult := 1.0, overcast := 0.0, decl_d
 		fog_col = fog_col.lerp(grey, overcast * 0.7)
 		light_e *= 1.0 - 0.75 * overcast
 		amb_e *= 1.0 + 0.2 * overcast
+	if dreary > 0.0:
+		sky_top = DrearyDays.tone(sky_top, dreary)
+		sky_hor = DrearyDays.tone(sky_hor, dreary)
+		fog_col = DrearyDays.tone(fog_col, dreary)
 	return {
 		"hour": hour, "elev": elev, "sun_dir": sd, "moon_dir": md, "phase": phase, "moon_lit": lit,
 		"light_dir": light_dir, "light_energy": light_e, "light_color": light_col, "light_is_moon": use_moon,

@@ -93,5 +93,6 @@ static func _swapped(m: Material, cache: Dictionary) -> Material:
 		mat.set_shader_parameter("scissor", bm.alpha_scissor_threshold if bm.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR else 0.0)
 		mat.set_shader_parameter("roughness_v", bm.roughness)
 		mat.set_shader_parameter("use_vcol", bm.vertex_color_use_as_albedo)
+		mat.set_shader_parameter("keep", DrearyDays.KEPT if bm.metallic > 0.0 else DrearyDays.DRAINED)
 	cache[key] = mat
 	return mat

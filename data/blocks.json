@@ -43,6 +43,7 @@
 		"full_block": {"boxes": [[0, 0, 0, 16, 16, 16]]},
 		"rough_log_stack": {"boxes": [[0, 0, 1.3, 16, 5.33, 4.03], [0, 1.3, 0, 16, 4.03, 5.33], [0, 0, 6.63, 16, 5.33, 9.37], [0, 1.3, 5.33, 16, 4.03, 10.67], [0, 0, 11.97, 16, 5.33, 14.7], [0, 1.3, 10.67, 16, 4.03, 16], [0, 5.33, 1.3, 16, 10.67, 4.03], [0, 6.63, 0, 16, 9.37, 5.33], [0, 5.33, 6.63, 16, 10.67, 9.37], [0, 6.63, 5.33, 16, 9.37, 10.67], [0, 5.33, 11.97, 16, 10.67, 14.7], [0, 6.63, 10.67, 16, 9.37, 16], [0, 10.67, 1.3, 16, 16, 4.03], [0, 11.97, 0, 16, 14.7, 5.33], [0, 10.67, 6.63, 16, 16, 9.37], [0, 11.97, 5.33, 16, 14.7, 10.67], [0, 10.67, 11.97, 16, 16, 14.7], [0, 11.97, 10.67, 16, 14.7, 16]]},
 		"plank_floor": {"boxes": [[0, 0, 0, 16, 4, 16]]},
+		"flat_boughs": {"boxes": [[0, 0, 0, 16, 5, 16]]},
 		"stairs": {"boxes": [[0, 0, 0, 16, 8, 16], [0, 8, 0, 16, 16, 8]]},
 		"chimney": {"boxes": [[0, 0, 0, 16, 16, 3], [0, 0, 13, 16, 16, 16], [0, 0, 3, 3, 16, 13], [13, 0, 3, 16, 16, 13]]},
 		"swung_open": {"boxes": [[0, 0, 0, 2, 16, 14]]},
@@ -315,6 +316,9 @@
 		{"name": "framed_plank_wall", "label": "Framed plank wall", "shape": "full_block", "properties": ["wood"], "drops": "framed_plank_wall", "carries": true, "seals": true, "covers": true, "insulation": 0.55, "color": [0.52, 0.42, 0.3]},
 		{"name": "grey_copper_ore", "label": "Grey copper ore", "solid": true, "ground": true, "harvest": "stone", "breaks_to": "grey_copper_ore_rubble", "toughness": 3.5, "insulation": 0.45, "color": [0.5, 0.47, 0.45]},
 		{"name": "grey_copper_ore_rubble", "label": "Grey ore rubble", "solid": true, "harvest": "loose", "toughness": 1.0, "yields": "grey_copper_ore", "falls": true, "repose": 1, "insulation": 0.35, "color": [0.52, 0.49, 0.47]},
-		{"name": "grey_copper_ore_half", "label": "Grey copper ore", "half_of": "grey_copper_ore", "harvest": "none", "toughness": 3.5, "color": [0.5, 0.47, 0.45]}
+		{"name": "grey_copper_ore_half", "label": "Grey copper ore", "half_of": "grey_copper_ore", "harvest": "none", "toughness": 3.5, "color": [0.5, 0.47, 0.45]},
+		{"name": "weathered_limestone", "label": "Weathered limestone", "solid": true, "harvest": "stone", "breaks_to": "limestone_rubble", "toughness": 4.0, "insulation": 0.45, "color": [0.46, 0.47, 0.46]},
+		{"name": "weathered_limestone_half", "label": "Weathered limestone", "half_of": "weathered_limestone", "harvest": "none", "toughness": 4.0, "color": [0.46, 0.47, 0.46]},
+		{"name": "bough_flat", "label": "Flat bough roof", "shape": "flat_boughs", "drops": "boughs", "carries": true, "seals": true, "covers": true, "insulation": 0.3, "color": [0.26, 0.36, 0.22]}
 	]
 }

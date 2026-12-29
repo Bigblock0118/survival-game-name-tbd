@@ -1,5 +1,7 @@
 # Questions 98801 to 98807: mud and topsoil over subsoil
 
+Unanswered questions here are open as issue #1274: answer there.
+
 Raised by the plan in `docs/roadmap/mud-and-topsoil.md` (pull request 988; item 5 of the six terrain additions Block approved on 2026-12-27).
 Answered questions stay, marked answered, so their numbers are never reused.
 Where the first draft had to pick something to be built at all, it took the recommended option; that is a builder's choice, not a decision.

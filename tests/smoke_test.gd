@@ -4,6 +4,9 @@ extends SceneTree
 ## inventory checks).
 ## Run:  godot --headless --path . -s res://tests/smoke_test.gd
 ## Exit code 0 = all checks passed.
+## `-- --fast` is the fast tier (Block, 2026-12-28): it makes no world and runs
+## only the steps in tests/fast_steps.txt, for before a push and for draft pull
+## requests. The full run is still the gate.
 
 const SEED := 20261215
 ## Where each CI shard after the first begins, by step name (see _steps()).
@@ -41,6 +44,7 @@ const FRESH_STEPS := [
 ]
 
 var fixture_world: VoxelWorld
+var spare_world: VoxelWorld   # the determinism check's second world, kept as the first fixture world
 var world: VoxelWorld
 var entities: EntityManager
 var renderer: ChunkRenderer
@@ -121,18 +125,38 @@ func _run() -> void:
 	var shard := _shard_arg()
 	if shard.x > 0:
 		print("== shard %d of %d ==" % [shard.x, shard.y])
-	# Setup every shard needs: the world, its meshes, the authority, a test site.
+	# -- --only=NAME,NAME runs just those steps (after the shared setup), for
+	# checking one system locally; CI never passes it.
+	var only := PackedStringArray()
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			only = arg.trim_prefix("--only=").split(",")
+	var fast := OS.get_cmdline_user_args().has("--fast")
 	var setup_t0 := Time.get_ticks_msec()
-	_test_generation()
-	_test_meshing()
-	_setup_authority()
-	main_site = _find_flat_site()
-	check(main_site != Vector3i(-1, -1, -1), "found a flat grass test site")
-	# Every step starts from somewhere real: the test player stands on the
-	# main site, not where it was added (the map's corner, under the ground),
-	# so a step run alone (`--only`) or first in a shard finds the ground it
-	# expects around it (bug check, 2026-12-21).
-	_stand(Vector3(main_site.x + 0.5, main_site.y + 1, main_site.z + 0.5))
+	if fast:
+		print("== fast tier: the steps in tests/fast_steps.txt, with no world; the full run is the gate ==")
+		# An empty world, never generated, so the authority and the player's
+		# inventory work.
+		world = VoxelWorld.new()
+		root.add_child(world)
+		entities = EntityManager.new()
+		root.add_child(entities)
+		_setup_authority()
+	else:
+		# Setup every shard needs: the world, its meshes, the authority, a test
+		# site. Making the world a second time on one thread, to show the
+		# generator is deterministic, takes about a minute, so only shard 1 and
+		# a whole run do it (Block, 2026-12-28).
+		_test_generation(shard.x == 1 or (shard.x == 0 and only.is_empty()))
+		_test_meshing()
+		_setup_authority()
+		main_site = _find_flat_site()
+		check(main_site != Vector3i(-1, -1, -1), "found a flat grass test site")
+		# Every step starts from somewhere real: the test player stands on the
+		# main site, not where it was added (the map's corner, under the ground),
+		# so a step run alone (`--only`) or first in a shard finds the ground it
+		# expects around it (bug check, 2026-12-21).
+		_stand(Vector3(main_site.x + 0.5, main_site.y + 1, main_site.z + 0.5))
 	# Most checks set things up on grass sites; placing on tall grass being
 	# refused (Kyle, 2026-12-20) is checked on its own in smoke_plant_room.
 	TallGrass.cfg()["clear_to_place"] = false
@@ -141,13 +165,12 @@ func _run() -> void:
 	# The rows of _steps() in this shard, then the tests/smoke_*.gd files no
 	# row names that tests/step_finder.gd gives this shard (see there).
 	var steps: Array = STEP_FINDER.plan(self, shard.x)
-	# -- --only=NAME,NAME runs just those steps (after the shared setup), for
-	# checking one system locally; CI never passes it.
-	var only := PackedStringArray()
+	if fast:
+		var quick := STEP_FINDER.fast_names()
+		steps = steps.filter(func(s: Array) -> bool: return quick.has(s[0]))
+		check(not steps.is_empty(), "tests/fast_steps.txt names steps to run")
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--only="):
-			only = arg.trim_prefix("--only=").split(",")
-		elif arg.begins_with("--shuffle="):
+		if arg.begins_with("--shuffle="):
 			var value := arg.trim_prefix("--shuffle=")
 			if value.is_valid_int():
 				_shuffle_steps(steps, int(value))
@@ -173,9 +196,11 @@ func _run() -> void:
 				child.free()
 		print("  [step %s: %.1f s]" % [step[0], (Time.get_ticks_msec() - t0) / 1000.0])
 		_check_script_errors(str(step[0]))
-	if fixture_world != null:
-		fixture_world.free()
-		fixture_world = null
+	for w: VoxelWorld in [fixture_world, spare_world]:
+		if w != null:
+			w.free()
+	fixture_world = null
+	spare_world = null
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("")
 	print("== Measurements ==")
@@ -185,6 +210,8 @@ func _run() -> void:
 	_stop_renderers()
 	_check_script_errors("the end of the run")
 	OS.remove_logger(script_errors)
+	if fast:
+		print("== fast tier: %d steps with no world; this is not the full smoke test ==" % steps.size())
 	print("== %d passed, %d failed ==" % [passes, fails.size()])
 	for f in fails:
 		print("  FAILED: ", f)
@@ -683,7 +710,9 @@ func _steps() -> Array:
 
 # ---------------------------------------------------------------------------
 
-func _test_generation() -> void:
+## `twice` also makes the world on one thread, compares the two and keeps the
+## second as the first fixture world (_run_fixture).
+func _test_generation(twice: bool) -> void:
 	print("-- world generation")
 	var t0 := Time.get_ticks_usec()
 	world = VoxelWorld.new()
@@ -692,24 +721,26 @@ func _test_generation() -> void:
 	report["gen_threaded_ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 	report["gen_stats"] = world.gen_stats
 	var t1 := Time.get_ticks_usec()
-	var w2 := VoxelWorld.new()
-	w2.generate(SEED, false)
-	report["gen_single_thread_ms"] = (Time.get_ticks_usec() - t1) / 1000.0
+	var w2: VoxelWorld = null
+	if twice:
+		w2 = VoxelWorld.new()
+		w2.generate(SEED, false)
+		report["gen_single_thread_ms"] = (Time.get_ticks_usec() - t1) / 1000.0
 	# Blocks are filled per column on demand (world generation phase 2): fill
 	# both whole, on all threads and on one, to compare them.
 	var t2 := Time.get_ticks_usec()
 	world.fill_all(true)
 	report["fill_threaded_ms"] = (Time.get_ticks_usec() - t2) / 1000.0
-	w2.fill_all(false)
-	var same := true
-	same = world.chunks.size() == w2.chunks.size()
-	for k in world.chunks:
-		if not w2.chunks.has(k) or world.chunks[k].blocks != w2.chunks[k].blocks:
-			same = false
-			break
-	check(same, "threaded and single-thread generation are identical (deterministic)")
+	if twice:
+		w2.fill_all(false)
+		var same := world.chunks.size() == w2.chunks.size()
+		for k in world.chunks:
+			if not w2.chunks.has(k) or world.chunks[k].blocks != w2.chunks[k].blocks:
+				same = false
+				break
+		check(same, "threaded and single-thread generation are identical (deterministic)")
+		check(world.generated_entities.size() == w2.generated_entities.size(), "same entity count both runs")
 	gen_fingerprint = load("res://tests/smoke_gen_fingerprint.gd").fingerprint(world)
-	check(world.generated_entities.size() == w2.generated_entities.size(), "same entity count both runs")
 	var counts := {}
 	for m in VoxelDefs.BUILTIN.size():
 		counts[VoxelDefs.material_name(m)] = 0
@@ -741,13 +772,14 @@ func _test_generation() -> void:
 		"cobbles (knapping stones; hammerstones only at old camps) along the stream (%d, %d)" % [int(kinds.get("chert_nodule", 0)), int(kinds.get("hammerstone", 0))])
 	check(int(kinds.get("chert_nodule", 0)) > 10, "chert nodules on the limestone hill (%d)" % int(kinds.get("chert_nodule", 0)))
 	check(int(kinds.get("plant", 0)) > 20, "nettle patches in the valley (%d)" % int(kinds.get("plant", 0)))
-	var same_scatter := true
-	for i in world.generated_entities.size():
-		if (world.generated_entities[i]["pos"] as Vector3) != (w2.generated_entities[i]["pos"] as Vector3):
-			same_scatter = false
-			break
-	check(same_scatter, "scatter is deterministic")
-	w2.free()
+	if twice:
+		var same_scatter := true
+		for i in world.generated_entities.size():
+			if (world.generated_entities[i]["pos"] as Vector3) != (w2.generated_entities[i]["pos"] as Vector3):
+				same_scatter = false
+				break
+		check(same_scatter, "scatter is deterministic")
+		spare_world = w2
 	entities = EntityManager.new()
 	root.add_child(entities)
 	GeneratedEntities.spawn_all(world, entities)
@@ -933,17 +965,20 @@ func _test_textures() -> void:
 		for i in uv.size():
 			verts += 1
 			var l := int(uv[i].x)
-			if l < 0 or l >= n or float(l) != uv[i].x:
+			# After the point: the face's look in 32nds and how near water it lies (blocks.gdshader).
+			if l < 0 or l >= n or fposmod(uv[i].x * 128.0, 1.0) != 0.0 or int((uv[i].x - l) * 128.0) % 4 > 2:
 				bad += 1
 			if nrm[i].y > 0.5 and l >= top0 and l < top1:
 				grass_up += 1
 				var gc: Color = (a[Mesh.ARRAY_COLOR] as PackedColorArray)[i]
 				grass_shades[snappedf(gc.r, 0.001)] = true
-	check(verts > 0 and bad == 0, "all %d sampled vertices carry a whole layer index in 0-%d" % [verts, n - 1])
+	check(verts > 0 and bad == 0, "all %d sampled vertices carry a layer index in 0-%d and whole look bits" % [verts, n - 1])
 	check(grass_up > 0, "upward grass faces use the grass-top layers (%d vertices)" % grass_up)
 	# Textured faces carry no per-block brightness tint (Kyle, 2026-12-21: open
-	# ground showed light and dark squares), so open grass tops all share one shade.
-	check(grass_shades.size() == 1, "every open grass top is drawn at one shade %s" % str(grass_shades.keys()))
+	# ground showed light and dark squares), so open grass tops all share one
+	# shade, darkened only at corners something crowds (corner shading; Block, 2026-12-28).
+	var odd: Array = grass_shades.keys().filter(func(g: float) -> bool: return not ChunkMesher.CORNER_SHADE.any(func(c: float) -> bool: return absf(c - g) < 0.002))
+	check(grass_shades.has(1.0) and odd.is_empty(), "every open grass top is drawn at one shade but for its corner shading %s" % str(grass_shades.keys()))
 	# Without a table (old snapshot) the mesher falls back to flat colours.
 	var snap := world.snapshot_for_mesh(Vector3i(6, 1, 8))
 	snap.erase("tex")
@@ -1062,7 +1097,7 @@ func _test_textures() -> void:
 	for sp in Animals.cfg("species"):
 		var alive := AnimalModels.build({"type": "animal", "species": sp, "id": 1})
 		var dead := AnimalModels.build({"type": "carcass", "species": sp, "step": 1, "spoil": 1.5}, 3)
-		var parts := 2 if ShoreLifeModels.has(String(sp)) else 5   # a small voxel fish is two whole meshes, front and tail
+		var parts := 2 if ShoreLifeModels.has(String(sp)) or SeaModels.has(String(sp)) else 5   # a small voxel fish is two whole meshes, front and tail
 		if not (alive is AnimalRig) or dead == null or alive.get_node("Body").get_child_count() < parts:
 			no_model.append(String(sp))
 		for tex_name in ["fur_hare", "fur_wolf", "feathers_grouse", "skin_trout", "flesh"]:
@@ -2418,6 +2453,10 @@ func _run_fixture(step: String, run_step: Callable) -> void:
 	var shared_bank := banked
 	banked = {}
 	fake_ms[0] = 0
+	if fixture_world == null and spare_world != null:
+		fixture_world = spare_world
+		spare_world = null
+		root.add_child(fixture_world)
 	if fixture_world == null:
 		fixture_world = VoxelWorld.new()
 		root.add_child(fixture_world)
@@ -3434,7 +3473,7 @@ func _test_m2_crafting(site: Vector3i) -> void:
 	tick(5000)
 	check(not authority.request_swing(1, {"kind": "entity", "id": id}).get("ok", true), "striking flakes needs a hammerstone")
 	_hold_last("hammerstone")
-	for i in 4:
+	for i in 4 + Workpieces.SKIP_N:   # the last ones leave the optional pressure flaking out
 		tick(5000)
 		r = authority.request_swing(1, {"kind": "entity", "id": id})
 	check(r.get("completed", false) and authority.count_item(1, "chert_flake") == 3, "4 hammerstone strikes give 3 sharp flakes")
@@ -3739,7 +3778,7 @@ func _test_crafting_depth() -> void:
 	check(entities.get_entity(id).get("recipe", "") == "core_flakes", "a core has one recipe: chosen automatically")
 	_hold_last("hammerstone")
 	var flakes0 := authority.count_item(1, "chert_flake")
-	for i in 3:
+	for i in 3 + Workpieces.SKIP_N:   # the last ones leave the optional pressure flaking out
 		tick(5000)
 		r = authority.request_swing(1, {"kind": "entity", "id": id})
 	check(r.get("completed", false) and authority.count_item(1, "chert_flake") == flakes0 + 2, "3 strikes take 2 sharp flakes off the core")
@@ -4133,18 +4172,15 @@ func _test_player_model() -> void:
 		if not bare.has_node(j):
 			missing.append(j)
 	check(missing.is_empty(), "the body has every joint pivot (missing %s)" % str(missing))
-	var lo := INF
-	var hi := -INF
-	for mi in _meshes(bare):
-		var ab: AABB = _model_xform(mi) * mi.get_aabb()
-		lo = minf(lo, ab.position.y)
-		hi = maxf(hi, ab.end.y)
+	var box := PeopleRig.bounds(bare)   # the bodies are skinned (PeopleRig)
+	var lo := box.position.y
+	var hi := box.end.y
 	check(absf(lo) < 0.02 and absf(hi - PlayerModel.HEIGHT) < 0.06, "the body stands on its feet and is about %s tall (%.2f..%.2f)" % [Units.length(PlayerModel.HEIGHT), lo, hi])
 	var dressed := PlayerModel.build({"back": "bark_basket", "belt": "belt"})
 	check(dressed.has_node("hips/torso/back_item") and dressed.has_node("hips/belt") and not bare.has_node("hips/torso/back_item"),
 		"a worn basket and belt show on the body; the bare body has neither")
 	var furred := PlayerModel.build({"jacket": "fur_cloak", "shoes": "foot_wraps", "gloves": "fur_mitts"})
-	check(furred.has_node("hips/torso/cloak") and furred.has_node("hips/hip_l/knee_l/foot_wrap") and furred.has_node("hips/torso/shoulder_r/elbow_r/mitt"),
+	check(PeopleRig.worn_layer(furred, "cloak_fur") != null and PeopleRig.worn_layer(furred, "wraps_fur") != null and PeopleRig.worn_layer(furred, "mitts") != null,
 		"the fur cloak, foot wraps and mitts show on the body")
 	furred.free()
 	var no_layer := []
@@ -4224,7 +4260,7 @@ func _test_wear_slots() -> void:
 	inv2["worn"][Inventory.WORN_SLOTS.find("jacket")] = {"item": "fur_cloak", "count": 1, "q": 60.0}
 	check(Survival.comfort_c(vv, Inventory.worn_stacks(inv2)) < base_need - 3.0, "a worn fur cloak lowers the warmth you need")
 	var body := PlayerModel.build(Inventory.worn_ids(Inventory.create()))
-	check(body.get_child_count() > 0 and PlayerModel.has_model("rough_fibre_tunic") and PlayerModel.has_model("rough_fibre_leggings") and PlayerModel.has_model("rough_fibre_wraps"),
+	check(PeopleRig.worn_layer(body, "tunic_fibre") != null and PeopleRig.worn_layer(body, "leggings_fibre") != null and PeopleRig.worn_layer(body, "wraps_fibre") != null,
 		"the starting clothes are drawn on the body")
 	body.free()
 	var ev := EquipmentView.new()
@@ -4241,10 +4277,9 @@ func _test_wear_slots() -> void:
 	ev.free()
 	# The female body (Block, Q62): loincloth, bra and long hair, a little shorter.
 	var fem := PlayerModel.build({}, Callable(), "female")
-	var fhi := -INF
-	for mi in _meshes(fem):
-		fhi = maxf(fhi, (_model_xform(mi) * mi.get_aabb()).end.y)
-	check(fem.has_node("hips/torso/bra") and fem.has_node("hips/torso/neck/long_hair") and fhi < PlayerModel.HEIGHT - 0.05 and fhi > 1.55,
+	var fhi := PeopleRig.bounds(fem).end.y
+	var fhair := PeopleRig.worn_layer(fem, "hair")
+	check(PeopleRig.worn_layer(fem, "bra") != null and fhair != null and fhair.mesh == PeopleRig.layer("female", "hair_long")["mesh"] and fhi < PlayerModel.HEIGHT - 0.05 and fhi > 1.55,
 		"the female body wears a bra, has long hair and is about %s tall" % Units.length(fhi))
 	check(fem.has_node("hips/torso/shoulder_l/elbow_l") and fem.has_node("hips/hip_r/knee_r"), "the female body has the same joints")
 	fem.free()
@@ -5246,6 +5281,7 @@ func _work_until_done(wid: int, n := 30) -> Dictionary:
 	var r := {}
 	for i in n:
 		tick(5000)
+		authority.request_craft_orient(1, wid, Workpieces.APPLY)   # yes to an optional step it can do
 		r = authority.request_swing(1, _fire_at(wid))
 		if r.get("completed", false):
 			return r
@@ -6389,9 +6425,9 @@ func _test_m3_survival() -> void:
 	_select("cattail_root")
 	var r := authority.request_eat(1, "")
 	check(r.get("ok", false) and _approx(float(authority.vitals(1)["kcal"]), 600.0) and _have("cattail_root") == 9, "eating a cattail root: +100 kcal, one fewer")
-	r = authority.request_place(1, "", {})
-	check(r.get("ok", false) and _have("cattail_root") == 8, "right-click with food selected eats it")
-	var ate := 2
+	authority.request_place(1, "", {})
+	check(_have("cattail_root") == 9, "a quick right click with food selected doesn't eat it: held, it does (EatHold; Block, 2026-12-28)")
+	var ate := 1
 	while authority.request_eat(1, "").get("ok", false):
 		ate += 1
 	check(ate == 7 and _have("cattail_root") == 3, "the stomach holds about 7 roots, then you're full")
@@ -6666,6 +6702,7 @@ func _work_steps(wid: int, n := 60) -> Dictionary:
 			return r
 		_hold_last(tools.get(str(Crafting.current_stage(e).get("tool", "")), "chert_flake"))
 		tick(5000)
+		authority.request_craft_orient(1, wid, Workpieces.APPLY)   # yes to an optional step it can do
 		r = authority.request_swing(1, _fire_at(wid))
 		if r.get("completed", false):
 			return r
@@ -6682,6 +6719,7 @@ func _work_any(wid: int, n := 80) -> Dictionary:
 			return r
 		_hold_last(tools.get(str(Crafting.current_stage(e).get("tool", "")), "chert_flake"))
 		tick(5000)
+		authority.request_craft_orient(1, wid, Workpieces.APPLY)   # yes to an optional step it can do
 		r = authority.request_swing(1, _fire_at(wid))
 		if r.get("completed", false):
 			return r
@@ -7056,7 +7094,7 @@ func _test_planks_and_frames(site: Vector3i) -> void:
 	r = make.call("billet", "oak", "seasoned", "wooden_mallet")
 	check(r.get("completed", false) and authority.count_item(1, "wooden_mallet") == 1, "raw timber carves into a wooden mallet")
 	check(ToolDefs.tool_data("wooden_mallet").has("drive"), "the mallet drives wedges")
-	# Without a mallet the split can't start.
+	# A stroke with anything else takes the mallet out first (Block, 2026-12-28).
 	_give_raw("billet", "oak", "seasoned", 1)
 	_select("billet")
 	var w := authority.request_place(1, "", top)
@@ -7065,7 +7103,8 @@ func _test_planks_and_frames(site: Vector3i) -> void:
 	_hold_last("chert_flake")
 	tick(5000)
 	var rs := authority.request_swing(1, _fire_at(wid))
-	check(not rs.get("ok", true), "driving the wedge needs a wooden mallet (%s)" % rs.get("reason", ""))
+	check(rs.get("action", "") == "draw" and authority.held_tool(1)[0] == "wooden_mallet" and int(entities.get_entity(wid).get("hits", 0)) == 0,
+		"driving the wedge needs a wooden mallet: the first stroke takes it out (%s)" % str(rs))
 	r = _work_steps(wid)
 	check(r.get("completed", false) and authority.count_item(1, "plank") == 2 and authority.count_item(1, "wooden_wedge") == 3,
 		"with a mallet the timber splits into 2 planks, using up a wedge")
@@ -8795,6 +8834,8 @@ func _work_with(wid: int, tools: Dictionary, n := 60) -> Dictionary:
 	var r := {}
 	if Weaving.is_weave(Crafting.recipe_of(entities.get_entity(wid))):
 		return _twist(wid)   # cord is twisted a turn at a time, like weaving (question 1493)
+	if BuildSites.is_site(entities.get_entity(wid)):
+		return load("res://tests/build_helper.gd").put_up(self, authority, wid, tools)   # big things go up piece by piece (question 109104)
 	for i in n:
 		var e := entities.get_entity(wid)
 		if e.is_empty():
@@ -8807,9 +8848,10 @@ func _work_with(wid: int, tools: Dictionary, n := 60) -> Dictionary:
 		var sg := Crafting.current_stage(e)
 		var t: String = tools.get(str(sg.get("tool", "")), "chert_flake")
 		if bool(sg.get("optional", false)) and authority.count_item(1, t) == 0:
-			t = "chert_flake"   # an optional step's tool must already be carried
+			t = ToolDefs.HAND   # an optional step's tool must already be carried: leave it out empty-handed
 		_hold_last(t)
 		tick(5000)
+		authority.request_craft_orient(1, wid, Workpieces.APPLY)   # yes to an optional step it can do; else held left click leaves it out
 		r = authority.request_swing(1, _fire_at(wid))
 		if r.get("completed", false):
 			return r
@@ -8845,6 +8887,8 @@ func _lay_and_choose(item: String, recipe: String, at: Vector3i) -> int:
 	var w := authority.request_place(1, "", _top_target(at))
 	var wid: int = w.get("id", -1)
 	authority.request_craft_choose(1, wid, recipe)
+	if BuildSites.plan_of(authority, 1) == recipe:
+		return load("res://tests/build_helper.gd").start(self, authority, at)
 	return wid
 
 
@@ -10072,8 +10116,8 @@ func _test_m41_clothes(site: Vector3i) -> void:
 	var worn := Inventory.worn_ids(inv)
 	worn["mats"] = mats
 	var body := PlayerModel.build(worn)
-	check(body.get_node_or_null("hips/torso/leather_tunic") != null and body.get_node_or_null("hips/torso/neck/fur_hat") != null
-		and body.get_node_or_null("hips/torso/cloak") != null and body.get_node_or_null("hips/hip_l/knee_l/moccasin") != null,
+	check(PeopleRig.worn_layer(body, "tunic_leather") != null and PeopleRig.worn_layer(body, "hat_fur") != null
+		and PeopleRig.worn_layer(body, "cloak_fur") != null and PeopleRig.worn_layer(body, "moccasins") != null,
 		"the player model wears the leather tunic, fur hat, cloak and moccasins")
 	check(PlayerModel.has_model("leather_leggings") and PlayerModel.fur_look("fox_hide", PlayerModel.FUR_WOLF) != PlayerModel.FUR_WOLF,
 		"leggings have a model and fox fur has its own look")

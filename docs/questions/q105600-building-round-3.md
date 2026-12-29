@@ -1,5 +1,7 @@
 # Questions 105601 to 105699
 
+Unanswered questions here are open as issue #1204: answer there.
+
 Raised by round 3 of simpler building (asked for by Block, 2026-12-28; pull request 1056, `docs/roadmap/building-simplification.md` section 6).
 Each stays open until Block or Kyle answers it.
 Answered questions stay, marked answered, so their numbers are never reused.

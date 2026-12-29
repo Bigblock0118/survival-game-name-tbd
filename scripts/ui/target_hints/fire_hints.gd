@@ -19,7 +19,7 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	elif Fires.can_clear(tool):
 		var cr := Fires.clear_refusal(e)
 		if cr != "":
-			b.acts.append(["Hold LMB", "Clear the ash: " + cr.trim_suffix("."), false])
+			b.acts.append(["Hold LMB", ("" if cr == FireStations.fill_refusal(e) else "Clear the ash: ") + cr.trim_suffix("."), false])
 		elif Fires.ash_kg(e) > 0.0001:
 			b.acts.append(["Hold LMB", "Scoop out the ash (%s)" % Units.mass(Fires.ash_kg(e)), true])
 		else:
@@ -53,6 +53,9 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		var where := " in the firebox" if Kiln.built(e) else ""
 		var then := ", then sticks" if (e["lay"] as Array).is_empty() else ""
 		b.acts.append(["Hold LMB", "Light it: lay tinder%s first (right-click a tinder bundle)%s" % [where, then], false])
+	if Bloomery.rakes_ore(e):
+		b.acts.append(["E", "Rake the ore back out (%d)" % Bloomery.charge(e).size(), true])
+		return
 	if Bloomery.blooms(e) > 0 and not Bloomery.is_open(e):
 		var bhot := float(Bloomery.of(e).get("t", 0.0)) >= float(Bloomery.cfg()["lift_c"])
 		var tongs := not bhot or Smelting.pour_tongs(c.authority.inventory(c.pid)) != ""
@@ -154,7 +157,7 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 	if Pottery.fires(item):
 		return ["RMB", Fires.pot_pit_refusal(fe).trim_suffix("."), false]   # 2026-12-24 playtest
 	if Survival.is_food(item):   # playtest finding 19: food aimed at a fire isn't eaten
-		return ["RMB", "Aim away from the fire to eat the %s" % name, false]
+		return ItemHints.eat_row(c, st)
 	return ["RMB", "The %s won't help the fire" % name, false]
 
 
@@ -183,6 +186,8 @@ static func _work_rmb(c: HintCtx, fe: Dictionary, st: Dictionary, item: String, 
 			return ["RMB", "Daub fireclay into the lining's cracks", true]
 		if Furnace.is_tuyere(item):
 			return ["RMB", "Set the tuyere through the lining", Furnace.lined(fe) and not Furnace.has_tuyere(fe)]
+		if FireStations.standing(fe) != "":
+			return ["RMB", FireStations.build_refusal(fe).trim_suffix("."), false]
 		return ["RMB", "Line the fire pit: a bowl furnace", not Furnace.lined(fe)]
 	if Smelting.wants(item, fe, st):
 		var cr := Smelting.crucible_of(fe)

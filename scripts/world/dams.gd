@@ -5,7 +5,8 @@ extends RefCounted
 ## (dirt, sod, stones, clay, logs laid as blocks) is a dam once it closes the
 ## channel from bank to bank: the water behind it rises a block at a time to
 ## the dam's lowest point (or a low bank), stands still as a pool, and spills
-## over there. The spill is white water (`VoxelWorld.spill_at`) and gives a
+## over there, unless a channel cut into its edge below that takes the water
+## first (DamMouths). The spill is white water (`VoxelWorld.spill_at`) and gives a
 ## waterwheel its head of fall (`VoxelWorld.spill_info`, read by
 ## `WaterPower.wheel_power_w`). Take a block out of the dam and the pool
 ## drains back a block at a time. Beaver dams will use the same pools.
@@ -30,14 +31,36 @@ static func cfg() -> Dictionary:
 
 ## Edited blocks (from WaterFlow.note_edits): a non-water block set next to
 ## running water, or a block of a dam or its pool taken out, gets its water
-## looked at.
+## looked at. So does a block anywhere the water's last look reached: the
+## block that closes a dam is most often set on the dry bank, or in a gap
+## high in the wall, with no water beside it (looked at only beside water,
+## a dam built from the stream outward never filled).
 static func note(a: GameAuthority, edits: Array) -> void:
 	var w := a.world
 	var due := a.clock.hours + float(cfg().get("check_minutes", 2)) / 60.0
+	var tries := _tries(a)
 	for b in edits:
 		var v: Vector3i = b
 		if w.get_block(v.x, v.y, v.z) == VoxelDefs.WATER:
 			continue
+		for c: Vector2i in tries:
+			if _touches(tries[c], v):
+				a.dam_checks[c] = minf(float(a.dam_checks.get(c, due)), due)
+				for o: Vector2i in tries[c]["with"]:
+					a.dam_checks[o] = minf(float(a.dam_checks.get(o, due)), due)
+		for id in a.dams:
+			var d: Dictionary = a.dams[id]
+			if not d.has("held"):
+				# Not looked at since the load: anything near may matter.
+				var off := Vector2i(v.x, v.z) - (d["seed"] as Vector2i)
+				if maxi(absi(off.x), absi(off.y)) > UNSEEN_REACH:
+					continue
+				d["look"] = true
+			elif _touches(d["held"], v):
+				d["look"] = true
+			elif not _touches(d["near"], v):
+				continue
+			d["due"] = minf(float(d.get("due", due)), due)
 		for d: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var c := Vector2i(v.x, v.z) + d
 			if w.water_surface(c.x, c.y) < 0:
@@ -45,8 +68,73 @@ static func note(a: GameAuthority, edits: Array) -> void:
 			var id := _pool_at(a, c)
 			if id >= 0:
 				a.dams[id]["due"] = minf(float(a.dams[id].get("due", due)), due)
+				a.dams[id]["look"] = true   # does it still hold?
 			elif w.flow_at(c.x, c.y).length() > 0.01:
 				a.dam_checks[c] = due
+
+
+## Where a look's water reached, for `note`: the columns (`wet` of its flood)
+## and the box round them grown by one, so most edits are ruled out at once.
+static func _reach(wet: Dictionary, top: int) -> Dictionary:
+	var r := Rect2i()
+	for c: Vector2i in wet:
+		r = Rect2i(c, Vector2i.ONE) if r.size == Vector2i.ZERO else r.expand(c).expand(c + Vector2i.ONE)
+	return {"wet": wet, "box": r.grow(1), "top": top}
+
+
+## Was block `v` in or beside the water of `reach` (`_reach`), at its height
+## or under it?
+static func _touches(reach: Dictionary, v: Vector3i) -> bool:
+	if v.y > int(reach["top"]) or not (reach["box"] as Rect2i).has_point(Vector2i(v.x, v.z)):
+		return false
+	var wet: Dictionary = reach["wet"]
+	var c := Vector2i(v.x, v.z)
+	if wet.has(c):
+		return true
+	for s in SIDES:
+		if wet.has(c + s):
+			return true
+	return false
+
+
+## The looks that found a way out: water column -> where its water reached
+## (`_reach`), looked at again when a block there changes. In authority meta;
+## the save keeps their columns with the checks (`checks_to_save`).
+const TRIES_META := "dam_tries"
+## Most of them kept, the oldest dropped first.
+const TRIES_MAX := 64
+## A pool not looked at since a load is looked at when a block this near its
+## seed changes.
+const UNSEEN_REACH := 64
+
+
+static func _tries(a: GameAuthority) -> Dictionary:
+	if not a.has_meta(TRIES_META):
+		a.set_meta(TRIES_META, {})
+	return a.get_meta(TRIES_META)
+
+
+## Water at column c can't rise yet (`f`, its flood, leaks): kept until a
+## block it reached changes. Other water at the same height the flood ran
+## over has the same way out, so it isn't looked at on its own now, only
+## kept with this one (`with`): the block that closes a dam parts the water
+## above it from the water below, and each side is looked at again.
+static func _keep_try(a: GameAuthority, c: Vector2i, level: int, f: Dictionary) -> void:
+	var tries := _tries(a)
+	var wet: Dictionary = f["wet"]
+	var same := {}
+	for list: Dictionary in [tries, a.dam_checks]:
+		for o: Vector2i in list.keys():
+			if o != c and wet.has(o) and a.world.water_surface(o.x, o.y) == level:
+				if list == tries:
+					same.merge(tries[o]["with"])
+				same[o] = true
+				list.erase(o)
+	same.erase(c)
+	tries[c] = _reach(wet, level + 1)
+	tries[c]["with"] = same
+	while tries.size() > TRIES_MAX:
+		tries.erase(tries.keys()[0])
 
 
 ## Rise, hold or drain the pools whose time has come, and try new ones.
@@ -85,11 +173,12 @@ static func step(a: GameAuthority, budget_us: int = -2) -> void:
 	# column not filled yet waits for it to be filled on the worker threads.
 	var need: Variant = {} if budget_us >= 0 else null
 	for c in a.dam_checks.keys():
-		if float(a.dam_checks[c]) > now:
+		if float(a.dam_checks.get(c, INF)) > now:   # or dropped by a look before it (`_keep_try`)
 			continue
+		_tries(a).erase(c)
 		if _pool_at(a, c) < 0:
 			var wait: Variant = {} if need != null else null
-			_try_new(a, c, wait)
+			_try_new(a, c, wait, true)
 			if wait != null and not (wait as Dictionary).is_empty():
 				(need as Dictionary).merge(wait)
 				continue   # looked at again once its columns are filled
@@ -104,8 +193,9 @@ static func step(a: GameAuthority, budget_us: int = -2) -> void:
 
 ## Water at column c could rise a block: start a pool there. With `need` (a
 ## Dictionary), a look that reaches a chunk column not filled yet stops and
-## adds it there instead, leaving everything as it was.
-static func _try_new(a: GameAuthority, c: Vector2i, need: Variant = null) -> void:
+## adds it there instead, leaving everything as it was. With `keep`, water
+## that finds a way out is looked at again when that changes (`_keep_try`).
+static func _try_new(a: GameAuthority, c: Vector2i, need: Variant = null, keep := false) -> void:
 	var w := a.world
 	var level := w.water_surface(c.x, c.y)
 	if level < 0:
@@ -114,8 +204,12 @@ static func _try_new(a: GameAuthority, c: Vector2i, need: Variant = null) -> voi
 		return
 	if w.get_block(c.x, level, c.y) != VoxelDefs.WATER:
 		return
-	var f := flood(a, c, level + 1, {}, need)
-	if f.has("need") or not f["ok"]:
+	var f := DamMouths.flood(a, c, level + 1, {}, need)
+	if f.has("need"):
+		return
+	if not f["ok"]:
+		if keep and not (f["wet"] as Dictionary).is_empty():
+			_keep_try(a, c, level, f)
 		return
 	# One pool a stretch: water already in a pool's flood joins that pool.
 	for p in f["blocks"]:
@@ -191,10 +285,11 @@ static func settle_some(a: GameAuthority, budget_us: int) -> void:
 			if not a.dams.has(id) or float(a.dams[id].get("due", INF)) == INF or int(it[1]) <= 0:
 				q.remove_at(0)
 				continue
-			_step_pool(a, id, need)
+			var done := _step_pool(a, id, need)
 			if need != null and not (need as Dictionary).is_empty():
 				break
-			it[1] = int(it[1]) - 1
+			if done:
+				it[1] = int(it[1]) - 1
 		elif not a.world.dam_seeds.is_empty():
 			var c: Vector2i = a.world.dam_seeds[0]
 			if _pool_at(a, c) >= 0:
@@ -233,88 +328,182 @@ static func settle_new(a: GameAuthority, c: Vector2i) -> void:
 
 
 ## The pool's next step: rise a block if the dam holds the next height,
-## otherwise settle and spill; drain a block if it leaks at its own height.
+## otherwise settle and spill; drain a block if it leaks at its own height
+## (looked at only when something beside it changed, `note`, or after a load).
 ## With `need` (a Dictionary), a step whose flood reaches a chunk column
-## not filled yet adds it there and changes nothing (the pool stays due).
-static func _step_pool(a: GameAuthority, id: int, need: Variant = null) -> void:
+## not filled yet adds it there and changes nothing (the pool stays due),
+## and a new layer's water is laid over some frames, FILL_BUDGET_US in each
+## (a pond of 2,400 columns took 60 ms in one). True when the step is done.
+static func _step_pool(a: GameAuthority, id: int, need: Variant = null) -> bool:
 	var d: Dictionary = a.dams[id]
+	var rise_h := float(cfg().get("rise_minutes", 20)) / 60.0
+	if d.has("laying"):
+		if not _fill(a, id, FILL_BUDGET_US if need != null else -1):
+			return false
+		d["due"] = a.clock.hours + (float(cfg().get("check_minutes", 2)) / 60.0 if d.get("look", true) else rise_h)
+		return true
+	if d.has("draining"):
+		if not _drain_top(a, id, FILL_BUDGET_US if need != null else -1):
+			return false
+		if a.dams.has(id):
+			d["due"] = a.clock.hours + float(cfg().get("check_minutes", 2)) / 60.0
+		return true
 	var cols: Dictionary = d["cols"]
 	var level := int(d["level"])
 	var seed: Vector2i = d["seed"]
 	var was: float = float(d.get("due", INF))
 	d["due"] = INF
-	var rise_h := float(cfg().get("rise_minutes", 20)) / 60.0
-	if level > int(d["base"]):
-		var hold := flood(a, seed, level, cols, need)
+	if level > int(d["base"]) and d.get("look", true):
+		var hold := DamMouths.flood(a, seed, level, cols, need)
 		if hold.has("need"):
 			d["due"] = was
-			return
+			return false
 		if not hold["ok"]:
-			_drain_top(a, id)
-			if a.dams.has(id):
-				a.dams[id]["due"] = a.clock.hours + rise_h
-			return
-	var up := flood(a, seed, level + 1, cols, need)
+			d["draining"] = [cols.keys(), 0]
+			_filling(a.world, id, seed, false)
+			_clear_spill(a, id)
+			d["due"] = was
+			return _step_pool(a, id, need)
+		d["held"] = _reach(hold.get("reach", hold["wet"]), level)
+		d["race"] = hold.has("race")
+		d["look"] = false
+		if need != null:
+			d["due"] = was   # the second look, for the next rise, next frame
+			return false
+	var up := DamMouths.flood(a, seed, level + 1, cols, need)
 	if up.has("need"):
 		d["due"] = was
-		return
+		return false
+	d["look"] = false
+	if not d.has("held"):
+		d["held"] = _reach(cols.duplicate(), level)
+	d["near"] = _reach(up["wet"], level + 1)
 	if up["ok"]:
-		_fill(a, id, level + 1, up["blocks"])
+		d["laying"] = [level + 1, up, 0]
 		_filling(a.world, id, seed, true)
-		d["due"] = a.clock.hours + rise_h
-		return
-	_set_spill(a, id, up["leaks"])
+		d["due"] = was
+		return _step_pool(a, id, need)
+	if level <= int(d["base"]):
+		# Opened again before the first rise: no pool, only water to watch.
+		_filling(a.world, id, seed, false)
+		_clear_spill(a, id)
+		a.dams.erase(id)
+		_keep_try(a, seed, level, up)
+		return true
+	_set_spill(a, id, [] if d.get("race", false) else up["leaks"])   # its water leaves down the channel
+	return true
 
 
-## Fill a new top layer of the pool and still its current.
-static func _fill(a: GameAuthority, id: int, y: int, blocks: Array) -> void:
+## Time a frame spends laying a rising pool's new layer (`_fill`).
+const FILL_BUDGET_US := 1500
+
+
+## Lay the pool's new top layer (`laying`: [its height, the flood that found
+## it, columns done]) and still its current, until `budget_us` has gone
+## (below 0: all of it). The hollows under it fill first and stay full if
+## the pool drains again, as a pit dug beside a pond does. True when laid.
+## Not saved: a pool cut short by a save is still at its old level, and the
+## next step finds the water already laid and goes on.
+static func _fill(a: GameAuthority, id: int, budget_us: int) -> bool:
 	var w := a.world
 	var d: Dictionary = a.dams[id]
 	var cols: Dictionary = d["cols"]
-	var r := Rect2i()
-	for p in blocks:
-		var c: Vector2i = p
+	var job: Array = d["laying"]
+	var y: int = job[0]
+	var up: Dictionary = job[1]
+	var wet: Dictionary = up["wet"]
+	var hollows: Array = up["hollows"]
+	var blocks: Array = up["blocks"]
+	var t0 := Time.get_ticks_usec()
+	var k: int = job[2]
+	while k < hollows.size() + blocks.size():
+		if budget_us >= 0 and (k & 15) == 15 and Time.get_ticks_usec() - t0 >= budget_us:
+			job[2] = k
+			return false
+		if k < hollows.size():
+			var b: Vector3i = hollows[k]
+			k += 1
+			if w.get_block(b.x, b.y, b.z) == VoxelDefs.AIR:
+				w.set_block(b.x, b.y, b.z, VoxelDefs.WATER)
+			elif w.get_block(b.x, b.y, b.z) == VoxelDefs.SUBDIV:
+				_wet_cells(w, b, 0xFF)
+			continue
+		var c: Vector2i = blocks[k - hollows.size()]
+		k += 1
 		var m := w.get_block(c.x, y, c.y)
 		if m == VoxelDefs.SUBDIV:
-			# A half block's open upper half (or a dug-down block's open cells).
-			var any := false
-			for ci in 8:
-				var mx := c.x * 2 + (ci & 1)
-				var my := y * 2 + (ci >> 2)
-				var mz := c.y * 2 + ((ci >> 1) & 1)
-				var cm := w.get_micro(mx, my, mz)
-				if cm == VoxelDefs.AIR:
-					w.set_micro(mx, my, mz, VoxelDefs.WATER)
-					any = true
-				elif cm == VoxelDefs.WATER:
-					any = true
-			if not any:
+			# A half block's open upper half, a dug-down block's open cells,
+			# the pond's side of a thin wall: only the cells the flood reached.
+			if not _wet_cells(w, Vector3i(c.x, y, c.y), int(wet[c])):
 				continue
-		elif m != VoxelDefs.AIR:
-			continue
-		else:
+		elif m == VoxelDefs.AIR:
 			w.set_block(c.x, y, c.y, VoxelDefs.WATER)
+		elif m != VoxelDefs.WATER:
+			continue
 		if not cols.has(c):
 			# The generator's own water here, to give back when it drains.
 			cols[c] = [w.water_surface(c.x, c.y), w.column_flow(c.x, c.y), y]
 		w.set_water_over(c.x, c.y, y, Vector2.ZERO)
-		r = Rect2i(c, Vector2i.ONE) if r.size == Vector2i.ZERO else r.expand(c).expand(c + Vector2i.ONE)
+	d.erase("laying")
 	d["level"] = y
+	# The water it stands in now, and any trench that joined it before.
+	var held: Dictionary = (d["held"]["wet"] as Dictionary).duplicate()
+	held.merge(up.get("reach", wet))
+	d["held"] = _reach(held, y)
+	d["race"] = up.has("race")
 	_clear_spill(a, id)
-	if r.size != Vector2i.ZERO:
+	if not blocks.is_empty():
+		var r := Rect2i(blocks[0], Vector2i.ONE)
+		for c in blocks:
+			r = r.expand(c).expand(c + Vector2i.ONE)
 		w.mark_flow_changed(r)
+	return true
 
 
-## Take the top layer of the pool away (the dam leaks at its height).
-static func _drain_top(a: GameAuthority, id: int) -> void:
+## Let water into the open cells of `m` in part block `b`. True when any of
+## them holds water after.
+static func _wet_cells(w: VoxelWorld, b: Vector3i, m: int) -> bool:
+	var any := false
+	for ci in 8:
+		if (m & (1 << ci)) == 0:
+			continue
+		var mx := b.x * 2 + (ci & 1)
+		var my := b.y * 2 + (ci >> 2)
+		var mz := b.z * 2 + ((ci >> 1) & 1)
+		var cm := w.get_micro(mx, my, mz)
+		if cm == VoxelDefs.AIR:
+			w.set_micro(mx, my, mz, VoxelDefs.WATER)
+			any = true
+		elif cm == VoxelDefs.WATER:
+			any = true
+	return any
+
+
+## Take the top layer of the pool away (the dam leaks at its height):
+## `draining` ([the pool's columns, how many are done]), until
+## `budget_us` has gone (below 0: all of it; a pond of 4,000 columns took
+## 150 ms in one frame). True when it is gone. Not saved: a pool cut short
+## by a save finds its dam open again and takes the rest.
+static func _drain_top(a: GameAuthority, id: int, budget_us: int) -> bool:
 	var w := a.world
 	var d: Dictionary = a.dams[id]
 	var cols: Dictionary = d["cols"]
 	var level := int(d["level"])
-	var r := Rect2i()
-	_filling(w, id, d["seed"], false)
-	var before: Array = cols.keys()
-	for c in before:
+	var job: Array = d["draining"]
+	var before: Array = job[0]
+	var t0 := Time.get_ticks_usec()
+	# The pool's own water going isn't a block changed beside it: looked at
+	# as one (`WaterFlow.note_edits`), a big pond's took 1.7 s of frames'
+	# budget, and trenches dug meanwhile waited behind it.
+	var logged := w.edit_log.size()
+	var k: int = job[1]
+	while k < before.size():
+		if budget_us >= 0 and (k & 15) == 15 and Time.get_ticks_usec() - t0 >= budget_us:
+			break
+		var c: Vector2i = before[k]
+		k += 1
+		if not cols.has(c):
+			continue
 		var rec: Array = cols[c]
 		if w.get_block(c.x, level, c.y) == VoxelDefs.WATER and level >= int(rec[2]):
 			w.set_block(c.x, level, c.y, VoxelDefs.AIR)
@@ -323,17 +512,30 @@ static func _drain_top(a: GameAuthority, id: int) -> void:
 		else:
 			w.clear_water_over(c.x, c.y, int(rec[0]), rec[1])
 			cols.erase(c)
-		r = Rect2i(c, Vector2i.ONE) if r.size == Vector2i.ZERO else r.expand(c).expand(c + Vector2i.ONE)
+	job[1] = k
+	w.edit_log.resize(logged)
+	if k < before.size():
+		return false
+	d.erase("draining")
 	d["level"] = level - 1
-	_clear_spill(a, id)
+	d["look"] = true
+	d.erase("held")
+	var r := Rect2i()
+	for c in before:
+		r = Rect2i(c, Vector2i.ONE) if r.size == Vector2i.ZERO else r.expand(c).expand(c + Vector2i.ONE)
 	r = _drain_fed(w, before, level, r)
+	w.edit_log.resize(logged)
 	if r.size != Vector2i.ZERO:
 		w.mark_flow_changed(r)
+		WaterRaces.note_rect(a, r)   # channels fed by it
 	if int(d["level"]) <= int(d["base"]):
 		for c in cols.keys():
 			var rec: Array = cols[c]
 			w.clear_water_over(c.x, c.y, int(rec[0]), rec[1])
 		a.dams.erase(id)
+		# Looked at once more, to know what to watch should the gap be shut.
+		a.dam_checks[d["seed"]] = a.clock.hours
+	return true
 
 
 ## Most columns a draining layer takes its fed water from (one pool's edge).
@@ -439,57 +641,218 @@ static func _pool_at(a: GameAuthority, c: Vector2i) -> int:
 
 ## Flood at height y from above column `seed` through open air and the
 ## pool's own water (`cols`). {"ok": no leak and not too big, "blocks":
-## columns flooded, "leaks": columns where the water would pour down}.
+## columns flooded, "wet": column -> the cells of its block at y the water
+## reaches (bit = cell index x + z * 2 + y * 4), "hollows": blocks below y
+## that fill first, "leaks": columns where the water would pour down}.
+## Cell by cell: a wall one clod (half a metre) thick holds water back as a
+## whole block does (Block's playtest, 2026-12-26: "water doesnt seem to
+## function for proper dam mechanics yet"). A drop into a closed hollow (a
+## dip in the bank, the pit the dam's dirt was dug from) isn't a leak: the
+## hollow fills first (`_hollow`); counted as one, it kept the pond from ever
+## rising past it.
+## It spreads from the pool outward, so a pool that can't rise stops at the
+## leaks nearest it and spills there, over the dam or the low bank, not at
+## places far down the valley the same water would reach later.
 ## With `need` (a Dictionary), the flood stops where it reaches a chunk
 ## column not filled yet: it adds every such column there and returns
 ## {"need": true}, reading none of them (filling one on this thread takes
 ## 5 to 20 ms, far longer where its region's workers are busy).
-static func flood(a: GameAuthority, seed: Vector2i, y: int, cols: Dictionary, need: Variant = null) -> Dictionary:
+## `walls` (a Dictionary: column -> true) are columns it doesn't enter; with
+## `mouths` (a Dictionary), nor does it enter ground the player dug: those
+## columns are added there instead (DamMouths).
+static func flood(a: GameAuthority, seed: Vector2i, y: int, cols: Dictionary, need: Variant = null,
+		walls: Variant = null, mouths: Variant = null) -> Dictionary:
 	var w := a.world
 	var cap := int(cfg().get("max_pool_blocks", 20000))
-	var out := {"ok": false, "blocks": [], "leaks": []}
+	var out := {"ok": false, "blocks": [], "wet": {}, "hollows": [], "leaks": []}
 	if y >= w.size_blocks.y - 1:
 		return out
 	if need != null and _unfilled(w, seed, need):
 		return {"need": true}
-	if not _open(w, seed, y, cols):
+	var first := _open_cells(w, seed, y, cols)
+	if first == 0:
 		return out
 	var waiting := false
-	var seen := {seed: true}
-	var todo: Array[Vector2i] = [seed]
-	var blocks: Array = []
+	var wet := {seed: first}    # column -> cells reached; 0 where it is shut
+	var part := {}              # column -> its open cells, where only some are
+	if first != 0xFF:
+		part[seed] = first
+	var shut := 0               # columns in `wet` that are shut
+	var looked := {}            # columns whose drop has been looked at
+	var hollows := {}           # blocks below y that fill first
+	var drains := {}            # blocks below y water runs away from
 	var leaks: Array = []
-	while not todo.is_empty():
-		var c: Vector2i = todo.pop_back()
-		var below := w.get_block(c.x, y - 1, c.y)
-		if below == VoxelDefs.AIR and not _floored(w, c, y):
-			leaks.append(c)
-			if leaks.size() >= 64:
+	var chunk := Vector2i(seed.x >> 4, seed.y >> 4)   # the last chunk column found loaded and filled
+	# Steps outside the pool so far: this ring, then the next.
+	var ring: Array[Vector2i] = [seed]
+	var next: Array[Vector2i] = []
+	var steps := 0
+	var last := -1              # the furthest ring looked at once a leak is found
+	while not ring.is_empty() or not next.is_empty():
+		if ring.is_empty():
+			steps += 1
+			if last >= 0 and steps > last:
 				break
+			ring = next
+			next = []
 			continue
-		blocks.append(c)
-		if blocks.size() > cap:
+		var c: Vector2i = ring.pop_back()
+		var m: int = wet[c]
+		if (m & 0x0F) != 0 and w.get_block(c.x, y - 1, c.y) == VoxelDefs.AIR and not looked.has(c):
+			looked[c] = true
+			var under := Vector3i(c.x, y - 1, c.y)
+			if not hollows.has(under):
+				var way := _hollow(w, under, cols, hollows, drains, need)
+				if way < 0:
+					waiting = true
+					continue
+				if way == 0:
+					leaks.append(c)
+					if last < 0:
+						last = steps + SPILL_RINGS
+					if leaks.size() >= 64:
+						break
+					continue
+		elif looked.has(c) and drains.has(Vector3i(c.x, y - 1, c.y)):
+			continue   # a leak already
+		if wet.size() - shut > cap:
 			leaks.append(c)
 			break
-		for s in SIDES:
-			var n := c + s
-			if seen.has(n):
+		for i in 4:
+			var n: Vector2i = c + SIDES[i]
+			var had := 0
+			var room := 0xFF
+			if wet.has(n):
+				had = wet[n]
+				if had == 0 or had == 0xFF:
+					continue
+				room = part[n]
+			else:
+				var cc := Vector2i(n.x >> 4, n.y >> 4)
+				if cc != chunk:
+					if not w.in_map_xz(n.x, n.y) or not w.columns.has(cc):
+						wet[n] = 0
+						shut += 1
+						leaks.append(c)
+						continue
+					if need != null and _unfilled(w, n, need):
+						waiting = true
+						wet[n] = 0
+						shut += 1
+						continue
+					chunk = cc
+				if (walls != null and walls.has(n)) or (mouths != null and DamMouths.dug(w, n, y)):
+					if mouths != null and not (walls != null and walls.has(n)):
+						mouths[n] = true
+					wet[n] = 0
+					shut += 1
+					continue
+				var b := w.get_block(n.x, y, n.y)
+				if b != VoxelDefs.AIR and not (b == VoxelDefs.WATER and cols.has(n)):
+					room = _open_cells(w, n, y, cols) if b == VoxelDefs.WATER or b == VoxelDefs.SUBDIV else 0
+					if room == 0:
+						wet[n] = 0
+						shut += 1
+						continue
+					if room != 0xFF:
+						part[n] = room
+			var into := _across(m, i) & room if m != 0xFF or room != 0xFF else 0xFF
+			if (into & ~had) == 0:
 				continue
-			seen[n] = true
-			if not w.in_map_xz(n.x, n.y) or not w.columns.has(Vector2i(n.x >> 4, n.y >> 4)):
-				leaks.append(c)
-				continue
-			if need != null and _unfilled(w, n, need):
-				waiting = true
-				continue
-			if _open(w, n, y, cols):
-				todo.append(n)
+			wet[n] = 0xFF if room == 0xFF else _spread(into | had, room)
+			# Over the pool itself costs no step.
+			if cols.has(n):
+				ring.append(n)
+			else:
+				next.append(n)
 	if waiting:
 		return {"need": true}
-	out["blocks"] = blocks
+	for c in wet.keys():
+		if wet[c] == 0:
+			wet.erase(c)
+	out["blocks"] = wet.keys()
+	out["wet"] = wet
+	out["hollows"] = hollows.keys()
 	out["leaks"] = leaks
 	out["ok"] = leaks.is_empty()
 	return out
+
+
+## How many columns past the nearest leak the pool still spills over: the
+## whole crest of a dam, whichever way the flood reached it.
+const SPILL_RINGS := 2
+
+
+## The cells of a neighbour (its side `i` of SIDES) touching the cells `m`.
+static func _across(m: int, i: int) -> int:
+	if m == 0xFF:
+		return [0x55, 0xAA, 0x33, 0xCC][i]
+	match i:
+		0: return (m & 0xAA) >> 1
+		1: return (m & 0x55) << 1
+		2: return (m & 0xCC) >> 2
+		_: return (m & 0x33) << 2
+
+
+## `m` spread through the touching cells of `room`.
+static func _spread(m: int, room: int) -> int:
+	m &= room
+	while true:
+		var g := (m | ((m & 0xAA) >> 1) | ((m & 0x55) << 1) | ((m & 0xCC) >> 2) | ((m & 0x33) << 2) \
+			| (m >> 4) | ((m & 0x0F) << 4)) & room
+		if g == m:
+			return m
+		m = g
+	return m
+
+
+## Would water falling into open block `b` stay there? 1: the hollow it
+## falls into is closed all round below the pool, and its open blocks go into
+## `hollows`; 0: it runs away (it reaches lower water: the stream below the
+## dam; or a drop bigger than `max_hollow_blocks`), noted in `drains`; -1:
+## it reaches a chunk column not filled yet (in `need`).
+static func _hollow(w: VoxelWorld, b: Vector3i, cols: Dictionary, hollows: Dictionary, drains: Dictionary, need: Variant) -> int:
+	if drains.has(b):
+		return 0
+	var most := int(cfg().get("max_hollow_blocks", 600))
+	var seen := {b: true}
+	var todo: Array[Vector3i] = [b]
+	var runs := false
+	while not todo.is_empty() and not runs:
+		var p: Vector3i = todo.pop_back()
+		for k in 5:
+			# Down last, so it is looked at first: lower water is soon found.
+			var q := p + (Vector3i(0, -1, 0) if k == 4 else Vector3i(SIDES[k].x, 0, SIDES[k].y))
+			if seen.has(q) or hollows.has(q):
+				continue
+			if q.y < 1 or not w.in_map_xz(q.x, q.z) or not w.columns.has(Vector2i(q.x >> 4, q.z >> 4)):
+				runs = true
+				break
+			if need != null and _unfilled(w, Vector2i(q.x, q.z), need):
+				return -1
+			var qc := Vector2i(q.x, q.z)
+			var m := w.get_block(q.x, q.y, q.z)
+			if m == VoxelDefs.WATER:
+				if cols.has(qc):
+					continue   # this pool
+				var top := w.water_surface(q.x, q.z)
+				if q.y <= top and top < b.y:   # lower water: the stream below, another pond
+					runs = true
+					break
+				if q.y <= top:
+					continue   # water as high as the pool is now
+			elif _open_cells(w, qc, q.y, cols) == 0:
+				continue
+			if drains.has(q) or seen.size() >= most:
+				runs = true
+				break
+			seen[q] = true
+			todo.append(q)
+	if runs:
+		drains.merge(seen)
+		return 0
+	hollows.merge(seen)
+	return 1
 
 
 ## Column c's chunk column isn't filled yet: noted in `need`. True then.
@@ -515,39 +878,31 @@ static func _fill_later(a: GameAuthority, need: Dictionary) -> void:
 		a.world.prefill_start(cols)
 
 
-## Can water stand at (c, y)? Open air, or this pool's own water; or the
-## open upper half of a half block (a bank's half-height top, a block dug
-## down to half height), which water beside it fills (WaterFlow). Counting
-## those as walls let a beaver pond stand a layer over a bank of half
-## blocks while its water ran along them, round the end of the dam and
+## The cells of block (c, y) water can stand in (bit = cell index), 0 for
+## none: open air, or this pool's own water; or the open cells of a part
+## block (a bank's half-height top, a block dug down to half height, the
+## free side of a thin wall), which water beside them fills (WaterFlow).
+## Counting those as walls let a beaver pond stand a layer over a bank of
+## half blocks while its water ran along them, round the end of the dam and
 ## past it, standing as raised slabs beside the stream below (Block's
 ## report, 2026-12-28).
-static func _open(w: VoxelWorld, c: Vector2i, y: int, cols: Dictionary) -> bool:
+static func _open_cells(w: VoxelWorld, c: Vector2i, y: int, cols: Dictionary) -> int:
 	var m := w.get_block(c.x, y, c.y)
 	if m == VoxelDefs.AIR:
-		return true
-	if m == VoxelDefs.SUBDIV:
-		var runoff := cols.has(c) or y > w.water_surface(c.x, c.y)
-		for ci in range(4, 8):
-			var cm := w.get_micro(c.x * 2 + (ci & 1), y * 2 + 1, c.y * 2 + ((ci >> 1) & 1))
-			if cm == VoxelDefs.AIR or (cm == VoxelDefs.WATER and runoff):
-				return true
-		return false
+		return 0xFF
 	# WaterFlow can fill a dug bypass before the dam check is due.
 	# Above the standing surface this is runoff, not another pool.
-	return m == VoxelDefs.WATER and (cols.has(c) or y > w.water_surface(c.x, c.y))
-
-
-## Block (c, y) holds water up off the block below it: its own lower half
-## is solid (a half-height block, or one dug down to half height).
-static func _floored(w: VoxelWorld, c: Vector2i, y: int) -> bool:
-	if w.get_block(c.x, y, c.y) != VoxelDefs.SUBDIV:
-		return false
-	for ci in 4:
-		var cm := w.get_micro(c.x * 2 + (ci & 1), y * 2, c.y * 2 + ((ci >> 1) & 1))
-		if cm == VoxelDefs.AIR or cm == VoxelDefs.WATER:
-			return false
-	return true
+	if m == VoxelDefs.WATER:
+		return 0xFF if cols.has(c) or y > w.water_surface(c.x, c.y) else 0
+	if m != VoxelDefs.SUBDIV:
+		return 0
+	var runoff := cols.has(c) or y > w.water_surface(c.x, c.y)
+	var open := 0
+	for ci in 8:
+		var cm := w.get_micro(c.x * 2 + (ci & 1), y * 2 + (ci >> 2), c.y * 2 + ((ci >> 1) & 1))
+		if cm == VoxelDefs.AIR or (cm == VoxelDefs.WATER and runoff):
+			open |= 1 << ci
+	return open
 
 
 ## The head of fall at a spill next to (x, z) within `reach` blocks (for
@@ -638,11 +993,17 @@ static func pools_rect(a: GameAuthority, r: Rect2i) -> Rect2i:
 
 
 ## The columns waiting to be looked at for a new dam (`GameAuthority.dam_checks`)
-## as the save keeps them: {"Vector2i(x, z)": game hour}.
-static func checks_to_save(checks: Dictionary) -> Dictionary:
+## as the save keeps them: {"Vector2i(x, z)": game hour}. Those that found a
+## way out (`_keep_try`) are saved as due at once, so the load looks again
+## and knows what to watch.
+static func checks_to_save(a: GameAuthority) -> Dictionary:
 	var out := {}
-	for c in checks:
-		out[var_to_str(c)] = float(checks[c])
+	for c in _tries(a):
+		out[var_to_str(c)] = 0.0
+		for o in _tries(a)[c]["with"]:
+			out[var_to_str(o)] = 0.0
+	for c in a.dam_checks:
+		out[var_to_str(c)] = float(a.dam_checks[c])
 	return out
 
 
@@ -654,6 +1015,7 @@ static func checks_from_save(a: GameAuthority, data: Variant) -> void:
 	a.dam_checks = {}
 	if a.has_meta(SETTLE_META):
 		a.remove_meta(SETTLE_META)
+	_tries(a).clear()
 	if typeof(data) != TYPE_DICTIONARY:
 		return
 	for k in data:

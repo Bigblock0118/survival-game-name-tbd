@@ -82,6 +82,11 @@ static func held_look(a: GameAuthority, pid: int) -> String:
 	return worked if n > 0 and VoxelItems.has_model(worked) else look
 
 
+## 0-1 through shaping the stone in hand on the rock aimed at (the HUD's work bar).
+static func progress(a: GameAuthority, pid: int) -> float:
+	return float(blows(a, pid, Inventory.held(a.inventory(pid)))) / maxf(1.0, float(blows_needed()))
+
+
 ## One blow of the held stone on the rock at `target`.
 static func strike(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 	var mc: Vector3i = target["micro"]
@@ -131,6 +136,7 @@ static func _finish(a: GameAuthority, pid: int, st: Dictionary, addr: String) ->
 		Workpieces._give_or_drop(a, pid, rest, a.players[pid]["pos"])
 	Workpieces._practice(a, pid, skill_kind, float(Skills.cfg()["xp_per_finish"]))
 	a.inventory_changed.emit(pid)
+	TechTree.learn(a, pid, str(made["item"]), made)
 	Journal.made(a, pid, str(made["item"]))
 	a.feedback.emit(pid, "Made: %s." % Inventory.label(made))
 	return made

@@ -98,6 +98,11 @@ const LAT_FAR_DEG := 25.0
 const WILDWOOD_FROM_DEG := 7.6
 const WILDWOOD_WANDER_M := 90.0
 const WILDWOOD_EDGE_M := 60.0
+# Besides that, each climate forest's edge swings in slow bays up to this far
+# beyond the line its latitude gives, never short of it, so the line begins
+# where Block put it and no edge runs dead straight from east to west (Kyle,
+# 2026-12-28, "keep it ralistike"; Woodlands).
+const CLIMATE_BAY_M := 1200.0
 const WILDWOOD_CANOPY := 0.78   # the wildwood is a closed wood: its canopy is at least this, off the plains
 # The northern forests (Block's biome list, number 4; first draft): north of
 # MIXED_FROM_DEG degrees the oaks, elms and yews give way to birch, pine and
@@ -168,6 +173,9 @@ const BEACH_M := 11.0             # a sand beach this wide along the shore
 const BEACH_VARY := 6.0           # give or take this
 const BEACH_RISE := 3.0           # and only on ground this far above the sea or less
 const LAKE_MIN := 20.0            # ponds wider than this are lakes (pond_r)
+const LAKE_STILL := 0.6            # a river's current is gone this far in toward a lake's middle (where its channel ends)
+const LAKE_DRIFT := 0.03           # a lake's water moves this slowly (m/s) to where its river runs out, over the whole lake
+const POOL_DRIFT := 0.5            # and in the small pool where rivers meet, this share of a river's current
 const LAKE_LOBE := 0.25             # marsh plants grow this far beyond a pond's edge
 ## The first outcrop is the original one (tests and saves know it). These are
 ## region (0, 0)'s; other regions get OUTCROPS_PER_REGION from the seed.
@@ -215,6 +223,7 @@ var _net_salt := {}    # Vector2i region -> its salt spring (SaltSprings.of_regi
 var _net_hot := {}     # Vector2i region -> its hot spring group (HotSprings.of_region)
 var _net_n := {}
 var _basins := {}      # Vector2i basin -> Basins.layout (drainage basins, Block, question 161)
+var _net_isles := {}   # Vector2i basin -> Basins.isles_and_shoals, for Basins.seas_for
 var _net_chan := {}    # Vector2i region -> the basin channels reaching it
 var _net_bford := {}   # Vector2i region -> the basin fords in it
 var _hab_oc := PackedVector2Array()   # outcrops near the column being placed (_habitat)
@@ -231,6 +240,9 @@ var _forest_floor: int = BlockRegistry.id("forest_floor")   # leaf litter under 
 var _salt_crust: int = BlockRegistry.id("salt_crust")   # the ground round a salt spring (SaltSprings)
 var _sinter_crust: int = BlockRegistry.id("sinter_crust")   # the ground round a hot spring's pool (HotSprings)
 var _sulphur_crust: int = BlockRegistry.id("sulphur_crust")   # the ground of a hot spring's steam vents (HotSprings)
+var _weathered := BlockRegistry.id("weathered_limestone")
+# Mountain columns alone append 256 exposure thresholds to the soil triples.
+const FACE_OFFSET := 256 * 3
 var _heath: int = BlockRegistry.id("heath")   # the granite moor's turf
 var _peat: int = BlockRegistry.id("peat")     # blanket peat in the moor's wet hollows
 var _bog_moss: int = BlockRegistry.id("bog_moss")   # the living moss of a raised bog, over peat (Fens)
@@ -312,6 +324,9 @@ func _noises() -> Dictionary:
 		"mount": Mountains.noise(seed),   # mountain ranges (Block, question 3220)
 		"flood": mk.call(0.0025, 113, 2),   # floodplain stretches and their width
 		"oxbow": mk.call(0.011, 127, 1),    # oxbow ponds on a floodplain
+		"sand": mk.call(0.0008, 137, 3),    # poor sandy ground against rich (Woodlands)
+		"damp": mk.call(0.0009, 139, 3),    # damp ground against dry (Woodlands)
+		"young": mk.call(0.0013, 149, 2),   # where the old wood was cleared (Woodlands)
 	}
 
 
@@ -344,6 +359,7 @@ static func wildwood(x: float, z: float, forest: FastNoiseLite) -> float:
 	var south_m := z - z_of_latitude(-WILDWOOD_FROM_DEG)
 	if south_m < -WILDWOOD_WANDER_M - WILDWOOD_EDGE_M:
 		return 0.0
+	south_m -= _climate_bay(x, z, forest, Vector2(1900.0, -700.0))
 	return smoothstep(-0.5, 0.5, (south_m + forest.get_noise_2d(x * 0.6 + 3100.0, z * 0.6 - 1700.0) * WILDWOOD_WANDER_M) / WILDWOOD_EDGE_M)
 
 
@@ -354,7 +370,14 @@ static func north_share(x: float, z: float, forest: FastNoiseLite, from_deg: flo
 	var north_m := z_of_latitude(from_deg) - z
 	if north_m < -NORTH_WANDER_M - NORTH_EDGE_M:
 		return 0.0
+	north_m -= _climate_bay(x, z, forest, off)
 	return smoothstep(-0.5, 0.5, (north_m + forest.get_noise_2d(x * 0.6 + off.x, z * 0.6 + off.y) * NORTH_WANDER_M) / NORTH_EDGE_M)
+
+
+## How far beyond its latitude's line a climate forest's edge lies at a
+## column, 0 to CLIMATE_BAY_M: slow bays a few kilometres long.
+static func _climate_bay(x: float, z: float, forest: FastNoiseLite, off: Vector2) -> float:
+	return clampf(0.5 + forest.get_noise_2d(x * 0.035 + off.y, z * 0.035 + off.x), 0.0, 1.0) * CLIMATE_BAY_M
 
 
 ## The northern mixed forest's share at a column (it goes on under the
@@ -677,7 +700,7 @@ func start_region(r: Vector2i) -> bool:
 		_job["gid"] = WorkerThreadPool.add_group_task(_column_data, _col_todo.size(), WorkerThreads.background_count(), true, "worldgen")
 	else:
 		_columns_in()
-		_job["phase"] = "caves"
+		_job["phase"] = "faces"
 	return true
 
 
@@ -722,9 +745,15 @@ func step_job(budget_ms: float) -> Variant:
 			_job.erase("gid")
 		_job.erase("cols_ready")   # or _net_hold waited for them already
 		_columns_in()
-		_job["phase"] = "caves"
+		_job["phase"] = "faces"
 		if not now:
 			return null   # assembling took this frame's share
+	if _job.get("phase", "") == "faces":
+		if not _faces_some(budget_ms):
+			return null
+		_job["phase"] = "caves"
+		if not now:
+			return null
 	if _job.get("phase", "") == "caves":
 		if not _job.has("cave"):
 			_job["cave"] = Caves.carve_begin(self, _job["r"])
@@ -760,8 +789,11 @@ func step_job(budget_ms: float) -> Variant:
 	if not now and not _job.has("camps"):
 		_job["camps"] = Camps.place_region(self, _job["r"], _job["trees"])
 		return null
+	# (One kind of work site a call: some searches take several ms.)
 	if not now and not _job.has("old_sites"):
-		_job["old_sites"] = OldSites.place_region(self, _job["r"], _job["trees"])
+		var st: Dictionary = _job.get_or_add("old_st", {})
+		if OldSites.place_some(self, _job["r"], _job["trees"], _job["by_col"], st, budget_ms):
+			_job["old_sites"] = st["out"]
 		return null
 	# A granite moor's old tin camp (TinCamps) looks for its place over as many
 	# frames as it takes; a region with no moor has nothing to look for.
@@ -784,12 +816,20 @@ func _begin(r: Vector2i) -> void:
 	# here or read by them (workers read the caches only).
 	_ensure_nets(r, 2)
 	_col_todo.clear()
+	var sample_only: Array[Vector2i] = []
 	for cz in range(c0.y - 1, c0.y + per + 1):
 		for cx in range(c0.x - 1, c0.x + per + 1):
 			var cc := Vector2i(cx, cz)
-			if not world.in_map_column(cx, cz) or world.columns.has(cc):
+			if not world.in_map_column(cx, cz):
 				continue
-			_col_todo.append(cc)
+			if not world.columns.has(cc):
+				_col_todo.append(cc)
+			elif (cx < c0.x or cx >= c0.x + per) != (cz < c0.y or cz >= c0.y + per):
+				# Already loaded halo heights can include later terrain edits.
+				# Sample the four sides from seed, without publishing them again.
+				sample_only.append(cc)
+	_job["publish_count"] = _col_todo.size()
+	_col_todo.append_array(sample_only)
 	_columns.clear()
 	for i in _col_todo.size():
 		_columns.append({})
@@ -804,6 +844,7 @@ func _begin(r: Vector2i) -> void:
 ## the boulders (a region made at once; `step_job` does the same in steps).
 func _columns_done() -> void:
 	_columns_in()
+	_faces_some(-1.0)
 	var st := Caves.carve_begin(self, _job["r"])
 	Caves.carve_some(self, st, -1.0)
 	_caves_done(st)
@@ -814,12 +855,39 @@ func _columns_in() -> void:
 	# A background fill (VoxelWorld.prefill_start) may still be reading the
 	# world's columns and erratics, which this writes: let it finish first.
 	world.prefill_poll(true)
-	_assemble(range(_col_todo.size()))
+	# Reuse fresh halo columns before assembly clears the worker results.
+	var edge_heights := {}
+	for i in _col_todo.size():
+		if region_of_column(_col_todo[i]) != _job["r"]:
+			edge_heights[_col_todo[i]] = _columns[i]["heights"]
+	_assemble(range(_job["publish_count"]))
+	_job["edge_heights"] = edge_heights
+	_job["face_index"] = 0
 	_col_todo.clear()
 	_columns.clear()
+
+
+## Keep boundary comparisons within the streaming budget before cave carving.
+func _faces_some(budget_ms: float) -> bool:
+	var start := Time.get_ticks_usec()
+	var order: Array = _job["order"]
+	var i: int = _job["face_index"]
+	while i < order.size():
+		var cc: Vector2i = order[i]
+		var data: Array = world.column(cc)
+		var gr: PackedInt32Array = data[3]
+		if gr.size() > FACE_OFFSET:
+			_finish_faces(cc, data[0], gr, _job["edge_heights"])
+		i += 1
+		if budget_ms >= 0.0 and Time.get_ticks_usec() - start >= budget_ms * 1000.0:
+			_job["face_index"] = i
+			return false
+	_job.erase("edge_heights")
+	_job.erase("face_index")
 	var t1 := Time.get_ticks_usec()
 	_stats["terrain_ms"] = float(_stats.get("terrain_ms", 0.0)) + (t1 - int(_job["t0"])) / 1000.0
 	_job["t1"] = t1
+	return true
 
 
 ## Karst caves (world generation phase 3) are carved into the region's
@@ -892,7 +960,7 @@ func _finish_job() -> Array:
 		if by_col.has(cc):
 			(by_col[cc] as Array).append(e)
 	# Old work sites that teach a technique (Block, question 2212), after those.
-	var old_sites: Array = _job["old_sites"] if _job.has("old_sites") else OldSites.place_region(self, r, _job["trees"])
+	var old_sites: Array = _job["old_sites"] if _job.has("old_sites") else OldSites.place_region(self, r, _job["trees"], by_col, _job.get("old_st", {}))
 	for e in old_sites:
 		var p: Vector3 = e["pos"]
 		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
@@ -975,6 +1043,7 @@ func _reset_network() -> void:
 	_net_salt.clear()
 	_net_hot.clear()
 	_basins.clear()
+	_net_isles.clear()
 	_net_chan.clear()
 	_net_bford.clear()
 	_streams.clear()
@@ -1143,7 +1212,7 @@ func _ponds_of(r: Vector2i) -> Array[Vector4]:
 	var rr := Rect2(r.x * REGION, r.y * REGION, REGION, REGION)
 	for ch in _chans_of(r):
 		var p0: Vector2 = (ch["pts"] as PackedVector2Array)[0]
-		if rr.has_point(p0) and not ch.has("outflow"):   # an outflow starts in its lake
+		if rr.has_point(p0) and not ch.has("outflow") and not ch.has("branch"):   # an outflow starts in its lake, a delta's side channel in its river
 			out.append(Vector4(p0.x, p0.y, SPRING_RADIUS, float((ch["lev"] as PackedInt32Array)[0])))
 			springs.append(p0)
 	for b in _basins_near(r):
@@ -1222,8 +1291,8 @@ func _basin(b: Vector2i) -> Dictionary:
 	_basins[b] = bas
 	for ch in bas["chans"]:
 		_note_falls(ch)
-		if ch.has("outflow"):
-			continue   # starts in its lake, not at a spring
+		if ch.has("outflow") or ch.has("branch"):
+			continue   # starts in its lake (or its river), not at a spring
 		var p0: Vector2 = (ch["pts"] as PackedVector2Array)[0]
 		if world.in_map_xz(floori(p0.x), floori(p0.y)):
 			world.springs.append(Vector3(p0.x + 0.5, float((ch["lev"] as PackedInt32Array)[0]) + 1.0, p0.y))
@@ -1297,6 +1366,8 @@ func _chans_of(r: Vector2i) -> Array:
 	var streams: Array = []
 	var fords: Array = []
 	for b in _basins_near(r):
+		if not _net_isles.has(b):
+			_net_isles[b] = Basins.isles_and_shoals(b, seed)
 		var bas := _basin(b)
 		for ch in bas["chans"]:
 			if (ch["rect"] as Rect2).intersects(rr):
@@ -1493,13 +1564,51 @@ func _assemble(indices: Array) -> void:
 		col.clear()
 
 
+## Interior faces were resolved by the column worker. Only boundary cells
+## need the neighbouring heights. Ignore missing land at the world border.
+func _finish_faces(cc: Vector2i, hs: PackedInt32Array, gr: PackedInt32Array, edge_heights: Dictionary) -> void:
+	var sides: Array[PackedInt32Array] = []
+	for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		var near := cc + step
+		if region_of_column(near) == region_of_column(cc):
+			sides.append(world.column(near)[0])
+		else:
+			sides.append(edge_heights.get(near, PackedInt32Array()))
+	for k: int in 16:
+		for ci: int in [k, 240 + k, k * 16, k * 16 + 15]:
+			var line := gr[FACE_OFFSET + ci]
+			if line <= 0:
+				continue
+			var x := ci & 15
+			var low := hs[ci]
+			if x > 0:
+				low = mini(low, hs[ci - 1])
+			elif not sides[0].is_empty():
+				low = mini(low, sides[0][ci + 15])
+			if x < 15:
+				low = mini(low, hs[ci + 1])
+			elif not sides[1].is_empty():
+				low = mini(low, sides[1][ci - 15])
+			if ci >= 16:
+				low = mini(low, hs[ci - 16])
+			elif not sides[2].is_empty():
+				low = mini(low, sides[2][ci + 240])
+			if ci < 240:
+				low = mini(low, hs[ci + 16])
+			elif not sides[3].is_empty():
+				low = mini(low, sides[3][ci - 240])
+			gr[FACE_OFFSET + ci] = maxi(line, mini(hs[ci], low + 1))
+
+
 ## Worker: the generator's data for chunk column i (index cx + cz * size_x):
 ## surface heights, water distance, current, soil and water surface per
 ## column. The blocks come later, from this data (`fill_column`).
 func _column_data(i: int) -> void:
+	_sample_column(_col_todo[i].x, _col_todo[i].y, _columns[i])
+
+
+func _sample_column(cx: int, cz: int, result: Dictionary) -> void:
 	var n := _noises()
-	var cx := _col_todo[i].x
-	var cz := _col_todo[i].y
 	var tops := PackedInt32Array()
 	tops.resize(256)
 	# Quarter-block terrain: the half-height state of each column's top block
@@ -1699,10 +1808,32 @@ func _column_data(i: int) -> void:
 				bf_hw.append(float(f["hw"]))
 	var nch := c_seg0.size()
 	c_seg0.append(seg_a.size())
+	# Where each of those ponds' water runs out, if a river starts in it: the
+	# current always leads on toward the sea (Kyle, 2026-12-28).
+	var pond_out := PackedVector2Array()
+	for p in ponds:
+		pond_out.append(Vector2(INF, INF))
+		if strip or p.z < Basins.MEET_R:
+			continue
+		for ch in _net_chan.get(reg, []):
+			if not ch.has("outflow"):
+				continue
+			var pts: PackedVector2Array = ch["pts"]
+			if pts[0].distance_to(Vector2(p.x, p.y)) >= p.z:
+				continue
+			for q in pts:
+				if q.distance_to(Vector2(p.x, p.y)) > pond_r(p, q.x, q.y):
+					pond_out[pond_out.size() - 1] = q
+					break
 	# The sea near this chunk column (Basins.seas_for; empty inland).
 	var seas := PackedVector4Array()
+	var seas_all := PackedVector4Array()   # the same with its shoals' banks and reefs
+	var deltas := PackedVector4Array()   # the big rivers' muddy mouths near it (Deltas)
 	if not strip:
-		seas = Basins.seas_for(crect, sd)
+		seas_all = Basins.seas_for(crect, sd, Basins.SEA_COAST, _net_isles)
+		seas = Basins.without_banks(seas_all)
+		if not seas.is_empty():
+			deltas = Deltas.near(_net_chan.get(reg, []), crect)
 	# The volcanic field of this column's geology region (a chunk column never
 	# straddles one), with its own strata noise (Geology.volcanic).
 	var vent := Geology.vent_of(floori(cx * 16.0 / Geology.REGION), floori(cz * 16.0 / Geology.REGION), sd)
@@ -1744,6 +1875,7 @@ func _column_data(i: int) -> void:
 			var surface := VoxelDefs.GRASS
 			var sub := VoxelDefs.DIRT
 			var soil := 3 + int(detail.get_noise_2d(x + 500, z) * 1.5)
+			var rock_line := 0
 			var scree := false   # loose stone on the mountains (Mountains.cover)
 			if hm > 0.5:
 				# Thin, stony soil on the hills; bare rock on the high ridges.
@@ -1978,12 +2110,20 @@ func _column_data(i: int) -> void:
 				fh = maxf(lerpf(fl, fh, t), low)
 				keep = maxf(keep, low)
 				wet_floor = maxf(wet_floor, low)
-				if dp < 1.0 and ch_kind == 0:
-					ch_kind = 3
-					ch_level = pl
-					ch_depth = lerpf(3.0, 1.0, smoothstep(0.3, 0.8, dp))
+				if dp < 1.0 and (ch_kind == 0 or (p.z > LAKE_MIN and ch_kind <= 2 and ch_level == pl)):
+					var pd := lerpf(3.0, 1.0, smoothstep(0.3, 0.8, dp))
 					if (1.0 - dp) * pr <= SHALLOW_RING:
-						ch_depth = SHALLOW_DEPTH
+						pd = SHALLOW_DEPTH
+					# A river running into or out of a lake (Kyle, 2026-12-28): its
+					# current dies away out in the lake, and its bed's shallow edges
+					# don't stand up through the deeper lake.
+					flow *= smoothstep(LAKE_STILL, 1.0, dp)
+					if pond_out[pi].x != INF:
+						flow += (pond_out[pi] - pc).normalized() * (LAKE_DRIFT if p.z > LAKE_MIN else POOL_DRIFT * river_mps)
+					if ch_kind == 0 or pd >= ch_depth:
+						ch_kind = 3
+						ch_level = pl
+						ch_depth = pd
 			# A floodplain beside a big river (FLOOD_W): the floor flattened
 			# toward just above the river, deep silt, oxbow ponds.
 			var flood := 0.0
@@ -2060,6 +2200,7 @@ func _column_data(i: int) -> void:
 				if mt > 0.0:
 					hm = maxf(hm, Mountains.hill_share(mt))
 					var wob := Mountains.wobble(detail, x, z)
+					rock_line = ceili(Mountains.TREE_LINE + wob * Mountains.LINE_NOISE)
 					var bare := soil == 0
 					if rf.y > 0.0:
 						soil = 0
@@ -2088,12 +2229,18 @@ func _column_data(i: int) -> void:
 			var rock_reef := false
 			var rock_shelf := false
 			var shoal := 0.0
+			var pebbles := false   # a lagoon's pebble bar (SeaPlaces)
 			var reef := 0.0
 			var estuary := 0.0   # how much this coast column lies in a river or stream's mouth: mudflats (question 98803)
 			if not seas.is_empty():
 				var sdist := Basins.sea_dist(seas, x + 0.5, z + 0.5, sd)
 				var wd_inland := wd   # (the rivers', streams' and ponds' alone, for the cliffs)
 				estuary = (1.0 - smoothstep(MUD_ESTUARY_M * 0.5, MUD_ESTUARY_M, wd_inland)) * smoothstep(-0.35, 0.25, bedn.get_noise_2d(x * 0.12 + 500.0, z * 0.12))
+				# A big river's delta: low mud round its mouth (Deltas; Kyle, 2026-12-28).
+				var delta := 0.0 if deltas.is_empty() else Deltas.share(deltas, x + 0.5, z + 0.5)
+				estuary = maxf(estuary, delta)
+				if delta > 0.0 and sdist > 0.0 and ch_kind == 0:
+					fh = maxf(lerpf(fh, Basins.SEA_LEVEL + 1.3 + 0.7 * bedn.get_noise_2d(x * 1.5 + 200.0, z * 1.5), smoothstep(0.0, 0.7, delta)), keep)
 				wd = minf(wd, sdist + STREAM_HALF_WIDTH)
 				if sdist < Basins.SEA_COAST:
 					var st := smoothstep(0.0, Basins.SEA_COAST, sdist)
@@ -2114,33 +2261,47 @@ func _column_data(i: int) -> void:
 						if -sdist > SEA_HOLE_FROM:
 							sdeep += SEA_HOLE * smoothstep(0.05, 0.45, bedn.get_noise_2d(x * 0.04 + 300.0, z * 0.04)) * smoothstep(SEA_HOLE_FROM, SEA_HOLE_FULL, -sdist)
 						# A shoal's sandbank: a wade deep, bare at low tide (Kyle).
-						shoal = Basins.shoal_lift(seas, x + 0.5, z + 0.5)
+						shoal = Basins.shoal_lift(seas_all, x + 0.5, z + 0.5)
 						if shoal > 0.0:
 							sdeep = lerpf(sdeep, SHALLOW_DEPTH, shoal)
 						# A reef round the skerries: rock tops just under the sea.
-						reef = Basins.reef_lift(seas, x + 0.5, z + 0.5)
+						reef = Basins.reef_lift(seas_all, x + 0.5, z + 0.5)
 						if reef > 0.0:
 							sdeep = minf(sdeep, lerpf(sdeep, Basins.REEF_DEPTH, reef))
 						if Basins.rocky_isle(seas, x + 0.5, z + 0.5):
 							reef = 1.0   # (the bed round a skerry's foot is rock too)
+						# A fishing bank far out, and the boulders of a boulder reef (SeaPlaces; Kyle, 2026-12-28).
+						var knoll := false
+						if -sdist > float(SeaPlaces.TROUGH_SHORE[0]):
+							var bank := SeaPlaces.bank_lift(seas_all, x + 0.5, z + 0.5)
+							if bank != Vector3.ZERO:
+								sdeep = SeaPlaces.bank_depth(sdeep, bank, -sdist, x + 0.5, z + 0.5)
+								knoll = SeaPlaces.knoll_rock(bank, x + 0.5, z + 0.5, sd)
+						var boulders := delta < Deltas.MUDDY and reef <= 0.0 and shoal <= 0.0 and not knoll and SeaBiomes.in_boulders(x + 0.5, z + 0.5, -sdist, sd) and sdeep >= SeaBiomes.BOULDER_DEEP
+						if boulders:
+							sdeep -= SeaBiomes.boulder_rise(x + 0.5, z + 0.5, sdeep, sd)
 						if -sdist <= SHALLOW_RING:
 							sdeep = SHALLOW_DEPTH
+						if delta > 0.0:
+							var flat := lerpf(SHALLOW_DEPTH, Deltas.MOST_DEEP, smoothstep(-0.1, 0.45, bedn.get_noise_2d(x * 0.8 + 700.0, z * 0.8)))
+							sdeep = minf(sdeep, lerpf(sdeep, flat, smoothstep(0.0, 0.45, delta)))
 						if ch_kind == 0 or (ch_level <= Basins.SEA_LEVEL and sdeep > ch_depth):
 							ch_kind = 4
 							ch_level = Basins.SEA_LEVEL
 							ch_depth = sdeep
-							flow = Vector2.ZERO
+							flow *= delta   # (a river's current carries on over its delta's flats)
 							curtain = -1
 							pool_extra = 0.0
 							# Sea biomes (Kyle, 2026-12-24): rocky reefs, bare rock
 							# on the bed, where the kelp forests grow (SeaBiomes).
-							rock_reef = SeaBiomes.is_reef(x + 0.5, z + 0.5, -sdist, sdeep, sd)
+							rock_reef = delta < Deltas.MUDDY and (boulders or knoll or SeaBiomes.is_reef(x + 0.5, z + 0.5, -sdist, sdeep, sd))
 					elif ch_kind == 0 and soil > 0 and sdist < BEACH_M + bedn.get_noise_2d(x * 0.3, z * 0.3) * BEACH_VARY and fh < Basins.SEA_LEVEL + BEACH_RISE:
 						beach = true
 					# A rock shelf in place of the beach on some stretches, its
 					# hollows holding sea water whatever the tide (TidePools;
 					# Kyle, question 4957).
-					if TidePools.shelf(x + 0.5, z + 0.5, sd, sdist) and (ch_kind == 4 or (ch_kind == 0 and fh < Basins.SEA_LEVEL + BEACH_RISE)):
+					var rocky := delta < Deltas.MUDDY   # no rock shelf or cliff on a delta's mud
+					if rocky and TidePools.shelf(x + 0.5, z + 0.5, sd, sdist) and (ch_kind == 4 or (ch_kind == 0 and fh < Basins.SEA_LEVEL + BEACH_RISE)):
 						rock_shelf = true
 						beach = false
 						if ch_kind == 4:
@@ -2158,7 +2319,7 @@ func _column_data(i: int) -> void:
 					# A low sea cliff on part of the rocky shore (TidePools;
 					# question 4957): a foot ledge at high water, the face,
 					# its level top falling back to the land behind.
-					if ch_kind == 4 or (ch_kind == 0 and sdist > -TidePools.SHELF_OUT_M):
+					if rocky and (ch_kind == 4 or (ch_kind == 0 and sdist > -TidePools.SHELF_OUT_M)):
 						var cl := TidePools.cliff_h(x + 0.5, z + 0.5, sd)
 						if cl >= TidePools.CLIFF_MIN:
 							cl *= smoothstep(TidePools.CLIFF_RIVER_M.x, TidePools.CLIFF_RIVER_M.y, wd_inland)
@@ -2169,6 +2330,8 @@ func _column_data(i: int) -> void:
 								ch_depth = maxf(ch_depth, TidePools.CLIFF_FOOT_DEPTH)
 							else:
 								var top := Basins.SEA_LEVEL + TidePools.cliff_ground(sdist, cl)
+								if TidePools.ledge(x + 0.5, z + 0.5, sd, sdist, cl):
+									top = float(Basins.SEA_LEVEL + TidePools.ledge_ground(cl))   # a nest ledge (question 4956)
 								if sdist < TidePools.CLIFF_FOOT_M:
 									fh = float(Basins.SEA_LEVEL)
 									rock_shelf = true
@@ -2177,6 +2340,24 @@ func _column_data(i: int) -> void:
 									fh = top
 									beach = false
 									rock_shelf = sdist < TidePools.CLIFF_BARE_M
+					# A lagoon behind its pebble bar (SeaPlaces; Kyle, 2026-12-28):
+					# still sea water that takes no tide, in from the shore.
+					if rocky and ch_kind == 0 and sdist >= 0.0 and wd_inland > SeaPlaces.LAGOON_RIVER_M:
+						var lag := SeaPlaces.lagoon_in(seas_all, x + 0.5, z + 0.5, sdist, sd)
+						if lag >= 0.0:
+							ch_kind = 5
+							ch_level = Basins.SEA_LEVEL
+							ch_depth = SeaPlaces.lagoon_depth(lag)
+							flow = Vector2.ZERO
+							curtain = -1
+							pool_extra = 0.0
+							beach = false
+						elif lag > -SeaPlaces.LAGOON_RIM_M:
+							fh = minf(fh, Basins.SEA_LEVEL + 1.0 + maxf(0.0, -lag - 2.0) * 0.3)
+						wd = minf(wd, -lag + STREAM_HALF_WIDTH)
+						if SeaPlaces.on_bar(seas_all, x + 0.5, z + 0.5, sdist, sd) and ch_kind == 0:
+							pebbles = true
+							fh = Basins.SEA_LEVEL + 1.0 + SeaPlaces.bar_rise(sdist)
 			var h := int(round(fh))
 			var water_top := -1
 			var bed_half := false
@@ -2222,6 +2403,10 @@ func _column_data(i: int) -> void:
 				soil = 0
 			elif bar:
 				pass
+			elif pebbles:
+				surface = VoxelDefs.GRAVEL
+				sub = VoxelDefs.GRAVEL
+				soil = 3
 			elif beach:
 				if soil > 0:
 					surface = _mud if estuary > 0.3 else VoxelDefs.SAND
@@ -2273,18 +2458,29 @@ func _column_data(i: int) -> void:
 			elif bed_half and bed_half_of[surface] != 0:
 				halves[lx + lz * 16] = bed_half_of[surface]
 			heights[lx + lz * 16] = h
+			if rock_line > 0 and h - soil >= rock_line:
+				if grounds.size() == FACE_OFFSET:
+					grounds.resize(FACE_OFFSET + 256)
+				grounds[FACE_OFFSET + lx + lz * 16] = rock_line
 			wdists[lx + lz * 16] = wd
 			grounds[(lx + lz * 16) * 3] = surface if soil > 0 else 0
 			grounds[(lx + lz * 16) * 3 + 1] = clampi(soil, 0, 255)
 			grounds[(lx + lz * 16) * 3 + 2] = clampi(int(hm * 255.0), 0, 255)
 			flows[lx + lz * 16] = flow
 			tops[lx + lz * 16] = water_top
-	(_columns[i] as Dictionary)["heights"] = heights
-	(_columns[i] as Dictionary)["water_dist"] = wdists
-	(_columns[i] as Dictionary)["water_flow"] = flows
-	(_columns[i] as Dictionary)["grounds"] = grounds
-	(_columns[i] as Dictionary)["tops"] = tops
-	(_columns[i] as Dictionary)["halves"] = halves
+	if grounds.size() > FACE_OFFSET:
+		for row: int in range(1, 15):
+			for ci: int in range(row * 16 + 1, row * 16 + 15):
+				var line := grounds[FACE_OFFSET + ci]
+				if line > 0:
+					var low := mini(mini(heights[ci-1], heights[ci+1]), mini(heights[ci-16], heights[ci+16]))
+					grounds[FACE_OFFSET + ci] = maxi(line, mini(heights[ci], low + 1))
+	result["heights"] = heights
+	result["water_dist"] = wdists
+	result["water_flow"] = flows
+	result["grounds"] = grounds
+	result["tops"] = tops
+	result["halves"] = halves
 
 
 ## Fill chunk column cc's chunks with blocks from its column data
@@ -2379,6 +2575,7 @@ func fill_column(cc: Vector2i) -> void:
 				var cs = carves.get(ci)
 				if cs != null:
 					cave = cs
+			var face := grounds[FACE_OFFSET + ci] if grounds.size() > FACE_OFFSET else 0
 			var soil := int(grounds[ci * 3 + 1])
 			var surface := int(grounds[ci * 3])
 			# Turf (grass, the moor's heath, the wildwood's leaf litter) is one block deep, on dirt; a bog's moss lies on peat.
@@ -2419,6 +2616,8 @@ func fill_column(cc: Vector2i) -> void:
 				# (limestone with its chert), without a call per block.
 				var lim0 := maxi(1, ceili(beds.x + Geology.LIMESTONE_FROM))
 				var lim1 := mini(h - soil, max_y - 1)
+				if face > 0:
+					lim1 = mini(lim1, face - 1)
 				if soil == 0 and half == ROCK_HALF:
 					lim1 = mini(lim1, h - 1)   # the half block on top goes the usual way
 				if lim1 - lim0 >= 4:
@@ -2438,7 +2637,7 @@ func fill_column(cc: Vector2i) -> void:
 					for y in range(y_low, mini(top + 1, max_y)):
 						if y >= lim0 and y <= lim1:
 							continue
-						var m := _fill_block(x, y, z, sd, h, soil, half, surface, sub if y != low_y else low, beds, geo_ids, half_of, 0.0)
+						var m := _fill_block(x, y, z, sd, h, soil, half, surface, sub if y != low_y else low, beds, geo_ids, half_of, 0.0, face, _weathered)
 						var cy := y >> 4
 						var b := m
 						if m >= ident_n:
@@ -2460,6 +2659,8 @@ func fill_column(cc: Vector2i) -> void:
 					m = (half if half != 0 else surface) if y == h else (low if y == low_y else sub)
 				else:
 					m = Geology.rock(x, y, z, sd, beds, geo_ids, h, chalk_in)
+					if face > 0 and y >= face and m == VoxelDefs.LIMESTONE:
+						m = _weathered
 					if y == h and half == ROCK_HALF and half_of[m] != 0:
 						m = half_of[m]
 				if not cave.is_empty() and y <= h:
@@ -2565,7 +2766,7 @@ const CHERT_BELOW := 2294
 ## One block of a column without caves or a volcanic field, as fill_column's
 ## own loop makes it (the blocks round the quick limestone run).
 static func _fill_block(x: int, y: int, z: int, sd: int, h: int, soil: int, half: int, surface: int, sub: int,
-		beds: Vector4, geo_ids: PackedInt32Array, half_of: PackedInt32Array, chalk_in: float) -> int:
+		beds: Vector4, geo_ids: PackedInt32Array, half_of: PackedInt32Array, chalk_in: float, face: int, weathered: int) -> int:
 	if y == 0:
 		return VoxelDefs.BEDROCK
 	if y > h:
@@ -2573,6 +2774,8 @@ static func _fill_block(x: int, y: int, z: int, sd: int, h: int, soil: int, half
 	if y > h - soil:
 		return (half if half != 0 else surface) if y == h else sub
 	var m := Geology.rock(x, y, z, sd, beds, geo_ids, h, chalk_in)
+	if face > 0 and y >= face and m == VoxelDefs.LIMESTONE:
+		m = weathered
 	if y == h and half == ROCK_HALF and half_of[m] != 0:
 		m = half_of[m]
 	return m
@@ -2645,6 +2848,8 @@ func gen_block(x: int, y: int, z: int) -> int:
 	var beds := Geology.column(x, z, seed, _geo_main[0], _geo_main[1], _geo_main[2])
 	var chalk_in := Geology.chalk(x, z, seed, _geo_main[0], _geo_main[1]) if beds.z == 0.0 else 0.0
 	var r := Geology.rock(x, y, z, seed, beds, _geo_ids, h, chalk_in)
+	if r == VoxelDefs.LIMESTONE and gr.size() > FACE_OFFSET and gr[FACE_OFFSET + ci] > 0 and y >= gr[FACE_OFFSET + ci]:
+		r = _weathered
 	if y == h and (col[5] as PackedInt32Array)[ci] == ROCK_HALF and _half_variant[r] != 0:
 		return _half_variant[r]
 	return r

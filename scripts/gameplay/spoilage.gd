@@ -111,6 +111,11 @@ static func advance(st: Dictionary, hours: float, mult: float) -> bool:
 	return rotted
 
 
+## What can have been done to food or a hide, apart from work under way
+## (StackState.PROGRESS): none of it matters once it has rotted.
+const DONE_TO_FOOD := ["pickled", "salted", "meal", "fish", "species", "split", "smoke_q", "mix", "parts", "oak_tanned"]
+
+
 ## Completely spoiled: the stack becomes rotten food (decided by Block), or
 ## the item's own spoil.rots_into (a hide rots into a rotten hide).
 static func rot(st: Dictionary) -> void:
@@ -119,7 +124,11 @@ static func rot(st: Dictionary) -> void:
 	st["item"] = str(def_of(st["item"]).get("rots_into", cfg()["rotten_item"]))
 	st["q"] = Quality.NONE
 	st["state"] = {}
-	st.erase("spoil")
+	# What was done to it as food (salted, pickled, half dried, smoked, split) went with it, so
+	# all rotten food piles together. By name: `st` can be a thing on the ground or over a
+	# fire, whose place is kept in the same dictionary.
+	for k: String in StackState.PROGRESS + DONE_TO_FOOD:
+		st.erase(k)
 
 
 ## A stack whose time is up and that ripens (spoil.ripens_into) rather than

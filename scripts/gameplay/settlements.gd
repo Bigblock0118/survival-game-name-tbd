@@ -85,6 +85,7 @@ static func validate(errors: Array[String]) -> void:
 			errors.append("trade.json items: unknown item '%s'" % id)
 		if en.size() != 2 or not kinds.has(str(en[0])) or float(en[1]) <= 0.0:
 			errors.append("trade.json items: '%s' needs [kind from needs.kinds, hours above 0]" % id)
+	BandLooks.validate(errors)
 	var band := cfg("band")
 	for list_key in ["goods"]:
 		for g in band.get(list_key, []):
@@ -99,6 +100,7 @@ static func validate(errors: Array[String]) -> void:
 		errors.append("trade.json band: people needs [lo, hi] and roles at least one")
 	if (cfg("people").get("rest_s", []) as Array).size() != 2:
 		errors.append("trade.json people: rest_s needs [lo, hi]")
+	TradeWorth.validate(errors)
 	Traders.validate(errors)
 	BronzeTrade.validate(errors)
 	Smithies.validate(errors)
@@ -133,7 +135,8 @@ static func kind_of_stack(st: Dictionary) -> String:
 	return str(BronzeTrade.material(st).get("kind", k)) if k != "" else ""
 
 
-## One unit's worth in hours of work, quality included (0 when no use).
+## One unit's worth in hours of work: its quality, wear and freshness
+## included (TradeWorth; 0 when no use).
 static func unit_worth(st: Dictionary) -> float:
 	var en := entry(str(st.get("item", "")))
 	if en.size() != 2:
@@ -143,7 +146,7 @@ static func unit_worth(st: Dictionary) -> float:
 	if q >= 0.0:
 		var qm: Array = data().get("quality_mult", [1.0, 1.0])
 		w *= lerpf(float(qm[0]), float(qm[1]), clampf(q / 100.0, 0.0, 1.0))
-	return w
+	return w * TradeWorth.mult(st)
 
 
 ## How much band `rec` wants a kind now: its base want, times the season's,
@@ -319,10 +322,7 @@ static func make_record(world_seed: int, sid: String) -> Dictionary:
 	for i in n:
 		var role := "elder" if i == 0 and roles.has("elder") else str(roles[rng.randi() % roles.size()])
 		var body := "female" if rng.randf() < 0.5 else "male"
-		var look := {"skin": rng.randi_range(1, PlayerLook.SKIN_TONES.size() - 1), "hair": rng.randi() % PlayerLook.HAIR_COLOURS.size(),
-			"style": str(PlayerLook.STYLES[rng.randi() % 6]), "eyes": rng.randi() % PlayerLook.EYE_COLOURS.size(),
-			"beard": "none" if body == "female" else str(PlayerLook.BEARDS[rng.randi() % PlayerLook.BEARDS.size()]),
-			"height": rng.randi_range(1, 3), "build": str(PlayerLook.BUILDS[rng.randi() % PlayerLook.BUILDS.size()])}
+		var look := BandLooks.pick(rng, body)
 		people.append({"name": _name(rng), "role": role, "body": body, "look": look, "fur": str(furs[rng.randi() % furs.size()])})
 	return {"sid": sid, "name": "%s's band" % str(people[0]["name"]), "start_people": people.size(),
 		"people": people, "stores": [], "season": -1, "goodwill": {}, "met": {}}
@@ -371,7 +371,8 @@ static func catch_up(a: GameAuthority, rec: Dictionary) -> bool:
 	var sn := season_no(a.clock.hours)
 	var prev_sn := int(rec.get("season", -1))
 	if prev_sn == sn:
-		return false
+		return TradeWorth.age(a, rec)   # their food spoils too (Block, 2026-12-28)
+	TradeWorth.restart(a, rec)
 	var copper := copper_known(a)
 	SettlementGrowth.on_season_advance(a, rec, prev_sn, sn, copper)
 	rec["season"] = sn

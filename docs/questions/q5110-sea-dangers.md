@@ -1,5 +1,7 @@
 # Open questions 5110–5119: sea animals that hurt you
 
+Unanswered questions here are open as issue #1262: answer there.
+
 Part of the open questions in `ROADMAP.md`; the plan is in `docs/roadmap/ocean-and-coasts.md` (stage 5, part 3) and the design in `docs/design/sea-dangers.md`.
 Claimed by the sea dangers branch (Claude Code, 2026-12-24).
 

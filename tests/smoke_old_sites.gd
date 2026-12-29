@@ -14,7 +14,8 @@ static func run(t) -> void:
 		if not by_kind.has(str(s["kind"])):
 			by_kind[str(s["kind"])] = []
 		(by_kind[str(s["kind"])] as Array).append(s)
-	for kind in OldSites.KINDS:
+	# (The three for the changes of age need other country: smoke_age_sites.gd.)
+	for kind in ["charcoal_mound", "adit", "slag_heap", "kiln_ring"]:
 		t.check(by_kind.has(kind), "the test world has an old %s site" % kind)
 	# Far enough apart within a region (a region comes out the same whichever
 	# regions were made before it, so only its own sites count).
@@ -32,8 +33,9 @@ static func run(t) -> void:
 	for s in sites:
 		for pair in s["blocks"]:
 			var b: Vector3i = pair[0]
-			var cur := w.get_block(b.x, b.y, b.z)
-			var want := VoxelDefs.AIR if str(pair[1]) == "air" else BlockRegistry.state_of(str(pair[1]))
+			var cur := w.get_block_raw(b.x, b.y, b.z)   # half blocks read as themselves
+			var name := str(pair[1]).trim_prefix(OldSites.GROUND)   # "ground:X" replaces the ground's block
+			var want := VoxelDefs.AIR if name == "air" else BlockRegistry.state_of(name)
 			if cur != want:
 				laid = false
 				why = "%s at %s is %d, not %s" % [s["kind"], b, cur, pair[1]]
@@ -73,7 +75,7 @@ static func run(t) -> void:
 				off.append("%s %s at %s" % [kind, e["item"], p])
 	t.check(off.is_empty(), "what was left lies on open floor %s" % [off])
 	for s in sites:
-		var expected: Dictionary = minimum[s["kind"]]
+		var expected: Dictionary = minimum.get(s["kind"], {})
 		var found: Dictionary = totals.get(s["pos"], {})
 		for item in expected:
 			t.check(int(found.get(item, 0)) >= int(expected[item]),

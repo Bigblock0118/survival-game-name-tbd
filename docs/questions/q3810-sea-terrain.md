@@ -1,5 +1,7 @@
 # Questions 3810 to 3819: sea terrain (skerries, sea stacks and what comes after)
 
+Unanswered questions here are open as issue #1241: answer there.
+
 Kyle asked for "diff sea terrain like the shoals" (2026-12-23) and chose skerries and sea stacks first on a card; he asked to "keep the rest for plans" (rock shelves with tide pools, sea cliffs with caves, salt marsh and mudflats).
 Design: `docs/design/sea.md`; plan: `docs/roadmap/ocean-and-coasts.md`.
 

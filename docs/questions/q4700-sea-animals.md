@@ -1,5 +1,7 @@
 # Open questions 4700–4709: sea animals
 
+Unanswered questions here are open as issue #1254: answer there.
+
 Part of the open questions in `ROADMAP.md`; the plan is in `docs/roadmap/ocean-and-coasts.md` (stage 5) and the design in `docs/design/sea-animals.md`.
 Claimed by the sea animals branch (Claude Code, 2026-12-24).
 

@@ -107,20 +107,30 @@ static func wants_burnish(a: GameAuthority, item: String, target: Dictionary) ->
 	return str(e.get("type", "")) == "item" and is_greenware(str(e.get("item", "")))
 
 
+## Why greenware `e` can't take the fine burnish now ("" when it can).
+static func burnish_refusal(e: Dictionary) -> String:
+	var c := cfg()
+	var nm := ItemDefs.item_name(str(e["item"])).to_lower()
+	if bool(e.get("burnished_fine", false)):
+		return "The %s is already burnished to a gloss." % nm
+	var d := dryness(e)
+	if d < float(c["leather_min"]):
+		return "The clay is still too soft: the stone drags and smears it. Let the %s dry to leather-hard first." % nm
+	if d > float(c["leather_max"]):
+		return "The %s is too dry to burnish: the stone only scratches it. Burnish while it is leather-hard, before it pales." % nm
+	return ""
+
+
 ## One stroke of the fine burnish. Leather-hard only: wet clay smears, dry
 ## clay only scratches. burnish_strokes strokes make it burnished_fine.
 static func burnish(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
 	var c := cfg()
 	if not a._in_reach(pid, e["pos"]):
 		return a._fail(pid, "Too far away.")
+	var why := burnish_refusal(e)
+	if why != "":
+		return a._fail(pid, why)
 	var nm := ItemDefs.item_name(str(e["item"])).to_lower()
-	if bool(e.get("burnished_fine", false)):
-		return a._fail(pid, "The %s is already burnished to a gloss." % nm)
-	var d := dryness(e)
-	if d < float(c["leather_min"]):
-		return a._fail(pid, "The clay is still too soft: the stone drags and smears it. Let the %s dry to leather-hard first." % nm)
-	if d > float(c["leather_max"]):
-		return a._fail(pid, "The %s is too dry to burnish: the stone only scratches it. Burnish while it is leather-hard, before it pales." % nm)
 	var n := int(e.get("burnish_n", 0)) + 1
 	var need := int(c["burnish_strokes"])
 	if n >= need:
@@ -513,7 +523,8 @@ static func firing_kind(level: float) -> String:
 static func fired_stacks(st: Dictionary, cracked: bool, level := 1.0) -> Array:
 	var g := gdef(str(st["item"]))
 	if cracked:
-		return [Quality.make_stack("potsherd", int(g.get("sherds", 2)))]
+		var sherds := int(g.get("sherds", 2))
+		return [Quality.make_stack("potsherd", sherds)] if sherds > 0 else []   # a small core only crumbles
 	var c := cfg()
 	var t := temper_of(st)
 	var q := float(st.get("q", 50.0)) * float(t.get("q_mult", c["untempered"]["q_mult"]))
@@ -621,7 +632,8 @@ static func take_out(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 				text = "You lift out the %s: it rings clear when tapped, fired hard in a hot fire." % ItemDefs.item_name(got[0]["item"]).to_lower()
 			Journal.made(a, pid, str(got[0]["item"]))
 		"cracked":
-			text = "The %s cracked in the fire: you pick out %d potsherds. Ground in a mortar they make crushed pottery, the best filler." % [nm, int(got[0]["count"])]
+			text = "The %s cracked in the fire: you pick out %d potsherds. Ground in a mortar they make crushed pottery, the best filler." % [nm, int(got[0]["count"])] if not got.is_empty() \
+				else "The %s cracked in the fire and falls to crumbs in your hand." % nm
 		_:
 			text = "You take the %s back out, unfired." % nm if float(p["heat_h"]) <= 0.0 else \
 				"You take the %s out half-fired: set it back in and give it a longer fire." % nm

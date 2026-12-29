@@ -38,9 +38,19 @@ python3 .github/scripts/data_keys.py
 python3 .github/scripts/doc_links.py
 python3 tools/lint/gdlint_changed.py
 python3 tools/lint/untyped_new_lines.py   # notes on untyped declarations you added; never fails
+python3 tools/lint/known_traps.py --strict   # the traps in CLAUDE.md "Engine and code"; fails
+python3 tools/progression/progression_check.py --against origin/main   # a new item nothing gives or uses; fails
 ```
 
 ## The smoke test
+
+While you work, the fast tier (the steps in `tests/fast_steps.txt`, no world, under a minute; the push hook and draft pull requests run it):
+
+```
+godot --headless --path . -s res://tests/smoke_test.gd -- --fast
+```
+
+It never replaces the shards below.
 
 One system while you work, by step name (the rows of `_steps()` in `tests/smoke_test.gd`):
 
@@ -64,7 +74,7 @@ A timing check that fails on a slow machine is compared with `origin/main` on th
 
 ## Boot and walk
 
-After a UI or input change:
+CI runs the boot test on every ready pull request (about 5 minutes); run it here after a UI or input change:
 
 ```
 godot --headless --path . -s res://tests/boot_test.gd    # prints "BOOT TEST DONE"
