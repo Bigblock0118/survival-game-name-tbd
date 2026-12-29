@@ -11,7 +11,7 @@ const GOOD := Color(0.45, 0.8, 0.45)
 const WARN := Color(0.95, 0.75, 0.3)
 const BAD := Color(0.9, 0.35, 0.25)
 const COLD := Color(0.5, 0.72, 1.0)
-const BAR_W := 200.0
+const BAR_W := 130.0         # small, so the box leaves the view free (Block, 2026-12-29)
 const FINE_BAR_A := 0.85
 const FINE_SIGN_A := 0.45
 ## Chips shown here whatever their colour; every other chip must be urgent
@@ -27,17 +27,22 @@ var _chips_key := ""
 
 
 func _init() -> void:
-	add_theme_stylebox_override("panel", UiStyle.leather(HUD.PANEL_BG))
+	var frame := UiStyle.leather(HUD.PANEL_BG).duplicate() as StyleBox
+	for side in [SIDE_LEFT, SIDE_RIGHT]:
+		frame.set_content_margin(side, 10.0)
+	for side in [SIDE_TOP, SIDE_BOTTOM]:
+		frame.set_content_margin(side, 7.0)
+	add_theme_stylebox_override("panel", frame)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 7)
+	box.add_theme_constant_override("separation", 3)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(box)
-	for spec in [["Health", 24, 15], ["Food", 19, 13], ["Water", 19, 13], ["Breath", 19, 13]]:
+	for spec in [["Health", 17, 13], ["Food", 15, 12], ["Water", 15, 12], ["Breath", 15, 12]]:
 		_add_bar(box, spec[0], spec[1], spec[2])
 	(rows["Breath"][3] as Control).visible = false   # shows only while it is short
 	var signs := HBoxContainer.new()
-	signs.add_theme_constant_override("separation", 10)
+	signs.add_theme_constant_override("separation", 8)
 	signs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(signs)
 	for spec in [["Body", "body"], ["Clothes", "clothes"], ["Exhaustion", "rest"]]:
@@ -75,11 +80,11 @@ static func _picture(parent: Control, tex: Texture2D, px: int) -> TextureRect:
 
 func _add_bar(box: Control, key: String, height: int, font_size: int) -> void:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 6)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(row)
 	var tex := GlanceIcons.icon("air") if key == "Breath" else UiStyle.icon(str(UiStyle.METER_ART[key]))
-	_picture(row, tex, 26 if key == "Health" else 22).custom_minimum_size.x = 28
+	_picture(row, tex, 18 if key == "Health" else 16).custom_minimum_size.x = 20
 	var bar := ProgressBar.new()
 	bar.custom_minimum_size = Vector2(BAR_W, height)
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -93,20 +98,20 @@ func _add_bar(box: Control, key: String, height: int, font_size: int) -> void:
 	num.set_anchors_preset(Control.PRESET_FULL_RECT)
 	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var word := _label(row, 15)
-	word.custom_minimum_size = Vector2(96, 0)
+	var word := _label(row, 12)
+	word.visible = false   # takes room only while there is something to say
 	rows[key] = [bar, word, num, row]
 
 
 func _add_sign(parent: Control, key: String, tex: Texture2D) -> void:
 	var cell := HBoxContainer.new()
-	cell.add_theme_constant_override("separation", 6)
+	cell.add_theme_constant_override("separation", 4)
 	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cell.alignment = BoxContainer.ALIGNMENT_CENTER
 	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(cell)
-	_picture(cell, tex, 28)
-	var word := _label(cell, 15)
+	_picture(cell, tex, 20)
+	var word := _label(cell, 12)
 	rows[key] = [null, word, word, cell]
 
 
@@ -144,8 +149,8 @@ func _set_word(key: String, word: String, col: Color, fine: bool, fine_a: float)
 	(r[1] as Label).text = word
 	(r[1] as Label).add_theme_color_override("font_color", UiStyle.TEXT if fine else UiStyle.TEXT.lerp(col, 0.85))
 	(r[3] as Control).modulate.a = fine_a if fine else 1.0
-	if r[0] == null:   # a calm sign is its picture alone
-		(r[1] as Label).visible = not fine
+	# A calm sign is its picture alone; a bar's word shows when it has one.
+	(r[1] as Label).visible = not fine if r[0] == null else word != ""
 
 
 func _set_bar(key: String, frac: float, number: String, word: String, col: Color, fine: bool) -> void:
@@ -212,7 +217,7 @@ func set_status(badges: Array) -> void:
 		# the Tab panel also spells every badge out (HudStatus.explained).
 		chip.mouse_filter = Control.MOUSE_FILTER_PASS
 		chip.add_theme_stylebox_override("panel", UiStyle.chip())
-		var l := _label(chip, 14)
+		var l := _label(chip, 12)
 		l.text = str(b[0])
 		l.add_theme_color_override("font_color", (b[1] as Color).lerp(Color.WHITE, 0.45))
 		chip.tooltip_text = str(b[2])

@@ -22,6 +22,10 @@ const OVER_ROW_H := 112.0
 const PILL := Vector2(172.0, 26.0)
 const PILL_GAP := 5.0
 const HEAD_H := 30.0   # the line of age names on the overview and over the pills
+const PART := Vector2(236.0, 70.0)   # a building part, under an age's tree
+const PART_GAP := 14.0
+const PART_ROW := 78.0
+const BUILD_GAP := 34.0   # between the tree and its building parts
 const PAD := 16.0   # parchment round the tree
 const ZOOM_MIN := 0.5
 const ZOOM_MAX := 1.6
@@ -64,6 +68,9 @@ var pan := Vector2.ZERO
 var _rects := {}   # nid -> its rect in tree pixels
 var _pills := {}   # nid -> its pill's rect in tree pixels
 var _heads: Array = []   # [[text, tree position, width, colour]]
+var _takes := {}   # building part -> the line saying what it takes
+var _kinds: Array = []   # [[name, tree x, how many of it are not shown, tree y of that line]]
+var _build_top := -1.0   # where the building parts start, -1 with none
 var _way := {}   # the picked box and everything it is made from, back to the start
 var _named := {}   # names a shown box says it still needs
 var _size := Vector2.ZERO
@@ -119,6 +126,9 @@ func _place() -> void:
 	_rects.clear()
 	_pills.clear()
 	_heads.clear()
+	_takes.clear()
+	_kinds.clear()
+	_build_top = -1.0
 	var over := _overview()
 	var wide := OVER_NODE.x if over else NODE.x
 	var pitch := wide + (OVER_GAP if over else COL_GAP)
@@ -155,6 +165,59 @@ func _place() -> void:
 		for i in order.size():
 			_heads.append([TechGraph.era_name(order[i]), Vector2(i * pitch, 0.0), wide, TechGraph.era_color(order[i])])
 	_size = Vector2(right, bottom)
+	_place_parts(lay.get("building", []))
+
+
+## The building parts under the tree, a column a kind.
+func _place_parts(cols: Array) -> void:
+	if cols.is_empty():
+		return
+	_build_top = _size.y + BUILD_GAP
+	var top := _build_top + HEAD_H * 2.0
+	var foot := top
+	for i in cols.size():
+		var kind: Dictionary = cols[i]
+		var x := i * (PART.x + PART_GAP)
+		var y := top
+		for nid: String in kind["ids"]:
+			var sz := Vector2(SEAL, SEAL) if _is_hidden(nid) else PART
+			_rects[nid] = Rect2(Vector2(x, y) + (PART - sz) * 0.5, sz)
+			_takes[nid] = TechBuilding.takes(nid)
+			y += PART_ROW
+		_kinds.append([str(kind["name"]), x, int(kind["more"]), y])
+		if int(kind["more"]) > 0:
+			y += HEAD_H
+		foot = maxf(foot, y)
+	_size = Vector2(maxf(_size.x, cols.size() * (PART.x + PART_GAP) - PART_GAP), foot)
+
+
+func _draw_part_heads() -> void:
+	if _build_top < 0.0:
+		return
+	var heading := UiStyle.heading_font()
+	var fs := maxi(8, roundi(TextSize.px(17) * zoom))
+	var fs_kind := maxi(8, roundi(TextSize.px(13.5) * zoom))
+	var at := _screen(Rect2(0.0, _build_top, _size.x, HEAD_H))
+	draw_line(at.position, Vector2(at.end.x, at.position.y), Color(UiStyle.INK_DIM, 0.45), 1.5)
+	draw_string(heading, at.position + Vector2(0.0, fs + 7.0 * zoom), TechGraph.label("building"), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiStyle.INK_HEAD)
+	for k: Array in _kinds:
+		var r := _screen(Rect2(float(k[1]), _build_top + HEAD_H, PART.x, HEAD_H))
+		draw_string(heading, r.position + Vector2(0.0, fs_kind + 6.0 * zoom), str(k[0]), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs_kind, UiStyle.INK_HEAD)
+		if int(k[2]) > 0:
+			var m := _screen(Rect2(float(k[1]), float(k[3]), PART.x, HEAD_H))
+			draw_string(UiStyle.font(), m.position + Vector2(0.0, fs_kind), TechGraph.label("building_more") % int(k[2]), HORIZONTAL_ALIGNMENT_CENTER, m.size.x, fs_kind, UiStyle.INK_DIM)
+
+
+## Is there a building section on this page?
+func has_parts() -> bool:
+	return _build_top >= 0.0
+
+
+## Bring the building parts to the top of the view.
+func show_parts() -> void:
+	if _build_top >= 0.0:
+		pan.y = PAD - _build_top * zoom
+		queue_redraw()
 
 
 ## Size of the drawn page in tree pixels.
@@ -335,6 +398,20 @@ func _two_lines(font: Font, text: String, fsize: int, max_w: float) -> PackedStr
 	return PackedStringArray([text.left(best), text.substr(best + 1)])
 
 
+## Text wrapped at spaces into at most `most` lines; the last is cut short.
+func _lines(font: Font, text: String, fsize: int, max_w: float, most: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	var rest := text
+	while out.size() < most - 1:
+		var two := _two_lines(font, rest, fsize, max_w)
+		if two.is_empty():
+			break
+		out.append(two[0])
+		rest = two[1]
+	out.append(_fit_text(font, rest, fsize, max_w))
+	return out
+
+
 func _fit_text(font: Font, text: String, fsize: int, max_w: float) -> String:
 	if max_w <= 4.0 or font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x <= max_w:
 		return text
@@ -493,7 +570,9 @@ func _draw_card(nid: String, r: Rect2, related: bool) -> void:
 	else:
 		draw_style_box(_box(fill, edge, thick, 7.0 * zoom, lift, shade), r)
 	var inner := r.grow(-(7.0 if key else 4.0) * zoom)
-	var well := Rect2(inner.position + Vector2(2.0, 1.0) * zoom, Vector2.ONE * (inner.size.y - 2.0 * zoom))
+	# (a building part is taller, for its second line; its picture is not)
+	var side := minf(inner.size.y - 2.0 * zoom, NODE.y * zoom - 6.0 * zoom)
+	var well := Rect2(Vector2(inner.position.x + 2.0 * zoom, inner.get_center().y - side * 0.5), Vector2.ONE * side)
 	var slot := UiStyle.art("slot_normal")
 	if slot != null:
 		var sb := UiStyle.art_box("slot_normal")
@@ -528,6 +607,16 @@ func _draw_card(nid: String, r: Rect2, related: bool) -> void:
 	if sub == "" and not (n["common"] as Array).is_empty():
 		sub = "+ " + ", ".join(PackedStringArray(n["common"]))
 	var mid := r.get_center().y
+	if _takes.has(nid):
+		var line := str(_takes[nid])
+		var more := _lines(font, line, fs_small, tw, 3)
+		var top := mid - (fs + more.size() * (fs_small + 3.0)) * 0.5 + fs * 0.82
+		draw_string(bold, Vector2(tx, top), _fit_text(bold, label, fs, tw), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+		var col := Color(COL_SHORT, alpha) if s == TechGraph.SHORT else Color(UiStyle.INK.darkened(0.05), alpha * 0.85)
+		for i in more.size():
+			draw_string(font, Vector2(tx, top + (i + 1) * (fs_small + 3.0)), more[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs_small, col)
+		_draw_tick(nid, r, s, dim)
+		return
 	var two := _two_lines(bold, label, fs, tw)
 	if not two.is_empty():
 		# a name too long for one line takes two and the small line goes
@@ -538,6 +627,11 @@ func _draw_card(nid: String, r: Rect2, related: bool) -> void:
 	else:
 		draw_string(bold, Vector2(tx, mid - fs * 0.22), _fit_text(bold, label, fs, tw), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 		draw_string(font, Vector2(tx, mid + fs * 0.98), _fit_text(font, sub, fs_small, tw), HORIZONTAL_ALIGNMENT_LEFT, -1, fs_small, subcol)
+	_draw_tick(nid, r, s, dim)
+
+
+## The tick on the corner of a box that was made.
+func _draw_tick(nid: String, r: Rect2, s: String, dim: bool) -> void:
 	if s == TechGraph.MADE and not dim and not unread.has(nid):
 		# a tick on the corner: made
 		var c2 := Vector2(r.end.x - 3.0 * zoom, r.position.y + 3.0 * zoom)
@@ -606,6 +700,7 @@ func _draw() -> void:
 		for o in graph["nodes"][selected]["outs"]:
 			related[o] = true
 	_draw_heads()
+	_draw_part_heads()
 	_draw_edges()
 	_draw_pills()
 	var view := Rect2(Vector2.ZERO, size).grow(40.0)

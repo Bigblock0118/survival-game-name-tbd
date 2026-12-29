@@ -14,7 +14,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Kyle's view (2026-12-23, "most drain"): most chains of lakes run on to the sea and a few lakes far inland stay closed.
       Block's recorded decision stands until both agree.
       Options: (a) keep question 640 as it is: only the chains that happen to reach the coast run into the sea; (b) **most drain, a few inland lakes stay closed** (Kyle's view; recommended); (c) every lake drains to the sea.
-      **Answered by Block (2026-12-23, on a card): (b), most drain and a few inland lakes stay closed, agreeing with Kyle; this replaces Block's answer to question 640.** Not built yet.
+      **Answered by Block (2026-12-23, on a card): (b), most drain and a few inland lakes stay closed, agreeing with Kyle; this replaces Block's answer to question 640.**
+      Built (2026-12-28, pull request 1083): about nine lakes in ten now drain to the sea, and a few far inland stay closed.
 
 2452. **What is the sea in its first stage?**
       Options: (a) only a coast and river mouths, the water like lake water; (b) **a coast with beaches, widening river mouths, and salt water that can't be drunk and boils down to salt** (recommended: it gives the sea a use through the salt already built); (c) (b) plus sea fish and shore food at once.
@@ -24,6 +25,9 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2453. **How common is the sea, and how near the start?** Built as a first draft: about a sixth of the 2 km basins are sea, in groups several basins wide, never the start basin or the eight round it, and one basin two out from the start (2 to 5 km away, its direction from the seed) is always sea, so every world has a coast within a long walk.
       Options: (a) **keep it** (recommended, and tune after a playtest); (b) rarer seas, with the one near the start kept; (c) no sea promised near the start; (d) more sea, so the land is broken into large islands.
       **Answered by Block (2026-12-23, on a card): (a), keep it, and tune after a playtest.**
+      **Changed by Kyle after playing (2026-12-28): the ocean takes up more of the map, about 35% ("we need to make the ocean take up more of the map", "lets try 35%"; it was "very hard to find the ocean").**
+      Kyle passed on that Block agrees with this work ("block said we work on this what ever we want").
+      Built as joined-up seas with bays (pull request 1083); the start basin is never sea and the coast nearest the start is still always there.
 
 2454. **How salty is sea water?** Built as a first draft: a container filled from the sea holds the same liquid as a salt spring's brine but weaker (35 g of salt a litre against 80), so a pot of it leaves less than half the salt; it pickles in a brine jar as spring brine does.
       Options: (a) **keep it** (recommended: the coast is a sure source of salt, a spring a richer one); (b) the same strength as a spring; (c) sea water as a liquid of its own that can't go in a brine jar.

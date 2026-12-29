@@ -34,7 +34,7 @@ static func run(t) -> void:
 	page = Journal.page_text(a, 1)
 	t.check(road != "" and side != "" and page.begins_with("[i]%s[/i] %s\n" % [str(Journal.cfg().get("next", "")), road]) and page.find(side) > page.find(road),
 		"the journal leads with the road's next step and puts the newest find's use after it")
-	# The journal shares the HUD hints' steps reached this session: a hafted axe
+	# The journal shares the hints' steps reached this session: a hafted axe
 	# made and then stored doesn't put the hafted step back on top.
 	t._clear_inv()
 	a.give(1, "billet", 1)
@@ -50,11 +50,13 @@ static func run(t) -> void:
 	a.give(1, "billet", 1)
 	var now := ProgressHints.facts(a, 1, {}, {})
 	now["hour"] = 12.0
-	var hud := hints.hint(now)
 	var in_journal := Journal.ladder_suggestion(a, 1, hints.reached)
-	t.check(str(hud.get("id", "")).begins_with("shelter") and in_journal == str(hud.get("text", ""))
+	t.check(hints.hint(now).get("id", "") != "shelter_poles" and in_journal == str(ProgressHints.shelter_hint(now["have"])[1])
 		and Journal.page_text(a, 1, hints.reached).contains(in_journal),
-		"a hafted axe made then put away: the journal follows the HUD on to the shelter (%s / %s)" % [in_journal, hud])
+		"a hafted axe made then put away: the journal goes on to the shelter (%s)" % in_journal)
+	var with_goals := Journal.page_text(a, 1, hints.reached, "Make a hafted tool")
+	t.check(with_goals.contains("Early goals") and with_goals.contains("Make a hafted tool") and with_goals.find(in_journal) < with_goals.find("Early goals"),
+		"the journal lists the early goals under the next step (Block, 2026-12-28)")
 	# Without the session's steps the journal would fall back to the hafted
 	# step (unless a hafted tool is still carried somewhere, such as the belt,
 	# left there by an earlier step in the same shard).

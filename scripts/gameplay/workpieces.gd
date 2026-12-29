@@ -109,7 +109,9 @@ static func offer(a: GameAuthority, pid: int, id: int, piece: Dictionary, spot: 
 	# run of spear shafts takes one choice (Block, 2026-12-19; CraftChoices).
 	# Nothing is started, so E still changes it.
 	var last := CraftChoices.last_pick(a, pid, str(piece["item"]))
-	if choices.size() > 1 and choices.has(last) and not BuildSites.is_big(last) and Crafting.choose(a.entities.get_entity(id), last) == "":
+	if choices.size() > 1 and choices.has(last) and (BuildSites.on_bench(last) or not BuildSites.is_big(last)) and Crafting.choose(a.entities.get_entity(id), last) == "":
+		if BuildSites.on_bench(last):
+			BuildSites.open_bench(a, pid, a.entities.get_entity(id))
 		a.entities.changed(id)
 		a.feedback.emit(pid, again_text(piece["item"], spot.get("where", "down"), last, nm))
 		return {"ok": true, "action": "workpiece", "id": id, "position": pos, "surface": spot["surface"], "recipe": last}
@@ -240,11 +242,17 @@ static func choose(a: GameAuthority, pid: int, id: int, rid: String) -> Dictiona
 	var e := _reach_wp(a, pid, id)
 	if e.is_empty():
 		return a._fail(pid, "")
+	if BuildSites.is_site(e) and str(e["recipe"]) != rid:
+		if not BuildSites.untouched(e):
+			return a._fail(pid, "Work has started on it; finish it or take it apart.")
+		BuildSites.close_bench(e)
 	var why := Crafting.choose(e, rid) if not e.has("in_fire") else "Lift it out of the coals and lay it on an anvil to choose what to make."
 	if why != "":
 		return a._fail(pid, why)
 	if BuildSites.is_big(rid) and not BuildSites.is_site(e) and not Crafting.started(e):
-		return BuildSites.plan(a, pid, id, e, rid)
+		if not BuildSites.on_bench(rid):
+			return BuildSites.plan(a, pid, id, e, rid)
+		BuildSites.open_bench(a, pid, e)
 	ClayForm.face_fire(a, e)
 	e.erase("opt")
 	a.entities.changed(id)
@@ -466,7 +474,7 @@ static func _worn(a: GameAuthority, pid: int, id: int, e: Dictionary, look: Dict
 	elif got == "thin":
 		a.feedback.emit(pid, str(look.get("worn", "You wore that patch thin: a little less quality.")))
 		a.entities.changed(id)
-	return {"ok": false, "reason": "spot"} if got == "" else {"ok": true, "action": "craft", "progress": Crafting.progress(e), "stage": int(e.get("stage", 0)), "move": str(look["move"])}
+	return {"ok": false, "reason": "spot"} if got == "" else {"ok": true, "action": "craft", "progress": Crafting.progress(e), "stage": int(e.get("stage", 0)), "move": str(look["move"]), "of": ProcessSounds.material_of(e)}
 
 
 ## Steps and repair work: one swing (hold LMB on the workpiece) on the
@@ -547,7 +555,7 @@ static func swing(a: GameAuthority, pid: int, id: int, spot := -1, over := false
 	ColdWork.hit(e, sg, maxi(1, step))
 	if iron:
 		IronHeat.after_hit(a, pid, e, sg, maxi(1, step))   # the piece heats in the fire or cools under the hammer (question 99804)
-	var out := {"ok": true, "action": "craft", "progress": Crafting.progress(e), "stage": int(e.get("stage", 0))}
+	var out := {"ok": true, "action": "craft", "progress": Crafting.progress(e), "stage": int(e.get("stage", 0)), "of": ProcessSounds.material_of(e)}
 	if not look.is_empty():
 		out["move"] = str(look["move"])   # its sound and chips
 		out["untidy" if untidy else "tidy"] = true
@@ -785,7 +793,7 @@ static func take_back(a: GameAuthority, pid: int, id: int) -> Dictionary:
 		return a._fail(pid, "")
 	if Smithing.keeps(a, e):
 		return Smithing.lift(a, pid, id, e)   # hammered, burnt or hot metal comes back as it is
-	if Crafting.started(e) or BuildSites.is_site(e):
+	if Crafting.started(e) or (BuildSites.is_site(e) and not BuildSites.untouched(e)):
 		return _abandon(a, pid, id, e)
 	if a.give_stack(pid, e["src"]) == 0:
 		return a._fail(pid, a._room_for(pid, e["src"]["item"]))
@@ -992,7 +1000,7 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 	CraftAgain.note(a, pid, e)
 	out["completed"] = true
 	out["output"] = st
-	var stood := BuildSites.stand(a, pid, e, st.duplicate(true)) if BuildSites.is_site(e) else {}   # it stays where it was put up
+	var stood := BuildSites.stand(a, pid, e, st.duplicate(true)) if BuildSites.is_site(e) and not BuildSites.on_bench(str(e["recipe"])) else {}   # it stays where it was put up
 	var dropped := int(stood.get("item_entity", -1)) if not stood.is_empty() else _give_or_drop(a, pid, st, e["pos"])
 	if dropped >= 0:
 		out["item_entity"] = dropped

@@ -62,6 +62,8 @@ static func _laid(t, a: GameAuthority, site: Vector3i) -> void:
 			continue
 		var r := a.request_place(1, "", _top(t, site))
 		var id := int(r.get("id", -1))
+		if str(r.get("action", "")) == "plan":
+			continue   # all it makes is a big thing: its outline follows the aim (question 109104)
 		if not r.get("ok", false) or str(a.entities.get_entity(id).get("type", "")) != "workpiece":
 			wrong.append("%s: %s" % [item, r.get("reason", r.get("action", ""))])
 		if id >= 0:

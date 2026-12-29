@@ -142,8 +142,6 @@ static func _screen(t) -> void:
 	var window: Vector2i = t.get_root().size
 	t.get_root().size = Vector2i(1920, 1080)
 	var p := InventoryPanel.new()
-	p.persist_goals = false
-	p.goals = ProgressGoals.new()
 	t.get_root().add_child(p)
 	p.setup(t.authority, null)
 	var inv: Dictionary = t.authority.inventory(1)

@@ -52,6 +52,8 @@ const TREAD_RAD_S := 0.6
 const GRIND_RAD_S := 6.0
 ## How fast a fan's crank turns while someone cranks it, radians a second.
 const CRANK_RAD_S := 6.0
+## Machines drawn by the way they face, not by their shaft's line.
+const FACING := ["rope_walk", "bellows", "fan", "conveyor", "elevator"]
 
 var _pieces := {}   # id -> {"parts": [SpinParts state], "rate": float, "kind": String, "type": String}
 var _nets := {}     # DriveTrain.nets cache for the views
@@ -180,6 +182,14 @@ static func _along(frame: Node3D) -> Vector3:
 	return Vector3.RIGHT if frame.basis.x.x + frame.basis.x.z >= 0.0 else Vector3.LEFT
 
 
+## How far the frame of piece or machine `e` is turned: by its yaw, or a quarter
+## turn when its shaft lies along world Z.
+static func turn_of(e: Dictionary) -> float:
+	if Grindstones.is_grindstone(e) or str(e.get("kind", "")) in FACING:
+		return float(e.get("yaw", 0.0))
+	return -PI * 0.5 if str(e.get("axis", "x")) == "z" else 0.0
+
+
 ## Draw piece or machine `e` under `root` (placed at e["pos"]).
 func build(e: Dictionary, root: Node3D) -> void:
 	var id := int(e["id"])
@@ -191,15 +201,14 @@ func build(e: Dictionary, root: Node3D) -> void:
 	if Treadwheels.is_tread(e):
 		# The treadwheel (Block, question 100805 (a)): only the wheel turns,
 		# at a walking pace while someone walks it.
-		if str(e.get("axis", "x")) == "z":
-			frame.rotation.y = -PI * 0.5
+		frame.rotation.y = turn_of(e)
 		frame.add_child(_node("tread.frame", true))
 		frame.add_child(_mover(rec, "tread.wheel", pivot("tread.wheel"), Vector3.RIGHT))
 		_set_rate(rec, TREAD_RAD_S if float(e.get("w", 0.0)) > 0.0 else 0.0)
 	elif Grindstones.is_grindstone(e):
 		# The grindstones (automation step 3): the stone turns while someone
 		# grinds on it; the powered one's stub pulley with it.
-		frame.rotation.y = float(e.get("yaw", 0.0))
+		frame.rotation.y = turn_of(e)
 		var gk := "grind.powered" if Grindstones.powered(e) else "grind.treadle"
 		frame.add_child(_node(gk + ".frame", true))
 		frame.add_child(_mover(rec, gk + ".wheel", pivot(gk + ".wheel"), _along(frame)))
@@ -208,8 +217,7 @@ func build(e: Dictionary, root: Node3D) -> void:
 			frame.add_child(_mover(rec["line"], "grind.powered.stub", pivot("grind.powered.stub"), _along(frame)))
 		_set_rate(rec, GRIND_RAD_S if float(e.get("w", 0.0)) > 0.0 else 0.0)
 	elif DriveTrain.is_drive(e):
-		if str(e.get("axis", "x")) == "z":
-			frame.rotation.y = -PI * 0.5   # local X along world Z
+		frame.rotation.y = turn_of(e)   # local X along world Z
 		match str(e.get("kind", "")):
 			"upright":
 				# An upright shaft turns about its own length (question 100806 (a)).
@@ -284,7 +292,7 @@ func build(e: Dictionary, root: Node3D) -> void:
 				frame.add_child(_node("bearings", true))
 				frame.add_child(_mover(rec, "shaft" + _metal(e), pivot("shaft"), Vector3.RIGHT))
 	else:
-		frame.rotation.y = float(e.get("yaw", 0.0)) if str(e.get("kind", "")) in ["rope_walk", "bellows", "fan", "conveyor", "elevator"] else (-PI * 0.5 if str(e.get("axis", "x")) == "z" else 0.0)
+		frame.rotation.y = turn_of(e)
 		match str(e.get("kind", "")):
 			"stamp_mill":
 				frame.add_child(_node("stamp.frame", true))

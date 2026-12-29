@@ -107,6 +107,8 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> bool:
 		e.erase("sea_goal")
 		_rest(a, e)
 		return true
+	if SeaPlaceLife.step_seal(a, e, s, dt):
+		return true   # feeding over a fishing bank, far from any beach
 	if haul == "sea":
 		_swim_out(a, e, s, dt, near_m, flee_m)
 		return true
@@ -315,11 +317,26 @@ static func sea_spot(a: GameAuthority, from: Vector3) -> Variant:
 static func shore_spot(a: GameAuthority, e: Dictionary, from: Vector3) -> Variant:
 	var id := int(e.get("id", 0))
 	var back := -_seaward(a, from)
+	var far := Sea.shore_dist(a.world, from.x, from.z)
 	for t in 6:
 		var dir := back.rotated((WorldGenerator.hash3(id, t, floori(a.clock.hours), SALT + 1) - 0.5) * 1.4)
-		var d := maxf(2.0, Sea.shore_dist(a.world, from.x, from.z) * -1.0) + 2.0 + 4.0 * WorldGenerator.hash3(id, t, 1, SALT + 1)
-		var x := from.x + dir.x * d
-		var z := from.z + dir.y * d
+		# In along that way till it stands up the beach: the shore is seldom
+		# as far off as Sea.shore_dist says, since it counts bays and river
+		# mouths too (a seal stayed out for good off a wide shallow).
+		var want := 1.0 + 4.0 * WorldGenerator.hash3(id, t, 1, SALT + 1)
+		var d := 0.0
+		var sd := far
+		var x := from.x
+		var z := from.z
+		for i in 16:
+			d += maxf(1.0, sd * -0.6)
+			x = from.x + dir.x * d
+			z = from.z + dir.y * d
+			sd = Sea.shore_dist(a.world, x, z)
+			if sd >= want:
+				break
+		if sd < want:
+			continue
 		if not a.world.region_ready(Vector2i(floori(x / VoxelDefs.CHUNK), floori(z / VoxelDefs.CHUNK))):
 			continue
 		# Coast ground, colony or not: one already swimming here hauls out
