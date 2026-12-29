@@ -47,6 +47,7 @@ const FRESH_STEPS := [
 	"smoke_regions", "test_save_load",
 	# Found steps that the fifth shard put behind steps which change the shared world.
 	"smoke_mud_topsoil", "smoke_settlement_growth",
+	"smoke_flat_bough_roof", "smoke_seals", "smoke_sea_places",
 ]
 
 var fixture_world: VoxelWorld
