@@ -9,6 +9,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **As built until a playtest (Block's rule, 2026-12-24).**
 
 130802. **Should the see-through preview show a refused earth block in red?**
-      The preview checks only the shapes' support rule, so it shows green for an earth block over a too wide gap until the click refuses it.
-      Options: (a) **make the preview match the refusal** in a small follow-up; (b) leave it, the refusal line already says why.
+      Plain blocks had no preview at all, only building pieces did, so an earth block over a too wide gap showed nothing until the click refused it.
+      Options: (a) **preview it, green or red with the reason, where earth is aimed at an empty cell over open air**; (b) leave it, the refusal line already says why.
       Recommended: (a), so the picture never promises what the click refuses.
+      **Built as draft pull request 1314 on the coordinator's pick, not a decision by Block or Kyle (2026-12-29); stays open until Block looks at the pictures and agrees.**
