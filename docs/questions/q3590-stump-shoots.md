@@ -1,5 +1,7 @@
 # Questions 3590 to 3599
 
+Unanswered questions here are open as issue #1235: answer there.
+
 Raised while building stump coppice shoots (Block's answer to question 3532, 2026-12-23: "after a few game seasons the stump sends up shoots that can be cut again, as coppice").
 Each stays open until Block or Kyle answers it; the build uses the suggestion meanwhile, and each number is a data value or one check, easy to change.
 Answered questions stay, marked answered, so their numbers are never reused.

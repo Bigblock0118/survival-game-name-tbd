@@ -4,10 +4,14 @@ extends PanelContainer
 ##   Drag a slot onto another: move, merge or swap. Ctrl+drag: move one.
 ##   Shift+click: send the stack between hotbar and basket.
 ##   Right-click: split the stack in half into a free slot.
-##   Drag onto "Drop on the ground" to drop it. Hover for the details.
+##   Drag onto the "Drop item" square, or off the screen, to drop it.
+##   While a stack is carried, slots that would refuse it dim and the ones made
+##   for it light up (DragHints); right-click puts one down and keeps the rest.
+##   Hover for the details; hover the load to see what weighs most.
 ##   Opened from placed storage (E on a basket or box), it also shows the
 ##   storage's slot grid on top ("store:N"); shift-click moves stacks between
-##   the storage and what you carry.
+##   the storage and what you carry, and "Put matching away" sends all you carry
+##   of what it already holds (PutAway).
 ## Every change goes through GameAuthority requests.
 
 var authority: GameAuthority
@@ -23,15 +27,43 @@ var _back_placement: Label
 var _basket_tip_seen := false
 var _pack_grid: GridContainer
 var _pack_title: Label
+var _bag_row: BagRow          # the basket-first switch and filter
 var _pouch_grid: GridContainer   # slots of the pouches on the belt (Block, Q45)
 var _pouch_title: Label
 var _hotbar_row: HBoxContainer
-var _load: Label
+var _load: Button            # the load line; pointing at it shows the heaviest stacks
 var _hint: Label             # the how-to line under the title (InventoryPad swaps it for the pad's)
+var _scroll: FitScroll       # everything under that line, scrolled when the screen is too small
+var _pack_scroll: FitScroll  # the basket and pouches, when they are more than fit
+var _store_scroll: FitScroll # the open box's slots, the same
+var _main_col: VBoxContainer
 var _drop: DropZone
 ## Size of the reading text (Surroundings, goals, item details).
 const INFO_FONT := 14
+## Room left round the panel at the screen's edges.
+const MARGIN := 8.0
+## The slots you carry things in are bigger than the worn ones: they are what
+## the screen is for (Block, 2026-12-28).
+const CARRY_SLOT := 76.0
+## ...drawn smaller when packs, pouches or an open box stack up more than
+## two rows of them, so the hotbar stays on the screen.
+const SMALL_SLOT := 62.0
+## A pack or box bigger than the room left scrolls in its own list, never
+## showing less than this, so later packs of any size need no new layout
+## (Block, 2026-12-28).
+const LEAST_LIST := 140.0
+## The "Drop item" square, between 1.5 and 2 slots a side.
+const DROP_SIDE := 128.0
+## The figure's column.
+const SIDE_WIDTH := 350.0
 
+var _dragging := {}           # the drag data of a slot of ours being dragged
+var _let_go_off := false      # its button came up outside the panel
+var _hint_from := ""          # the slot a stack is carried from (mouse or pad)
+var _hint_count := -1
+var _heavy_shown := false
+
+var _title: Label             # the hovered item's name, over its details
 var _details: Label
 ## Uses and field guide links under the details (ItemUses; asked for by Block,
 ## 2026-12-18). A click on a link asks main to open the guide on that page.
@@ -42,6 +74,7 @@ signal guide_requested(page: String)
 signal play_requested()
 var _store_box: VBoxContainer
 var _store_title: Label
+var _put_away: Button
 var _store_grid: GridContainer
 var _store_item := ""
 var _shown_store := -1
@@ -54,7 +87,15 @@ var _board: Button   # "Get in" a dugout canoe (Canoes; Block, question 3531)
 var _you: EquipmentView
 ## Weather, temperature, date, season, region and structure status
 ## (Surroundings; Block's shelter decisions, "Player feedback").
-var _surround: Label
+var _glance: GlanceBar        # time, season, weather, wind, temperature, shelter
+var _vitals: VitalsSheet      # your body in exact figures
+var _surround: RichTextLabel  # what is acting on you now
+var _shelter: Label           # what would make this shelter better, and your camp
+var _shelter_btn: Button
+var shelter_open := false     # every shelter need listed
+var _numbers_btn: Button
+var numbers_open := false     # the working-out of the hovered item's quality
+var _surround_full := ""      # the whole report in words
 var _surround_t := 0.0
 var goals: ProgressGoals    # set by main: the local player's early goals
 var goals_open := true      # the goals list unfolded (kept in user://settings.cfg)
@@ -73,69 +114,93 @@ func setup(a: GameAuthority, p: Player) -> void:
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 10)
 	add_child(outer)
-	var title := Label.new()
-	title.text = "Inventory"
-	title.add_theme_font_size_override("font_size", 20)
-	title.add_theme_font_override("font", UiStyle.heading_font())
-	outer.add_child(title)
+	outer.add_child(UiStyle.title("Inventory"))
 	_hint = Label.new()
 	var hint := _hint
-	hint.text = "Drag to move  ·  Ctrl+drag moves one  ·  Shift+click: hotbar <-> basket (or <-> open storage), clothing on and off  ·  Right-click splits  ·  Tab / Esc closes"
+	hint.text = "Drag: move, join, or drop off screen  ·  Ctrl+drag: just one  ·  Shift+click: send across, or put on  ·  Right-click: split, or put one down while dragging  ·  Tab / Esc closes"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	outer.add_child(hint)
 	KeyBinds.label(hint, hint.text)   # the keys the player put them on
+	# The title and the hint stay put; the rest scrolls if it can't all show.
+	_scroll = FitScroll.new()
+	outer.add_child(_scroll)
+	var body := _scroll.body
+	body.add_theme_constant_override("separation", 10)
+	body.minimum_size_changed.connect(func() -> void: _fit.call_deferred())
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 22)
-	outer.add_child(cols)
-	# You: the body with the wear slots beside it (EquipmentView).
+	body.add_child(cols)
+	# Three columns (Block, 2026-12-28): your figure at the top left, what you
+	# carry in the middle with the words above it and the hotbar at the bottom,
+	# and the hovered item's details down the right.
 	var you_col := VBoxContainer.new()
-	you_col.add_child(_caption("Worn (drag clothing onto a slot)"))
+	you_col.add_theme_constant_override("separation", 8)
+	cols.add_child(you_col)
+	you_col.add_child(_caption("Worn"))
+	# You: the body with the wear slots beside it (EquipmentView).
 	_you = EquipmentView.new()
 	_you.build(_new_slot)
 	you_col.add_child(_you)
-	# Surroundings and goals run across the whole panel under the columns
-	# (Block, after the M6 playtest: the narrow column was hard to read).
-	var info := HBoxContainer.new()
-	info.add_theme_constant_override("separation", 22)
-	var sur_col := VBoxContainer.new()
-	sur_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sur_col.size_flags_stretch_ratio = 1.6
-	info.add_child(sur_col)
-	sur_col.add_child(_caption("Surroundings"))
-	_surround = Label.new()
-	_surround.add_theme_font_size_override("font_size", INFO_FONT)
-	_surround.add_theme_constant_override("line_spacing", 2)
-	_surround.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_surround.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sur_col.add_child(_surround)
-	var goal_col := VBoxContainer.new()
-	goal_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_child(goal_col)
+	you_col.add_child(HSeparator.new())
+	you_col.add_child(_caption("Shelter and camp"))
+	_shelter = Label.new()
+	_shelter.add_theme_font_size_override("font_size", INFO_FONT)
+	_shelter.add_theme_constant_override("line_spacing", 2)
+	_shelter.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_shelter.custom_minimum_size.x = SIDE_WIDTH
+	you_col.add_child(_shelter)
+	_shelter_btn = _fold_button(func() -> void:
+		shelter_open = not shelter_open
+		refresh_surroundings())
+	you_col.add_child(_shelter_btn)
 	# Current goals (ProgressGoals; Block, M6 playtest): folds away on its header.
-	_goals_btn = Button.new()
-	_goals_btn.flat = true
-	_goals_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_goals_btn.add_theme_font_size_override("font_size", 14)
-	_goals_btn.pressed.connect(func():
+	_goals_btn = _fold_button(func() -> void:
 		goals_open = not goals_open
 		_save_goals_open()
 		refresh_goals())
-	goal_col.add_child(_goals_btn)
+	you_col.add_child(_goals_btn)
 	_goals = Label.new()
 	_goals.add_theme_font_size_override("font_size", INFO_FONT)
 	_goals.add_theme_constant_override("line_spacing", 2)
 	_goals.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_goals.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	goal_col.add_child(_goals)
+	_goals.custom_minimum_size.x = SIDE_WIDTH
+	you_col.add_child(_goals)
 	var cf := ConfigFile.new()
 	if cf.load(Units.SETTINGS_PATH) == OK:
 		goals_open = bool(cf.get_value(ProgressHints.SECTION, "goals_open", true))
 	refresh_goals()
-	cols.add_child(you_col)
+	var main_col := VBoxContainer.new()
+	main_col.add_theme_constant_override("separation", 6)
+	cols.add_child(main_col)
+	_main_col = main_col
+	_glance = GlanceBar.new()
+	main_col.add_child(_glance)
+	_vitals = VitalsSheet.new()
+	main_col.add_child(_vitals)
+	_surround = RichTextLabel.new()
+	_surround.bbcode_enabled = true
+	_surround.fit_content = true
+	_surround.scroll_active = false
+	_surround.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_surround.add_theme_font_size_override("normal_font_size", INFO_FONT)
+	_surround.add_theme_color_override("default_color", UiStyle.TEXT)
+	_surround.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# A starting width, or the first measure wraps a word a line and comes out
+	# thousands of pixels tall (the screen opened off centre).
+	_surround.custom_minimum_size.x = 660
+	main_col.add_child(_surround)
+	# Your slots, framed, in the middle of what is left, the hotbar last of all.
+	var space := Control.new()
+	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main_col.add_child(space)
+	var bag := PanelContainer.new()
+	bag.add_theme_stylebox_override("panel", HUD.panel_style(Color(0, 0, 0, 0.3)))
+	bag.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	main_col.add_child(bag)
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 8)
-	cols.add_child(left)
+	bag.add_child(left)
 	# Open storage (a placed basket or box): its slot grid on top.
 	_store_box = VBoxContainer.new()
 	_store_box.add_theme_constant_override("separation", 4)
@@ -174,76 +239,113 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_board.focus_mode = Control.FOCUS_NONE
 	_board.pressed.connect(_on_board)
 	store_head.add_child(_board)
+	_put_away = Button.new()
+	_put_away.text = "Put matching away"
+	_put_away.tooltip_text = "Everything you carry that this already holds goes into it. Tools stay with you."
+	_put_away.focus_mode = Control.FOCUS_NONE
+	_put_away.pressed.connect(_on_put_away)
+	store_head.add_child(_put_away)
 	_store_grid = GridContainer.new()
 	_store_grid.add_theme_constant_override("h_separation", 4)
 	_store_grid.add_theme_constant_override("v_separation", 4)
-	_store_box.add_child(_store_grid)
+	_store_scroll = _list()
+	_store_box.add_child(_store_scroll)
+	_store_scroll.body.add_child(_store_grid)
 	_store_box.add_child(HSeparator.new())
 	_store_box.visible = false
-	# Back + basket.
+	# Back, off-hand and map, with the square to drop things on at the right.
 	var back_row := HBoxContainer.new()
 	back_row.add_theme_constant_override("separation", 12)
 	left.add_child(back_row)
 	var back_col := VBoxContainer.new()
 	back_row.add_child(back_col)
 	back_col.add_child(_caption("Back"))
-	_back = _new_slot("back:0")
-	back_col.add_child(_back)
+	var back_line := HBoxContainer.new()
+	back_line.add_theme_constant_override("separation", 8)
+	back_col.add_child(back_line)
+	_back = _new_slot("back:0", "", CARRY_SLOT)
+	back_line.add_child(_back)
+	var set_col := VBoxContainer.new()
+	back_line.add_child(set_col)
 	_set_back_down = Button.new()
 	_set_back_down.text = "Set it down"
 	_set_back_down.tooltip_text = "Aim at clear ground before opening inventory. Place your back container there with everything inside."
 	_set_back_down.focus_mode = Control.FOCUS_NONE
 	_set_back_down.pressed.connect(_on_set_back_down)
-	back_col.add_child(_set_back_down)
+	set_col.add_child(_set_back_down)
 	_back_placement = Label.new()
 	_back_placement.add_theme_font_size_override("font_size", 12)
-	_back_placement.custom_minimum_size.x = 108
+	_back_placement.custom_minimum_size.x = 130
 	_back_placement.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	back_col.add_child(_back_placement)
+	set_col.add_child(_back_placement)
 	var off_col := VBoxContainer.new()
 	back_row.add_child(off_col)
 	var off_cap := _caption("")
 	KeyBinds.label(off_cap, "Off-hand (F)")
 	off_col.add_child(off_cap)
-	off_col.add_child(_new_slot("offhand:0"))
+	off_col.add_child(_new_slot("offhand:0", "", CARRY_SLOT))
 	# The map slot (Block, 2026-12-22): a bark or slab map here is the
 	# minimap and stays with you when you die.
 	var map_col := VBoxContainer.new()
 	back_row.add_child(map_col)
 	map_col.add_child(_caption("Map"))
-	var map_slot := _new_slot(Inventory.MAP_SLOT)
+	var map_slot := _new_slot(Inventory.MAP_SLOT, "", CARRY_SLOT)
 	map_slot.tooltip_text = "Map slot: a birch bark or wooden slab map here marks itself as you walk and shows as a minimap. It stays with you when you die."
 	map_col.add_child(map_slot)
-	var pack_col := VBoxContainer.new()
-	back_row.add_child(pack_col)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back_row.add_child(gap)
+	_drop = DropZone.new()
+	_drop.panel = self
+	_drop.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	back_row.add_child(_drop)
+	# The basket and pouches sit directly above the hotbar, column over column.
+	_pack_scroll = _list()
+	left.add_child(_pack_scroll)
+	var pack_col := _pack_scroll.body
+	# The kept kinds wrap once laid out, which makes this list taller.
+	pack_col.minimum_size_changed.connect(func() -> void: _fit.call_deferred())
+	var pack_head := HBoxContainer.new()
+	pack_head.add_theme_constant_override("separation", 16)
+	pack_col.add_child(pack_head)
 	_pack_title = _caption("Basket")
-	pack_col.add_child(_pack_title)
+	pack_head.add_child(_pack_title)
+	_bag_row = BagRow.new(self)
+	pack_head.add_child(_bag_row)
 	_pack_grid = GridContainer.new()
-	_pack_grid.columns = 6
+	_pack_grid.columns = 8
 	_pack_grid.add_theme_constant_override("h_separation", 4)
 	_pack_grid.add_theme_constant_override("v_separation", 4)
 	pack_col.add_child(_pack_grid)
 	_pouch_title = _caption("Belt pouches")
 	pack_col.add_child(_pouch_title)
 	_pouch_grid = GridContainer.new()
-	_pouch_grid.columns = 6
+	_pouch_grid.columns = 8
 	_pouch_grid.add_theme_constant_override("h_separation", 4)
 	_pouch_grid.add_theme_constant_override("v_separation", 4)
 	pack_col.add_child(_pouch_grid)
-	# Hotbar.
-	left.add_child(_caption("Hotbar (1-8 to hold)"))
+	# Hotbar, with what you carry altogether.
+	var bar_head := HBoxContainer.new()
+	bar_head.add_theme_constant_override("separation", 6)
+	left.add_child(bar_head)
+	var bar_cap := _caption("Hotbar (1-8 to hold)")
+	bar_cap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar_head.add_child(bar_cap)
+	_load = Button.new()
+	_load.flat = true
+	_load.focus_mode = Control.FOCUS_NONE
+	_load.icon = GlanceIcons.icon("load")
+	_load.add_theme_constant_override("icon_max_width", 20)
+	_load.add_theme_font_size_override("font_size", INFO_FONT)
+	_load.mouse_entered.connect(show_heavy.bind(true))
+	_load.mouse_exited.connect(show_heavy.bind(false))
+	bar_head.add_child(_load)
 	_hotbar_row = HBoxContainer.new()
 	_hotbar_row.add_theme_constant_override("separation", 4)
 	left.add_child(_hotbar_row)
 	var inv := authority.inventory(pid)
 	for i in Inventory.hotbar_size(inv):
-		_hotbar_row.add_child(_new_slot("hotbar:%d" % i, str(i + 1)))
-	_load = Label.new()
-	_load.add_theme_font_size_override("font_size", 13)
-	left.add_child(_load)
-	_drop = DropZone.new()
-	_drop.panel = self
-	left.add_child(_drop)
+		_hotbar_row.add_child(_new_slot("hotbar:%d" % i, str(i + 1), CARRY_SLOT))
 	# Details.
 	var dp := PanelContainer.new()
 	dp.add_theme_stylebox_override("panel", HUD.panel_style(Color(0, 0, 0, 0.3)))
@@ -259,7 +361,20 @@ func setup(a: GameAuthority, p: Player) -> void:
 	var dbox := VBoxContainer.new()
 	dbox.add_theme_constant_override("separation", 8)
 	dp.add_child(dbox)
+	_title = Label.new()
+	_title.add_theme_font_override("font", UiStyle.heading_font())
+	_title.add_theme_font_size_override("font_size", 18)
+	_title.add_theme_color_override("font_color", UiStyle.ACCENT)
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_title.custom_minimum_size = Vector2(380, 0)
+	_title.visible = false
+	dbox.add_child(_title)
 	dbox.add_child(_details)
+	_numbers_btn = _fold_button(func() -> void:
+		numbers_open = not numbers_open
+		_show_details())
+	_numbers_btn.visible = false
+	dbox.add_child(_numbers_btn)
 	_uses = RichTextLabel.new()
 	_uses.bbcode_enabled = true
 	_uses.fit_content = true
@@ -272,23 +387,34 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_uses.meta_underlined = true
 	_uses.meta_clicked.connect(func(meta): guide_requested.emit(str(meta)))
 	dbox.add_child(_uses)
-	outer.add_child(HSeparator.new())
-	outer.add_child(info)
 	visible = false
 	add_child(InventoryPad.new(self))   # picking up and moving stacks with a pad
+
+
+## A flat text button that shows or folds away more words.
+func _fold_button(pressed: Callable) -> Button:
+	var b := Button.new()
+	b.flat = true
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", INFO_FONT)
+	b.pressed.connect(pressed)
+	return b
 
 
 func _caption(t: String) -> Label:
 	var l := Label.new()
 	l.text = t
-	l.add_theme_font_size_override("font_size", 13)
-	l.modulate = Color(1, 1, 1, 0.8)
+	l.add_theme_font_override("font", UiStyle.heading_font())
+	l.add_theme_font_size_override("font_size", 15)
+	l.add_theme_color_override("font_color", UiStyle.ACCENT)
 	return l
 
 
-func _new_slot(addr: String, hint := "") -> ItemSlot:
+func _new_slot(addr: String, hint := "", side := ItemSlot.SIZE) -> ItemSlot:
 	var s := ItemSlot.new().setup(addr, true, hint)
-	s.slot_dropped.connect(_on_dropped)
+	s.set_side(side)
+	s.slot_dropped.connect(_on_let_go)
 	s.slot_clicked.connect(_on_clicked)
 	s.slot_hovered.connect(_on_hover)
 	_slots[addr] = s
@@ -342,11 +468,81 @@ func open() -> void:
 	refresh()
 	refresh_goals()   # filled before it shows, not a second later with old goals (playtest finding 25)
 	_surround_t = 0.0
+	if not visible:
+		UiSounds.play(self, "ui_bag")
 	visible = true
+	_scroll.scroll_vertical = 0
+	_scroll.scroll_horizontal = 0
+	_place()
+	if not get_viewport().size_changed.is_connected(_place):
+		get_viewport().size_changed.connect(_place)
+
+
+## Sized to the window and centred, but never past the top or left edge (the
+## title was cut off).
+func _place() -> void:
+	if not visible:
+		return
+	position = Vector2(MARGIN, MARGIN)
+	var k := PanelFit.factor(get_viewport_rect().size - Vector2(MARGIN, MARGIN) * 2.0)
+	scale = Vector2(k, k)
+	_fit()
+	position = ((get_viewport_rect().size - size * k) * 0.5).round().max(position)
+
+
+## No taller or wider than the screen from where the panel stands: what
+## doesn't fit is scrolled. It doesn't move, so slots stay under the mouse.
+func _fit() -> void:
+	if not visible or not is_inside_tree():
+		return
+	var room := (get_viewport_rect().size - Vector2(MARGIN, MARGIN) - position) / scale.x
+	var around := get_theme_stylebox("panel").get_minimum_size()
+	around.y = get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
+	_fit_lists(room.y - around.y)
+	_scroll.fit(room - around)
 	size = get_combined_minimum_size()
-	# Centred, but never above the top edge (the title was cut off).
-	position = ((get_viewport_rect().size - size) * 0.5).round()
-	position.y = maxf(position.y, 8.0)
+
+
+## The pack's and the open box's lists get the height the middle column has
+## left over; if both want more, they share it. `tall` is the body's room.
+func _fit_lists(tall: float) -> void:
+	var boxed := _store_box.visible
+	var used := _pack_scroll.get_combined_minimum_size().y
+	if boxed:
+		used += _store_scroll.get_combined_minimum_size().y
+	var spare := tall - (_main_col.get_combined_minimum_size().y - used)
+	var pack := _pack_scroll.body.get_combined_minimum_size().y
+	var box := _store_scroll.body.get_combined_minimum_size().y if boxed else 0.0
+	var pack_room := pack
+	var box_room := box
+	if pack + box > spare:
+		if pack <= spare * 0.5:
+			box_room = spare - pack
+		elif box <= spare * 0.5:
+			pack_room = spare - box
+		else:
+			pack_room = spare * 0.5
+			box_room = spare * 0.5
+	for pair: Array in [[_pack_scroll, pack_room], [_store_scroll, box_room]]:
+		var list: FitScroll = pair[0]
+		list.fit(Vector2(10000.0, floorf(pair[1])))
+
+
+## A list that scrolls on its own inside the panel.
+func _list() -> FitScroll:
+	var list := FitScroll.new()
+	list.least = Vector2(0, LEAST_LIST)
+	return list
+
+
+## Scroll every list round `c` so it shows, and return how far that moved it.
+func reveal(c: Control) -> Vector2:
+	var moved := _pack_scroll.reveal(c) + _store_scroll.reveal(c)
+	# The outer scroll can't look inside a list: it shows the list itself.
+	for list: FitScroll in [_pack_scroll, _store_scroll]:
+		if list.is_ancestor_of(c):
+			return moved + _scroll.reveal(list)
+	return moved + _scroll.reveal(c)
 
 
 ## Open on placed storage (E on it): its grid shows above your own.
@@ -407,8 +603,9 @@ func refresh() -> void:
 			_slots.erase((c as ItemSlot).addr)
 			c.free()
 		for i in n:
-			_pack_grid.add_child(_new_slot("pack:%d" % i))
+			_pack_grid.add_child(_new_slot("pack:%d" % i, "", CARRY_SLOT))
 	_pack_title.text = "Basket (%d slots)" % n if n > 0 else "No basket worn: put one on the Back slot"
+	_bag_row.show_for(inv)
 	# Pouch slots depend on the pouches hanging on the belt.
 	var pn := Belt.pouch_slots(inv).size()
 	if _pouch_grid.get_child_count() != pn:
@@ -416,10 +613,24 @@ func refresh() -> void:
 			_slots.erase((c as ItemSlot).addr)
 			c.free()
 		for i in pn:
-			_pouch_grid.add_child(_new_slot("pouch:%d" % i))
+			_pouch_grid.add_child(_new_slot("pouch:%d" % i, "", CARRY_SLOT))
 	_pouch_title.text = "Belt pouches (%d slots, small items)" % pn
 	_pouch_title.visible = pn > 0
 	_pouch_grid.visible = pn > 0
+	# A box or basket that is open takes the place of the words above.
+	for c: Control in [_glance, _vitals, _surround]:
+		c.visible = not _store_box.visible
+	_pack_grid.columns = 8 if n <= 16 else 10
+	_pouch_grid.columns = 8 if pn <= 16 else 10
+	var rows := ceili(n / float(_pack_grid.columns)) + ceili(pn / float(_pouch_grid.columns))
+	if _store_box.visible:
+		rows += ceili(_store_grid.get_child_count() / float(_store_grid.columns))
+	var side := CARRY_SLOT if rows <= 2 else SMALL_SLOT
+	for addr: String in _slots:
+		if not (addr.begins_with("worn:") or addr.begins_with("belt:")):
+			(_slots[addr] as ItemSlot).set_side(side)
+	var square := DROP_SIDE if rows <= 2 else SMALL_SLOT * 1.75
+	_drop.custom_minimum_size = Vector2(square, square)
 	_you.refresh(inv, authority.body_of(pid), EquipmentView.totals_text(authority.vitals(pid), Inventory.worn_stacks(inv)), authority.look_of(pid))
 	_you.set_wet(WetLook.share(authority.vitals(pid)))
 	refresh_surroundings()
@@ -429,11 +640,15 @@ func refresh() -> void:
 		var slot: ItemSlot = _slots[addr]
 		slot.store_id = _shown_store
 		slot.show_stack(Inventory.get_slot(inv, addr), addr == sel)
+	_follow_drag()
+	if _hint_from != "":
+		show_hints(_hint_from, _hint_count)
+	if _heavy_shown:
+		show_heavy(true)
 	var w := authority.carry_kg(pid)
-	_load.text = "Load %s   speed %s%s" % [Units.mass(w), Percent.of(authority.speed_factor(pid)),
-		"" if authority.can_sprint(pid) else "   (too heavy to sprint)"]
+	_load.text = HUD.load_text(w, authority.load_speed_factor(pid), authority.can_sprint_load(pid), authority.heavy_kg())
 	_show_details()
-	size = get_combined_minimum_size()
+	_fit()
 
 
 ## Rebuild the storage grid when what is open changes.
@@ -451,7 +666,7 @@ func _refresh_store(inv: Dictionary) -> void:
 		if item != "":
 			_store_grid.columns = Storage.grid_of(e).x
 			for i in store.size():
-				_store_grid.add_child(_new_slot("store:%d" % i))
+				_store_grid.add_child(_new_slot("store:%d" % i, "", CARRY_SLOT))
 	_store_box.visible = item != ""
 	if item != "":
 		var g := Storage.grid_of(e)
@@ -473,6 +688,20 @@ func _on_dropped(from: String, to: String, count: int, selection: Dictionary) ->
 	refresh()
 
 
+## A stack let go on a slot. Two parts that join go to the two hands and the
+## screen closes (JoinPartner); anything else moves as usual, saying why when
+## the two would join but can't yet.
+func _on_let_go(from: String, to: String, count: int, selection: Dictionary) -> void:
+	if not JoinPartner.pair(authority, pid, from, to).is_empty():
+		var why := JoinPartner.why_not(authority, pid, from, to)
+		if why == "":
+			authority.request_join_parts(pid, from, to)
+			play_requested.emit()
+			return
+		authority.feedback.emit(pid, why)
+	_on_dropped(from, to, count, selection)
+
+
 func _on_clicked(addr: String, button: int, shift: bool, _ctrl: bool) -> void:
 	var inv := authority.inventory_view(pid)
 	var slot: ItemSlot = _slots[addr]
@@ -483,7 +712,7 @@ func _on_clicked(addr: String, button: int, shift: bool, _ctrl: bool) -> void:
 	if shift:
 		authority.request_quick_move(pid, addr, chosen)
 	elif button == MOUSE_BUTTON_RIGHT and int(st["count"]) > 1:
-		var free := _free_slot(inv, Inventory.area_of(addr))
+		var free := _free_slot(inv, Inventory.area_of(addr), st)
 		if free == "":
 			authority.feedback.emit(pid, "No free slot to split into.")
 		else:
@@ -493,19 +722,144 @@ func _on_clicked(addr: String, button: int, shift: bool, _ctrl: bool) -> void:
 	refresh()
 
 
-## First empty slot, preferring the same area.
-func _free_slot(inv: Dictionary, area: String) -> String:
+## First empty slot that takes half of `st`, preferring the same area. It stays
+## on its own side: what you carry isn't split into the store that is open.
+static func _free_slot(inv: Dictionary, area: String, st: Dictionary) -> String:
+	var half := st.duplicate()
+	half["count"] = maxi(1, int(st["count"]) / 2)
 	var order := Inventory.addresses(inv)
 	order.sort_custom(func(a: String, b: String) -> bool:
 		return int(Inventory.area_of(a) == area) > int(Inventory.area_of(b) == area))
 	for a in order:
-		if a != "back:0" and Inventory.get_slot(inv, a) == null:
+		if a != "back:0" and (Inventory.area_of(a) == "store") == (area == "store") and Inventory.get_slot(inv, a) == null and Inventory.refuse(inv, a, half) == "":
 			return a
 	return ""
 
 
 func drop_from(addr: String, count: int) -> void:
 	authority.request_drop(pid, addr, count, Player.set_down_at({}, player.position, player.look_dir()))
+	refresh()
+
+
+## Dragging a slot off the screen drops it (Block, 2026-12-28). Only a button
+## that came up out there does: a drag cancelled or closed keeps the item.
+func _input(event: InputEvent) -> void:
+	var m := event as InputEventMouseButton
+	if m == null or _dragging.is_empty():
+		return
+	if m.button_index == MOUSE_BUTTON_RIGHT:
+		get_viewport().set_input_as_handled()   # let through, it would cancel the drag
+		if m.pressed:
+			var at := get_global_transform() * (make_input_local(m) as InputEventMouseButton).position
+			if _drop.get_global_rect().has_point(at):
+				drop_from(str(_dragging["slot_from"]), 1)
+			else:
+				_put_one_down(_slot_at(at))
+		return
+	if m.pressed or m.button_index != MOUSE_BUTTON_LEFT:
+		return
+	_let_go_off = not Rect2(Vector2.ZERO, size).has_point((make_input_local(m) as InputEventMouseButton).position)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_BEGIN:
+		var data: Variant = get_viewport().gui_get_drag_data()
+		var ours: bool = visible and data is Dictionary and (data as Dictionary).has("slot_from")
+		_dragging = data if ours else {}
+		_let_go_off = false
+		if ours:
+			show_hints(str(_dragging["slot_from"]), int(_dragging["count"]))
+	elif what == NOTIFICATION_DRAG_END and not _dragging.is_empty():
+		if visible and _let_go_off and not get_viewport().gui_is_drag_successful():
+			drop_from(str(_dragging["slot_from"]), int(_dragging["count"]))
+		_dragging = {}
+		show_hints("")
+
+
+## The slot drawn at `at`, not one scrolled out of its list.
+func _slot_at(at: Vector2) -> ItemSlot:
+	for addr: String in _slots:
+		var slot: ItemSlot = _slots[addr]
+		if not slot.is_visible_in_tree() or not slot.get_global_rect().has_point(at):
+			continue
+		var shown := true
+		for list: FitScroll in [_pack_scroll, _store_scroll]:
+			if list.is_ancestor_of(slot) and not list.get_global_rect().has_point(at):
+				shown = false
+		if shown:
+			return slot
+	return null
+
+
+## Right-click while dragging: one of the carried stack goes into `to`.
+func _put_one_down(to: ItemSlot) -> void:
+	var from := str(_dragging.get("slot_from", ""))
+	var source := _slots.get(from) as ItemSlot
+	if to == null or to.addr == from or source == null or source.stack == null:
+		return
+	var only := int(_dragging["count"]) == 1
+	_dragging["item"] = str(source.stack["item"])
+	_dragging["stale"] = true
+	_on_dropped(from, to.addr, 1, {"store": int(_dragging.get("store", -1)), "target_store": to.store_id,
+		"from": str(_dragging.get("from_key", "")), "to": to.shown_key})
+	if only and not _dragging.is_empty():
+		get_viewport().gui_cancel_drag()
+
+
+## The stack being dragged can change under the cursor (our own right clicks,
+## spoilage, a co-op partner): end the drag if it is gone, else take its new key
+## and redraw what follows the cursor.
+func _follow_drag() -> void:
+	if not _dragging.has("item"):
+		return
+	var slot := _slots.get(str(_dragging["slot_from"])) as ItemSlot
+	if slot == null or slot.stack == null or str(slot.stack["item"]) != str(_dragging["item"]):
+		get_viewport().gui_cancel_drag()
+		return
+	if bool(_dragging.get("stale", false)) and slot.shown_key != str(_dragging.get("from_key", "")):
+		_dragging["from_key"] = slot.shown_key
+		_dragging["stale"] = false
+	var preview := _dragging.get("preview") as ItemSlot
+	if is_instance_valid(preview) and int(_dragging["count"]) != 1:
+		preview.show_stack(slot.stack)
+
+
+## Light up what would take the stack carried from `from` ("" ends it).
+func show_hints(from: String, count := -1) -> void:
+	_hint_from = from
+	_hint_count = count
+	var inv: Dictionary = authority.inventory_view(pid) if from != "" else {}
+	for addr: String in _slots:
+		var verdict := DragHints.NONE if from == "" else DragHints.verdict(inv, from, addr, count)
+		if from != "" and not JoinPartner.pair(authority, pid, from, addr).is_empty():
+			verdict = DragHints.GOOD   # the two join
+		(_slots[addr] as ItemSlot).set_drag_hint(verdict)
+
+
+## Mark the heaviest stacks, and weigh the really heavy ones.
+func show_heavy(on: bool) -> void:
+	_heavy_shown = on
+	var inv: Dictionary = authority.inventory_view(pid)
+	var top: Array[String] = []
+	if on:
+		top = LoadCulprits.heaviest(inv)
+	for addr: String in _slots:
+		var tag := ""
+		if on and not addr.begins_with("store:"):
+			tag = LoadCulprits.tag(addr, Inventory.get_slot(inv, addr))
+		(_slots[addr] as ItemSlot).set_heavy(addr in top, tag)
+
+
+func _on_put_away() -> void:
+	var inv := authority.inventory_view(pid)
+	var addrs := PutAway.addresses(inv)
+	if addrs.is_empty():
+		authority.feedback.emit(pid, "Nothing you carry matches what is in here, or there is no room for it.")
+	for addr in addrs:
+		var slot := _slots.get(addr) as ItemSlot
+		if slot != null:
+			authority.request_quick_move(pid, addr, {"store": slot.store_id, "target_store": slot.store_id,
+				"from": slot.shown_key, "to": ""})
 	refresh()
 
 
@@ -524,6 +878,8 @@ static func empty_help() -> String:
 func _show_details() -> void:
 	var st = Inventory.get_slot(authority.inventory_view(pid), hovered) if hovered != "" else null
 	if st == null:
+		_title.visible = false
+		_numbers_btn.visible = false
 		_details.text = empty_help()
 		_set_uses("")
 		return
@@ -532,11 +888,13 @@ func _show_details() -> void:
 		for c in st["contents"]:
 			if c != null:
 				lines.append("  contains: " + Inventory.label(c))
+	lines.append_array(Guard.describe(str(st["item"])))
 	lines.append_array(Clothing.describe(st, float(authority.vitals(pid).get("wet", 0.0))))
 	var cl := Cords.describe(st)   # how much a cord, twine or rope holds (question 1491)
 	if cl != "":
 		lines.append(cl)
-	lines.append_array(MaterialAdvice.describe(st))   # how its materials rank, what it is good for
+	var ranking := MaterialAdvice.describe(st)   # how its materials rank, what it is good for
+	lines.append_array(ranking)
 	var sl := Salting.describe(st)   # salted food fills more (question 2016)
 	if sl != "":
 		lines.append(sl)
@@ -544,13 +902,21 @@ func _show_details() -> void:
 		lines.append(Maps.describe(st))
 	elif Hands.two_handed(str(st["item"])):
 		lines.append("Takes both hands: it can't go in the off-hand.")
-	lines.append("Weight here: %s" % Units.mass(Inventory.stack_weight(st)))
+	if int((st as Dictionary).get("count", 1)) > 1 or (st as Dictionary).has("contents"):
+		lines.append("Weight here: %s" % Units.mass(Inventory.stack_weight(st)))
 	# What the character makes of it, with what they carry (Thoughts).
 	var th := Thoughts.remark_item(authority, pid, str(st["item"]))
 	if not th.is_empty():
 		lines.append("")
 		lines.append(Thoughts.quoted(th))
-	_details.text = "\n".join(lines)
+	var views := DetailLines.split(lines, ranking)
+	_numbers_btn.visible = (views["short"] as PackedStringArray).size() < (views["full"] as PackedStringArray).size()
+	_numbers_btn.text = "▾ How the quality is worked out" if numbers_open else "▸ How the quality is worked out"
+	if not numbers_open:
+		lines = views["short"]
+	_title.visible = not lines.is_empty()
+	_title.text = lines[0] if _title.visible else ""
+	_details.text = "\n".join(lines.slice(1))
 	_set_uses(str(st["item"]))
 
 
@@ -563,17 +929,25 @@ func _set_uses(iid: String) -> void:
 	_uses.visible = _uses.text != ""
 
 
-## Drag a slot here to drop it on the ground in front of you.
+## The square to drag a slot onto to drop it in front of you (off the screen
+## does the same).
 class DropZone extends PanelContainer:
 	var panel: InventoryPanel
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(0, 40)
-		add_theme_stylebox_override("panel", HUD.panel_style(Color(0.35, 0.12, 0.08, 0.45)))
+		custom_minimum_size = Vector2(InventoryPanel.DROP_SIDE, InventoryPanel.DROP_SIDE)
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color(0.35, 0.12, 0.08, 0.45)
+		box.border_color = Color(0.85, 0.45, 0.3, 0.8)
+		box.set_border_width_all(2)
+		box.set_corner_radius_all(4)
+		add_theme_stylebox_override("panel", box)
 		var l := Label.new()
-		l.text = "Drag here to drop on the ground"
+		l.text = "Drop item"
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_font_size_override("font_size", 13)
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.add_theme_font_override("font", UiStyle.heading_font())
+		l.add_theme_font_size_override("font_size", 18)
 		add_child(l)
 
 	func _can_drop_data(_at: Vector2, data: Variant) -> bool:
@@ -584,12 +958,25 @@ class DropZone extends PanelContainer:
 
 
 func refresh_surroundings() -> void:
-	var text := Surroundings.text(Surroundings.report(authority, pid))
+	var r := Surroundings.report(authority, pid)
+	var v := authority.vitals(pid)
+	var worn := Inventory.worn_stacks(authority.inventory_view(pid))
+	_glance.show_report(r, Survival.comfort_c(v, worn), SummerHeat.heating(v))
+	_vitals.show_vitals(v)
 	# What each HUD badge means: their tooltips can't be hovered while playing.
-	var acting := HudStatus.explained(HudStatus.of(authority, pid))
+	var badges := HudStatus.of(authority, pid)
+	var now := PackedStringArray()
+	for b in badges:
+		now.append("[color=#%s]%s[/color]  ·  %s" % [(b[1] as Color).to_html(false), str(b[0]), str(b[2])])
+	if now.is_empty():
+		now.append("Nothing is bothering you.")
+	_surround.text = "\n".join(now)
+	_shelter.text = Surroundings.shelter_text(r, shelter_open)
+	_shelter_btn.text = "▾ Fewer shelter needs" if shelter_open else "▸ All shelter needs"
+	_surround_full = Surroundings.text(r)
+	var acting := HudStatus.explained(badges)
 	if acting != "":
-		text += "\n\nActing on you now:\n" + acting
-	_surround.text = text
+		_surround_full += "\n\nActing on you now:\n" + acting
 
 
 func refresh_goals() -> void:
@@ -611,8 +998,9 @@ func _save_goals_open() -> void:
 	cf.save(Units.SETTINGS_PATH)
 
 
+## Where you are and what acts on you, all of it in words.
 func surroundings_text() -> String:
-	return _surround.text
+	return _surround_full
 
 
 func _process(delta: float) -> void:

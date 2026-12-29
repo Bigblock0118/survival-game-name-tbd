@@ -1,11 +1,13 @@
 # Questions 3440 to 3449: the rest of the wildwood (ash, maple, hornbeam, fruit trees, aurochs)
 
+Unanswered questions here are open as issue #1230: answer there.
+
 Raised by the wildwood's second part (`docs/roadmap/wildwood.md`), which Kyle asked for on 2026-12-23.
 That it is built is Kyle's direction; how each part works below is this branch's suggestion, built so it can be seen and played, and none of it is decided.
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
 
-3440. **How should the wildwood's trees be mixed, and where do the fruit trees stand?**
+3440. **How should the wildwood's trees be mixed, and where do the fruit trees stand?** Answered by Kyle, 2026-12-28 ("add dif wood forest like oak and the others"): (c), each kind in stands of its own, over the whole world (`docs/design/woodlands.md`); in the wildwood that is beech woods and linden woods, with hornbeam, ash, maple and the fruit trees as they were.
       As built: of the wildwood's own trees 46% are beech, 24% linden, 10% hornbeam (a smaller tree under the others), 8% ash, 6% maple and 6% oak; crab apple and wild cherry are three trees in ten where the wildwood thins out at its edge and round its glades, and none stand in the deep wood.
       Options:
       (a) As built (recommended: beech and linden still make the wood, the others are met often enough to be worth looking for, and fruit is a reason to walk the edges).

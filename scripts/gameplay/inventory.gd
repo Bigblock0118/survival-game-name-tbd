@@ -8,8 +8,8 @@ extends RefCounted
 ##   hotbar:0-5  what you carry at hand; the selected slot ("sel") is the item
 ##               you hold and use (an empty slot = bare hands).
 ##   back:0      a worn container (bark basket).
-##   worn:0-7    clothing, one per wear slot in WORN_SLOTS (Block's slots; the
-##               back is the ninth). A new player wears the rough fibre
+##   worn:0-8    clothing, one per wear slot in WORN_SLOTS (Block's slots; the
+##               back is the tenth). A new player wears the rough fibre
 ##               starting clothes (decided by Block). Worn clothing is not in
 ##               AREAS, so crafting and auto-pickup never take or fill it.
 ##   offhand:0   what the other hand holds (Hands): any one-handed item, such
@@ -40,8 +40,8 @@ extends RefCounted
 
 const AREAS := ["hotbar", "back"]
 ## Wear slots (decided by Block): worn:i holds an item whose "wear" is WORN_SLOTS[i].
-const WORN_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes"]
-const WORN_NAMES := {"hat": "Hat", "face": "Face", "shirt": "Shirt", "jacket": "Jacket or cloak", "belt": "Belt",
+const WORN_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes", "neck"]
+const WORN_NAMES := {"neck": "Neck", "hat": "Hat", "face": "Face", "shirt": "Shirt", "jacket": "Jacket or cloak", "belt": "Belt",
 	"pants": "Pants", "gloves": "Gloves", "shoes": "Shoes"}
 
 
@@ -73,10 +73,16 @@ static func ensure_areas(inv: Dictionary) -> bool:
 		bar.resize(hotbar_slots())
 		inv["hotbar"] = bar
 		changed = true
+	var worn: Array = inv.get("worn", [])
+	if worn.size() < WORN_SLOTS.size():
+		worn.resize(WORN_SLOTS.size())
+		inv["worn"] = worn
+		changed = true
 	if not inv.has("map"):
 		inv["map"] = [null]
 		changed = true
-	var off = (inv.get("offhand", [null]) as Array)[0]
+	var hand: Array = inv.get("offhand", [null])
+	var off: Variant = hand[0] if not hand.is_empty() else null
 	if off != null and Maps.is_map(str(off["item"])) and inv["map"][0] == null and Maps.is_live(str(off["item"])):
 		inv["map"][0] = off
 		inv["offhand"][0] = null
@@ -258,6 +264,8 @@ static func refuse(inv: Dictionary, addr: String, st: Dictionary) -> String:
 				return "A container doesn't go inside a container."
 			if not d.get("pack", true):
 				return "%s doesn't fit in the basket." % name
+			if Belt.holds_anything(st):
+				return "Take the %s off the %s first." % [Belt.hung_word(st), name.to_lower()]   # what hangs on it can't be seen or reached in there (Block, 2026-12-28)
 		"belt":
 			var why := Belt.refuse(inv, st)
 			if why != "":
@@ -269,6 +277,8 @@ static func refuse(inv: Dictionary, addr: String, st: Dictionary) -> String:
 		"store":
 			if st.has("contents") and used_slots(st) > 0:
 				return "Empty the %s before you store it." % name.to_lower()
+			if Belt.holds_anything(st):
+				return "Take the %s off the %s before you store it." % [Belt.hung_word(st), name.to_lower()]
 			var rack_why := Storage.refuse_item(inv.get("store_accepts", {}), str(st["item"]))
 			if rack_why != "":
 				return rack_why
@@ -277,12 +287,14 @@ static func refuse(inv: Dictionary, addr: String, st: Dictionary) -> String:
 	return ""
 
 
-## Stacks merge only with the same item, quality tier and materials; items
-## with durability or contents never merge. Bundling items (sticks) merge
+## Stacks merge only with the same item, quality tier and materials, and only
+## when what else they carry allows it (StackState): items with durability,
+## contents, liquid or metal never merge, and part-done work must match in its
+## flags and averages in its hours. Bundling items (sticks) merge
 ## across trees and tiers when equally dry (Bundles). Food of very different freshness
 ## merges only by hand (Inventory.add checks Spoilage.close).
 static func same_kind(a: Dictionary, b: Dictionary) -> bool:
-	if a["item"] != b["item"] or a.has("contents") or b.has("contents") or a.has("dur") or b.has("dur") or a.has("smith") or b.has("smith"):
+	if a["item"] != b["item"] or not StackState.same(a, b):
 		return false
 	if Bundles.is_bundle(a) and Bundles.is_bundle(b):
 		return Bundles.same(a, b)   # sticks of any tree, as dry (Bundles; Block, Q820)
@@ -306,10 +318,10 @@ static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 		return false   # bronze of different tin shares stays apart (Smelting.tin_in, question 3467)
 	if absf(float(a.get("arsenic", -1.0)) - float(b.get("arsenic", -1.0))) > 0.000001:
 		return false   # and arsenical copper of different arsenic shares (Arsenic)
-	if a.has("prepared") or b.has("prepared"):
-		return false   # a head worked ready to haft carries its own work (HandAssembly)
 	if SoakingJars.oak_tanned(a) != SoakingJars.oak_tanned(b):
 		return false   # oak-tanned leather and fur stay apart from brain-tanned (SoakingJars)
+	if (a.get("state", {}) as Dictionary).get("plies", 0) != (b.get("state", {}) as Dictionary).get("plies", 0):
+		return false   # a snare or net tied from twine stays apart from one of cord (Cords)
 	if not Domestication.same(a, b):
 		return false   # saved grain seed lines stay apart (Domestication)
 	return _materials_key(a) == _materials_key(b)
@@ -358,6 +370,17 @@ static func count_item(inv: Dictionary, item_id: String) -> int:
 	return n
 
 
+## How many of an item are there to be used up: one with something in it is not
+## a part to build with (StackState.filled; Block, 2026-12-28).
+static func count_free(inv: Dictionary, item_id: String) -> int:
+	var n := 0
+	for addr in addresses(inv):
+		var st = get_slot(inv, addr)
+		if st != null and st["item"] == item_id and not StackState.filled(st):
+			n += int(st["count"])
+	return n
+
+
 ## Every occupied slot as [addr, stack].
 static func stacks(inv: Dictionary) -> Array:
 	var out := []
@@ -365,6 +388,18 @@ static func stacks(inv: Dictionary) -> Array:
 		var st = get_slot(inv, addr)
 		if st != null:
 			out.append([addr, st])
+	return out
+
+
+## `stacks` with the tools hanging on the worn belt too: what to look through
+## for a tool to work with. Parts and stock are counted by `stacks`, so nothing
+## on the belt is ever used up.
+static func with_belt(inv: Dictionary) -> Array:
+	var out := stacks(inv)
+	var hung := Belt.hangs(inv)
+	for i in hung.size():
+		if hung[i] != null and not Belt.is_pouch(str(hung[i]["item"])):
+			out.append(["belt:%d" % i, hung[i]])
 	return out
 
 
@@ -395,9 +430,11 @@ static func _auto_order(inv: Dictionary, item_id: String) -> Array[String]:
 		order.append("back:0")
 	if Maps.is_live(item_id) and inv.has("map"):
 		order.append(MAP_SLOT)   # a minimap map picked up goes in the empty map slot first
-	order.append_array(_area_addrs(inv, "hotbar"))
-	order.append_array(_area_addrs(inv, "pack"))
-	order.append_array(_area_addrs(inv, "pouch"))
+	var areas: Array[String] = ["hotbar", "pack", "pouch"]
+	if BagRules.wants_bag(inv, item_id):   # the player's switch or filter
+		areas = ["pack", "pouch", "hotbar"]
+	for area in areas:
+		order.append_array(_area_addrs(inv, area))
 	return order
 
 
@@ -447,19 +484,15 @@ static func merge_stack(dst: Dictionary, src: Dictionary, n: int) -> void:
 	_merge(dst, src, n)
 
 
-## Add n units of `src`'s kind to `dst`: quality, curing progress and
-## freshness average by count.
+## Add n units of `src`'s kind to `dst`: quality, freshness (decided by Block)
+## and every kind of part-done progress average by count (StackState).
 static func _merge(dst: Dictionary, src: Dictionary, n: int) -> void:
 	var have := int(dst["count"])
-	if dst.has("cure") or src.has("cure"):
-		dst["cure"] = (float(dst.get("cure", 0.0)) * have + float(src.get("cure", 0.0)) * n) / float(have + n)
+	StackState.average(dst, src, have, n)
 	if Bundles.is_bundle(dst) and Bundles.is_bundle(src):
 		Bundles.merge(dst, src, n)   # the tally, count and average quality
 		return
 	dst["q"] = _avg(dst["q"], have, src["q"], n)
-	if dst.has("spoil") or src.has("spoil"):
-		# Food of different freshness averages (decided by Block).
-		dst["spoil"] = (float(dst.get("spoil", 0.0)) * have + float(src.get("spoil", 0.0)) * n) / float(have + n)
 	SeaBlooms.merge(dst, src, have, n)   # a bloom's poison averages too, so it can't be told apart
 	dst["count"] = have + n
 
@@ -515,7 +548,7 @@ static func take_item(inv: Dictionary, item_id: String, n: int) -> Array:
 		if n <= 0:
 			break
 		var st = get_slot(inv, addr)
-		if st != null and st["item"] == item_id:
+		if st != null and st["item"] == item_id and not StackState.filled(st):
 			var p := remove(inv, addr, n)
 			n -= int(p["count"])
 			removed.append(p)
@@ -525,7 +558,8 @@ static func take_item(inv: Dictionary, item_id: String, n: int) -> Array:
 ## Move `count` units (-1 = all) from one slot to another: merge into a
 ## compatible stack, move into an empty slot, or swap two whole stacks.
 ## Returns "" on success or the reason it was refused.
-static func move(inv: Dictionary, from: String, to: String, count := -1) -> String:
+## With `dry` it only answers whether the move would work (DragHints).
+static func move(inv: Dictionary, from: String, to: String, count := -1, dry := false) -> String:
 	if count == 0 or count < -1:
 		return "Choose a positive number of items to move."
 	if not valid_address(inv, from) or not valid_address(inv, to):
@@ -551,6 +585,8 @@ static func move(inv: Dictionary, from: String, to: String, count := -1) -> Stri
 		var why := refuse(inv, to, piece)
 		if why != "":
 			return why
+		if dry:
+			return ""
 		remove(inv, from, n)
 		_put(inv, to, piece)
 		return ""
@@ -558,6 +594,8 @@ static func move(inv: Dictionary, from: String, to: String, count := -1) -> Stri
 		var space := stack_limit(src["item"]) - int(dst["count"])
 		if space <= 0:
 			return "That stack is full."
+		if dry:
+			return ""
 		var k := mini(space, n)
 		_merge(dst, src, k)
 		remove(inv, from, k)
@@ -569,6 +607,8 @@ static func move(inv: Dictionary, from: String, to: String, count := -1) -> Stri
 	var why_b := refuse(inv, from, dst)
 	if why_a != "" or why_b != "":
 		return why_a if why_a != "" else why_b
+	if dry:
+		return ""
 	_put(inv, to, src)
 	_put(inv, from, dst)
 	return ""
@@ -602,7 +642,7 @@ static func quick_move(inv: Dictionary, from: String) -> String:
 					targets = _area_addrs(inv, "pack")
 				else:
 					targets = _area_addrs(inv, "hotbar")
-			"back", "offhand", "map":
+			"back", "offhand", "map", "belt":
 				targets = _area_addrs(inv, "hotbar") + _area_addrs(inv, "pack")
 			"pouch":
 				targets = _area_addrs(inv, "pack") + _area_addrs(inv, "hotbar")
@@ -661,7 +701,7 @@ static func label(st: Variant) -> String:
 		s = s.replace(" (fresh)", "")
 	if int(st["count"]) > 1:
 		s += " x%d" % int(st["count"])
-	s += FishFrames.tag(st) + Spoilage.tag(st) + Paint.tint_tag(st) + Dyes.tag(st) + Domestication.tag(st)
+	s += FishFrames.tag(st) + Spoilage.tag(st) + Paint.tint_tag(st) + Dyes.tag(st) + Domestication.tag(st) + PoorBatch.tag(st)
 	if float(st["q"]) >= 0.0:
 		s += " (%s %d)" % [Quality.tier(st["q"]), roundi(st["q"])]
 	if bool(st.get("hardened", false)):

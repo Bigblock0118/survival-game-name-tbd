@@ -1,0 +1,46 @@
+{
+	"_about": "Field guide pages for the weapons, shields and armour (Kyle, 2026-12-28). Keep them in step with Weapons and Guard (scripts/gameplay/), data/items/weapons.json and the strikes in data/tool_forms.json.",
+	"chapters": [
+		{
+			"id": "hunting_chapter",
+			"entries": [
+				{
+					"id": "weapons",
+					"title": "Weapons: which one for what",
+					"text": [
+						"Every weapon trades reach, speed and weight. The box on an item shows its damage and how long a blow takes.",
+						"[b]War club[/b] ({recipe:war_club}). A heavy root-headed {item:war_club} for both hands. It is slow, but a solid hit staggers what it lands on: for a moment it can't move or strike back. An aurochs or a bear is too big to stagger with one blow.",
+						"[b]Axes and knives[/b] strike properly, not just as something in your hand. An axe hits hard but slowly, a knife is quick and weak, and both only reach what is right in front of you.",
+						"[b]Spears[/b] reach further than anything else you can hold. A {item:copper_spear} ({recipe:copper_spear}) hits harder than a stone-tipped one and lasts longer, and it can still be thrown. It takes both hands, so you can't carry a shield with it.",
+						"[b]Dagger[/b] ({recipe:copper_dagger}). The {item:copper_dagger} is the quickest blade of all, and the shortest. Get in close behind a shield.",
+						"[b]Sword[/b] ({recipe:bronze_sword}). A {item:bronze_sword} is the best weapon for one hand: long, quick and hard-hitting. It takes a lot of bronze. Copper is too soft for a blade that long, so its mould refuses it.",
+						"[b]Halberd[/b] ({recipe:copper_halberd}). A blade set crossways on a long pole: a {item:copper_halberd} comes down over your head in big slow blows that reach far and stagger. Miss, and you are open for a long moment.",
+						"[b]Sling[/b] ({recipe:sling}). Hold right click to swing it and let go to throw a {item:sling_stone} from a {item:sling}. It costs almost nothing, but it is slower than a {item:bow} and much harder to aim far off. Scoop up a natural bed of gravel and you pick out smooth stones as you go; gravel you have tipped out yourself has none left.",
+						"[b]Better metal hits harder.[/b] A copper edge cuts a little deeper than stone, bronze more, and forged iron most, on any tool.",
+						"[b]Casting the blades.[/b] Carve a mould from stone or shape one in clay and fire it, pour the metal ({entry:smelting|smelting and casting}), then hammer and grind the edges and fit the handle. A dull metal weapon is laid on wood or stone and hammered keen again."
+					]
+				},
+				{
+					"id": "shields_armour",
+					"title": "Shields and armour",
+					"text": [
+						"[b]Shields.[/b] A shield goes in your off-hand (press F to move it there), so it pairs with a one-handed weapon: a club, a knife, a {item:stone_hand_axe}, a dagger or a sword. Spears, bows, long-handled axes, war clubs and halberds take both hands.",
+						"[b]Raising it.[/b] Hold right click. While it is up, a blow, a bite, an arrow or a thrown spear from in front loses most of its force. It does nothing for your back, so turn to face what is coming. You walk slowly behind it, and striking drops your guard for a moment.",
+						"If you are looking at something that takes what you hold, such as a chest or a fire, right click does that instead. Shift and right click always does the usual thing.",
+						"[b]Hide or wood.[/b] A {item:hide_shield} ({recipe:hide_shield}) is light and quick to make: rawhide stretched over a willow hoop. A {item:wooden_shield} ({recipe:wooden_shield}) stops more and lasts longer, but weighs twice as much. Both wear with every blow they stop, and in the end they break.",
+						"[b]Armour[/b] softens every blow, from any side, and wears as it does. A {item:padded_tunic} ({recipe:padded_tunic}) is worn as a shirt: quilted cloth over wool. {item:hide_armour} ({recipe:hide_armour}) goes over it: plates of hardened hide laced to a leather coat. Worn together they stop more than either alone.",
+						"Both are warm and heavy. They slow you a little and help in winter, but in {entry:summer_heat|summer heat} they work against you.",
+						"Neither shields nor armour help when you fall or stand in a fire."
+					]
+				}
+			]
+		}
+	],
+	"sources": {
+		"sling_stone": "Picked out of a natural bed of gravel as you scoop it up: see {entry:weapons|weapons}.",
+		"cast_spear_point": "Poured into a {item:spear_mould} from a crucible of molten copper or bronze: see {entry:smelting|smelting and casting}.",
+		"cast_dagger_blade": "Poured into a {item:dagger_mould} from a crucible of molten copper or bronze: see {entry:smelting|smelting and casting}.",
+		"cast_halberd_blade": "Poured into a {item:halberd_mould} from a crucible of molten copper or bronze: see {entry:smelting|smelting and casting}.",
+		"cast_sword_blade": "Poured into a {item:sword_mould} from a crucible of molten bronze: see {entry:smelting|smelting and casting}."
+	}
+}

@@ -23,6 +23,7 @@ const SEAT_M := 0.16       # how far off a head starts before it is seated
 const NOOSE_R := 0.1
 const BEND_M := 0.12       # how far a bow's middle bends
 const HIDE_SNAP := 0.34     # a patch of a big hide reaches further than a notch, m
+const CLAY_SNAP := 0.16
 const MARK_M := 0.02       # half a mark's side
 const GOLD := Color(1.0, 0.82, 0.3)
 
@@ -55,7 +56,9 @@ static func _rod_z(rods: Array, i: int) -> float:
 ## Each spot's place along its rod (shares of its length), for the looks that
 ## go along one.
 static func _along(look: String, n: int, l: float) -> Array:
-	var out := []
+	var out := HaftMoveModels.along(look, n)
+	if not out.is_empty():
+		return out
 	for k in n:
 		var t := (k + 0.5) / n
 		var u := 0.5 if n == 1 else float(k) / (n - 1)
@@ -87,6 +90,12 @@ static func _along(look: String, n: int, l: float) -> Array:
 static func spots(e: Dictionary) -> PackedVector3Array:
 	if HideMoveModels.handles(e):
 		return HideMoveModels.spots(e, _hits(e))
+	if ClayMoveModels.handles(e):
+		return ClayMoveModels.spots(e, _hits(e))
+	if VesselMoveModels.handles(e):
+		return VesselMoveModels.spots(e, _hits(e))
+	if PieceMoveModels.handles(e):
+		return PieceMoveModels.spots(e, _hits(e))
 	var out := PackedVector3Array()
 	var lk := HandMoves.stage_look(e)
 	var rods: Array = _spec(e).get("rods", [])
@@ -119,7 +128,7 @@ static func spots(e: Dictionary) -> PackedVector3Array:
 			var fs := _along(look, n, l)
 			var side := top * 0.5 + 0.012   # winding goes from one side of the joint to the other
 			for k in n:
-				var dz := 0.0
+				var dz := HaftMoveModels.aside(look, k)
 				if look == "wrap":
 					dz = side if k % 2 == 0 else -side
 				elif look == "bow":
@@ -137,6 +146,11 @@ static func snap(pts: PackedVector3Array, most := 0.12) -> float:
 	return clampf(least * 0.65, 0.03, most)
 
 
+## The furthest a spot reaches: a patch of a big hide more than a notch.
+static func _most(e: Dictionary) -> float:
+	return HIDE_SNAP if HideMoveModels.handles(e) else CLAY_SNAP if ClayMoveModels.handles(e) or VesselMoveModels.handles(e) else 0.12
+
+
 ## The open spot a look line works: {"spot", "pos"}, or {} for none near
 ## enough; {"spot": -1, "over", "pos"} on a patch that is done and wears.
 ## The next spot in order wins over others about as near.
@@ -144,7 +158,7 @@ static func aim(e: Dictionary, xf: Transform3D, origin: Vector3, dir: Vector3) -
 	var pts := spots(e)
 	var did := _did(e)
 	var nxt := HandMoves.next_spot(did, pts.size())
-	var reach := snap(pts, HIDE_SNAP if HideMoveModels.handles(e) else 0.12) * xf.basis.x.length()
+	var reach := snap(pts, _most(e)) * xf.basis.x.length()
 	var best := {}
 	var best_d := INF
 	var over := -1   # a patch that is done and would wear thin
@@ -178,6 +192,11 @@ static func near(e: Dictionary, origin: Vector3, dir: Vector3) -> bool:
 ## What a look line can hit of the piece where it lies.
 static func aabb(e: Dictionary) -> AABB:
 	var h := HideMoveModels.half(e) if HideMoveModels.handles(e) else Vector2(0.2, 0.1)
+	var tall := 0.14
+	if ClayMoveModels.handles(e) or VesselMoveModels.handles(e) or PieceMoveModels.handles(e):
+		var size := ClayMoveModels.size(e) if ClayMoveModels.handles(e) else VesselMoveModels.size(e) if VesselMoveModels.handles(e) else PieceMoveModels.size(e)
+		h = Vector2(size.x, size.z)
+		tall = maxf(tall, size.y)
 	var rods: Array = _spec(e).get("rods", [])
 	for i in rods.size():
 		h.x = maxf(h.x, float(rods[i]["len"]) * 0.5 + 0.05)
@@ -186,7 +205,7 @@ static func aabb(e: Dictionary) -> AABB:
 	var c := absf(cos(a))
 	var s := absf(sin(a))
 	var half := Vector2(c * h.x + s * h.y, s * h.x + c * h.y)
-	return AABB((e["pos"] as Vector3) - Vector3(half.x, 0, half.y), Vector3(half.x * 2.0, 0.14, half.y * 2.0))
+	return AABB((e["pos"] as Vector3) - Vector3(half.x, 0, half.y), Vector3(half.x * 2.0, tall, half.y * 2.0))
 
 
 # --- the marks ------------------------------------------------------------
@@ -201,7 +220,7 @@ static func draw_marks(im: ImmediateMesh, e: Dictionary, xf: Transform3D, aimed:
 	var nxt := HandMoves.next_spot(did, pts.size())
 	if nxt < 0:
 		return
-	var big := clampf(snap(pts, HIDE_SNAP) / 0.09, 1.0, 2.0)   # easy to see on a wide hide too
+	var big := clampf(snap(pts, HIDE_SNAP) / 0.09, 0.6 if PieceMoveModels.handles(e) else 1.0, 2.0)   # easy to see on a wide hide too
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	if hand != Vector3.INF and not did.is_empty() and str(HandMoves.stage_look(e)["look"]) == "wrap":
 		_bar(im, xf, pts[int(did[-1])], xf.affine_inverse() * hand, 0.004, EntityViews.item_color(_used(e, int(e["stage"]))))
@@ -221,16 +240,36 @@ static func draw_marks(im: ImmediateMesh, e: Dictionary, xf: Transform3D, aimed:
 			c = Color(1, 1, 1, 1)
 			h *= 1.3
 		var p := pts[k] + Vector3(0, 0.006, 0)
+		if PieceMoveModels.handles(e):   # a dark line round it, or it is lost on bone and pale stone
+			for q in [Vector3(-1, 0, 0), Vector3(1, 0, 0)]:
+				_bar(im, xf, p + Vector3(q.x * h, -0.001, -h - 0.007), p + Vector3(q.x * h, -0.001, h + 0.007), 0.009, Color(0.1, 0.07, 0.04, c.a))
+				_bar(im, xf, p + Vector3(-h - 0.007, -0.001, q.x * h), p + Vector3(h + 0.007, -0.001, q.x * h), 0.009, Color(0.1, 0.07, 0.04, c.a))
 		for s in [[Vector3(-h, 0, -h), Vector3(h, 0, -h)], [Vector3(h, 0, -h), Vector3(h, 0, h)],
 				[Vector3(h, 0, h), Vector3(-h, 0, h)], [Vector3(-h, 0, h), Vector3(-h, 0, -h)]]:
 			_bar(im, xf, p + s[0], p + s[1], 0.005, c)
 	im.surface_end()
 
 
+## The gold lines over clay being formed (ClayMoveModels.marks), as a surface
+## of their own.
+static func draw_clay(im: ImmediateMesh, e: Dictionary, cell: int, eye: Vector3) -> void:
+	var xf := place(e)
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for m: Array in ClayMoveModels.marks(e, cell, eye):
+		for l: Array in m[0]:
+			var a: Vector3 = l[0]
+			var b: Vector3 = l[1]
+			_bar(im, xf, a, b, m[2], m[1])
+			if absf(b.y - a.y) > 0.01:   # an upright one, seen from the other two sides too
+				_bar(im, xf, a, b, m[2], m[1], Vector3.BACK)
+	im.surface_end()
+
+
 ## A flat bar from a to b, seen from both sides.
-static func _bar(im: ImmediateMesh, xf: Transform3D, a: Vector3, b: Vector3, w: float, c: Color) -> void:
-	var d := (b - a).normalized()
-	var o := d.cross(Vector3.UP).normalized() * w
+static func _bar(im: ImmediateMesh, xf: Transform3D, a: Vector3, b: Vector3, w: float, c: Color, across := Vector3.RIGHT) -> void:
+	var o := (b - a).normalized().cross(Vector3.UP).normalized() * w
+	if o == Vector3.ZERO:
+		o = across * w   # an upright bar
 	var q := [xf * (a - o), xf * (a + o), xf * (b + o), xf * (b - o)]
 	for i in [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]:
 		im.surface_set_color(c)
@@ -340,6 +379,9 @@ static func _apply(e: Dictionary, rods: Array, lk: Dictionary, stage: int, did: 
 		return   # drawn on their own (_extras, head)
 	var fs := _along(look, n, l)
 	var loose := HandMoves.loose_of(did) if bool(lk.get("order", false)) else []
+	if HaftMoveModels.LOOKS.has(look):
+		HaftMoveModels.apply(rod, look, did, n, loose, ClayMoveModels._palette(str(_used(e, stage)["item"]))[0])
+		return
 	var col := EntityViews.item_color(_used(e, stage)) if look in ["wrap", "coat"] else Color.WHITE
 	for s in rod["slices"]:
 		var f := float(s["f"])
@@ -397,9 +439,15 @@ static func mesh(e: Dictionary) -> ArrayMesh:
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
 	var seed := int(e.get("id", 0))
-	var sheet := HideMoveModels.handles(e)
-	if sheet:
+	var sheet := HideMoveModels.handles(e) or ClayMoveModels.handles(e) or VesselMoveModels.handles(e) or PieceMoveModels.handles(e)
+	if HideMoveModels.handles(e):
 		HideMoveModels.build(verts, norms, cols, e, _did(e), _hits(e))
+	elif ClayMoveModels.handles(e):
+		ClayMoveModels.build(verts, norms, cols, e, _did(e), _hits(e))
+	elif VesselMoveModels.handles(e):
+		VesselMoveModels.build(verts, norms, cols, e, _did(e), _hits(e))
+	elif PieceMoveModels.handles(e):
+		PieceMoveModels.build(verts, norms, cols, e, _did(e), _hits(e))
 	else:
 		var rods := _build(e)
 		for i in rods.size():
@@ -490,6 +538,7 @@ static func _rod(verts: PackedVector3Array, norms: PackedVector3Array, cols: Pac
 				cr += 0.003   # turn by turn
 			_put(verts, norms, cols, x0, x1, r0 - minf(cr, r0), r0 + cr, zc - cr * 0.68, zc + cr * 0.68, cc)
 			_put(verts, norms, cols, x0, x1, r0 - minf(cr, r0) * 0.68, r0 + cr * 0.68, zc - cr, zc + cr, cc)
+		HaftMoveModels.draw(verts, norms, cols, s, x0, x1, r0, zc, k)
 
 
 static func _put(verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray,

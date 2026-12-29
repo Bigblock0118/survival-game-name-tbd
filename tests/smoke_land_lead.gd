@@ -21,4 +21,12 @@ static func run(t) -> void:
 		var dz := maxf(0.0, maxf(r.y * rs - at.z, at.z - (r.y + 1) * rs))
 		far = maxf(far, Vector2(dx, dz).length())
 	t.check(far > w.keep_m + 320.0 and far <= reach, "the queue reaches past the old 320 m (%.0f m of %.0f)" % [far, reach])
+	w.queue_regions_near([at], w.keep_m + Benchmark.LAND_AHEAD_M)
+	var near := 0.0
+	for r in w._region_queue:
+		var dx := maxf(0.0, maxf(r.x * rs - at.x, at.x - (r.x + 1) * rs))
+		var dz := maxf(0.0, maxf(r.y * rs - at.z, at.z - (r.y + 1) * rs))
+		near = maxf(near, Vector2(dx, dz).length())
+	t.check(Benchmark.LAND_AHEAD_M < GameAuthority.REGION_AHEAD_M and near <= w.keep_m + Benchmark.LAND_AHEAD_M,
+		"F10 drops the further band from the queue while it measures (%.0f m)" % near)
 	w.free()

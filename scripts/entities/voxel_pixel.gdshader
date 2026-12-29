@@ -9,12 +9,20 @@
 shader_type spatial;
 #include "res://scripts/entities/fade_dither.gdshaderinc"
 
+#include "res://scripts/world/dreary.gdshaderinc"
+
 uniform vec4 albedo : source_color = vec4(0.7, 0.6, 0.5, 1.0);
 uniform float texel = 0.02;      // size of one pixel, metres
 uniform float amount = 0.13;     // how much a pixel varies, +- share
 
+uniform float keep = 0.0;        // colour kept on a dreary day (DrearyDays.keep_of)
+
 // Struck face only. Height of the strike and highlight strength (Q1940).
 uniform vec2 rings = vec2(0.0);
+
+// How wet the thing is (MaterialLook), for a model drawn on its own; many
+// drawn together carry it in their instance colour's alpha (1 matte, 0 wet).
+uniform float wet = 0.0;
 
 varying vec3 p;
 varying vec3 nrm;
@@ -58,5 +66,7 @@ void fragment() {
 			ALBEDO *= 0.5041;
 		}
 	}
-	ROUGHNESS = 1.0;
+	ALBEDO = dreary_keep(ALBEDO, keep);
+	// Wet clay shines: smoother the wetter it is.
+	ROUGHNESS = mix(0.28, 1.0, clamp(COLOR.a * (1.0 - wet), 0.0, 1.0));
 }

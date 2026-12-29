@@ -1,5 +1,7 @@
 # Questions 93301 to 93399 (numbered 5110 to 5112 in pull request 725; moved in the fixes pack, pull request 902, since the sea dangers use 5110, then to 93301 in its carry, pull request 933, which CI numbers from)
 
+Unanswered questions here are open as issue #1266: answer there.
+
 Raised by the loading pass (asked for by Kyle, 2026-12-24: "big performance patch", "work on the world loading faster"; `docs/roadmap/hardware-targets.md`, `docs/report/2026-12-24-loading-pass.md`).
 Each stays open until Block or Kyle answers it.
 Answered questions stay, marked answered, so their numbers are never reused.

@@ -304,8 +304,8 @@ static func drain_all(a: GameAuthority, placed := true) -> void:
 				a.entities.changed(int(v["id"]))
 	for pid in a.players:
 		var turned := false
-		for pair in Inventory.stacks(a.inventory(pid)):
-			if drain(pair[1], now):
+		for st in CarriedStacks.all(a.inventory(pid)):
+			if drain(st, now):
 				turned = true
 		if turned:
 			a.inventory_changed.emit(pid)

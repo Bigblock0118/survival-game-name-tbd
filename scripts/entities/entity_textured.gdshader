@@ -18,6 +18,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 #include "res://scripts/world/season.gdshaderinc"
+#include "res://scripts/world/dreary.gdshaderinc"
 #include "res://scripts/entities/fade_dither.gdshaderinc"
 
 #include "res://scripts/entities/entity_pages.gdshaderinc"
@@ -252,6 +253,9 @@ void fragment() {
 			ALBEDO = c;
 		}
 	}
+	// A plant in fruit far off (mode 1.25, EntityViews._plant_instance) keeps
+	// the colour of its fruit on a dreary day.
+	ALBEDO = dreary_keep(ALBEDO, mode > 1.1 && mode < 1.5 ? 0.5 : 0.0);
 	ROUGHNESS = 1.0;
 	if (dither_out) {
 		discard;

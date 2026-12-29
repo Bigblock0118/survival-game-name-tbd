@@ -417,10 +417,19 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 	var bi := _box_index(state_boxes)
 	var si_ := _box_index(state_slopes, 8)
 	var qi := _box_index(state_quads, QUAD_STRIDE)
+	# What darkens the corners of the faces round it (ChunkMesher's corner
+	# shading): solid ground, and built pieces that fill their whole block (plank,
+	# log and brick walls); 2 is a block dug or built in part, whose cells say.
+	var crowd := solid.duplicate()
+	for s in count:
+		var b0: int = bi[0][s] * 6
+		if shape[s] > 0 and bi[1][s] == 1 and bi[2].slice(b0, b0 + 6) == PackedFloat32Array([0.0, 0.0, 0.0, 1.0, 1.0, 1.0]):
+			crowd[s] = 1
+	crowd[255] = 2
 	var identity := PackedInt32Array()
 	for s in mini(count, IDENTITY_MAX):
 		identity.append(s)
-	return {"names": names, "ids": ids, "count": count, "size": size, "labels": labels, "solid": solid,
+	return {"names": names, "ids": ids, "count": count, "size": size, "labels": labels, "solid": solid, "crowd": crowd,
 		"harvest": harvest, "breaks_to": breaks_to, "toughness": tough, "yields": yields, "falls": falls,
 		"repose": repose, "side_as": side_as, "colors": colors, "cells": cells, "identity": identity,
 		"type_of": type_of, "type_names": type_names, "type_first": type_first, "type_props": type_props,

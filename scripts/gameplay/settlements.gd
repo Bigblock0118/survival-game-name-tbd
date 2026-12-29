@@ -85,6 +85,7 @@ static func validate(errors: Array[String]) -> void:
 			errors.append("trade.json items: unknown item '%s'" % id)
 		if en.size() != 2 or not kinds.has(str(en[0])) or float(en[1]) <= 0.0:
 			errors.append("trade.json items: '%s' needs [kind from needs.kinds, hours above 0]" % id)
+	BandLooks.validate(errors)
 	var band := cfg("band")
 	for list_key in ["goods"]:
 		for g in band.get(list_key, []):
@@ -99,6 +100,7 @@ static func validate(errors: Array[String]) -> void:
 		errors.append("trade.json band: people needs [lo, hi] and roles at least one")
 	if (cfg("people").get("rest_s", []) as Array).size() != 2:
 		errors.append("trade.json people: rest_s needs [lo, hi]")
+	TradeWorth.validate(errors)
 	Traders.validate(errors)
 	BronzeTrade.validate(errors)
 	Smithies.validate(errors)
@@ -133,7 +135,8 @@ static func kind_of_stack(st: Dictionary) -> String:
 	return str(BronzeTrade.material(st).get("kind", k)) if k != "" else ""
 
 
-## One unit's worth in hours of work, quality included (0 when no use).
+## One unit's worth in hours of work: its quality, wear and freshness
+## included (TradeWorth; 0 when no use).
 static func unit_worth(st: Dictionary) -> float:
 	var en := entry(str(st.get("item", "")))
 	if en.size() != 2:
@@ -143,7 +146,7 @@ static func unit_worth(st: Dictionary) -> float:
 	if q >= 0.0:
 		var qm: Array = data().get("quality_mult", [1.0, 1.0])
 		w *= lerpf(float(qm[0]), float(qm[1]), clampf(q / 100.0, 0.0, 1.0))
-	return w
+	return w * TradeWorth.mult(st)
 
 
 ## How much band `rec` wants a kind now: its base want, times the season's,
@@ -319,10 +322,7 @@ static func make_record(world_seed: int, sid: String) -> Dictionary:
 	for i in n:
 		var role := "elder" if i == 0 and roles.has("elder") else str(roles[rng.randi() % roles.size()])
 		var body := "female" if rng.randf() < 0.5 else "male"
-		var look := {"skin": rng.randi_range(1, PlayerLook.SKIN_TONES.size() - 1), "hair": rng.randi() % PlayerLook.HAIR_COLOURS.size(),
-			"style": str(PlayerLook.STYLES[rng.randi() % 6]), "eyes": rng.randi() % PlayerLook.EYE_COLOURS.size(),
-			"beard": "none" if body == "female" else str(PlayerLook.BEARDS[rng.randi() % PlayerLook.BEARDS.size()]),
-			"height": rng.randi_range(1, 3), "build": str(PlayerLook.BUILDS[rng.randi() % PlayerLook.BUILDS.size()])}
+		var look := BandLooks.pick(rng, body)
 		people.append({"name": _name(rng), "role": role, "body": body, "look": look, "fur": str(furs[rng.randi() % furs.size()])})
 	return {"sid": sid, "name": "%s's band" % str(people[0]["name"]), "start_people": people.size(),
 		"people": people, "stores": [], "season": -1, "goodwill": {}, "met": {}}
@@ -371,7 +371,8 @@ static func catch_up(a: GameAuthority, rec: Dictionary) -> bool:
 	var sn := season_no(a.clock.hours)
 	var prev_sn := int(rec.get("season", -1))
 	if prev_sn == sn:
-		return false
+		return TradeWorth.age(a, rec)   # their food spoils too (Block, 2026-12-28)
+	TradeWorth.restart(a, rec)
 	var copper := copper_known(a)
 	SettlementGrowth.on_season_advance(a, rec, prev_sn, sn, copper)
 	rec["season"] = sn
@@ -593,6 +594,8 @@ static func given(a: GameAuthority, pid: int, give: Array) -> Dictionary:
 		if Storage.selection_key(st) != g[2]:
 			return {"why": "The trade goods changed. Choose your offer again."}
 		seen[addr] = true
+		if StackState.filled(st):
+			return {"why": "Empty the %s first: they trade for the vessel, not what is in it." % ItemDefs.item_name(str(st["item"])).to_lower()}
 		if unit_worth(st) <= 0.0:
 			return {"why": "They have no use for %s." % ItemDefs.stack_name(st).to_lower()}
 		out.append(Inventory.piece_of(st, n))
@@ -830,17 +833,21 @@ static func _walk_on(a: GameAuthority, s: Dictionary, e: Dictionary) -> void:
 	a.entities.changed(int(e["id"]))
 
 
-## The reach and aiming box of a person (as tall as a player): round where
-## they stand, or round the whole way while they walk ("pos" to "to").
+## The reach box of a person: round where they stand, or round the whole way
+## while they walk ("pos" to "to"). They are aimed at where they are on that
+## walk (EntityManager.aim_box).
 static func aabb_of(e: Dictionary) -> AABB:
-	var half := Vector3(0.35, 0.0, 0.35)
-	var size := Vector3(0.7, 1.8, 0.7)
 	var p: Vector3 = e["pos"]
-	var box := AABB(p - half, size)
+	var box := body_box(p)
 	var to: Vector3 = e.get("to", p)
 	if to.distance_to(p) > 0.05:
-		box = box.merge(AABB(to - half, size))
+		box = box.merge(body_box(to))
 	return box
+
+
+## The box of a person standing at `p`, as tall as a player.
+static func body_box(p: Vector3) -> AABB:
+	return AABB(p - Vector3(0.3, 0.0, 0.3), Vector3(0.6, 1.8, 0.6))
 
 
 # --- the camp: its fire, theft and mending ---------------------------------------

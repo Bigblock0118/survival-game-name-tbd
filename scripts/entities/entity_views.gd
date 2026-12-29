@@ -85,6 +85,7 @@ var _log_shader: Shader
 var _surface_shader: Shader
 var _flame_shader: Shader
 var _surfaces := {}            # "key|tint|flat|tiles" -> Material, shared by built pieces
+var _glue_mats := {}           # GlueBead's two materials
 ## Logs, stumps and their marks share their materials (Kyle, 2026-12-20): a
 ## material each for the thousands of generated logs used up the graphics
 ## card's descriptor heap on a long run, and then new trees, water and
@@ -102,6 +103,7 @@ const SHIMMER_SHADER := "res://scripts/entities/heat_shimmer.gdshader"
 const RAISED_CACHE_DECK := 0.8   # how far up Block's raised cache model its platform is
 var _built_far := false          # a camera is known: built trees take the near parts / far view split
 var _tree_near_mat: ShaderMaterial   # the parts of built trees near the camera, fading out toward BUILT_NEAR_M
+var _contact: ContactShade       # the dark ring on the ground round trunks and stones near the camera
 var _near_trees := {}            # part key -> MultiMeshInstance3D of the built trees within _built_near_m of the camera
 var _built_near_m := BUILT_NEAR_M   # where built trees hand over to their far view now (set_tree_distance)
 var _tree_model_m := TREE_MODEL_M   # where tree models hand over to their far view now (set_tree_distance)
@@ -223,6 +225,8 @@ func _init(e: EntityManager) -> void:
 	_batches = TileBatches.new(self)
 	_model_nodes = ModelNodes.new(self)
 	_log_batches = LogBatches.new(self, null, marks_material())
+	_contact = ContactShade.new()
+	add_child(_contact)
 	_batches.set_range(view_distance + TILE * 0.75)
 	for key in TREE_PARTS:
 		_batches.looks[key] = {"mesh": _part_mesh[key], "material": _material, "stride": 20,
@@ -477,6 +481,11 @@ func _trees_first(want: Array, least: int) -> bool:
 	return budget > 0
 
 
+## The node thing `id` is drawn as now, or null.
+func node_of(id: int) -> Node3D:
+	return _nodes.get(id)
+
+
 ## Build every tile in range now (startup), instead of a few per frame.
 func build_near_now() -> void:
 	if _streaming():
@@ -698,6 +707,12 @@ func _process_step(delta: float) -> void:
 		if not n.scale.is_equal_approx(sc):
 			n.scale = sc
 		_animal_far(n, e, to, cam_at)
+		if str(e.get("species", "")) in LandModels.POSED:
+			for ch in n.get_children():
+				if ch is AnimalRig:
+					LandModels.pose(ch as AnimalRig, e)   # flying, or up a trunk
+		if str(e.get("type", "")) == "animal":
+			WoundLook.apply(entities, n, e)   # flinch and limp
 		var lie := str(e.get("state", "")) == "bed"
 		var tucked := ShoreLife.hidden(e)
 		if bool(n.get_meta("lie", false)) == lie and n.has_meta("lie") and bool(n.get_meta("tucked", false)) == tucked:
@@ -862,6 +877,8 @@ func _plant_instance(e: Dictionary, p: Vector3, yaw: float) -> Array:
 	var nv := BlockTextures.entity_variants(key)
 	if nv > 0:
 		var layer0 := BlockTextures.entity_layer(key) + PlantGrowth.variant(e, nv)
+		# A sprite, and one in fruit keeps the fruit's colour on a dreary day.
+		var mode := 1.25 if DrearyDays.keep_of(key) > 0.0 else 1.0
 		# A far sprite baked from the plant's voxel model (tools/plants/
 		# far_sprites.py, data/far_art.json) is drawn the model's own size,
 		# the size its near model is drawn (_scatter_model_xf), so the two
@@ -870,14 +887,15 @@ func _plant_instance(e: Dictionary, p: Vector3, yaw: float) -> Array:
 		if frame > 0.0:
 			var ms := 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
 			var k := frame * ms / 0.6   # sprite quads are 0.6 m
-			return [_tide_leaned(e, Basis(Vector3.UP, yaw).scaled(Vector3(k, k, k)), p, frame * ms * 0.5, yaw, frame * ms),
-				Color(col.r, col.g, col.b), Color(float(layer0), 1.0, 1.0, 0.0)]
+			var hs := _one_look_height(e, hours)
+			return [_tide_leaned(e, Basis(Vector3.UP, yaw).scaled(Vector3(k, k * hs, k)), p, frame * ms * hs * 0.5, yaw, frame * ms * hs),
+				Color(col.r, col.g, col.b), Color(float(layer0), mode, 1.0, 0.0)]
 		var hm := PlantGrowth.height(e, hours)   # sprite quads are 0.6 m
 		var w := sqrt(hm / 0.6) * (0.9 + 0.2 * PlantGrowth.stand_hash(e, 9))
 		var pb := Basis(Vector3.UP, yaw).scaled(Vector3(w, hm / 0.6, w))
 		var tint := 0.92 + 0.16 * PlantGrowth.stand_hash(e, 11)
 		return [_tide_leaned(e, pb, p, hm * 0.5, yaw, hm), Color(col.r * tint, col.g * tint, col.b * tint),
-			Color(float(layer0), 1.0, 1.0, 0.0)]
+			Color(float(layer0), mode, 1.0, 0.0)]
 	var hm0 := PlantGrowth.full_height(e)
 	var pb0 := Basis(Vector3.UP, yaw).scaled(Vector3(sqrt(hm0 / 0.6), hm0 / 0.6, sqrt(hm0 / 0.6)))
 	var picked := Gathering.plant_picked(e)
@@ -885,6 +903,16 @@ func _plant_instance(e: Dictionary, p: Vector3, yaw: float) -> Array:
 		pb0 = pb0.scaled(Vector3(0.8, 0.35, 0.8))
 		col = col.lerp(Color(0.45, 0.4, 0.28), 0.5)
 	return [Transform3D(pb0, p + Vector3(0, hm0 * (0.175 if picked else 0.5), 0)), col, tex_data("plant." + sp, 1)]
+
+
+## How much of its full height a plant with one look at every stage (sphagnum's
+## moss cushion) is drawn at now: low while picked,
+## its near model and its far sprite alike. 1 for a species with stages, whose
+## looks show their own height.
+static func _one_look_height(e: Dictionary, hours: float) -> float:
+	if GameData.plant(str(e.get("species", ""))).has("stages"):
+		return 1.0
+	return clampf(PlantGrowth.height(e, hours) / maxf(PlantGrowth.full_height(e), 0.01), 0.3, 1.0)
 
 
 ## How tall (metres) model `mp` stands drawn with transform xf: its mesh's
@@ -1011,6 +1039,7 @@ func _rebuild_models() -> void:
 			if e["type"] == "plant":
 				# Seaweed stands no higher than the water (SeaweedDroop).
 				reach = Sea.plant_reach(world, e)
+			var look := MaterialLook.tint(e) if e["type"] == "item" else Color.WHITE   # green wood, wet clay
 			for mp0 in shown:
 				var mp := mp0
 				if reach < INF:
@@ -1018,7 +1047,7 @@ func _rebuild_models() -> void:
 				if not models.has(mp):
 					models[mp] = []
 				for xf in xfs:
-					(models[mp] as Array).append([xf, Color.WHITE, model_band(pair, mp0), anchor])
+					(models[mp] as Array).append([xf, look, model_band(pair, mp0), anchor])
 		# Pack trees: every one the dithered hand-over could show before the
 		# camera next moves MODEL_REFOCUS_M (the shaders pick by distance).
 		for e in entities.within_xz(_focus, _tree_model_m + MODEL_REFOCUS_M, ["tree"]):
@@ -1075,6 +1104,8 @@ func _rebuild_models() -> void:
 			_model_nodes.place_cells(mp, mi, xs)
 		else:
 			_model_nodes.place(mp, mi, xs)
+	if _focus.x != INF:
+		_contact.place(world, entities, _focus, MODEL_REFOCUS_M)
 	FrameBudget.spend(t0)
 	_rebuild_near_trees()
 
@@ -1091,11 +1122,7 @@ func _scatter_model_xf(e: Dictionary, pair: Array[String]) -> Transform3D:
 	var hs := 1.0
 	if e["type"] == "plant":
 		ms = 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
-		# A species with one look at every stage (sphagnum's moss cushion) is
-		# drawn at its height now, low while picked, like its sprite.
-		if not GameData.plant(str(e.get("species", ""))).has("stages"):
-			var hours := clock.hours if clock != null else GameClock.START_HOUR
-			hs = clampf(PlantGrowth.height(e, hours) / maxf(PlantGrowth.full_height(e), 0.01), 0.3, 1.0)
+		hs = _one_look_height(e, clock.hours if clock != null else GameClock.START_HOUR)
 	var b := Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms * hs, ms))
 	var at := p
 	if e["type"] == "item":
@@ -1424,10 +1451,12 @@ static func prewarm_models() -> void:
 	ModelCache.store_tree_girth(new_girth)
 	VoxelItems.prewarm(VoxelItems.ids(), 0.5, 0.9)   # the voxel ground items, built from boxes on every thread (or read from ModelCache)
 	ModelCache.end_batch()
+	SeaModels.prewarm()   # the sea animals' voxel models, read from their files
 	TrapVoxels.prewarm()   # set traps, built from voxel cubes (question 961)
 	for v in Systems.view_scripts():
 		LoadProgress.at(0.9)
 		v.prewarm()   # registered systems' parts (mills, shafts, machines), built from voxel cubes
+	AimShapes.prewarm()   # every animal's hit shape
 	VoxelTrees.prewarm()   # the far pictures of the voxel trees
 	FireModels.prewarm()   # the campfire's stages and its flame, smoke and spark pictures (the bug hunt, 2026-12-24)
 
@@ -1859,7 +1888,8 @@ static func item_color(st: Dictionary) -> Color:
 		elif not parts.is_empty() and parts[0]["condition"] == "punky":
 			col = col.darkened(0.3)
 		if d.has("greenware"):
-			col = col.darkened(0.3 * (1.0 - Pottery.dryness(st)))   # wet clay is darker; it pales as it dries
+			var wet_clay := MaterialLook.tint(st)   # wet clay is darker; it dries to pale buff
+			col *= Color(wet_clay.r, wet_clay.g, wet_clay.b)
 		return col
 	if not st.get("state", {}).get("parts", []).is_empty():
 		return ItemSlot._part_color(st, 0)
@@ -2323,6 +2353,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			else:
 				_workpiece_mesh(e, root, mat)
 				IronGlow.apply(root, e)   # hot iron glows by its heat (question 99804)
+			GhostPart.add(self, e, root)
 		"fire":
 			FireMeshes._fire_mesh(self, e, root, mat)
 		"woodpile":
@@ -2480,6 +2511,7 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 	var col := item_color(e["src"])
 	mat.albedo_color = col
 	var r := Crafting.recipe_of(e)
+	GlueBead.add(root, e, Transform3D(HandMoveModels.place(e).basis if HandMoves.applies(e) else Basis.IDENTITY, Vector3.ZERO), _glue_mats)
 	if HandWorkModels.handles(e):
 		_hand_work_mesh(e, root, col)
 		return
@@ -2759,6 +2791,8 @@ func _animal_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 func _animal_far(n: Node3D, e: Dictionary, at: Vector3, cam: Vector3) -> void:
 	if not is_finite(cam.x):
 		return   # no camera known: every animal keeps its parts
+	if str(e.get("species", "")) in LandModels.FLIERS:
+		return   # watched in the air from afar: its wings have to show
 	var far := n.has_meta("far_mi") and (n.get_meta("far_mi") as MeshInstance3D).visible
 	var d2 := at.distance_squared_to(cam)
 	var go_far := d2 > AnimalFar.FAR_M * AnimalFar.FAR_M

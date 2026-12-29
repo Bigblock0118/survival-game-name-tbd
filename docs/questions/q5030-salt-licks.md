@@ -1,5 +1,7 @@
 # Questions 5030 to 5039
 
+Unanswered questions here are open as issue #1260: answer there.
+
 Raised while building Block's answer to question 2015 (b) (2026-12-24: grazing animals within a few hundred metres sometimes drift to a salt spring), with numbers from Grok's research note on salt licks (in Block's vault, outside the repository).
 Each stays open until Block or Kyle answers it.
 Answered questions stay, marked answered, so their numbers are never reused.

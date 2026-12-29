@@ -4,6 +4,7 @@
 // so a joined face still shows its cells. Shown over the same bands of
 // distances as every pack tree (fade_dither.gdshaderinc).
 #include "res://scripts/world/season.gdshaderinc"
+#include "res://scripts/world/dreary.gdshaderinc"
 #include "res://scripts/world/world_origin.gdshaderinc"
 #include "res://scripts/entities/fade_dither.gdshaderinc"
 #include "res://scripts/entities/tree_girth.gdshaderinc"
@@ -158,11 +159,11 @@ void fragment() {
 				vec3 dome = normalize((at - crown_c) / crown_r + vec3(0.0, dome_up, 0.0));
 				NORMAL = normalize(mix(NORMAL, normalize(mat3(VIEW_MATRIX) * (mat3(MODEL_MATRIX) * dome)), crown_dome));
 			}
-			BACKLIGHT = col * vec3(0.45, 0.55, 0.22) * leaf_back;
+			BACKLIGHT = dreary_look(col * vec3(0.45, 0.55, 0.22) * leaf_back);
 		} else {
 			col *= 1.0 - foot_dark * (1.0 - smoothstep(0.0, 1.0, above));
 		}
-		ALBEDO = col;
+		ALBEDO = dreary_look(col);
 	} else {
 		ALBEDO = vec3(0.0);
 		ROUGHNESS = 1.0;

@@ -13,5 +13,5 @@ When a branch changes this system, it updates this file in the same pull request
   The camp rides on the player dictionary, so it is saved and sent to clients with no save format change (an old save simply has no camp).
 - Death (`PlayerSurvival.die`): `HomeCamp.respawn_at` wakes the player on the bed's lie point while the camp still passes, sets `players[pid]["woke_at_camp"]`, else forgets the camp, wakes them at `spawn` and says what was missing.
 - The death screen says "You wake on your bed at camp" (`DeathScreen.texts` `camp`; `HomeCamp.woke_at`; on a co-op client `main._on_respawned` refreshes it, since the wake spot arrives after the death).
-  The Tab Surroundings panel ends with the camp line (`HomeCamp.status_text`).
+  The Tab screen's Shelter and camp column ends with the camp line (`HomeCamp.status_text`).
 - `HomeCamp` is not `Camps`: `Camps` places the abandoned camps of world generation, which pass the same check when they have all three.

@@ -25,10 +25,12 @@ signal result_arrived(method: String, args: Array, res: Dictionary)
 signal acted(pid: int, method: String, res: Dictionary, target: Dictionary)
 ## Host and clients: the host paused or resumed the world for everyone.
 signal world_pause_changed(paused: bool, by: String)
+## Client: the host moved us back down (flying with the world's cheats off).
+signal put_back(pos: Vector3)
 
 const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 3          # 2-4 players with the host
-const PROTOCOL := 9             # 9: a long step ahead is told to the other side (_c_busy, _h_busy); 8: hello carries the join password and player key (JoinGuard); 7: request_hold_e (pot bellows pumped by holding E); 6: guarded trade rows; 5: guarded storage transfers; 4: hello carries the build (CoopBuild, question 3025); 3: woodpile row key instead of item ID; 2: shared state changes (question 1604)
+const PROTOCOL := 12            # 12: the host's cheats switch, and a flying joined player put back (_h_put_back); 11: request_map_sign carries the waypoint tick; 10: request_guard (a shield raised; Guard); 9: a long step ahead is told to the other side (_c_busy, _h_busy); 8: hello carries the join password and player key (JoinGuard); 7: request_hold_e (pot bellows pumped by holding E); 6: guarded trade rows; 5: guarded storage transfers; 4: hello carries the build (CoopBuild, question 3025); 3: woodpile row key instead of item ID; 2: shared state changes (question 1604)
 const TICK_S := 0.1             # reliable deltas, 10 per second
 const FAST_S := 1.0 / 15.0      # positions and animals, 15 per second
 const CLIENT_RATE_SLACK := 0.75   # see GameAuthority._rate_ok
@@ -55,6 +57,7 @@ var world_paused := false
 var paused_by := ""
 var _peer_pid := {}             # host: ENet peer id -> player id (joined peers only)
 var _ignore_moves_until := {}   # host: pid -> msec (after a respawn)
+var _flight := {}   # host: pid -> what FlightGuard has seen of them
 var _tick := 0.0
 var _fast := 0.0
 var _pending := []              # client: [method, args] waiting for an answer, in order
@@ -242,6 +245,10 @@ func stop() -> void:
 	_peer_pid.clear()
 	_heard_ms.clear()
 	_link.clear()
+	_hellos.clear()   # joins still waiting for their land: answered in the next game hosted, to whoever has that number then
+	_joining.clear()
+	_ignore_moves_until.clear()
+	Arrivals.clear(authority)
 	_joined = false
 	_pending.clear()
 	if multiplayer.multiplayer_peer != null:
@@ -477,16 +484,11 @@ func _take_hello(peer: int, args: Array, held_done := false) -> void:
 		_h_refused.rpc_id(peer, pass_why)
 		return
 	var key := str(cred.get("key", ""))
-	var player_name_clean := p_name.strip_edges().left(24)
-	if player_name_clean == "":
-		player_name_clean = "Player"
-	for pid in _peer_pid.values():
-		if str(authority.players[pid].get("name", "")) == player_name_clean:
-			_h_refused.rpc_id(peer, "Someone called %s is already playing. Type another name in Your name and join again." % player_name_clean)
-			return
-	if player_name_clean == str(authority.players[1].get("name", "")):
-		player_name_clean += " 2"
-	var out_why := OneLife.join_refusal(authority, player_name_clean)
+	var player_name_clean := join_name(authority, p_name)
+	if name_taken(authority, player_name_clean, _peer_pid.values()):
+		_h_refused.rpc_id(peer, "Someone called %s is already playing. Type another name in Your name and join again." % player_name_clean)
+		return
+	var out_why := OneLife.join_refusal(authority, player_name_clean, key)
 	if out_why != "":   # out of a one-life world for good (Block, question 1700)
 		_h_refused.rpc_id(peer, out_why)
 		return
@@ -494,20 +496,21 @@ func _take_hello(peer: int, args: Array, held_done := false) -> void:
 	if key_why != "":   # the character is another computer's (Block, 2026-12-25)
 		_h_refused.rpc_id(peer, key_why)
 		return
-	if not held_done and Arrivals.join_held(authority, peer, Arrivals.join_spot(authority, player_name_clean, spawn_point)):
+	if not held_done and Arrivals.join_held(authority, peer, JoinSpot.toward(authority, player_name_clean, spawn_point)):
 		_hellos[peer] = args   # answered once the land where they'll stand is made (poll)
 		return
 	# Bring everyone else up to date first, so the snapshot and the deltas
 	# that follow it line up.
 	flush(false)
 	sync.baseline()   # the first player to join: every entity hashed now, matching the snapshot
-	var pid := NetSync.join_player(authority, player_name_clean, spawn_point)
+	var pid := NetSync.join_player(authority, player_name_clean, JoinSpot.place(authority, player_name_clean, spawn_point))
 	JoinGuard.claim(authority, pid, key)
 	interest.forget(pid)   # the snapshot has everything
 	authority.players[pid]["rate_slack"] = CLIENT_RATE_SLACK
 	var snap := SaveSystem.snapshot(world, entities, authority, clock)
 	snap["weather"] = Climate.weather_override()   # F6 debug weather (not saved)
 	snap["pvp"] = Pvp.is_on(authority)   # the host's PvP switch (also in the authority's save)
+	snap["cheats"] = Cheats.is_on(authority)   # the host's "Allow debug / cheats" (not in the save)
 	snap["jimbo"] = Jimbo.is_on(authority)   # the F6 Jimbo debuff (also in the authority's save, question 2901)
 	snap["block_prank"] = BlockPrank.is_on(authority)   # PRANK: remove before release (Kyle, 2026-12-24)
 	var pk := NetSync.pack(snap)
@@ -517,6 +520,27 @@ func _take_hello(peer: int, args: Array, held_done := false) -> void:
 	if world_paused:
 		_h_paused.rpc_id(peer, true, paused_by)
 	_announce("%s joined the game." % player_name_clean)
+
+
+## The name a joiner who typed `sent` plays under: "Player" for none, and a
+## " 2" after the host's own name.
+static func join_name(a: GameAuthority, sent: String) -> String:
+	var out := sent.strip_edges().left(24)
+	if out == "":
+		out = "Player"
+	if out == str(a.players[1].get("name", "")):
+		out += " 2"
+	return out
+
+
+## Is one of the players connected now called `player_name`? Asked with the
+## " 2" already on: two friends who both typed the host's name were both let
+## in as it (Block, 2026-12-28).
+static func name_taken(a: GameAuthority, player_name: String, connected: Array) -> bool:
+	for pid in connected:
+		if str((a.players.get(pid, {}) as Dictionary).get("name", "")) == player_name:
+			return true
+	return false
 
 
 ## A join or a leave: a system line in everyone's chat (Chat).
@@ -549,7 +573,8 @@ func _c_request(method: String, args: Array) -> void:
 	if world_paused and not talk:
 		_h_result.rpc_id(peer, method, args, {"ok": false, "reason": "paused"})
 		return
-	if not ReplicaAuthority.args_ok(method, args) or not authority.players.has(pid):
+	if not ReplicaAuthority.args_ok(method, args) or not authority.players.has(pid) \
+			or not RequestCheck.near(method, args, authority.players[pid]["pos"]):
 		_h_result.rpc_id(peer, method, args, {"ok": false, "reason": "refused"})
 		return
 	if not talk and OneLife.request_refusal(authority, pid) != "":   # out of a one-life world: watching only
@@ -609,24 +634,44 @@ func _c_move(pos: Vector3, yaw: float) -> void:
 		_settle(peer, Time.get_ticks_msec())   # its world is made: it is playing
 	if not authority.players.has(pid) or Time.get_ticks_msec() < int(_ignore_moves_until.get(pid, 0)):
 		return
-	if not pos.is_finite() or world_paused:
+	if not RequestCheck.place_ok(world, pos) or not is_finite(yaw) or world_paused:
 		return
 	var t0 := Time.get_ticks_usec()
+	if _put_back_flyer(peer, pid, pos):
+		return
 	if not Arrivals.hold(authority, pid, pos):   # into land not made yet: held until it is (Arrivals)
 		authority.update_player_position(pid, pos)
 	authority.update_player_facing(pid, yaw)
 	FrameTimes.add(CoopBench.FT_REQUESTS, t0)
 
 
+## Host: with the world's cheats off, a joined player who flies is put back
+## where something held them up (FlightGuard). True when they were.
+func _put_back_flyer(peer: int, pid: int, pos: Vector3) -> bool:
+	if Cheats.is_on(authority) or (authority.players[pid] as Dictionary).has("out"):
+		_flight.erase(pid)
+		return false
+	var st: Dictionary = _flight.get_or_add(pid, {})
+	var now := Time.get_ticks_msec()
+	var back: Variant = FlightGuard.check(st, pos, now, FlightGuard.held_up(authority, world, entities, pid, pos))
+	if back == null:
+		return false
+	_ignore_moves_until[pid] = now + 500   # the reports already on their way are from before
+	authority.update_player_position(pid, back)
+	_h_put_back.rpc_id(peer, back)
+	return true
+
+
 ## Host: authority signals that a client needs to hear (main connects these).
 func host_feedback(pid: int, text: String) -> void:
 	var peer := _peer_of(pid)
 	if peer > 0:
-		_h_feedback.rpc_id(peer, text)
+		_h_feedback.rpc_id(peer, (GameAuthority.WARN_MARK if authority.refusing else "") + text)
 
 
 func host_respawned(pid: int, pos: Vector3) -> void:
 	_ignore_moves_until[pid] = Time.get_ticks_msec() + 1500
+	_flight.erase(pid)   # moved by the host, not by flying
 	var peer := _peer_of(pid)
 	if peer > 0:
 		flush(false)
@@ -704,6 +749,7 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 	Climate.set_weather_override(str((snap as Dictionary).get("weather", "")))
 	Jimbo.set_on(authority, bool((snap as Dictionary).get("jimbo", false)))
 	Pvp.set_on(authority, bool((snap as Dictionary).get("pvp", false)))
+	Cheats.set_on(authority, bool((snap as Dictionary).get("cheats", false)))
 	authority.set_meta(BlockPrank.META, bool((snap as Dictionary).get("block_prank", false)))   # PRANK: remove before release (Kyle, 2026-12-24)
 	var hv := int((snap as Dictionary).get("version", 0))
 	if hv != SaveSystem.VERSION:
@@ -804,6 +850,16 @@ func _h_respawned(pos: Vector3) -> void:
 		authority.players[local_pid]["pos"] = pos
 	(authority as ReplicaAuthority).local_pos = pos
 	authority.player_respawned.emit(local_pid, pos)
+
+
+## Client: the host put us back where we last had something under us.
+@rpc("authority", "call_remote", "reliable")
+func _h_put_back(pos: Vector3) -> void:
+	if not pos.is_finite() or not authority.players.has(local_pid):
+		return
+	authority.players[local_pid]["pos"] = pos
+	(authority as ReplicaAuthority).local_pos = pos
+	put_back.emit(pos)
 
 
 @rpc("authority", "call_remote", "reliable")

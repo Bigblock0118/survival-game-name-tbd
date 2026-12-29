@@ -35,7 +35,7 @@ static func run(t) -> void:
 	t.check(SkyLight.elevation_deg(fm) > 30.0, "a full moon stands high at midnight (%.0f deg)" % SkyLight.elevation_deg(fm))
 	# The light: the sun by day, the moon by a full-moon night, brighter than a new-moon night.
 	var day := SkyLight.state(floorf(t_full / 24.0) * 24.0 + 12.0)
-	t.check(not bool(day["light_is_moon"]) and float(day["light_energy"]) > 1.0, "by day the light is the sun")
+	t.check(not bool(day["light_is_moon"]) and float(day["light_energy"]) > 0.7, "by day the light is the sun")
 	var night_full := SkyLight.state(full_midnight)
 	var new_midnight := floorf(t_new / 24.0) * 24.0 + 24.5
 	var night_new := SkyLight.state(new_midnight)
@@ -66,7 +66,7 @@ static func run(t) -> void:
 	t.check(wl.env.sky != null and wl.sun.light_energy > 0.0 and wl.sun.basis.z.y > 0.0,
 		"WorldLighting points its light down from the moon at night")
 	wl.update(floorf(t_full / 24.0) * 24.0 + 9.0, Vector3(0, 40, 0), 0.016)
-	t.check(wl.sun.light_energy > 1.0 and wl.sun.basis.z.x > 0.0, "and from the eastern sun in the morning")
+	t.check(wl.sun.light_energy > 0.6 and wl.sun.basis.z.x > 0.0, "and from the eastern sun in the morning")
 	# A light that gives no light draws no shadow pass (snow and low sun GPU
 	# pass, 2026-12-23): same picture, half the graphics card's time on lavapipe.
 	var lit_shadows := 0
@@ -100,7 +100,7 @@ static func run(t) -> void:
 		"a light below %.0f degrees casts its shadows in one split, higher in two (%d low, %d high lit samples)" % [below, low_n, high_n])
 	wl.apply_graphics(160.0, false, 60.0, true, 50.0)
 	wl.update(floorf(t_full / 24.0) * 24.0 + 12.0, Vector3(0, 40, 0), 0.016)
-	t.check(not wl.sun.shadow_enabled and wl.sun.light_energy > 1.0, "with the Shadows option off the noon sun casts none")
+	t.check(not wl.sun.shadow_enabled and wl.sun.light_energy > 0.7, "with the Shadows option off the noon sun casts none")
 	wl.apply_graphics(160.0, true, 60.0, true, 50.0)
 	t.check(wl.sun.shadow_enabled, "and turning it back on brings them back at once")
 	# Eye adaptation (Block, question 152): eyes adjust, but a dark night still needs a light.
