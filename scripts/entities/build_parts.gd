@@ -170,12 +170,20 @@ static func aabb(e: Dictionary) -> AABB:
 	return place(e) * worked_box(key(e))
 
 
-## The box round it and every place it is worked at (a sledge's cord trails out in front).
+## The box round it, every place it is worked at (a sledge's cord trails out in
+## front) and every part set by hand (a windmill's sails reach past its body), so
+## all of them can be aimed at. Kept once made: each look asks for it.
 static func worked_box(rid: String) -> AABB:
+	var c := craft(rid)
+	if c.has("worked_box"):
+		return c["worked_box"]
 	var out := bounds(rid)
-	for i in (craft(rid)["stages"] as Array).size():
+	for i in (c["stages"] as Array).size():
 		for p in marks(rid, i):
 			out = out.expand(p)
+		for p: Dictionary in sets(rid, i):
+			out = out.merge(part_box(p))
+	c["worked_box"] = out
 	return out
 
 
