@@ -64,11 +64,10 @@ func next(f: Dictionary, gone: Dictionary, tips: Dictionary) -> Dictionary:
 	return out
 
 
-## H on the tip showing: it is met.
+## H on the tip showing: it closes at once. The world keeps it hidden
+## (HiddenHints); it counts as met only if it was up MET_S seconds.
 func dismissed(id: String) -> void:
-	var tip := id.trim_prefix(PREFIX)
-	met[tip] = true
-	if current == tip:
+	if current == id.trim_prefix(PREFIX):
 		current = ""
 		wait = GAP_S
 

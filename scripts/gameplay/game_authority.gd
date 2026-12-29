@@ -1604,6 +1604,16 @@ func request_study_mushroom(pid: int) -> Dictionary:
 	return Mushrooms.study(self, pid)
 
 
+## H on a warning or a first-time tip hides it in this world (HiddenHints; Block, question 136).
+func request_hide_hint(pid: int, id: String) -> Dictionary:
+	return HiddenHints.hide(self, pid, id)
+
+
+## Warnings and tips turned on again in Options: the hidden ones show again.
+func request_show_hints(pid: int) -> Dictionary:
+	return HiddenHints.show_all(self, pid)
+
+
 ## I on a standing stone at block b: read the line it marks to the solstice
 ## sunrise (Ruins; Block, question 95506).
 func request_study_ruin(pid: int, b: Vector3i) -> Dictionary:
