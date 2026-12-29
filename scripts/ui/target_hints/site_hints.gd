@@ -18,13 +18,14 @@ static func site(c: HintCtx, e: Dictionary) -> Array:
 		acts.append(["RMB", "Set the %s in the gold place" % ItemDefs.item_name(item).to_lower() if fits else "Set a part: needs %s" % ItemDefs.item_name(str(BuildParts.sets(str(e["recipe"]), int(e.get("stage", 0)))[j]["item"])).to_lower(), fits])
 	if not BuildSites.open_marks(e).is_empty():
 		var work := BuildSites.rest(e, Workpieces.stage_variant(c.authority, c.pid, sg))
-		var no := Workpieces.stage_refusal(c.authority, c.pid, r, work, c.tool)
-		if j < 0 and no != "":
-			info = no
-		var miss := Workpieces.missing(c.authority, c.pid, work.get("uses", {}))
+		var no := RecipeRequirements.stage(c.authority, c.pid, r, work, RecipeRequirements.GROUND, e["pos"])
+		if j < 0 and not no.is_empty():
+			info = str(no["say"])
 		var what := str(HandMoves.stage_look(e)["hint"])
-		if no != "":
-			what = "%s: needs %s" % [what, Crafting.tool_word(work) if miss == "" else miss]
-		acts.append(["Hold LMB", what, no == ""])
+		if no.is_empty():
+			what += ToolSwap.words(ToolSwap.best(c.authority, c.pid, sg))   # taken out by the first stroke
+		else:
+			what = "%s: needs %s" % [what, no["short"]]
+		acts.append(["Hold LMB", what, no.is_empty()])
 	acts.append(["E", "Take the last part back  ·  hold: take it all apart", true])
 	return [title, info, acts]
