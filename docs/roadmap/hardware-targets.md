@@ -143,6 +143,8 @@ Its claims were checked against the code first; this slice takes what held up an
 - **Water** (`water.gdshader`): each noise is read only where its result can show (foam and white caps far off, the bank line away from a bank, fast-water streaks in still water), and the ice sums are skipped when `SnowView` says there is no ice (`ice_any`).
   The picture is the same: old and new shader drawn in the same frame differ in no pixel over five views (one pixel by 1/255 with ice on).
   In the software renderer a frame of open water costs about 5 to 20 % less; a real graphics card is not measured yet.
+- **Screen text:** the hints, goals, start step card and unlock lines are worked out 5 times a second, on the frame after the meters, not every frame; they can show 0.2 s later. Headless in the cloud a frame's text update went from 0.39 ms to 0.12 ms off that beat.
+- **Low preset memory:** a view of 96 m or less keeps land to 256 m, not 384 m. A 150 s sprint into new land on Low, headless in the cloud: 2,399 MB against 2,536 MB static (peak 2,459 against 2,564), and no frame over 100 ms either way.
 - **Not built, with why:** restoring LODs and shadow meshes (no drawn model goes through the code that drops them, and the fading shaders can't use shadow meshes); FSR by default (decided, question 82401: the player chooses); remeshing off the main thread (already there; the F10 line measures one thread on purpose); merging flat faces (about 12 % on real land, and it breaks the sea's waves); a shortcut in the block shader (about 70 % of land, and branches there have reset Kyle's card's driver before); Rust or C++ (GDScript only). Trees are pull request 1158's.
 - **Later, each with its own preview:** lighter models for the heavy placed props; an FXAA option.
 
