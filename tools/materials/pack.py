@@ -7,7 +7,9 @@ channel (255 the block's outer surface), the format the block shader reads.
 
 It also packs clay or moss between the stones of each wall (joint_clay and
 joint_moss), and lays the new dirt under the grass, forest floor, heath, trail
-and packed earth sides, keeping the top fringe each of those already has.
+and packed earth sides, keeping the top fringe each of those already has, and
+the new peat under the bog moss side.  The diagonal path drawings (*_diag) go to
+the entity pictures beside OUT_DIR.
 
 Export first (export.gd says how), then from the repository root:
   python3 -I tools/materials/pack.py EXPORT_DIR [OUT_DIR] [NAME...]
@@ -24,6 +26,13 @@ ONLY = sys.argv[3:]
 
 FACES = ["dirt_1", "dirt_2", "subsoil_1", "subsoil_2", "granite_1", "granite_2", "gravel",
          "limestone_top", "limestone_top_2", "limestone_side", "plank_block", "plank_block_top"]
+# The natural ground (ground.py's families; question 115401).
+GROUND = ["grass_top_1", "grass_top_2", "forest_floor_top_1", "forest_floor_top_2", "leaf_litter_1",
+          "leaf_litter_2", "heath_top_1", "heath_top_2", "bog_moss_top_1", "bog_moss_top_2", "peat_top_1",
+          "peat_top_2", "peat_side", "sand_1", "sand_2", "clay", "mud_top_1", "mud_top_2", "mud_side",
+          "loose_dirt", "loose_subsoil", "loose_mud", "loose_clay", "loose_sand", "loose_gravel",
+          "loose_bog_iron", "packed_gravel", "tilled_soil_1", "tilled_soil_2"]
+PATHS = ["%s_%d" % (k, i) for k in ("trail_earth", "packed_earth", "trodden_grass") for i in (1, 2)]
 ROCKS = ["granite", "limestone", "sandstone", "shale", "slate", "basalt", "obsidian"]
 
 
@@ -54,13 +63,13 @@ def blur(a, times=1):
     return a
 
 
-def save(name, rgb, height, sharpen=0.3):
+def save(name, rgb, height, sharpen=0.3, folder=None):
     """rgb and height at 256 px, 0..1."""
     a = down(rgb) * 255.0
     a = a + sharpen * (a - blur(a))
     h = down(height) * 255.0
     arr = np.dstack([np.clip(a, 12, 243), np.clip(h, 40, 255)]).round().astype(np.uint8)
-    Image.fromarray(arr, "RGBA").save(os.path.join(OUT, name + ".png"))
+    Image.fromarray(arr, "RGBA").save(os.path.join(folder or OUT, name + ".png"))
 
 
 def wanted(name):
@@ -93,7 +102,7 @@ def sides():
     yy, xx = np.mgrid[0:64, 0:64]
     wave = np.sin(xx * 2 * np.pi * 3 / 64) * 0.9 + np.sin(xx * 2 * np.pi * 7 / 64 + 1.7) * 0.7
 
-    def under(name, depth, green):
+    def under(name, depth, green, dirt=dirt):
         path = os.path.join(OUT, name + ".png")
         old = np.asarray(Image.open(path).convert("RGBA"), float)
         edge = depth + wave * 1.6
@@ -111,17 +120,24 @@ def sides():
             new[..., :3][below] *= np.array((0.86, 0.87, 0.91))
         Image.fromarray(new.round().astype(np.uint8), "RGBA").save(path)
 
-    under("grass_side", 8, True)
-    under("forest_floor_side", 5, False)
-    under("heath_side", 15, True)
-    for n in ("1", "2"):
-        under("trail_earth_side_" + n, 14, False)
-        under("packed_earth_side_" + n, 14, False)
+    if wanted("dirt_1"):
+        under("grass_side", 8, True)
+        under("forest_floor_side", 5, False)
+        under("heath_side", 15, True)
+        for n in ("1", "2"):
+            under("trail_earth_side_" + n, 14, False)
+            under("packed_earth_side_" + n, 14, False)
+    if wanted("peat_side"):
+        under("bog_moss_side", 9, True, np.asarray(Image.open(os.path.join(OUT, "peat_side.png")).convert("RGBA"), float))
 
 
-for name in FACES:
+for name in FACES + GROUND + PATHS:
     if wanted(name):
         save(name, picture(name, "albedo", "rgb"), height(name))
+entities = os.path.join(os.path.dirname(os.path.normpath(OUT)), "entities")
+for name in [n + "_diag" for n in PATHS]:
+    if wanted(name):
+        save(name, picture(name, "albedo", "rgb"), height(name), folder=entities if os.path.isdir(entities) else OUT)
 walls()
-if wanted("dirt_1"):
+if wanted("dirt_1") or wanted("peat_side"):
     sides()
