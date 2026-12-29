@@ -33,6 +33,17 @@ GROUND = ["grass_top_1", "grass_top_2", "forest_floor_top_1", "forest_floor_top_
           "peat_top_2", "peat_side", "sand_1", "sand_2", "clay", "mud_top_1", "mud_top_2", "mud_side",
           "loose_dirt", "loose_subsoil", "loose_mud", "loose_clay", "loose_sand", "loose_gravel",
           "loose_bog_iron", "packed_gravel", "tilled_soil_1", "tilled_soil_2"]
+# The made faces (question 115401). The framed walls are built from these afterwards by
+# tools/items/timber_frame_art.py --faces and tools/items/wood_frame_art.py.
+BUILT = ["bark_panel", "beam_side", "beaver_dam_debris", "beaver_dam_side", "beaver_dam_side_b",
+         "beaver_dam_top", "bough", "bough_end", "bracken_bed", "brick_wall_limewashed", "brick_wall_side",
+         "brick_wall_top", "brush_fence_1", "brush_wall", "chimney_stone", "cloth_blanket_1", "cob",
+         "cut_peat", "daub", "down_bedroll_1", "fireclay_brick_side", "fireclay_brick_top", "heather_bed",
+         "hurdle", "lime_plaster", "limewash", "log_block", "log_block_top", "log_wall", "log_wall_clay",
+         "log_wall_moss", "log_wall_top", "loose_bricks", "mud_brick", "mud_brick_top", "planks", "pole_side",
+         "post_side", "post_top", "rough_log_block", "rough_log_block_top", "slate_roof", "stone_block",
+         "thatch", "thatch_end", "wattle", "wood_log", "wood_log_top", "wood_plank", "wood_plank_top",
+         "wood_rough", "wood_rough_top", "woven_mat_1"]
 PATHS = ["%s_%d" % (k, i) for k in ("trail_earth", "packed_earth", "trodden_grass") for i in (1, 2)]
 # Rock and ore (question 115401).
 STONE = (["%s_%s" % (r, f) for r in ("sandstone", "shale", "slate", "basalt", "obsidian", "chalk") for f in ("top", "side", "rubble")]
@@ -161,7 +172,7 @@ def lipped(v):
     Image.fromarray(new.round().astype(np.uint8), "RGBA").save(os.path.join(OUT, "sinter_side_%d.png" % v))
 
 
-for name in FACES + GROUND + STONE + PATHS:
+for name in FACES + GROUND + STONE + BUILT + PATHS:
     if wanted(name):
         save(name, picture(name, "albedo", "rgb"), height(name))
 entities = os.path.join(os.path.dirname(os.path.normpath(OUT)), "entities")
