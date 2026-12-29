@@ -1,0 +1,14 @@
+{
+	"_about": "First-time tip for wild leek / ramps (pull request 1121, covered on wild_plants in data/guide.json). Read by FirstTips.",
+	"tips": {
+		"wild_leek": {
+			"page": "wild_plants",
+			"when": {
+				"have": [
+					"ramps"
+				]
+			},
+			"text": "Wild leek grows in damp valleys and spring wildwood carpets. Eat raw, boil, or add to stew for greens."
+		}
+	}
+}

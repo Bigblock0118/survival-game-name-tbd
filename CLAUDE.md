@@ -144,11 +144,12 @@ Skill `start-work` has the commands.
 - **The smoke test is the gate:** `godot --headless --path . -s res://tests/smoke_test.gd` exits 0 with "0 failed" before anything merges.
   Never merge a red check, or weaken or delete one to pass; a mechanic changed on purpose gets its checks changed in the same branch.
 - New behaviour gets new checks, in a new `tests/smoke_NAME.gd` with `static func run(t)`.
+- **Fast tier:** `-- --fast` runs only the steps in `tests/fast_steps.txt`, with no world, in under a minute; use it while you work. It never replaces the whole run.
 - **No free items:** nothing placed, broken, dropped or taken apart gives back more than went in (`tests/smoke_no_free_items.gd`).
 - Run locally before committing; add the boot test for UI or input and the walk test for new land (skill `run-tests`; CI details in `.claude/rules/ci.md`).
   Re-run only what failed while fixing it.
 - CI also fails a branch, drafts included, on a known trap (`python3 tools/lint/known_traps.py --strict`) or an item left with no giver or no use (`python3 tools/progression/progression_check.py --against origin/main`); ready ones also boot the real game.
-- Draft pull requests run only the quick checks, so run the smoke test before marking ready, and don't push and mark ready in the same moment.
+- Draft pull requests run only the quick checks and the fast tier, so run the smoke test before marking ready, and don't push and mark ready in the same moment.
 - **Hold no save version numbers:** a save format or generation change bumps the version only in the last merge of `main` (skill `bump-save-version`).
 - The weekly playtest is played from a tagged build (`docs/playtest/README.md`).
 - Ask before rendering screenshots; prefer headless checks (the visual sheet needs no ask).
