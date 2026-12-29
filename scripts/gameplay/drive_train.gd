@@ -128,6 +128,8 @@ static func ports(e: Dictionary) -> Array:
 		Treadwheels.TYPE:
 			return Treadwheels.ports(e)
 		Mills.TYPE:
+			if str(e.get("kind", "")) == OvershotWheels.KIND:
+				return OvershotWheels.ports(e)
 			if str(e.get("kind", "")) == "water" and e.has("col"):
 				var col: Array = e["col"]
 				var c := cell_of(e)

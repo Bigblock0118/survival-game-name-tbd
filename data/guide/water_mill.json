@@ -1,0 +1,20 @@
+{
+	"_about": "Field guide page for the big water mill (automation step 3, slice 2; Block's bronze landmark and questions 1474 (b) and 101914, 2026-12-28). Keep it in step with OvershotWheels, Winches and data/survival.json mills overshot and machines winch.",
+	"chapters": [
+		{
+			"id": "land",
+			"entries": [
+				{
+					"id": "big_water_mill",
+					"title": "The big water mill",
+					"text": [
+						"A dam holds back a pool; where the full pool spills over, an {item:overshot_wheel|overshot waterwheel} takes the falling water on top of its wheel. Each bucket fills at the top and rides down full, so the wheel turns on the water's weight, far stronger than a paddle wheel in a current.",
+						"[b]Building it.[/b] The wheel needs bronze to bind it ({recipe:overshot_wheel}). Build your dam first and let its pool fill until it spills. Then set the wheel on the ground below the dam, in line with the spill and three to eight blocks out: it brings its own flume from the spill to its top. The pool must stand at least {m:4.7} above the ground the wheel stands on, so raise the dam or dig the wheel's pit lower. Its wheelhouse stands beside it, three blocks to one side.",
+						"[b]Taking the power.[/b] The drive shaft leaves the wheelhouse's far wall. Lay shafts, gear boxes and belts on from there to your saw mill, grindstone and other machines, as from any mill. The wheel has no millstones: all its power goes down the drive. It turns only while the dam spills, and more in spring's high water than in summer.",
+						"[b]The powered winch.[/b] Set a {item:powered_winch|powered winch} ({recipe:powered_winch}) beside a hoist's pulley at the top, and belt or shaft it to the drive. Throw its lever (E) at the top, or pull the hoist's rope at the bottom to tug its cord: the hook goes the other way, wound up on the drive's power or let down on its brake. It lifts far more than you can haul by hand."
+					]
+				}
+			]
+		}
+	]
+}
