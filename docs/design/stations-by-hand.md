@@ -42,4 +42,4 @@ Cooking pots, dough and the foods made by holding the button stay as they are (B
 
 ## Tests
 
-`tests/smoke_stations.gd` (fast tier): every place of every station is aimed at from over it, strokes per load as before, a done place does nothing, practice, an older save, gusts against lulls and tossing blindly, even and uneven thread.
+`tests/smoke_stations.gd`: every place of every station is aimed at from over it, strokes per load as before, a done place does nothing, practice, an older save, gusts against lulls and tossing blindly, even and uneven thread.
