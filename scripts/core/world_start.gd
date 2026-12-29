@@ -119,6 +119,7 @@ static func world(m: Node, launch: Dictionary) -> void:
 	else:
 		m.startup_mesh_stats = renderer.build_all_now()
 	views.focus_node = player
+	player.feedback.stance.find_piece = views.node_of   # a struck piece jolts
 	LoadProgress.stage("models")
 	EntityViews.prewarm_models()
 	CraftOrder.warm()   # the pick list's order, worked out once from the data (~30 ms)
