@@ -24,7 +24,7 @@ The design is `docs/design/action-animations.md`.
 ## A new motion or kind
 
 - A motion that runs on while its button is held takes a row in "loops", `[from, to]` with matching poses at both ends (`MotionFlow`); "linear" keys play without easing.
-- A kind of work that others should see with its own stance or motion goes in `WorkPose.of` and `data/motions.json` "work_poses"; its stance is a held pose under "stances".
+- A kind of work that others should see with its own stance or motion goes in `WorkPose.of` and `data/motions.json` "work_poses": its low stance under "stances", and "over", how far the hand sits above the piece at impact (`WorkFit` fits the body to the height).
 - A new kind of action goes in `ActionMotions.KINDS` and `by_kind`, or `GameData` warns and every smoke step fails in setup.
 - Player code plays it with `feedback.play_motion` and emits `acted`; a `request_*` that others should see goes in `NetSession.ACTIONS`.
 

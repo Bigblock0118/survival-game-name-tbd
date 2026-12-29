@@ -118,6 +118,7 @@ func _refresh_body(s: Dictionary, pid: int, p: Dictionary, inv: Dictionary, body
 	else:
 		s = {"pid": pid, "slot": _free_slot()}
 	s["node"] = _build(pid, p, inv, body, look)
+	s["female"] = body == "female"
 	s["key"] = key
 	s.erase("held")
 	var root: Node3D = s["node"]
@@ -268,7 +269,7 @@ func act(pid: int, method: String, res: Dictionary = {}) -> float:
 			s["rig"] = PlayerRig.new_state()
 		var rig: Dictionary = s["rig"]
 		rig["worked_s"] = 0.0   # at work: down to it
-		rig["work"] = str(work.get("stance", ""))
+		_fit(s, rig, work, motion, res)
 	var loops := ActionMotions.loop_of(motion) != Vector2.ZERO
 	s["held_s"] = HELD_S if loops else 0.0
 	if loops and str(s.get("motion", "")) == motion:
@@ -276,6 +277,20 @@ func act(pid: int, method: String, res: Dictionary = {}) -> float:
 	_begin_motion(s, motion)
 	s["motion_len"] = ActionMotions.duration(motion, REMOTE_S)
 	return float(s["motion_len"]) * ActionMotions.impact(motion)
+
+
+## Their stance and reach for this blow, down to the height of what they work
+## on (WorkFit).
+func _fit(s: Dictionary, rig: Dictionary, work: Dictionary, motion: String, res: Dictionary) -> void:
+	var base := {}
+	if not work.is_empty() and res.has(WorkPose.TOP):
+		var height := clampf(float(res[WorkPose.TOP]) - (s["node"] as Node3D).position.y, -0.2, 1.4)
+		var fit := WorkFit.solve(work, motion, height, bool(s.get("female", false)))
+		base = fit["base"]
+		s["work_add"] = fit["add"]
+	if base != rig.get("work", {}):
+		rig["refit"] = true
+	rig["work"] = base
 
 
 ## Their arm, drawn back or about to be, throws: on from the wait, or from
@@ -402,6 +417,8 @@ func _step_motion(s: Dictionary, delta: float, at: Vector3, asleep := false) -> 
 			_show_hand(s)
 		elif motion == "throw" and s.has("rig") and float((s["rig"] as Dictionary).get("speed", 0.0)) > 0.4:
 			leave = LEGS   # walking with the spear raised
+	if str((s.get("rig", {}) as Dictionary).get("stance", "")) == "work":
+		leave = LEGS   # at work the fitted stance has the legs (WorkFit)
 	var length := float(s.get("motion_len", 0.5))
 	var w := ActionMotions.transition_weight(float(s.get("motion_t", 0.0)) * length, length) if motion != "" else 1.0
 	if s.has("blend_left"):
@@ -413,7 +430,16 @@ func _step_motion(s: Dictionary, delta: float, at: Vector3, asleep := false) -> 
 	var still := not asleep and tilt <= 0.01 and str((s["rig"] as Dictionary).get("stance", "")) != "climb"
 	var want := LookPitch.of(authority, int(s.get("pid", -1))) if still and authority != null else 0.0
 	s["pitch"] = lerpf(float(s.get("pitch", 0.0)), want, clampf(delta * float((GameData.motions().get("look_lean", {}) as Dictionary).get("ease", 8.0)), 0.0, 1.0))
-	ActionMotions.pose(model, motion, float(s.get("motion_t", 0.0)), base, s.get("motion_from", {}), w, leave, LookPitch.lean(float(s["pitch"])))
+	var at_work := 1.0 if not asleep and str((s["rig"] as Dictionary).get("stance", "")) == "work" else 0.0
+	var worked := move_toward(float(s.get("work_w", 0.0)), at_work, delta / maxf(0.01, float(PlayerRig.cfg().get("transition_s", 0.24))))
+	s["work_w"] = worked
+	var add := LookPitch.lean(float(s["pitch"]))
+	var turns: Dictionary = s.get("work_add", {})
+	for j in turns:
+		add[j] = (add.get(j, Vector3.ZERO) as Vector3) + (turns[j] as Vector3) * worked
+	ActionMotions.pose(model, motion, float(s.get("motion_t", 0.0)), base, s.get("motion_from", {}), w, leave, add)
+	if worked > 0.0:
+		WorkFit.plant(model, worked)
 	if w >= 1.0:
 		s.erase("motion_from")
 	return tilt

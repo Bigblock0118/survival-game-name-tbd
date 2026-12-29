@@ -13,13 +13,37 @@ static func _frames(rp: RemotePlayers, seconds: float) -> void:
 		rp._process(1.0 / 30.0)
 
 
+## The body fits the height of the work: the hand meets it, the feet stay down.
+static func _fits(t) -> void:
+	var poses: Dictionary = GameData.motions()["work_poses"]
+	var bad := []
+	for p: Array in [["knap", "knap"], ["hammer", "hammer"], ["mortar", "pound"], ["quern", "rub"], ["scrape", "scrape"], ["drill", "drill"], ["piece", "cut"]]:
+		var job: Dictionary = poses[p[0]]
+		var hips := []
+		for height: float in [0.05, 0.35, 0.65, 1.0]:
+			var fit := WorkFit.solve(job, p[1], height)
+			var rig := Node3D.new()
+			PlayerModel._joints(rig, false, 1.0)
+			ActionMotions.pose(rig, p[1], ActionMotions.impact(p[1]), fit["base"], {}, 1.0, WorkFit.LEGS, fit["add"])
+			WorkFit.plant(rig)
+			var off := WorkFit.hand_y(rig) - (height + float(job["over"]))
+			hips.append((rig.get_node("hips") as Node3D).position.y)
+			# On the ground a hand may stop a little short of it, never above the knee.
+			if off < -0.05 or off > (0.2 if height < 0.1 else 0.05):
+				bad.append([p[0], height, snappedf(off, 0.01)])
+			rig.free()
+		if not (hips[0] < 0.6 and hips[0] < hips[3] and hips[3] > 0.8):
+			bad.append([p[0], "hips", hips])
+	t.check(bad.is_empty(), "every job's body goes down to the height of its piece %s" % str(bad))
+
+
 static func run(t) -> void:
 	print("-- work poses")
 	var a := GameAuthority.new()
 	a.entities = EntityManager.new()
 	a.clock = GameClock.new()
-	var pieces := [["axe_head", "stone", "knap"], ["scrape_hare", "ground", "scrape"], ["forge_copper_bar", "stone_anvil", "anvil"],
-		["forge_copper_bar", "stone", "rock"], ["stone_block_granite", "stone", "rock"]]
+	var pieces := [["axe_head", "stone", "knap"], ["scrape_hare", "ground", "scrape"], ["forge_copper_bar", "stone_anvil", "hammer"],
+		["forge_copper_bar", "stone", "hammer"], ["stone_block_granite", "stone", "hammer"]]
 	var wrong := []
 	for p: Array in pieces:
 		var got := WorkPose.of_piece({"type": "workpiece", "recipe": p[0], "surface": p[1], "stage": 0})
@@ -37,12 +61,15 @@ static func run(t) -> void:
 			wrong.append([want[id], WorkPose.of(a, id)])
 	t.check(wrong.is_empty(), "each kind of work has its pose %s" % str(wrong))
 	var poses: Dictionary = GameData.motions()["work_poses"]
-	t.check(["knap", "scrape", "anvil", "rock", "mortar", "quern", "crush", "drill"].all(func(p: String) -> bool: return poses.has(p)),
+	t.check(["knap", "scrape", "hammer", "mortar", "quern", "crush", "drill", "piece"].all(func(p: String) -> bool: return poses.has(p)),
 		"and every pose is in motions.json")
-	t.check(not WorkPose.tag({"ok": false}, "knap").has(WorkPose.KEY)
-		and not WorkPose.tag({"ok": true, "action": "tongs"}, "drill").has(WorkPose.KEY)
-		and WorkPose.tag({"ok": true, "action": "drill"}, "drill")[WorkPose.KEY] == "drill",
+	var knap := {"pose": "knap", "top": 0.1}
+	var drill := {"pose": "drill", "top": 0.1}
+	t.check(not WorkPose.tag({"ok": false}, knap).has(WorkPose.KEY)
+		and not WorkPose.tag({"ok": true, "action": "tongs"}, drill).has(WorkPose.KEY)
+		and WorkPose.tag({"ok": true, "action": "drill"}, drill)[WorkPose.KEY] == "drill",
 		"a refused blow and tongs at a fire show no pose; drilling does")
+	_fits(t)
 
 	# The authority puts it on the result of a real swing.
 	a.add_player(1, Vector3.ZERO)
@@ -52,7 +79,8 @@ static func run(t) -> void:
 	var mortar := a.entities.add({"type": "mortar", "pos": Vector3(0, 0, 1), "stack": Quality.make_stack("mortar_stone"),
 		"load": Quality.make_stack("acorns", 4), "work": 0.0, "done": []})
 	var res := a.request_swing(1, {"kind": "entity", "id": mortar})
-	t.check(res.get("ok", false) and str(res.get(WorkPose.KEY, "")) == "mortar", "pounding at a mortar says so %s" % str(res))
+	t.check(res.get("ok", false) and str(res.get(WorkPose.KEY, "")) == "mortar" and float(res.get(WorkPose.TOP, 0.0)) > 0.1,
+		"pounding at a mortar says so, and how high it is %s" % str(res))
 
 	# Where they look travels with their position, and isn't saved.
 	a.update_player_facing(1, 0.5, -0.8)
@@ -78,15 +106,16 @@ static func run(t) -> void:
 	rp.setup(a)
 	t.get_root().add_child(rp)
 	rp._process(0.03)
-	rp.act(7, "request_craft_strike", {"ok": true, "action": "strike", WorkPose.KEY: "knap"})
+	rp.act(7, "request_craft_strike", {"ok": true, "action": "strike", WorkPose.KEY: "knap", WorkPose.TOP: 0.05})
 	_frames(rp, 1.8)
 	var rig: Dictionary = rp._shown[7]["rig"]
-	t.check(rig["stance"] == "kneel" and _hips(rp).position.y < 0.6, "a friend knapping kneels")
-	rp.act(7, "request_craft_strike", {"ok": true, "action": "forge", WorkPose.KEY: "anvil"})
+	var low := _hips(rp).position.y
+	t.check(rig["stance"] == "work" and low < 0.6, "a friend knapping on the ground goes right down %.2f" % low)
+	rp.act(7, "request_craft_strike", {"ok": true, "action": "forge", WorkPose.KEY: "hammer", WorkPose.TOP: 0.7})
 	t.check(str(rp._shown[7]["motion"]) == "hammer", "at the anvil they swing the hammer")
 	_frames(rp, 1.8)
-	t.check(rig["stance"] == "anvil" and _hips(rp).position.y > 0.8, "and stand to it")
-	var quern := {"ok": true, "action": "crush", WorkPose.KEY: "quern"}
+	t.check(rig["stance"] == "work" and _hips(rp).position.y > 0.8, "and stand to a high face %.2f" % _hips(rp).position.y)
+	var quern := {"ok": true, "action": "crush", WorkPose.KEY: "quern", WorkPose.TOP: 0.2}
 	rp.act(7, "request_swing", quern)
 	_frames(rp, 0.6)
 	var before: float = rp._shown[7]["motion_t"]

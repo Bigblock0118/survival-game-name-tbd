@@ -16,7 +16,7 @@ static func cfg() -> Dictionary:
 
 ## A fresh state for one player.
 static func new_state() -> Dictionary:
-	return {"speed": 0.0, "phase": 0.0, "t": 0.0, "still_s": 0.0, "worked_s": 999.0, "work": "", "last": null, "stance": "stand"}
+	return {"speed": 0.0, "phase": 0.0, "t": 0.0, "still_s": 0.0, "worked_s": 999.0, "work": {}, "last": null, "stance": "stand"}
 
 
 ## A held pose from the data as joint -> Vector3 (degrees; hips_pos metres).
@@ -31,8 +31,8 @@ static func held(name: String) -> Dictionary:
 
 ## Which stance a player is in: "climb" (holding on to a rope ladder; Block,
 ## question 1745), "swim", "sneak" (holding the sneak key, Block's question
-## 216: crouched, walking or still), "sit", "crouch" (or at work the job's own
-## stance, `st.work`: WorkPose), "move" or "stand".
+## 216: crouched, walking or still), "sit", "crouch" (or "work": fitted to the
+## job, `st.work`, WorkFit), "move" or "stand".
 ## near_fire: a burning fire within the stance's fire_m; deep: in water deeper
 ## than chest height; seated: sitting in a dugout canoe (Canoes), always "sit".
 static func stance_of(st: Dictionary, near_fire: bool, deep: bool, sneak := false, climb := false, seated := false) -> String:
@@ -48,8 +48,7 @@ static func stance_of(st: Dictionary, near_fire: bool, deep: bool, sneak := fals
 	if float(st["speed"]) > 0.4:
 		return "move"
 	if float(st["worked_s"]) < float(c.get("crouch_s", 2.5)):
-		var work := str(st.get("work", ""))
-		return work if work != "" else "crouch"
+		return "crouch" if (st.get("work", {}) as Dictionary).is_empty() else "work"
 	if near_fire and float(st["still_s"]) >= float(c.get("sit_after_s", 3.0)):
 		return "sit"
 	return "stand"
@@ -87,7 +86,9 @@ static func step(st: Dictionary, pos: Vector3, delta: float, near_fire: bool, de
 	var target := _stance_pose(c, st, stance, g, p, speed)
 	# Transition from the last displayed pose, even when a second change
 	# interrupts a blend. A newly visible player starts in the correct stance.
-	if st.has("displayed") and previous != stance:
+	var refit := bool(st.get("refit", false))   # a job at another height
+	st.erase("refit")
+	if st.has("displayed") and (previous != stance or refit):
 		st["blend_from"] = st["displayed"]
 		st["blend_s"] = 0.0
 	if st.has("blend_from"):
@@ -127,8 +128,10 @@ static func _stance_pose(c: Dictionary, st: Dictionary, stance: String, g: Dicti
 			return {"pose": pose, "tilt": deg_to_rad(float(sw.get("tilt", 70.0)))}
 		"climb":
 			return {"pose": _climb(c.get("climb", {}), float(st.get("rise", 0.0))), "tilt": 0.0}
-		"sit", "crouch", "kneel", "squat", "scrape", "anvil":
+		"sit", "crouch":
 			return {"pose": held(stance), "tilt": 0.0}
+		"work":
+			return {"pose": st["work"], "tilt": 0.0}
 		"sneak":
 			return {"pose": _sneak(c.get("sneak", {}), _gait(g, p, speed)), "tilt": 0.0}
 		"move":

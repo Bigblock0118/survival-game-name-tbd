@@ -590,8 +590,8 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 			var busy := Hands.swing_reason(self, pid, ht[0], entities.get_entity(int(target["id"])))
 			if busy != "":
 				return _fail(pid, busy)
-			var pose := WorkPose.of(self, int(target["id"]))
-			return WorkPose.tag(_swing_entity(pid, ht[0], ht[1], int(target["id"]), HandMoves.spot_of(target), HandMoves.over_of(target)), pose)
+			var work := WorkPose.ask(self, int(target["id"]))
+			return WorkPose.tag(_swing_entity(pid, ht[0], ht[1], int(target["id"]), HandMoves.spot_of(target), HandMoves.over_of(target)), work)
 		"voxel":
 			var busy_v := Hands.busy_reason(self, pid, ht[0])
 			if busy_v != "":
@@ -1334,8 +1334,8 @@ func request_craft_strike(pid: int, id: int, cell: int) -> Dictionary:
 	var full := _hands_full(pid)
 	if not full.is_empty():
 		return full
-	var pose := WorkPose.of(self, id)
-	return WorkPose.tag(Workpieces.strike(self, pid, id, cell), pose)
+	var work := WorkPose.ask(self, id)
+	return WorkPose.tag(Workpieces.strike(self, pid, id, cell), work)
 
 
 ## Weaving: pass the weft over (true) or under (false) one crossing.
@@ -1343,7 +1343,8 @@ func request_craft_weave(pid: int, id: int, cell: int, over: bool) -> Dictionary
 	var full := _hands_full(pid)
 	if not full.is_empty():
 		return full
-	return Workpieces.weave(self, pid, id, cell, over)
+	var work := WorkPose.ask(self, id)
+	return WorkPose.tag(Workpieces.weave(self, pid, id, cell, over), work)
 
 
 ## Take an untouched workpiece back, or abandon a started one.
