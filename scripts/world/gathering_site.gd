@@ -27,11 +27,15 @@ const DRY_M := 14.0
 
 
 ## {"pos": the ground point at the fire, "fwd": Vector3i}, or {} when this
-## world has no room for it (or no generator, as a hand-built test world).
+## world has no room for it (or no generator, as a hand-built test world), or
+## for now while a region is being made in the background: its workers read the
+## caches the search adds to, so it waits for the next look.
 static func of(w: VoxelWorld) -> Dictionary:
 	if w == null or w.gen == null or AutumnGathering.cfg().is_empty():
 		return {}
 	if not w.has_meta(META):
+		if w.gen.job_region() != null:
+			return {}
 		w.set_meta(META, find(w.gen))
 	return w.get_meta(META)
 
