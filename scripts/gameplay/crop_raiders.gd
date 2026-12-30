@@ -55,22 +55,25 @@ static func step(a: GameAuthority, e: Dictionary) -> void:
 		return
 	if now - float(e["raid_h"]) < 1.0:
 		return
-	var plots := field(a, e)
+	var plots := field(a, e, now)
 	var from := now
+	var since := {}   # from when each stands there for them: not before it was sown
 	for p: Dictionary in plots:
 		Farming.step(a, int(p["id"]), p)   # grown up to now before anything bites it
-		from = minf(from, float(p.get("raid_h", now)))
+		since[int(p["id"])] = float(p.get("raid_h", now))
+		from = minf(from, since[int(p["id"])])
 		p["raid_h"] = now
 	plots = plots.filter(func(p: Dictionary) -> bool: return not a.entities.get_entity(int(p["id"])).is_empty())
 	if plots.is_empty():
 		return
-	var due := nights(plots, from, now)
-	for hour: float in due:
-		_night(a, plots, hour)
+	for hour: float in nights(plots, from, now):
+		_night(a, plots.filter(func(p: Dictionary) -> bool: return float(since[int(p["id"])]) < hour), hour)
 
 
-## The crops standing with this one, each within field_link_m of the next.
-static func field(a: GameAuthority, e: Dictionary) -> Array:
+## The crops standing with this one, each within field_link_m of the next, at
+## most field_max: more than that is another field. `now`: without those another
+## part of a big field has answered for this hour.
+static func field(a: GameAuthority, e: Dictionary, now := INF) -> Array:
 	var link := float(cfg()["field_link_m"])
 	var most := int(cfg()["field_max"])
 	var seen := {int(e["id"]): true}
@@ -78,7 +81,7 @@ static func field(a: GameAuthority, e: Dictionary) -> Array:
 	var i := 0
 	while i < out.size() and out.size() < most:
 		for o: Dictionary in a.entities.near(out[i]["pos"], link, "plant"):
-			if bool(o.get("crop", false)) and not seen.has(int(o["id"])):
+			if bool(o.get("crop", false)) and not seen.has(int(o["id"])) and float(o.get("raid_h", 0.0)) != now:
 				seen[int(o["id"])] = true
 				out.append(o)
 		i += 1
@@ -145,8 +148,10 @@ static func _night(a: GameAuthority, plots: Array, hour: float) -> void:
 	var want := 1 + int(_roll(plots, n, 4) < float(c["second_plot"]))
 	var from: Vector3 = CropDamage.tracks(a, sp, pos, woods["from"], hour)
 	CropDamage.eat(a, at, sp, hour)
-	if want > 1:
-		var left := plots.filter(func(p: Dictionary) -> bool: return p != at and eats(sp, p) and (p["pos"] as Vector3).distance_to(pos) <= float(c["field_link_m"]))
+	if want > 1:   # the next one along, on the same side of any fence
+		var pen := shut_in(a, pos, true)
+		var left := plots.filter(func(p: Dictionary) -> bool: return p != at and eats(sp, p) and (p["pos"] as Vector3).distance_to(pos) <= float(c["field_link_m"]) \
+			and (shut_in(a, p["pos"], true).is_empty() if pen.is_empty() else pen.has(_column(p))) and not guarded(a, p["pos"], hour))
 		if not left.is_empty():
 			CropDamage.eat(a, edge(left, sp, n), sp, hour)
 	count(plots, n, want)
@@ -233,7 +238,8 @@ static func near_awake(a: GameAuthority, pos: Vector3, m: float, hour: float) ->
 
 ## Is the ground round here shut in: by hurdles, walls, shut gates and steep
 ## edges, or (brush) with drive fences counted too? Looks along the four compass
-## lines first, so an open field answers at once.
+## lines first, so an open field answers at once. Land not filled yet counts as
+## open: looking at it would fill it on this frame.
 static func fenced(a: GameAuthority, pos: Vector3, brush: bool) -> bool:
 	return not shut_in(a, pos, brush).is_empty()
 
@@ -246,6 +252,8 @@ static func shut_in(a: GameAuthority, pos: Vector3, brush: bool) -> Dictionary:
 		var at := pos
 		var open := true
 		for i in reach:
+			if not _made(a, at, d):
+				return {}
 			var q: Variant = _next(a, at, d, brush)
 			if q == null:
 				open = false
@@ -262,6 +270,8 @@ static func shut_in(a: GameAuthority, pos: Vector3, brush: bool) -> Dictionary:
 			var k := Vector2i(floori(at.x), floori(at.z)) + d
 			if seen.has(k):
 				continue
+			if not _made(a, at, d):
+				return {}
 			var q: Variant = _next(a, at, d, brush)
 			if q == null:
 				continue
@@ -270,6 +280,14 @@ static func shut_in(a: GameAuthority, pos: Vector3, brush: bool) -> Dictionary:
 				return {}
 			todo.append(q)
 	return seen
+
+
+static func _column(p: Dictionary) -> Vector2i:
+	return Vector2i(floori((p["pos"] as Vector3).x), floori((p["pos"] as Vector3).z))
+
+
+static func _made(a: GameAuthority, at: Vector3, d: Vector2i) -> bool:
+	return FloatingItems.filled_at(a.world, at + Vector3(d.x, 0, d.y))
 
 
 ## The ground a step that way, or null where a raider can't go.
@@ -290,8 +308,9 @@ static func _come_out(a: GameAuthority, sp: String, plot: Dictionary, trees: Vec
 	var pos: Vector3 = plot["pos"]
 	var way := Vector3(trees.x - pos.x, 0, trees.z - pos.z).normalized()
 	var at := pos
+	var d := Vector2i(roundi(way.x), roundi(way.z))
 	for i in int(cfg()["comes_m"]):
-		var q: Variant = _next(a, at, Vector2i(roundi(way.x), roundi(way.z)), false)
+		var q: Variant = _next(a, at, d, false) if _made(a, at, d) else null
 		if q == null or (q as Vector3).distance_to(pos) > float(cfg()["comes_m"]):
 			break   # no further, also at a slant: it gives up after a while (WalkIns)
 		at = q
@@ -304,7 +323,8 @@ static func _come_out(a: GameAuthority, sp: String, plot: Dictionary, trees: Vec
 	e["state"] = "walk"
 
 
-## A crop for a live deer or boar near by to walk to, or {}. Far from the trees
+## A crop for a live deer or boar near by to walk to, or {}: the nearest it can
+## get to, so one at the field's edge. Far from the trees
 ## and by a lit fire it dares as seldom as one nobody sees (_night).
 static func pick(a: GameAuthority, e: Dictionary, roll: float) -> Dictionary:
 	var c := cfg()
@@ -312,9 +332,12 @@ static func pick(a: GameAuthority, e: Dictionary, roll: float) -> Dictionary:
 	if not raids(sp) or not dark(a.clock.hours) or roll >= float(c["walk_chance"]):
 		return {}
 	var shut := {}   # columns behind a fence already walked round: a big field costs one look
-	for p: Dictionary in a.entities.near(e["pos"], float(c["look_m"]), "plant"):
+	var from: Vector3 = e["pos"]
+	var crops: Array = a.entities.near(from, float(c["look_m"]), "plant").filter(func(p: Dictionary) -> bool: return eats(sp, p))
+	crops.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return from.distance_squared_to(p["pos"]) < from.distance_squared_to(q["pos"]))
+	for p: Dictionary in crops:
 		var pos: Vector3 = p["pos"]
-		if not eats(sp, p) or shut.has(Vector2i(floori(pos.x), floori(pos.z))) or not _may(a, p):
+		if shut.has(_column(p)) or not _may(a, p):
 			continue
 		var pen := shut_in(a, pos, true)
 		if pen.is_empty():
