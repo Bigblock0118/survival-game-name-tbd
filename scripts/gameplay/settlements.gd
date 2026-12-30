@@ -35,7 +35,7 @@ const TYPE := "person"
 const FILE := "res://data/trade.json"
 const META := "settlements_trade_data"
 const SALT := 9242
-const FT_STEP := "tick: settlements: people near players"
+const FT_STEP := "tick: people: camps near players"
 ## Inventory areas a player can trade from (not what they wear, the basket on
 ## their back itself, the map slot or an open store).
 const TRADE_AREAS := ["hotbar", "pack", "pouch", "offhand"]
