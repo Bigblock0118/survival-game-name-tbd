@@ -51,5 +51,5 @@ They go in as one pull request, each its own commit.
 
 Block picked "Build both" on a card for the two short specs of the audit's crafting cleanups.
 This one puts every right-click use in one ordered list ([right-click table](../design/right-click-table.md)); every click does what it did.
-The words under the crosshair for uses that have none are the next step.
+Words under the crosshair for the five uses that had none (sealing a leak, hollowing a log, mending, lashing, warping) are the second pull request; first draft on main once Block has seen them.
 First draft on main.

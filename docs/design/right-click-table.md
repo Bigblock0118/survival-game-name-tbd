@@ -12,4 +12,6 @@ Every use of a right click with a held item is one row in one list, so what a cl
 A new use: write the row beside its system, add one line in `RmbTable` where it belongs in the order.
 `tests/smoke_right_click_table.gd` fails when a row is made and not listed, or sits behind one that takes anything.
 
+Words under the crosshair stay in `scripts/ui/target_hints/`; `RowHints` asks `RmbTable.taker` so its words show only when the table gives that row the click.
+
 Still outside the table: what the player's own code does with a right click before it is sent (holding, throwing, lifting, picking up; `player.gd`), and `RightClick.eats` and `lays`.

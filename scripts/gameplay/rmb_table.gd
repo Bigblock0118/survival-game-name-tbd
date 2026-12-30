@@ -23,6 +23,13 @@ static func pick(c: RmbClick) -> RmbRow:
 			return r
 	return null
 
+## Which of `ids` would take the click, "" when none of them would.
+static func taker(c: RmbClick, ids: Array) -> String:
+	for r in rows():
+		if r.id in ids and r.matches(c):
+			return r.id if pick(c) == r else ""
+	return ""
+
 
 ## True when some row asks the player to send this click.
 static func sends(c: RmbClick) -> bool:
