@@ -28,7 +28,7 @@ static func seated(a: GameAuthority, pid: int) -> bool:
 
 ## Is `e` a camp's burning fire with nothing of the player's on it to take off?
 static func seat_fire(e: Dictionary) -> bool:
-	return e.has("band") and str(e.get("stage", "")) in Fires.BURNING and Fires.cooked_count(e) == 0 and (e.get("cook", []) as Array).is_empty() \
+	return e.has("band") and str(e.get("stage", "")) in Fires.LIT and Fires.cooked_count(e) == 0 and (e.get("cook", []) as Array).is_empty() \
 		and not Boiling.has_pot(e) and FireHardening.list(e).is_empty() and Smelting.crucible_of(e).is_empty() and (e.get("stones", []) as Array).is_empty()
 
 
@@ -68,11 +68,13 @@ static func stand(a: GameAuthority, pid: int) -> Dictionary:
 	return {"ok": true, "action": "stand"}
 
 
-## Once a second: who has walked off or fallen asleep is up, and in the
-## evening those who sit are given something to eat.
+## Once a second: a guest who woke is one no more, who has walked off or
+## fallen asleep is up, and in the evening those who sit are given a meal.
 static func step(a: GameAuthority) -> void:
 	for pid in a.players:
 		var p: Dictionary = a.players[pid]
+		if p.has(GUEST) and not a._asleep(int(pid)):
+			p.erase(GUEST)   # up again: passing out elsewhere later is no guest's sleep
 		if not p.has(SEAT):
 			continue
 		var seat: Dictionary = p[SEAT]

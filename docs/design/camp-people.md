@@ -46,13 +46,16 @@ Numbers and lines are in `data/camp_people.json`.
 ## Visits (`CampVisits`)
 
 - Home is the bed the player made camp on (`HomeCamp`).
-  Each winter day, from 8 to 15, a hungry camp (`BandRaids.hungry`) within 2.5 km has an even chance to send someone to a player who is awake within 24 m of it; once a winter from each camp, and never from one that dislikes them.
+  Each winter day, from 8 to 15, a camp within 2.5 km that is running out of food has an even chance to send someone to a player who is awake within 24 m of it; once a winter from each camp, and never from one that dislikes them.
+- Running out: it holds little food (`BandRaids.hungry`), or it is the fifth day of winter or later and players have brought it less than half of what carries a camp through (`SettlementGrowth`, `supplied_h`).
+  Camps start a winter with about 19 hours' worth of food, so holding little is rare by itself (4 of 296 winters tried).
+  A camp that sends someone has eaten its food down (`_eat_down`), so what the visitor says is so.
 - The visitor is a person of the band with `visit` on the entity, left alone by the camp's own coming and going, as raiders are.
   They need a straight walk over open ground to the fire, so a home closed in on every side gets none.
 - The trade window opens without the camp's goods and with "Send them away".
   Two hours' worth of food is enough.
   It goes into the camp's stores, so it counts toward how the camp fares in winter.
-- A camp that is asking, or was fed this winter, doesn't raid stores for hunger (`BandRaids.cause`).
+- A camp that has sent someone doesn't raid stores for hunger that winter, whatever the answer (`BandRaids.cause`).
 - If every player leaves before an answer, the visitor is gone and nobody is blamed.
 
 ## Co-op

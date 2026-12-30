@@ -62,8 +62,29 @@ static func called_on(a: GameAuthority, sid: String) -> int:
 		if from > float(cfg().get("reach_m", 2500.0)) or from <= float(Settlements.cfg("people").get("despawn_m", 140.0)):
 			continue
 		Settlements.catch_up(a, rec)   # what they hold now, not when they were last seen
-		return int(pid) if BandRaids.hungry(a, rec) else -1
+		return int(pid) if short(a, rec) else -1
 	return -1
+
+
+## Whether band `rec` is running out of food: it holds little, or it is some
+## days into a winter that nobody has helped it through (what players brought,
+## SettlementGrowth, is what decides if such a winter costs it people).
+static func short(a: GameAuthority, rec: Dictionary) -> bool:
+	if BandRaids.hungry(a, rec):
+		return true
+	var goal := float(SettlementGrowth.cfg().get("supply_goal_h", 12.0)) * float(cfg().get("short_share", 0.5))
+	return Calendar.season(a.clock.hours) == "winter" and float(rec.get("supplied_h", 0.0)) < goal \
+		and Calendar.day_of_season(a.clock.hours) >= int(cfg().get("from_day", 5))
+
+
+## They have eaten what they had: a camp that sends someone holds little food,
+## so what its visitor says is so.
+static func _eat_down(rec: Dictionary) -> void:
+	var most := float(BandRaids.cfg().get("hungry_food_h", 6.0)) * 0.5
+	var stores: Array = rec.get("stores", [])
+	for i in range(stores.size() - 1, -1, -1):
+		if Settlements.kind_of_stack(stores[i]) == "food" and Settlements.held_h(rec, "food") > most:
+			stores.remove_at(i)
 
 
 ## Where player `pid`'s home is, when they are there and awake; else null.
@@ -97,6 +118,7 @@ static func send(a: GameAuthority, sid: String, pid: int) -> Dictionary:
 		"look": (pd["look"] as Dictionary).duplicate(), "worn": Settlements.wear(pd, true), "fire": goal,
 		"visit": {"pid": pid, "until_h": a.clock.hours + float(cfg().get("wait_h", 12.0)), "got_h": 0.0, "home": way["from"], "told": false}}
 	_walk(a, e, way["from"], way["to"], goal)
+	_eat_down(rec)
 	rec["visit_sn"] = Settlements.season_no(a.clock.hours)
 	a.feedback.emit(pid, "Someone is coming toward your fire: %s, of %s." % [str(pd["name"]), str(rec["name"])])
 	return a.entities.get_entity(a.entities.add(e))
@@ -227,7 +249,6 @@ static func given(a: GameAuthority, pid: int, rec: Dictionary, e: Dictionary, st
 		a.entities.changed(int(e["id"]))
 		return
 	Settlements._goodwill_change(a, rec, pid, float(cfg().get("fed_h", 5.0)))
-	rec["fed_sn"] = Settlements.season_no(a.clock.hours)
 	a.feedback.emit(pid, "%s packs the food away. \"We won't forget this.\"" % str(e["name"]))
 	_go(a, e)
 
@@ -242,7 +263,7 @@ static func send_away(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	return {"ok": true, "action": "sent_away"}
 
 
-## Whether band `rec` holds off raiding for food: someone is out asking, or
-## was fed this winter (BandRaids.cause).
+## Whether band `rec` holds off raiding for food: it asks this winter instead
+## (BandRaids.cause).
 static func holds_off(a: GameAuthority, rec: Dictionary) -> bool:
-	return int(rec.get("fed_sn", -1)) == Settlements.season_no(a.clock.hours) or visitors(a).any(func(e: Dictionary) -> bool: return str(e["sid"]) == str(rec.get("sid", "")))
+	return int(rec.get("visit_sn", -1)) == Settlements.season_no(a.clock.hours)

@@ -21,5 +21,5 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		return
 	var at := CampLessons.hint(c.authority, c.pid, e)
 	if at != "":
-		b.info = at if b.info == "" else b.info + "\n" + at
+		b.info = at if b.info == "" else at + "\n" + b.info   # first: the short box shows one line
 	b.acts.append(["E", "Order or mend a copper tool, or trade" if Smithies.is_smith(e) else "Trade", true])

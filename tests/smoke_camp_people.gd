@@ -273,6 +273,8 @@ static func _bed(t, a: GameAuthority, s: Dictionary, said: Array[String]) -> voi
 	t.check(CampWelcome.safe(a, 1) == a._asleep(1) and a._asleep(1), "asleep there they are safe")
 	t.check(int(Animals._nearest_player(a, wolf["pos"])[0]) != 1, "no animal takes note of them")
 	a.vitals(1)["asleep"] = false
+	CampWelcome.step(a)
+	t.check(not p.has(CampWelcome.GUEST), "and once up, a guest no more")
 	t.check(CampWelcome.lie_down(a, 1, at + Vector3(30, 0, 0)) == "" and not p.has(CampWelcome.GUEST), "a bed elsewhere is just a bed")
 
 
@@ -324,11 +326,13 @@ static func _visits(t, a: GameAuthority, s: Dictionary, said: Array[String]) -> 
 	t.check(CampVisits.called_on(a, sid) == -1, "never while the player is away")
 	p["pos"] = home
 	rec["stores"] = [_food(400)]
-	t.check(CampVisits.called_on(a, sid) == -1, "nor when the camp has food")
-	rec["stores"] = []
+	rec["supplied_h"] = 10.0
+	t.check(CampVisits.called_on(a, sid) == -1, "nor when the camp was kept in food")
+	rec["supplied_h"] = 0.0
 	said.clear()
 	var e := CampVisits.send(a, sid, 1)
 	t.check(not e.is_empty() and said.size() == 1, "they set out (%s)" % [said])
+	t.check(BandRaids.hungry(a, rec), "from a camp that has eaten what it had")
 	if e.is_empty():
 		return
 	t.check((e["pos"] as Vector3).distance_to(home) > 6.0 and (e["to"] as Vector3).distance_to(home) < 4.0, "walking in from %.0f m to your side" % (e["pos"] as Vector3).distance_to(home))
@@ -362,7 +366,6 @@ static func _visits(t, a: GameAuthority, s: Dictionary, said: Array[String]) -> 
 	# Sent away, and left waiting.
 	for how in ["sent", "waited"]:
 		rec["visit_sn"] = -1
-		rec.erase("fed_sn")
 		e = CampVisits.send(a, sid, 1)
 		if e.is_empty():
 			t.check(false, "another visitor sets out (%s)" % how)

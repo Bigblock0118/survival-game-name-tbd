@@ -15,7 +15,7 @@ CPNUM03. **How well must they know you?**
       **As built until a playtest (Block's rule, 2026-12-24).**
 
 CPNUM04. **How often does someone come, and what do they want?**
-      Built: once a winter from each hungry camp within 2.5 km, with an even chance each day you are home; they wait half a day and are content with 2 hours' worth of food.
+      Built: once a winter from each camp within 2.5 km that is running out of food, from the fifth day of winter, with an even chance each day you are home; a camp that players brought 6 hours' worth of food and fuel or more doesn't ask; they wait half a day and are content with 2 hours' worth of food.
       **As built until a playtest (Block's rule, 2026-12-24).**
 
 CPNUM05. **What does the answer do?**
