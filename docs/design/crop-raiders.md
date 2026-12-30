@@ -1,6 +1,6 @@
 # Deer and boar in the fields (current design)
 
-First draft, partly built on a local branch (Block, 2026-12-28: "crops first, then animals raiding open fields as its own change"; spec picked "Build it as planned", Block, 2026-12-29).
+First draft, pull request RPRNUM (Block, 2026-12-28: "crops first, then animals raiding open fields as its own change"; spec picked "Build it as planned", Block, 2026-12-29).
 Code: `CropRaiders` (which nights, what stops them), `CropDamage` (what they leave and what the crosshair says); numbers in `data/animals.json` "crop_raiders".
 
 - **A field** is the crops standing within `field_link_m` (3 m) of each other.
@@ -23,4 +23,5 @@ Code: `CropRaiders` (which nights, what stops them), `CropDamage` (what they lea
 - **Co-op:** the host decides; crops, blocks and prints reach the others as they always do.
   No save format change: a crop only gains keys.
 - Not included: a scarecrow, hares, animals getting used to a guard.
+- Numbers: questions RPRNUM01 to RPRNUM04 in `docs/questions/qRPRNUM00-crop-raid-numbers.md`.
 - Checks: `tests/smoke_crop_raiders.gd`.
