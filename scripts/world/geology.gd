@@ -42,8 +42,13 @@ const FAULT_REACH := 150.0    # a fault's displacement dies out this far from it
 const FAULT_ZONE := 10.0      # broken ground either side of a fault plane, metres
 const FAULT_THROW := [4, 9]   # blocks the far side is dropped or raised by
 const CHERT_CHANCE := 0.035
-const ORE_FAULT_CHANCE := 0.22   # per block of sandstone or shale on a fault plane
-const ORE_CONTACT_CHANCE := 0.04 # per block at the sandstone-shale contact
+const ORE_FAULT_CHANCE := 0.35   # per block of sandstone or shale on a fault plane (was 0.22: copper was too rare, Block 2026-12-28)
+const ORE_CONTACT_CHANCE := 0.12 # per block at the sandstone-shale contact (was 0.04)
+## Grey copper ore (fahlore; arsenical copper, question 107901 (a), built as
+## recommended): pockets of the fault copper, GREY_CELL blocks across, are the
+## grey ore that carries arsenic. GREY_SHARE of the pockets are grey.
+const GREY_CELL := 6
+const GREY_SHARE := 0.3
 const SALT := 131
 ## Slate belts (Block, question 98201 (a)): where the belt noise is near zero.
 ## Its zero line is moved to pass through a point of the first map, so every
@@ -57,8 +62,8 @@ const BELT_FROM_START := [250.0, 420.0]   # the first map's belt passes this far
 ## the patch noise is over IRON_PATCH; within LIMONITE_DEPTH of the ground it
 ## is limonite.
 const IRON_FROM := 10
-const IRON_PATCH := -0.1           # patch noise over this has the bed (a bit over half the land)
-const IRON_THICK := 0.35           # patch noise over this: the bed is two blocks thick
+const IRON_PATCH := 0.5            # patch noise over this has the bed (about an eighth of the land; was -0.1, a bit over half: iron was too easy to find, Block 2026-12-28)
+const IRON_THICK := 0.62           # patch noise over this: the bed is two blocks thick (was 0.35)
 const LIMONITE_DEPTH := 4
 ## Chalk downs: belts of chalk across the land, one every CHALK_PERIOD metres
 ## along a direction that is fixed by the seed, wandering with a slow noise, so
@@ -179,11 +184,13 @@ static func _belt_zero(belt: FastNoiseLite, p: Vector2) -> Vector2:
 
 
 ## Block states [sandstone, shale, copper_ore, basalt, obsidian, slate,
-## hematite_ore, limonite_ore, chalk, flint_band, coal] (main thread; pass to workers).
+## hematite_ore, limonite_ore, chalk, flint_band, coal, grey_copper_ore] (main
+## thread; pass to workers).
 static func ids() -> PackedInt32Array:
 	return PackedInt32Array([BlockRegistry.id("sandstone"), BlockRegistry.id("shale"), BlockRegistry.id("copper_ore"),
 		BlockRegistry.id("basalt"), BlockRegistry.id("obsidian"), BlockRegistry.id("slate"), BlockRegistry.id("hematite_ore"),
-		BlockRegistry.id("limonite_ore"), BlockRegistry.id("chalk"), BlockRegistry.id("flint_band"), BlockRegistry.id("coal")])
+		BlockRegistry.id("limonite_ore"), BlockRegistry.id("chalk"), BlockRegistry.id("flint_band"), BlockRegistry.id("coal"),
+		BlockRegistry.id("grey_copper_ore")])
 
 
 ## The volcanic field of region (rx, rz): [vent x, vent z, radius], or empty
@@ -232,6 +239,24 @@ static func volcanic(x: float, z: float, world_seed: int, strata: FastNoiseLite)
 ## Each sits inside one 512 m region with its wandering edge, like a volcanic
 ## field, in a region that has no field.
 static func domes(world_seed: int) -> PackedFloat32Array:
+	# Kept for the main thread, like Basins._memo_get: near a dome every moor
+	# plant's site, the wind and the pan ask, and looking at the land and sea
+	# round it each time tripled what a dome's region took to place.
+	var main := OS.get_thread_caller_id() == OS.get_main_thread_id()
+	if main and Engine.has_meta(DOMES_META):
+		var kept: Array = Engine.get_meta(DOMES_META)
+		if int(kept[0]) == world_seed:
+			return kept[1]
+	var out := _domes(world_seed)
+	if main:
+		Engine.set_meta(DOMES_META, [world_seed, out])
+	return out
+
+
+const DOMES_META := "geology_domes"   # [seed, its domes]
+
+
+static func _domes(world_seed: int) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	var mid := Basins.FIRST * 0.5
 	var ang := WorldGenerator.hash3(3, SALT + 40, 5, world_seed) * TAU
@@ -240,16 +265,33 @@ static func domes(world_seed: int) -> PackedFloat32Array:
 			if WorldGenerator.hash3(4, SALT + 41, 6, world_seed) >= DOME_SECOND:
 				break
 			ang += PI + (WorldGenerator.hash3(5, SALT + 42, 7, world_seed) - 0.5) * 2.0
-		var far: Array = DOME_FAR if k == 0 else DOME_FAR_2
-		var dist: float = float(far[0]) + WorldGenerator.hash3(6 + k, SALT + 43, 8, world_seed) * (float(far[1]) - float(far[0]))
-		var rx := floori((mid + cos(ang) * dist) / REGION)
-		var rz := floori((mid + sin(ang) * dist) / REGION)
-		for _try in 6:
-			if vent_of(rx, rz, world_seed).is_empty():
-				break
-			rx += 1 if cos(ang) >= 0.0 else -1
-		_append_dome(out, rx, rz, world_seed)
+		var dist := _dome_far(k, world_seed)
+		# On land: the seas are wide (Kyle, 2026-12-28), and a dome under one
+		# would leave no stream tin near the start, so one that would stand in
+		# a sea basin turns round the start, a little either way, to the first
+		# spot that is none. Its distance stays, so `_dome_far` can say at once
+		# that most regions have none.
+		for turn in 17:
+			@warning_ignore("integer_division")
+			var a := ang + 0.4 * ((turn + 1) / 2) * (1.0 if turn % 2 == 0 else -1.0)
+			var rx := floori((mid + cos(a) * dist) / REGION)
+			var rz := floori((mid + sin(a) * dist) / REGION)
+			if not vent_of(rx, rz, world_seed).is_empty():
+				continue   # a volcanic field is there
+			var owner := Basins.owner_at((rx + 0.5) * REGION, (rz + 0.5) * REGION, world_seed)
+			if Basins.is_sea(Vector2i(int(owner.x), int(owner.y)), world_seed):
+				continue
+			if out.size() > 0 and floori(out[0] / REGION) == rx and floori(out[1] / REGION) == rz:
+				continue   # the first dome's own region
+			_append_dome(out, rx, rz, world_seed)
+			break
 	return out
+
+
+## How far from the first map's middle dome k of `domes` stands, metres.
+static func _dome_far(k: int, world_seed: int) -> float:
+	var far: Array = DOME_FAR if k == 0 else DOME_FAR_2
+	return float(far[0]) + WorldGenerator.hash3(6 + k, SALT + 43, 8, world_seed) * (float(far[1]) - float(far[0]))
 
 
 static func _append_dome(out: PackedFloat32Array, rx: int, rz: int, world_seed: int) -> void:
@@ -285,7 +327,7 @@ static func _far_dome(r: Vector2i, sd: int) -> PackedFloat32Array:
 ## The original pair first (their stream keys depend on order), then only
 ## the far candidates in tiles touching the query. Callers check exact range.
 static func domes_near(sd: int, point: Vector2, reach: float) -> PackedFloat32Array:
-	var out := domes(sd)
+	var out := domes(sd).duplicate()   # its own copy: the list is kept
 	var width := float(FAR_TILE * REGION)
 	for tz: int in range(floori((point.y - reach) / width), floori((point.y + reach) / width) + 1):
 		for tx: int in range(floori((point.x - reach) / width), floori((point.x + reach) / width) + 1):
@@ -316,10 +358,15 @@ static func nearest_dome(sd: int, point: Vector2) -> Vector2:
 static func dome_of(rx: int, rz: int, world_seed: int) -> PackedFloat32Array:
 	if rx >= 0 and rz >= 0 and rx * REGION < Basins.FIRST and rz * REGION < Basins.FIRST:
 		return PackedFloat32Array()   # never in the first map (and the common case: no work)
-	var d := domes(world_seed)
-	for i in range(0, d.size(), 3):
-		if floori(d[i] / REGION) == rx and floori(d[i + 1] / REGION) == rz:
-			return d.slice(i, i + 3)
+	# The original pair, when the region lies as far out as one of them (asked
+	# for every chunk column, so the land and sea round them isn't looked at
+	# for the others).
+	var out_m := Vector2((rx + 0.5) * REGION, (rz + 0.5) * REGION).distance_to(Vector2.ONE * Basins.FIRST * 0.5)
+	if minf(absf(out_m - _dome_far(0, world_seed)), absf(out_m - _dome_far(1, world_seed))) < REGION * 0.71:
+		var d := domes(world_seed)
+		for i in range(0, d.size(), 3):
+			if floori(d[i] / REGION) == rx and floori(d[i + 1] / REGION) == rz:
+				return d.slice(i, i + 3)
 	var r := Vector2i(rx, rz)
 	if _candidate(floori(float(rx) / FAR_TILE), floori(float(rz) / FAR_TILE), world_seed) == r:
 		return _far_dome(r, world_seed)
@@ -572,7 +619,8 @@ static func rock(x: int, y: int, z: int, world_seed: int, col: Vector4, ore_ids:
 		return VoxelDefs.CHERT if WorldGenerator.hash3(x, y - Basins.LIFT, z, world_seed) < CHERT_CHANCE else VoxelDefs.LIMESTONE
 	var roll := WorldGenerator.hash3(x, y - Basins.LIFT, z, world_seed + SALT)
 	if col.y > 0.0 and roll < ORE_FAULT_CHANCE * col.y:
-		return ore_ids[2]
+		var pocket := WorldGenerator.hash3(floori(float(x) / GREY_CELL), floori(float(y - Basins.LIFT) / GREY_CELL), floori(float(z) / GREY_CELL), world_seed + SALT + 41)
+		return ore_ids[11] if pocket < GREY_SHARE else ore_ids[2]
 	if absf(s - SHALE_FROM) < 1.0 and roll < ORE_CONTACT_CHANCE:
 		return ore_ids[2]
 	if s < SHALE_FROM:

@@ -358,7 +358,7 @@ static func lift_of(e: Dictionary) -> float:
 	if not Engine.has_meta(WORLD_META):
 		return 0.0
 	var s := Animals.spec(str(e["species"]))
-	if str(s.get("habitat", "")) != "water" or str(s.get("waters", "fresh")) == "fresh" or bool(s.get("bottom", false)):
+	if str(s.get("habitat", "")) != "water" or str(s.get("waters", "fresh")) in ["fresh", "lagoon"] or bool(s.get("bottom", false)):
 		return 0.0
 	var ref = Engine.get_meta(WORLD_META)
 	var world: VoxelWorld = (ref as WeakRef).get_ref()

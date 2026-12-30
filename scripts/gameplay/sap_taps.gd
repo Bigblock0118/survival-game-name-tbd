@@ -108,11 +108,11 @@ static func season_mult(hours: float, lat := 0.0, cool := 0.0) -> float:
 	var day := Calendar.day_of_year(hours)
 	if day > Calendar.year_days() * 0.5:
 		day -= Calendar.year_days()   # late winter counts back from spring
-	var from := float(sc.get("from_day", 0.0))
-	var to := float(sc.get("to_day", Calendar.season_days()))
+	var from := Calendar.year_day(float(sc.get("from_day", 0.0)))
+	var to := Calendar.year_day(float(sc.get("to_day", 28.0)))
 	if day < from or day > to:
 		return 0.0
-	var ramp := maxf(0.01, float(sc.get("ramp_days", 1.0)))
+	var ramp := maxf(0.01, Calendar.year_day(float(sc.get("ramp_days", 1.0))))
 	var m := clampf(minf(day - from, to - day) / ramp, 0.0, 1.0)
 	var cc: Dictionary = cfg().get("cold", {})
 	if not cc.is_empty():
@@ -130,7 +130,7 @@ static func in_season(hours: float) -> bool:
 	var day := Calendar.day_of_year(hours)
 	if day > Calendar.year_days() * 0.5:
 		day -= Calendar.year_days()
-	return day >= float(sc.get("from_day", 0.0)) and day <= float(sc.get("to_day", Calendar.season_days()))
+	return day >= Calendar.year_day(float(sc.get("from_day", 0.0))) and day <= Calendar.year_day(float(sc.get("to_day", 28.0)))
 
 
 ## Litres of sap the hanging vessel has gained since it was last settled, at
@@ -213,8 +213,8 @@ static func ferment_all(a: GameAuthority, placed := true) -> void:
 	var now := a.clock.hours
 	for pid in a.players:
 		var turned := false
-		for pair in Inventory.stacks(a.inventory(pid)):
-			if ferment(pair[1], now):
+		for st in CarriedStacks.all(a.inventory(pid)):
+			if ferment(st, now):
 				turned = true
 		if turned:
 			a.inventory_changed.emit(pid)
@@ -459,3 +459,18 @@ static func actions(a: GameAuthority, pid: int, e: Dictionary, held: String) -> 
 		line += "  %s holds %s of sap." % [ItemDefs.item_name(v["item"]), Units.volume(WaterContainers.water_l(v) + gain_l(e, now))]
 		rows.append(["E", "Take down the %s" % ItemDefs.item_name(v["item"]).to_lower(), true])
 	return [rows, line]
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_tap() -> RmbRow:
+	return RmbRow.make("sap.tap",
+		func(c: RmbClick) -> bool: return SapTaps.wants(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return SapTaps.use(c.a, c.pid, c.addr, c.target)).sent()
+
+
+static func rmb_pour() -> RmbRow:
+	return RmbRow.make("sap.pour",
+		func(c: RmbClick) -> bool: return SapTaps.wants_pour(c.e, c.st),
+		func(c: RmbClick) -> Dictionary: return SapTaps.pour_into_pot(c.a, c.pid, c.id, c.e, c.addr)).at("fire")

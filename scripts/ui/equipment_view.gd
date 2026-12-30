@@ -7,9 +7,9 @@ extends HBoxContainer
 ## else; this only lays them out and redraws the body when what is worn
 ## changes.
 
-const SHORT := {"hat": "Hat", "face": "Face", "shirt": "Shirt", "jacket": "Cloak", "belt": "Belt",
+const SHORT := {"neck": "Neck", "hat": "Hat", "face": "Face", "shirt": "Shirt", "jacket": "Cloak", "belt": "Belt",
 	"pants": "Pants", "gloves": "Gloves", "shoes": "Shoes"}
-const LEFT := ["hat", "face", "shirt", "jacket"]
+const LEFT := ["hat", "face", "neck", "shirt", "jacket"]
 const RIGHT := ["belt", "pants", "gloves", "shoes"]
 
 var _viewport: SubViewport
@@ -50,7 +50,7 @@ func build(new_slot: Callable) -> void:
 	_belt_row.add_child(bl)
 	for i in 3:
 		var bs: ItemSlot = new_slot.call("belt:%d" % i, "Loop")
-		bs.tooltip_text = "A belt loop: hang a tool here; X draws it into your hand"
+		KeyBinds.tooltip(bs, "A belt loop: hang a tool here; X draws it into your hand")
 		_belt_row.add_child(bs)
 		_belt_slots.append(bs)
 	_totals = Label.new()

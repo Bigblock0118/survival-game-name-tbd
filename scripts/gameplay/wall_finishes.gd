@@ -66,6 +66,9 @@ static func apply(a: GameAuthority, pid: int, addr: String, item: String, target
 	var ns := BlockRegistry.state_of(str(f["makes"]), vals)
 	if ns < 0:
 		return a._fail(pid, "")
+	var slow := PoorBatch.hold_up(a, pid, st)
+	if not slow.is_empty():
+		return slow
 	if not Roofs._swap(a, at, ns):   # keeps the placed piece's item
 		return a._fail(pid, Shapes.WRITE_REFUSAL)
 	Inventory.remove(a.inventory(pid), addr, per)
@@ -88,6 +91,9 @@ static func _pack_cell(a: GameAuthority, pid: int, addr: String, item: String, f
 	var ns := BlockRegistry.state_of(str(f["makes"]))
 	if ns < 0:
 		return a._fail(pid, "")
+	var slow := PoorBatch.hold_up(a, pid, st)
+	if not slow.is_empty():
+		return slow
 	if not world.set_micro(mc.x, mc.y, mc.z, ns):
 		return a._fail(pid, "That cell could not be finished; the material is still in your hand.")
 	Inventory.remove(a.inventory(pid), addr, per)
@@ -110,3 +116,13 @@ static func hint(a: GameAuthority, item: String, target: Dictionary) -> Array:
 	elif str(f["makes"]) != "daubed_wall":
 		verb = "Pack the gaps in the log wall"
 	return ["RMB", "%s (%d × %s)" % [verb, int(f.get("per_block", 1)), ItemDefs.item_name(item).to_lower()], true]
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_apply() -> RmbRow:
+	# Daub or chink on a wall (Block, 2026-12-20).
+	return RmbRow.make("wall.finish",
+		func(c: RmbClick) -> bool: return WallFinishes.wants(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return WallFinishes.apply(c.a, c.pid, c.addr, c.item, c.target)).sent()

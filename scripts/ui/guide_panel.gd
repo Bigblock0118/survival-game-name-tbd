@@ -35,14 +35,24 @@ var _history: Array[String] = []
 var _quiet := false   # the list is being folded or selected by code: a selection it moves opens nothing
 var _tabs: TabBar
 var _tech_panel: TechTreePanel   # the drawn tech tree, shown in place of the page text
+var _tech_seen := false   # the tree was shown since the guide opened
 var _tech_list := false          # the tech tree page shows its list instead of the drawing
 var _wide := false               # the page column is as wide as it gets (the drawn tree)
 var _refit_waiting := false      # a second fit_screen is due next frame (_refit_next_frame)
+var _left: VBoxContainer         # the tabs and the page list, out of the way of the drawn tree
+var _nav: HBoxContainer          # the previous and next page buttons
 var _tab := "guides"   # the tab whose chapters the list shows (GuideBook.tabs)
 var _hits := {}   # GuideBook.find for the search box's text ("for")
 ## The player's journal page (Block's progression aid 4), set by main:
 ## returns its BBCode (Journal.page_text for the local player).
 var journal_text := Callable()
+## What has been opened and not looked at yet (UnlockNotes.unread, shared), and
+## what to call when some is looked at: a small dot until then (Block,
+## 2026-12-28, question 4122).
+var unread := {}
+var _filled_unread := []   # what was unread when the list was last filled
+var _dot: Texture2D
+var on_seen := Callable()
 const JOURNAL := "journal"
 ## The player's tech tree page (Kyle, 2026-12-24), set by main: returns its
 ## BBCode (TechTree.page_text for the local player).
@@ -106,7 +116,7 @@ func setup() -> void:
 	title.add_theme_color_override("font_color", UiStyle.INK_HEAD)
 	top.add_child(title)
 	var hint := Label.new()
-	hint.text = "G or Esc closes  ·  Ctrl+F or / searches  ·  click a link to follow it"
+	KeyBinds.label(hint, "G or Esc closes  ·  Ctrl+F or / searches  ·  click a link to follow it")
 	hint.add_theme_color_override("font_color", UiStyle.INK_DIM)
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(hint)
@@ -150,6 +160,7 @@ func setup() -> void:
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 4)
 	cols.add_child(left)
+	_left = left
 	# Tabs over the list (Block, 2026-12-25: "We need 3-4 chapter tabs, such as
 	# guides, mechanics, blocks and items"), each showing its own chapters.
 	_tabs = TabBar.new()
@@ -197,6 +208,9 @@ func setup() -> void:
 	_tech_panel.visible = false
 	right.add_child(_tech_panel)
 	_tech_panel.setup()
+	# the tree's one Filter menu stands beside the search box
+	_tech_panel.filter_button.visible = false
+	top.add_child(_tech_panel.filter_button)
 	_tech_panel.open_page.connect(func(pg: String) -> void: open_page(pg))
 	_tech_panel.list_requested.connect(func() -> void:
 		_tech_list = true
@@ -205,6 +219,7 @@ func setup() -> void:
 	right.add_child(_preview)
 	var nav := HBoxContainer.new()
 	right.add_child(nav)
+	_nav = nav
 	_prev_btn = Button.new()
 	_prev_btn.focus_mode = Control.FOCUS_NONE
 	_prev_btn.clip_text = true
@@ -221,6 +236,12 @@ func setup() -> void:
 	nav.add_child(_next_btn)
 	_update_nav()
 	visible = false
+	_fill_tree()
+
+
+## Rows for the player's own pages: main connects them after setup() has filled
+## the list, so it is filled again.
+func list_own_pages() -> void:
 	_fill_tree()
 
 
@@ -268,6 +289,7 @@ func search_for(q: String) -> void:
 ## best first, each with its chapter and a line of text as its tooltip.
 ## Without: the chapters in reading order.
 func _fill_tree() -> void:
+	_filled_unread = unread.keys()
 	_tree.clear()
 	var root := _tree.create_item()
 	_found.visible = searching()
@@ -315,14 +337,16 @@ func _fill_tree() -> void:
 		var ji := _tree.create_item(root)
 		ji.set_text(0, "Your journal")
 		ji.set_metadata(0, JOURNAL)
-		ji.set_custom_color(0, Color(0.95, 0.86, 0.62))
+		ji.set_custom_color(0, Color(UiStyle.INK_LINK))
 		if _page == JOURNAL:
 			ji.select(0)
 	if tech_text.is_valid() and _tab == "guides":
 		var ti := _tree.create_item(root)
 		ti.set_text(0, "Your tech tree")
 		ti.set_metadata(0, TECH)
-		ti.set_custom_color(0, Color(0.95, 0.86, 0.62))
+		ti.set_custom_color(0, Color(UiStyle.INK_LINK))
+		if not unread.is_empty():
+			ti.set_icon(0, unread_dot())
 		if _page == TECH:
 			ti.select(0)
 	var here := GuideBook.chapter_of(_page)
@@ -355,6 +379,9 @@ func _fill_tree() -> void:
 				fi.collapsed = true
 				for p in f["pages"]:
 					_page_item(fi, p)
+					if unread.has(_page_output(p)):
+						fi.set_icon(0, unread_dot())
+						ci.set_icon(0, unread_dot())
 			continue
 		for p in shown:
 			_page_item(ci, p)
@@ -366,8 +393,58 @@ func _page_item(parent: TreeItem, p: String) -> void:
 	it.set_metadata(0, p)
 	if GuideBook.planned(p):
 		it.set_custom_color(0, UiStyle.INK_DIM)
+	if unread.has(_page_output(p)):
+		it.set_icon(0, unread_dot())
 	if p == _page:
 		it.select(0)
+
+
+## The item a "recipe:ID" or "item:ID" page is about, "" for any other page.
+static func _page_output(page: String) -> String:
+	if page.begins_with("item:"):
+		return page.substr(5)
+	if page.begins_with("recipe:"):
+		return str(GameData.recipe(page.substr(7)).get("output", ""))
+	return ""
+
+
+## The unread dot: a small amber disc, drawn once per panel (not kept in
+## Engine metadata, which outlives the renderer).
+func unread_dot() -> Texture2D:
+	if _dot != null:
+		return _dot
+	var img := Image.create(10, 10, false, Image.FORMAT_RGBA8)
+	for y in 10:
+		for x in 10:
+			var a := clampf(4.5 - Vector2(x - 4.5, y - 4.5).length(), 0.0, 1.0)
+			img.set_pixel(x, y, Color(0.95, 0.62, 0.16, a))
+	_dot = ImageTexture.create_from_image(img)
+	return _dot
+
+
+## Look at what is unread: the drawn tree takes each box as it is picked, and
+## leaving the guide after seeing the tree takes all of them.
+func _mark_seen(ids: Array) -> void:
+	if unread.is_empty() or not on_seen.is_valid():
+		return
+	var had := unread.size()
+	on_seen.call(ids)
+	if unread.size() != had:
+		_fill_tree()
+
+
+## The tech tree boxes holding something unread (TechTreePanel.unread).
+func _unread_boxes() -> Dictionary:
+	var of: Dictionary = TechGraph.graph().get("of", {})
+	var out := {}
+	for id in unread:
+		if of.has(id):
+			out[of[id]] = true
+	return out
+
+
+func _on_box_seen(box: Variant) -> void:
+	_mark_seen(TechGraph.graph()["nodes"].get(box, {}).get("members", [box]))
 
 
 ## Show the list of one tab's chapters ("guides", "mechanics", "blocks", "items"),
@@ -422,6 +499,8 @@ func _on_tree_selected() -> void:
 
 ## Show a page ("entry:ID", "recipe:ID" or "item:ID").
 func open_page(page: String, remember := true) -> void:
+	if visible and page != _page and (_special(page) or GuideBook.exists(page)):
+		UiSounds.play(self, "ui_page")
 	if _special(page):
 		if remember and _page != "" and _page != page:
 			_history.append(_page)
@@ -438,6 +517,8 @@ func open_page(page: String, remember := true) -> void:
 		return
 	if not GuideBook.exists(page):
 		return
+	if unread.has(_page_output(page)):
+		_mark_seen([_page_output(page)])
 	if remember and _page != "" and _page != page:
 		_history.append(_page)
 		_forward.clear()
@@ -495,12 +576,25 @@ func _show_text() -> void:
 	var tree_on := _page == TECH and tech_text.is_valid() and tech_state.is_valid() and not _tech_list
 	_text.visible = not tree_on
 	_tech_panel.visible = tree_on
-	if tree_on != _wide:
+	_tech_panel.filter_button.visible = tree_on
+	# The drawn tree takes the whole book (Block, 2026-12-28: it "needs a lot
+	# more polishing"): the page list comes back for a search, or with Contents.
+	var list_on := not tree_on or searching()
+	var relay := list_on != _left.visible
+	_left.visible = list_on
+	_crumb.visible = not tree_on
+	_nav.visible = not tree_on
+	_page_title.visible = not tree_on
+	if tree_on != _wide or relay:
 		_wide = tree_on
 		if visible:
 			fit_screen()
 			_refit_next_frame()
 	if tree_on:
+		_tech_seen = true
+		# A tree without the dot hook ignores these.
+		_tech_panel.set("unread", _unread_boxes())
+		_tech_panel.set("on_seen", _on_box_seen)
 		_tech_panel.refresh(tech_state.call())
 		return
 	if _page == JOURNAL and journal_text.is_valid():
@@ -514,7 +608,9 @@ func _show_text() -> void:
 		return
 	var body := GuideBook.text(_page, _full)
 	# keys as the pad's buttons while it is in use
-	body = _with_contents(PadPrompts.words(body), PadPrompts.words(GuideBook.summary(_page)))
+	if PadPrompts.active() or not _page in KeyBinds.PAD_PAGES:
+		body = PadPrompts.words(body)
+	body = _with_contents(body, PadPrompts.words(GuideBook.summary(_page)))
 	_text.text = GuideBook.highlight(body, str(_found_now()["query"])) if searching() else body
 
 
@@ -762,9 +858,13 @@ func current_page() -> String:
 
 
 func open_on(page := "") -> void:
+	if not visible and unread.keys() != _filled_unread:
+		_fill_tree()   # found while the guide was closed: dot their rows
 	var fresh := page == ""
 	if page == "" and _page == "":
 		page = GuideBook.CONTENTS
+	if not visible:
+		UiSounds.play(self, "ui_page")
 	visible = true
 	if page != "":
 		open_page(page)
@@ -821,7 +921,7 @@ func fit_screen() -> void:
 	var want := (vp * SCREEN_SHARE).floor()
 	var list_w := clampf(want.x * LIST_SHARE, LIST_MIN, LIST_MAX)
 	_tree.custom_minimum_size.x = list_w
-	var room := want.x - list_w - 90.0   # the binding, page margins and column gap
+	var room := want.x - (list_w if _left.visible else 0.0) - 90.0   # the binding, page margins and column gap
 	_right.custom_minimum_size.x = maxf(PAGE_MIN, room if _wide else minf(room, READ_WIDTH * TextSize.factor()))
 	size = Vector2.ZERO
 	var least := get_combined_minimum_size()
@@ -886,6 +986,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func close() -> void:
+	if _tech_seen:
+		_tech_seen = false
+		_mark_seen(unread.keys())
 	visible = false
 	if _search.is_inside_tree():
 		_search.release_focus()

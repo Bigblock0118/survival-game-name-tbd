@@ -41,7 +41,7 @@ static func node(pot: Dictionary, boiling: bool) -> MeshInstance3D:
 
 
 static func build(key: String) -> Mesh:
-	var g := VoxelShapes.new(CELL)
+	var g := VoxelShapes.new(CELL, true)
 	var a := Vector3(-HALF, LEVEL, -HALF)
 	var b := Vector3(HALF, LEVEL + CELL, HALF)
 	var bits := key.split(".")

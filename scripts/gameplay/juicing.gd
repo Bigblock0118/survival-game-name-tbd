@@ -155,9 +155,9 @@ static func ferment_all(a: GameAuthority, placed := true) -> void:
 	var now := a.clock.hours
 	for pid in a.players:
 		var turned := ""
-		for pair in Inventory.stacks(a.inventory(pid)):
-			if ferment(pair[1], now):
-				turned = str((Liquids.defs().get(Liquids.kind(pair[1]), {}) as Dictionary).get("name", "wine"))
+		for st in CarriedStacks.all(a.inventory(pid)):
+			if ferment(st, now):
+				turned = str((Liquids.defs().get(Liquids.kind(st), {}) as Dictionary).get("name", "wine"))
 		if turned != "":
 			a.inventory_changed.emit(pid)
 			# Names what it became, so crab apple juice doesn't say berry wine (question 3441).
@@ -174,3 +174,13 @@ static func ferment_all(a: GameAuthority, placed := true) -> void:
 			if any:
 				a.entities.changed(int(e["id"]))
 	JuicePress.ferment_all(a, now)
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_strain() -> RmbRow:
+	# Mash squeezed into juice (Q1495).
+	return RmbRow.make("juice.strain",
+		func(c: RmbClick) -> bool: return Juicing.wants(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return Juicing.strain(c.a, c.pid, c.id, c.e, c.addr)).at("vessel")

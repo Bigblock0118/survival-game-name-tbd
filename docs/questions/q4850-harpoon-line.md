@@ -1,5 +1,7 @@
 # Questions 4850 to 4859: the harpoon on a line
 
+Unanswered questions here are open as issue #1257: answer there.
+
 Raised by the harpoon on a line (asked for by Kyle, 2026-12-24; `docs/design/harpoon-lines.md`).
 The numbers below are this branch's suggestion, built so they can be seen and played; none of them is decided.
 Answered questions stay, marked answered, so their numbers are never reused.
@@ -10,6 +12,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Keep them until a playtest (recommended).
       (b) Change some now (say which).
+      **As built until a playtest (Block's rule, 2026-12-24).**
 4851. **Should a line take a float?**
       Real seal hunters often tied the line to an inflated bladder, so a big animal could be let go and followed until it tired.
       Options:

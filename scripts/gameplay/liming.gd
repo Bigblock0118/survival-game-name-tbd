@@ -196,3 +196,27 @@ static func describe(v: Dictionary) -> String:
 		if float(s["h"]) >= float(cfg()["soak_h"]) - 0.0001:
 			ready += 1
 	return "%d hide%s soaking in limewater (%d ready to lift out)." % [list.size(), "" if list.size() == 1 else "s", ready]
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_paste() -> RmbRow:
+	# Lime paste rolled into a scraped hide (question 2033).
+	return RmbRow.make("lime.paste",
+		func(c: RmbClick) -> bool: return Liming.wants_paste(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return Liming.paste(c.a, c.pid, c.id, c.e, c.addr)).at(RmbRow.ANY_ENTITY)
+
+
+static func rmb_stir() -> RmbRow:
+	# Lime putty into water: limewater.
+	return RmbRow.make("lime.stir",
+		func(c: RmbClick) -> bool: return Liming.wants_stir(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return Liming.stir(c.a, c.pid, c.id, c.e, c.addr)).at("vessel")
+
+
+static func rmb_soak() -> RmbRow:
+	# A scraped hide soaked to dehair it.
+	return RmbRow.make("lime.soak",
+		func(c: RmbClick) -> bool: return Liming.wants_soak(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return Liming.soak(c.a, c.pid, c.id, c.e, c.addr)).at("vessel")

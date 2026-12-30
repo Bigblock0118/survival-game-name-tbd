@@ -8,7 +8,7 @@ Built from public knowledge of early kilns and lime burning only.
 
 - Built brick by brick round a cold fire pit (Block, question 2030): fired fireclay bricks right-clicked onto the pit raise the firebox walls with a stoke hole (4 bricks), the pierced floor (6), the chamber walls with a loading hole (10) and the dome with its flue (12).
   Then 2 lumps of fireclay daubed into the joints seal it.
-- Not round a burning pit, nor with a pot firing, furnace, stones or pots on it, nor with solid ground or blocks crowding it.
+- Not round a burning pit, nor round another station or a pit with anything in it (`FireStations`, [fire](fire.md)), nor with solid ground or blocks crowding it.
 - State on the fire entity, like the furnaces: `e["kiln"] = {"bricks", "seal", "chamber", "fired_n"}`.
   The pit stays the firebox: wood is laid, lit and fed through the stoke hole as in any fire, so lighting, fuel, wind and heat use the fire code.
   A kiln fire burns 1.25 times faster (`burn_mult`).

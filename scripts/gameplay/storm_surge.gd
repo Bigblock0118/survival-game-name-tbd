@@ -99,6 +99,8 @@ const LEAST_M := 0.05
 ## Real seconds the surge's water is still taken for its own after the sea
 ## round a player has drained: the shore drains last.
 const OFF_S := 30
+## The drain's own share of a frame's budget, before the walks: one part in this many.
+const DRAIN_SHARE := 3
 
 
 ## How far (metres) from a player the surge's lift is whole, and where it is
@@ -146,10 +148,15 @@ static func spot_m(world: VoxelWorld, pid: int) -> float:
 	return float((world.surge_spots.get(pid, {}) as Dictionary).get("m", 0.0))
 
 
-## Is a surge up, or still draining, round any player? Only then is water over
+## Is a surge up, or still draining, round any player, or is water the host
+## laid still waiting to be drained anywhere (VoxelWorld.surge_laid: a
+## player who flew out to sea leaves squares of it along the coast behind
+## them; drawn at their own tops they stood as straight walls)? Only then is water over
 ## the sea's top level near the shore the surge's: in quiet weather it is a
 ## pool someone dug or dammed, and stands at its own top.
 static func up(world: VoxelWorld) -> bool:
+	if world.surge_laid:
+		return true
 	for spot in world.surge_spots.values():
 		if bool(spot["on"]):
 			return true
@@ -214,6 +221,7 @@ static func show(world: VoxelWorld, pid: int, p: Vector3, hours: float, mat: Sha
 	mat.set_shader_parameter("surge_m", spot_m(world, pid))
 	mat.set_shader_parameter("surge_at", Vector2(p.x, p.z))
 	mat.set_shader_parameter("surge_fade", fade_m())
+	AnimalModels.set_sea_surface(Basins.SEA_LEVEL + 1.0 - ChunkMesher.WATER_DROP + world.tide_m + spot_m(world, pid))
 
 
 ## For the mesher (ChunkMesher._mark_surge): the bed's top block of each
@@ -249,11 +257,16 @@ static func step(a: GameAuthority) -> void:
 		ease_spot(a.world, pid, a.players[pid]["pos"], a.clock.hours, int((a.surge.get(pid, {}) as Dictionary).get("i", -1)) < 0)
 	var t0 := Time.get_ticks_usec()
 	var budget := FrameBudget.take(int(c["budget_us"]))
+	# The drain goes first, with a share of its own: a player on the move
+	# starts a new walk every 8 m, and a drain that waited for the walks to
+	# finish never ran behind them.
+	_drain_some(a, t0, budget / DRAIN_SHARE)
 	for pid in a.players:
 		if Time.get_ticks_usec() - t0 >= budget:
 			break
 		_step_player(a, pid, t0, budget)
 	_drain_some(a, t0, budget)
+	a.world.surge_laid = not _laid(a).is_empty()
 	FrameBudget.spend(t0)
 
 
@@ -356,7 +369,9 @@ static func _step_player(a: GameAuthority, pid: int, t0: int, budget: int) -> vo
 			st["n"] = n
 			st["centre"] = centre
 			st["r"] = int(c["player_reach_m"])
-			st["i"] = 0   # walk the square again
+			st["i"] = 0   # walk the square again, from its first part
+			for k in ["wet_seen", "queue", "seen", "phase", "holds"]:
+				st.erase(k)   # a walk cut short left these: the next one skipped the sea
 			a.surge["ver"] = int(a.surge.get("ver", 0)) + 1   # the drain looks again
 		a.surge[pid] = st
 	if int(st.get("i", -1)) < 0:
@@ -365,7 +380,7 @@ static func _step_player(a: GameAuthority, pid: int, t0: int, budget: int) -> vo
 		st["i"] = -1
 		if bool(st.get("wet_seen", false)):
 			wreck(a, st["centre"], int(st["r"]), float(st["level"]))
-		for k in ["wet_seen", "queue", "seen", "phase"]:
+		for k in ["wet_seen", "queue", "seen", "phase", "holds"]:
 			st.erase(k)
 
 
@@ -384,6 +399,8 @@ static func _walk_some(a: GameAuthority, st: Dictionary, t0: int, budget: int) -
 		st["phase"] = 0
 		st["queue"] = []
 		st["seen"] = {}
+		st["holds"] = {}
+	var holds: Dictionary = st["holds"]
 	var queue: Array = st["queue"]
 	var seen: Dictionary = st["seen"]
 	while true:
@@ -416,6 +433,8 @@ static func _walk_some(a: GameAuthority, st: Dictionary, t0: int, budget: int) -
 		st["i"] = i + 1
 		var x := centre.x - r + i % side
 		var z := centre.y - r + i / side
+		if n == 0 and not _may_hold(a, holds, x, z):
+			continue   # no surge to lay, and none of its water can stand here
 		if phase == 2:
 			if not seen.has(Vector2i(x, z)) and _kind(w, x, z) == 2:
 				set_cells(w, x, z, 0)
@@ -430,6 +449,30 @@ static func _walk_some(a: GameAuthority, st: Dictionary, t0: int, budget: int) -
 				if absi(o.x - centre.x) <= r and absi(o.y - centre.y) <= r:
 					queue.append(o)
 	return false
+
+
+## Can surge water stand in block column (x, z)'s chunk column? Only where
+## the host laid some since (`_laid`) or a chunk at the surge's height was
+## changed and so came back from a save with the flood in it: a chunk no one
+## changed is made from the generator, without it. A walk with no surge to
+## lay only takes water away, so it passes over every other column: a player
+## travelling along a coast in fair weather had the whole square round them
+## read cell by cell again each 8 m, the surge's whole budget of every
+## frame (Kyle's F10 at sea, 2026-12-28: 1.5 ms a frame). `known` keeps the
+## answers of one walk.
+static func _may_hold(a: GameAuthority, known: Dictionary, x: int, z: int) -> bool:
+	var cc := Vector2i(x >> 4, z >> 4)
+	if known.has(cc):
+		return known[cc]
+	var can := _laid(a).has(cc)
+	if not can:
+		for cy in range((base_cell() + 1) >> 5, ((base_cell() + int(cfg()["max_cells"])) >> 5) + 1):
+			var ch := a.world._chunk_raw(Vector3i(cc.x, cy, cc.y))
+			if ch != null and ch.modified:
+				can = true
+				break
+	known[cc] = can
+	return can
 
 
 static func _note_wet(a: GameAuthority, st: Dictionary, col: Vector2i) -> void:

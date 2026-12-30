@@ -101,8 +101,10 @@ static func layout(item_id: String) -> Dictionary:
 		right = _v(c.get("loose"), right)
 	elif Hands.two_handed(item_id):
 		# Up the shaft: the tool's frame is tilted forward by `tilt` about x.
-		var g := float(lc.get("grip_m", 0.24))
-		var a := deg_to_rad(float(c.get("tilt", -35.0)))
+		# A tool held at another tilt has its own numbers in "tools".
+		var tc: Dictionary = (lc.get("tools", {}) as Dictionary).get(item_id, {})
+		var g := float(tc.get("grip_m", lc.get("grip_m", 0.24)))
+		var a := deg_to_rad(float(tc.get("tilt", c.get("tilt", -35.0))))
 		left = right + Vector3(0, g * cos(a), g * sin(a))
 	return {"right": right, "left": left, "left_elbow": left_elbow}
 
@@ -169,8 +171,11 @@ static func _arm(parent: Node3D, n: String, wrist: Vector3, elbow: Vector3, w: f
 	var dir := (elbow - wrist).normalized()
 	var sink := sink_m()
 	var past := past_m()
-	var mi := PlayerModel._strap(parent, wrist - dir * sink, elbow + dir * past, w, w, m)
-	mi.name = n
+	var from := wrist - dir * sink
+	var to := elbow + dir * past
+	# A little thicker toward the elbow (the box's top), as on the body.
+	var mi := PlayerModel.merged(parent, n, [[Vector3.ZERO, Vector3(w * 1.14, from.distance_to(to), w * 1.14), 0.84]], m)
+	mi.position = (from + to) * 0.5
 	mi.set_meta("wrist", wrist)
 	mi.set_meta("len", wrist.distance_to(elbow))
 	mi.set_meta("box_len", wrist.distance_to(elbow) + sink + past)
@@ -284,12 +289,21 @@ static func points(hands: Node3D, rest := false) -> Dictionary:
 	return out
 
 
-## A fist: a box with a thumb wrapped over the grip, named so it can turn
-## with its forearm (_turn_fist). side: 1 for the right fist (thumb on its
-## left), -1 for the left.
+## A fist: the back of the hand with four closed fingers at its far end and
+## a thumb wrapped over the grip, named so it can turn with its forearm
+## (_turn_fist). It fills the box sz. side: 1 for the right fist (thumb on
+## its left), -1 for the left.
 static func _fist(parent: Node3D, s: String, at: Vector3, sz: Vector3, m: Material, side := 1.0) -> void:
-	var f := PlayerModel._box(parent, at, sz, m)
-	f.name = "fist_" + s
+	var boxes: Array = [
+		[Vector3(0, -0.17 * sz.y, 0), Vector3(sz.x, sz.y * 0.66, sz.z), 0.9],
+		[Vector3(0, 0.3 * sz.y, 0), Vector3(sz.x * 0.94, sz.y * 0.3, sz.z * 0.9), 1.0, 0.55],   # the dark between the fingers
+	]
+	for i in 4:
+		var k := 3 - i if side > 0.0 else i   # the little finger is on the outside
+		var h: float = sz.y * [0.34, 0.34, 0.325, 0.29][3 - k]
+		boxes.append([Vector3((float(i) - 1.5) * sz.x * 0.25, 0.16 * sz.y + h * 0.5, 0), Vector3(sz.x * 0.225, h, sz.z), 1.0, 0.97])
+	var f := PlayerModel.merged(parent, "fist_" + s, boxes, m)
+	f.position = at
 	f.set_meta("at", at)
 	var th := PlayerModel._box(parent, at, sz * Vector3(0.35, 0.45, 0.45), m)
 	th.name = "thumb_" + s

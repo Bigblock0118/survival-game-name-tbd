@@ -45,7 +45,7 @@ Extend the existing farming-and-husbandry plan; do not create a second farming s
 - Consider weeds as a manageable consequence of neglected plots, with clear inspection and practical removal.
   Built: weeds, first draft on main (question 2211 (a); pull request 494, `Weeds`).
 - Improve crop variety and seed selection only where they create meaningful regional or seasonal choices.
-  **Decided by Block (2026-12-22, question 2215 (a)):** wild einkorn and barley are domesticated over generations by keeping seed from the best plots; not built yet (`docs/roadmap/farming-and-husbandry.md`).
+  **Decided by Block (2026-12-22, question 2215 (a)):** wild einkorn and barley are domesticated over generations by keeping seed from the best plots; first draft on main (pull request 1024, `docs/roadmap/farming-and-husbandry.md`).
 - Keep soil traits readable and the existing moisture, fertility, compost and manure model understandable.
 - Irrigation remains in its already-planned later technology stage; do not move it forward without a decision.
 

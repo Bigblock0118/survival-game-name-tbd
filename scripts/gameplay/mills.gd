@@ -40,7 +40,7 @@ static func cfg() -> Dictionary:
 
 
 static func is_mill_item(item_id: String) -> bool:
-	return item_id == WATER_ITEM or item_id == WIND_ITEM
+	return item_id == WATER_ITEM or item_id == WIND_ITEM or item_id == OvershotWheels.ITEM
 
 
 static func is_mill(e: Dictionary) -> bool:
@@ -88,6 +88,8 @@ static func per_hour(item_id: String, w: float) -> float:
 ## The power at the wheel or sails of mill `e` at game time `hours`, watts.
 static func power_at(a: GameAuthority, e: Dictionary, hours: float) -> float:
 	var c := cfg()
+	if str(e.get("kind", "")) == OvershotWheels.KIND:
+		return OvershotWheels.power_w(a, e, hours)
 	if str(e.get("kind", "")) == "wind":
 		var wc: Dictionary = c.get("wind", {})
 		var r := float(wc.get("sail_m", 3.0))
@@ -207,6 +209,8 @@ static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool
 ## The box the crosshair and reach use: the mill house and the wheel, or the
 ## post and the body (the sails sweep outside it, so they don't catch aim).
 static func aabb_of(e: Dictionary) -> AABB:
+	if str(e.get("kind", "")) == OvershotWheels.KIND:
+		return OvershotWheels.aabb_of(e)
 	var p: Vector3 = e["pos"]
 	if str(e.get("kind", "")) == "wind":
 		var hub := float((cfg().get("wind", {}) as Dictionary).get("hub_m", 4.2))
@@ -221,34 +225,52 @@ static func aabb_of(e: Dictionary) -> AABB:
 
 # --- placing -------------------------------------------------------------
 
-## Right-click a mill item on the ground: a waterwheel mill on a bank beside
-## water, a windmill on open ground.
-static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
-	var st = Inventory.get_slot(a.inventory(pid), addr)
-	if st == null or not is_mill_item(st["item"]):
-		return a._fail(pid, "")
+## Where a mill set down at `target` would stand, or why it can't
+## (Systems.plan_item). Read only.
+static func plan_at(a: GameAuthority, pid: int, item: String, target: Dictionary) -> Dictionary:
+	if item == OvershotWheels.ITEM:
+		return OvershotWheels.plan_item(a, pid, target)
 	if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
-		return a._fail(pid, "Set the mill down on top of the ground." if st["item"] == WIND_ITEM else "Set the waterwheel mill on the bank, beside the water.")
+		return Systems.no("Set the mill down on top of the ground." if item == WIND_ITEM else "Set the waterwheel mill on the bank, beside the water.")
 	var mc: Vector3i = target["micro"]
 	var top := float(mc.y + 1) * VoxelDefs.MICRO_SIZE
 	var bx := mc.x >> 1
 	var bz := mc.z >> 1
 	var pos := Vector3(bx + 0.5, top, bz + 0.5)
 	if not a._in_reach(pid, pos):
-		return a._fail(pid, "Too far away.")
+		return Systems.no("Too far away.")
 	for my in range(mc.y + 1, mc.y + 4):
 		for dx in 2:
 			for dz in 2:
 				if a.world.get_micro(bx * 2 + dx, my, bz * 2 + dz) != VoxelDefs.AIR:
-					return a._fail(pid, "No room for the mill house here.")
+					return Systems.no("No room for the mill house here.")
 	if not PlacedThings.is_free(a, pos, 1.0):   # one list for every placed thing (Block, question 1651)
-		return a._fail(pid, "There's something there already.")
+		return Systems.no("There's something there already.")
 	if not a.entities.near(pos, float(cfg().get("apart_m", 4.0)), TYPE).is_empty():
-		return a._fail(pid, "Too close to another mill.")
+		return Systems.no("Too close to another mill.")
 	var e := {"type": TYPE, "pos": pos, "load": {}, "work": 0.0, "done": [], "w": 0.0, "w_h": -INF}
-	var err := _place_water(a, pid, e, bx, bz, top) if st["item"] == WATER_ITEM else _place_wind(a, pid, e, pos)
+	var err := _place_water(a, pid, e, bx, bz, top) if item == WATER_ITEM else _place_wind(a, pid, e, pos)
 	if err != "":
-		return a._fail(pid, err)
+		return Systems.no(err)
+	if str(e["kind"]) == "wind":
+		return {"why": "", "e": e, "turn": snappedf(float(e["yaw"]), PI * 0.5)}   # it goes up square on its cross-trees and swings round once it stands
+	var rel: Vector3 = (e["hub"] as Vector3) - pos
+	return {"why": "", "e": e, "turn": float(e["yaw"]), "hub": Vector3(0, rel.y, Vector2(rel.x, rel.z).length())}
+
+
+## Right-click a mill item on the ground: a waterwheel mill on a bank beside
+## water, a windmill on open ground.
+static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if st == null or not is_mill_item(st["item"]):
+		return a._fail(pid, "")
+	if str(st["item"]) == OvershotWheels.ITEM:
+		return OvershotWheels.set_down(a, pid, addr, target)
+	var p := plan_at(a, pid, str(st["item"]), target)
+	if str(p["why"]) != "":
+		return a._fail(pid, str(p["why"]))
+	var e: Dictionary = p["e"]
+	var pos: Vector3 = e["pos"]
 	e["stack"] = Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
 	refresh_power(a, e, true)
@@ -309,8 +331,10 @@ static func _place_water(a: GameAuthority, pid: int, e: Dictionary, bx: int, bz:
 			return "The current runs straight at the bank here. Set the wheel beside the current, so it flows past the paddles."
 		wheel = "undershot"
 	else:
+		if a.world.water_surface(cx, cz) < 0:   # a channel the player dug (WaterRaces)
+			return "The water in this channel stands still. Lead its far end somewhere lower and it runs."
 		return "The water here is still. A wheel needs a current, or the fall below a dam."
-	var surface := float(int(s2["surface_y"]) + 1)
+	var surface := float(s2["surface_m"])
 	if top < surface - 0.01:
 		return "Set the mill house on the bank, above the water."
 	if top > surface + float(c.get("max_bank_m", 2.5)):
@@ -369,6 +393,8 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	if not a._in_reach(pid, a._closest_on(pid, EntityManager.aabb_of(e))):
 		return a._fail(pid, "Too far away.")
 	var item: String = st["item"]
+	if str(e.get("kind", "")) == OvershotWheels.KIND:
+		return a._fail(pid, "The overshot wheel has no millstones: lay a shaft from its wheelhouse to the machines.")
 	if not grinds(item):
 		return a._fail(pid, "The millstones grind grain, acorns and dried cattail roots.")
 	var load: Dictionary = e["load"]
@@ -431,6 +457,8 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 ## `out_of_gear`: a clutch beside it has lifted the stones out of gear, so
 ## its power goes down the shaft (DriveTrain.clutched).
 static func describe(e: Dictionary, out_of_gear := false) -> PackedStringArray:
+	if str(e.get("kind", "")) == OvershotWheels.KIND:
+		return OvershotWheels.describe(e)
 	var out := PackedStringArray()
 	var w := float(e.get("w", 0.0))
 	if str(e.get("kind", "")) == "wind":
@@ -474,6 +502,7 @@ static func system_hooks() -> Dictionary:
 			"redraw": true,
 		}},
 		"place_item": [is_mill_item, set_down],
+		"plan_item": plan_at,
 		"rmb_hint": MillHints.rmb,
 		"views": [MillViews],
 	}

@@ -217,13 +217,14 @@ static func _snow(t, a: GameAuthority, b: Vector3i) -> void:
 	var pos := Vector3(b.x + 0.5, b.y + 1.0, b.z + 0.5)
 	var show := float(Snow.cfg()["show_cm"])
 	# The first winter hour from which snow lies on for ten hours without more
-	# than half the depth that buries a print falling, and the first thaw after.
+	# than half the depth that buries a print falling, with no blizzard drifting
+	# over it in the five hours a print is left there, and the first thaw after.
 	var from := a.clock.hours
 	var h := from
 	var bury := float(Footprints.cfg()["bury_cm"])
 	while h < from + Calendar.year_days() * 24.0:
 		var d := Snow.lying_cm(a.world, pos, h)
-		if d >= show + 1.0 and Snow.lying_cm(a.world, pos, h + 5.0) >= show and Snow.lying_cm(a.world, pos, h + 5.0) < d + bury * 0.5:
+		if d >= show + 1.0 and Snow.lying_cm(a.world, pos, h + 5.0) >= show and Snow.lying_cm(a.world, pos, h + 5.0) < d + bury * 0.5 and not _drifts(a, pos, h):
 			break
 		h += 1.0
 	a.clock.hours = h
@@ -240,3 +241,12 @@ static func _snow(t, a: GameAuthority, b: Vector3i) -> void:
 		t.check(Footprints.clearness(a, p, {floori(pos.y / 4.0): 0.0}) == 0.0, "and a thaw melts them away")
 	Climate.set_fixed(true)
 	Snow.reset()
+
+
+## Whether a blizzard's drifting snow counts against a print made at game hour
+## `h` within five hours: it buries one, whatever the depth says.
+static func _drifts(a: GameAuthority, pos: Vector3, h: float) -> bool:
+	for i in 6:
+		if Blizzards.at(a.world, pos, floorf(h) + float(i) + 0.5) > 0.0:
+			return true
+	return false

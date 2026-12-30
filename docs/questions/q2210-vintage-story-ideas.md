@@ -32,7 +32,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 2215. **Wild crops domesticated over generations?** Wild einkorn and barley shatter (a quarter of the ears fall) and domestic crops such as emmer "come later" with no path decided.
       Options: (a) **seed kept from the best-grown plots carries a line value that rises a little each sowing; as it rises the ears shatter less and yield more, and past a threshold the seed becomes the domestic crop (einkorn to emmer, wild barley to barley)** (recommended: the real history, and it rewards keeping the same field); (b) domestic crops found or bought later instead; (c) later.
-      **Answered by Block (2026-12-22, on a card): (a), over generations.** Recorded in `docs/roadmap/farming-and-husbandry.md`; not built yet.
+      **Answered by Block (2026-12-22, on a card): (a), over generations.** Recorded in `docs/roadmap/farming-and-husbandry.md`; first draft on main (pull request 1024; `Domestication`).
 
 2216. **Settlements, NPC people and trade?** The comparison suggests villages with farmers, smiths and traders as a long-term goal.
       There are no other people in the game; co-op players are the others.
@@ -47,3 +47,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2218. **Later-age engineering from the comparison?** Carts and wheelbarrows, pack animals, wells, and keeping deep mines aired and drained are not in the plan.
       Options: (a) **list them as suggestions under later ages (wheels with bronze tools, pack animals with tamed animals, wells and mine air and water with iron), not decided** (recommended); (b) leave them out.
       **Answered by Block (2026-12-22, on a card): (a), list them as later-age suggestions.** Recorded in `docs/roadmap/later-ages.md`.
+      Since then Block has decided on cattle that carry and pull and on bronze age carts pulled by oxen (2026-12-28; `docs/roadmap/farming-and-husbandry.md`); wheelbarrows stay a suggestion.

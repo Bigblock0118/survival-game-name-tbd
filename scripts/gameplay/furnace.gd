@@ -60,6 +60,8 @@ static func use(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 			return a._fail(pid, "This fire pit is already lined.")
 		if _hot(e):
 			return a._fail(pid, "Let the fire die and cool before you set a lining into the pit.")
+		if FireStations.standing(e) != "":
+			return a._fail(pid, FireStations.build_refusal(e))
 		var ls: Dictionary = (st as Dictionary).duplicate(true)
 		ls["count"] = 1
 		Inventory.remove(inv, addr, 1)
@@ -174,3 +176,13 @@ static func describe(e: Dictionary) -> String:
 	var ls: Dictionary = e["furnace"]["st"]
 	return "It is lined with fireclay as a bowl furnace%s (good for about %d more firings)." % [
 		", with a tuyere for the bellows" if has_tuyere(e) else "", int(ls.get("dur", 0))]
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_use() -> RmbRow:
+	# Bowl furnace lining and tuyere (M9).
+	return RmbRow.make("furnace.use",
+		func(c: RmbClick) -> bool: return Furnace.wants(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return Furnace.use(c.a, c.pid, c.id, c.e, c.addr)).at("fire")

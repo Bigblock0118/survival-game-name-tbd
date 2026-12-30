@@ -1,0 +1,10 @@
+{
+	"_about": "First-time tip for the treadle spinning wheel (FirstTips; Block, question 1562).",
+	"tips": {
+		"treadle_wheel": {
+			"page": "treadle_wheel",
+			"when": {"have": ["iron_flyer", "treadle_wheel"]},
+			"text": "The treadle wheel spins faster and finer than the great wheel; load fibre and hold right click."
+		}
+	}
+}

@@ -11,18 +11,31 @@ extends Node3D
 ##
 ## Reads only the world's band sites (made by world generation on every
 ## machine, SettlementSites.sites_of), so it works the same on co-op clients.
-## Visual only. A few nodes at most; one material shared by all of them.
+## Visual only. A few nodes at most; one material shared by the band columns.
+##
+## The autumn gathering's fire (AutumnGathering) sends up one more: dark, much
+## taller, seen from about 2 km and through the haze, from two days before it
+## opens until it ends. Numbers in data/trade.json "autumn_gathering" "smoke".
+##
+## And the great cavern's breath (GreatCavern): low white mist at its mouth on
+## cold mornings, numbers in data/caves.json "great_cavern" "mist".
 
 const CHECK_EVERY_S := 1.0
 ## How many puffs make one column and how long each lives (seconds): they
 ## rise height_m over LIFE_S.
 const PUFFS := 22
 const LIFE_S := 36.0
+const TALL_PUFF_M := 14.0   # one puff of the gathering's column, metres across
 
 var authority: GameAuthority
 var focus_node: Node3D
+var lighting: WorldLighting   # its latest state dims the smoke at night (set by WorldStart)
 var _cols := {}      # band site id -> CPUParticles3D
 var _mesh: QuadMesh  # one puff mesh and material for every column
+var _tall: CPUParticles3D   # the gathering's
+var _tall_mesh: QuadMesh
+var _mist: CPUParticles3D   # the great cavern's
+var _mist_mesh: QuadMesh
 var _timer := 0.0
 
 
@@ -65,8 +78,16 @@ func _process(delta: float) -> void:
 			(_cols[id] as Node).queue_free()
 			_cols.erase(id)
 	var g := _drift()
+	_gathering_column(g)
+	_cavern_mist(g)
+	var bands_d: Dictionary = authority.settlements.get("bands", {})
 	for id in want:
 		var col: Dictionary = want[id]
+		var rec: Dictionary = bands_d.get(id, {})
+		if SettlementGrowth.is_abandoned(rec):
+			if _cols.has(id):
+				(_cols[id] as CPUParticles3D).emitting = false
+			continue
 		if not _cols.has(id):
 			if _mesh == null:
 				_mesh = puff_mesh()
@@ -77,6 +98,97 @@ func _process(delta: float) -> void:
 		var n: CPUParticles3D = _cols[id]
 		n.emitting = not bool(col["near"])
 		n.gravity = g
+	if lighting != null and not lighting.last.is_empty():
+		var shade := tint(FallMist.daylight(lighting.last))
+		for mesh: QuadMesh in [_mesh, _tall_mesh, _mist_mesh]:
+			if mesh != null:
+				(mesh.material as StandardMaterial3D).albedo_color = shade
+
+
+## Where the gathering's column shows from `at` at `hours`: {"pos", "near"}, or
+## {} when its fire isn't lit or it is too far off.
+static func gathering_column(world: VoxelWorld, at: Vector3, hours: float) -> Dictionary:
+	if AutumnGathering.phase(hours) == "":
+		return {}
+	var site := GatheringSite.of(world)
+	if site.is_empty():
+		return {}
+	var c: Dictionary = AutumnGathering.cfg().get("smoke", {})
+	var p: Vector3 = site["pos"]
+	var d := Vector2(p.x - at.x, p.z - at.z).length()
+	if d > float(c.get("show_m", 2000.0)):
+		return {}
+	return {"pos": p, "near": d < float(c.get("hide_near_m", 90.0))}
+
+
+func _gathering_column(drift: Vector3) -> void:
+	var hours := authority.clock.hours if authority.clock != null else 0.0
+	var col := gathering_column(authority.world, WorldOrigin.world_of(focus_node), hours)
+	if col.is_empty():
+		if _tall != null:
+			_tall.queue_free()
+			_tall = null
+		return
+	if _tall == null:
+		if _tall_mesh == null:
+			_tall_mesh = puff_mesh(TALL_PUFF_M)
+			(_tall_mesh.material as StandardMaterial3D).disable_fog = true
+		_tall = tall_column(_tall_mesh)
+		add_child(_tall)
+		WorldOrigin.place(_tall, (col["pos"] as Vector3) + Vector3(0, 2.0, 0))
+	_tall.emitting = not bool(col["near"])
+	_tall.gravity = drift * 0.6
+
+
+func _cavern_mist(drift: Vector3) -> void:
+	var hours := authority.clock.hours if authority.clock != null else 0.0
+	var at: Variant = GreatCavern.mist_at(authority.world, WorldOrigin.world_of(focus_node), hours)
+	if at == null:
+		if _mist != null:
+			_mist.emitting = false
+		return
+	if _mist == null:
+		_mist_mesh = puff_mesh(6.0)
+		_mist = mist_column(_mist_mesh)
+		add_child(_mist)
+		WorldOrigin.place(_mist, (at as Vector3) + Vector3(0, 0.5, 0))
+	_mist.emitting = true
+	_mist.gravity = drift * 0.5
+
+
+## The cavern's breath: a camp's column, lower, wider and white.
+static func mist_column(mesh: Mesh) -> CPUParticles3D:
+	var p := column(GreatCavern.SALT, mesh, 16.0)
+	p.amount = PUFFS * 2
+	p.emission_sphere_radius = 2.0
+	p.spread = 14.0
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.92, 0.93, 0.95, 0.0))
+	ramp.set_color(1, Color(0.95, 0.96, 0.97, 0.0))
+	ramp.add_point(0.1, Color(0.9, 0.92, 0.94, 0.5))
+	ramp.add_point(0.6, Color(0.93, 0.94, 0.96, 0.28))
+	p.color_ramp = ramp
+	return p
+
+
+## The gathering's column: a band camp's, taller, fuller and dark.
+static func tall_column(mesh: Mesh) -> CPUParticles3D:
+	var c: Dictionary = AutumnGathering.cfg().get("smoke", {})
+	var h := float(c.get("height_m", 90.0))
+	var p := column(AutumnGathering.SALT, mesh, h)
+	p.amount = PUFFS * 6   # packed close, so it reads as one dark column from far off
+	p.lifetime = LIFE_S * 2.0
+	p.preprocess = p.lifetime
+	p.initial_velocity_min = h / p.lifetime * 0.85
+	p.initial_velocity_max = h / p.lifetime * 1.15
+	p.spread = 3.0
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.1, 0.09, 0.085, 0.0))
+	ramp.set_color(1, Color(0.34, 0.33, 0.32, 0.0))
+	ramp.add_point(0.05, Color(0.11, 0.1, 0.095, 0.9))
+	ramp.add_point(0.6, Color(0.21, 0.2, 0.19, 0.65))
+	p.color_ramp = ramp
+	return p
 
 
 ## The wind's pull on the column: it leans downwind, more in a strong wind.
@@ -88,17 +200,25 @@ func _drift() -> Vector3:
 	return Vector3(dir.x * push, 0.0, dir.y * push)
 
 
-## One column of smoke: big, slow, pale puffs rising about height_m.
-static func column(seed_v: int, mesh: Mesh) -> CPUParticles3D:
-	var c := cfg()
-	var h := float(c.get("height_m", 32.0))
+## The smoke's colour by how bright the sky is (0-1): it is unshaded, so at
+## night it is dimmed here, like the waterfalls' mist, or it glows in the dark.
+static func tint(light: float) -> Color:
+	var c := FallMist.NIGHT_TINT.lerp(Color.WHITE, light) * (0.12 + 0.88 * light)
+	c.a = 1.0
+	return c
+
+
+## One column of smoke: big, slow, pale puffs rising about `height` metres
+## (a band camp's height_m when not given).
+static func column(seed_v: int, mesh: Mesh, height := 0.0) -> CPUParticles3D:
+	var h := height if height > 0.0 else float(cfg().get("height_m", 32.0))
 	var p := CPUParticles3D.new()
 	p.amount = PUFFS
 	p.lifetime = LIFE_S
 	p.preprocess = LIFE_S
 	p.randomness = 0.4
 	p.seed = seed_v
-	p.local_coords = false
+	p.local_coords = true   # puffs move with the column when the drawn world is shifted back to the camera (WorldOrigin)
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = 0.4
 	p.direction = Vector3.UP
@@ -112,12 +232,6 @@ static func column(seed_v: int, mesh: Mesh) -> CPUParticles3D:
 	p.angular_velocity_min = -4.0
 	p.angular_velocity_max = 4.0
 	p.anim_offset_max = 1.0
-	var sc := Curve.new()
-	sc.add_point(Vector2(0.0, 0.25))
-	sc.add_point(Vector2(1.0, 1.0))
-	p.scale_amount_curve = sc
-	p.scale_amount_min = 0.85
-	p.scale_amount_max = 1.15
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color(0.6, 0.6, 0.6, 0.0))
 	ramp.set_color(1, Color(0.72, 0.72, 0.72, 0.0))
@@ -133,13 +247,17 @@ static func column(seed_v: int, mesh: Mesh) -> CPUParticles3D:
 
 ## The puff quad with its material, shared by every column (the fire smoke's
 ## puff sheet, drawn larger).
-static func puff_mesh() -> QuadMesh:
+static func puff_mesh(size := 5.0) -> QuadMesh:
 	var q := QuadMesh.new()
-	q.size = Vector2(5.0, 5.0)
+	q.size = Vector2(size, size)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	# The engine hides a dead puff by scaling it to nothing, which this billboard
+	# mode ignores unless told to keep the scale: once a column stopped, its dead
+	# puffs hung over the camp's fire as one big ball (Kyle, 2026-12-28).
+	m.billboard_keep_scale = true
 	m.particles_anim_h_frames = 2
 	m.particles_anim_v_frames = 2
 	m.particles_anim_loop = false

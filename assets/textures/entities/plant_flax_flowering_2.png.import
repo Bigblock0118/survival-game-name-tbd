@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b5geie0uasu6m"
+path="res://.godot/imported/plant_flax_flowering_2.png-b000466d1ff37b1ec8384c61c0ca10c1.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_flax_flowering_2.png"
+dest_files=["res://.godot/imported/plant_flax_flowering_2.png-b000466d1ff37b1ec8384c61c0ca10c1.image"]
+
+[params]
+

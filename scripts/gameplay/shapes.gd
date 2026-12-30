@@ -88,13 +88,13 @@ const WRITE_REFUSAL := "That block could not be changed; your materials are unch
 static func place(a: GameAuthority, pid: int, addr: String, item: String, target: Dictionary) -> Dictionary:
 	if Beams.is_run_state(ItemDefs.places_shape(item)):
 		return Beams.place(a, pid, addr, item, target)
-	var pl := plan(a, pid, item, target)
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	var pl := plan(a, pid, item, target, wood_of(st))
 	if not pl["ok"]:
 		return a._fail(pid, str(pl["why"]))
 	var world := a.world
 	var b: Vector3i = pl["block"]
 	var s := int(pl["state"])
-	var st = Inventory.get_slot(a.inventory(pid), addr)
 	var one: Dictionary = (st as Dictionary).duplicate(true)
 	one["count"] = 1   # the piece keeps one of the stack, not the whole stack's count
 	if not can_write(world, pl["parts"]):
@@ -117,7 +117,7 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 ## Returns {ok, why, block, state, parts: [[block, state]...], center, driven};
 ## `block`, `state` and `parts` are filled as far as they can be even when it
 ## can't go, so the preview can show where it would have stood.
-static func plan(a: GameAuthority, pid: int, item: String, target: Dictionary) -> Dictionary:
+static func plan(a: GameAuthority, pid: int, item: String, target: Dictionary, wood := "") -> Dictionary:
 	var out := {"ok": false, "why": "", "parts": [], "driven": false}
 	var world := a.world
 	var driven := str(GameData.item(item).get("drive_in", "")) != ""
@@ -144,6 +144,7 @@ static func plan(a: GameAuthority, pid: int, item: String, target: Dictionary) -
 			var inset := str(cont["inset"]) if str(cont["inset"]) != "" else str(target.get("inset", ""))
 			s = state_facing(first, str(cont["facing"]), inset)
 			out["continues"] = str(cont["from"])
+	s = with_wood(s, wood)
 	var tall := BlockRegistry.property(s, "half") == "lower"
 	var long := BlockRegistry.property(s, "end") == "foot"
 	var hb := b + facing_step(s)
@@ -179,7 +180,7 @@ static func plan(a: GameAuthority, pid: int, item: String, target: Dictionary) -
 			out["why"] = "%s needs level ground under its whole length." % ItemDefs.item_name(item)
 			return out
 	if not supported(world, b, s):
-		out["why"] = "%s needs solid ground or a post under it." % ItemDefs.item_name(item)
+		out["why"] = unsupported_why(world, b, s, item)
 		return out
 	var drive := str(GameData.item(item).get("drive_in", ""))
 	if drive != "" and a.count_item(pid, drive) <= 0:
@@ -242,6 +243,27 @@ static func state_facing(first: int, facing: String, inset := "") -> int:
 		vals["inset"] = inset
 	var st := BlockRegistry.state_of(tn, vals)
 	return st if st >= 0 else first
+
+
+## The wood a stack is made of: its first part's material ("oak"), or "".
+## Only wooden pieces whose block type has a `wood` property show it.
+static func wood_of(st) -> String:
+	if typeof(st) != TYPE_DICTIONARY:
+		return ""
+	var parts: Array = ((st as Dictionary).get("state", {}) as Dictionary).get("parts", [])
+	if parts.is_empty() or GameData.material(str((parts[0] as Dictionary).get("material", ""))).get("category", "") != "wood":
+		return ""
+	return str((parts[0] as Dictionary).get("material", ""))
+
+
+## State s made of `wood` (a block type with a `wood` property: the log, plank
+## and stair blocks; Block, 2026-12-28: "all wood building materials should
+## have color and texture to match the tree they come from"). Any other state, and "" or a wood the type has no look for,
+## stays as it is.
+static func with_wood(s: int, wood: String) -> int:
+	if wood == "":
+		return s
+	return BlockRegistry.with_property(s, "wood", wood)
 
 
 ## A piece that stands in a wall line: it has a facing but isn't a bed or
@@ -452,6 +474,18 @@ static func take_down(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 	return res
 
 
+## Why a block `s` of `item` cannot be set at b with nothing to hold it.
+static func unsupported_why(world: VoxelWorld, b: Vector3i, s: int, item: String) -> String:
+	var name := ItemDefs.item_name(item)
+	if world.get_block(b.x, b.y - 1, b.z) == VoxelDefs.AIR:
+		# Nothing below at all: a gap in a wall top or a roof. Say what spans it.
+		var reach := hang_reach(s)
+		if reach > 0:
+			return "%s reaches only %s past a wall or post. To roof a wider gap, lay a hewn beam across it first." % [name, Units.length(float(reach), 0)]
+		return "%s needs a wall, a post or solid ground under it. To roof a gap, lay a hewn beam across it first." % name
+	return "%s needs solid ground or a post under it." % name
+
+
 ## Does the block at b have something under it that holds a shape up? `s`
 ## is the piece's state (default: what is at b now): a piece that stands on
 ## a half-height step is held up by the step (HalfSteps). `heavy`: the piece is
@@ -461,6 +495,14 @@ static func supported(world: VoxelWorld, b: Vector3i, s := -1, heavy := false) -
 		return true
 	if s < 0:
 		s = world.get_block(b.x, b.y, b.z)
+	if stands_on(world, b, s, heavy):
+		return true
+	return hangs_from_side(world, b, s)
+
+
+## Does the piece in block b stand on solid ground, a wall or a post directly
+## under it (a stalactite hangs from the solid above instead)?
+static func stands_on(world: VoxelWorld, b: Vector3i, s: int, heavy := false) -> bool:
 	if VoxelDefs.hangs(s):
 		return VoxelDefs.solid(world.get_block(b.x, b.y + 1, b.z))   # a stalactite (caves)
 	var below := world.get_block(b.x, b.y - 1, b.z)
@@ -473,6 +515,32 @@ static func supported(world: VoxelWorld, b: Vector3i, s := -1, heavy := false) -
 	if heavy and VoxelDefs.light_only(below):
 		return false
 	return VoxelDefs.solid(below) or VoxelDefs.carries(below)
+
+
+## How many blocks a crafted wall, roof or floor block reaches out over a gap
+## from a block that stands (data/survival.json "building"); 0 for the rest.
+static func hang_reach(s: int) -> int:
+	var table: Dictionary = GameData.survival_cfg("building").get("hang_reach", {})
+	return int(table.get(BlockRegistry.type_name(s), 0))
+
+
+## Is the piece in block b held from the side (Block, 2026-12-28)? Along a row
+## of blocks at its own height, a block that itself stands on something is
+## within `hang_reach` blocks and nothing but blocks lies between: a lid, a
+## lintel over a doorway, a short overhang. The row ends at the first air.
+static func hangs_from_side(world: VoxelWorld, b: Vector3i, s: int) -> bool:
+	var reach := hang_reach(s)
+	if reach <= 0:
+		return false
+	for d in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+		for k in range(1, reach + 1):
+			var n: Vector3i = b + d * k
+			var ns := world.get_block(n.x, n.y, n.z)
+			if ns == VoxelDefs.AIR or not (VoxelDefs.solid(ns) or VoxelDefs.carries(ns)):
+				break
+			if stands_on(world, n, ns):
+				return true
+	return false
 
 
 ## Settling wave hook: cell c changed or was disturbed. If it is part of a
@@ -573,3 +641,12 @@ static func _drop(a: GameAuthority, b: Vector3i, st: Dictionary) -> int:
 	var at := Vector3(b) + Vector3(0.5, 0.0, 0.5)
 	at.y = a.world.ground_height_at(at.x, at.z, at.y + 0.5)
 	return a._spawn_item(st, at)
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_place() -> RmbRow:
+	return RmbRow.make("shape.place",
+		func(c: RmbClick) -> bool: return Shapes.is_shape_item(c.item),
+		func(c: RmbClick) -> Dictionary: return Shapes.place(c.a, c.pid, c.addr, c.item, c.target))

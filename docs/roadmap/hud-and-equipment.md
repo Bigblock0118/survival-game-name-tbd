@@ -11,7 +11,12 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 Block asked for a better HUD and a player inventory and equipment screen that shows the player model with its worn clothes, bags and belts.
 The plan below is a proposal in three steps; what Block hasn't confirmed is listed under "Open questions" (40–43).
 
-- **HUD pass (first draft built).** Every exact number stays (Kyle, question 5).
+- **Smaller popups (asked for by Block, 2026-12-28; first draft on main (pull request 1160); Block OK'd the look from before and after pictures).**
+  The crosshair prompt hugs its text on a see-through pill with one or two actions on a line and a short work bar.
+  Pickups become small icon lines, refusals get a coloured edge, and thoughts sit unboxed above the hotbar.
+  The step and tip card moves to the bottom right and shows one tip at a time.
+  The health, food and water bars always show, not just their pictures (Block, 2026-12-29: "the health bar is still intended to show top left not just the icons").
+- **HUD pass (first draft built).** Every exact number first stayed on the meters (Kyle, question 5); Block and Kyle agreed to the simpler meters below (question 113001, 2026-12-28).
   A meter at its normal stage fades back; one that reaches a stage lights up.
   Status badges under the meters show what is acting on you now (`HudStatus`): losing heat or warming up, each warmth source with its degrees, a heavy load, a low nutrient group, asleep.
   A day bar under the clock.
@@ -19,6 +24,25 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
   Food in a slot shows a freshness bar.
   A repeated message stacks ("x3").
   F1 help is split into pages by topic (F1 steps through them, then closes).
+- **Simpler HUD (asked for by Block, 2026-12-28; first draft on main (pull request 1130)).**
+  "Overall should be simplified, health hunger/thirst. body temp, wet, and exhaustion should be indicated but it doesn't need a full bar", with exact data on an inventory screen (pull request 1129).
+  Meters top left, the date and time box moved to bottom left, bars keep their numbers in less bright colours, hunger as a percentage with calories and nutrition in a menu.
+  Block OK'd the look on a mock-up before it was built.
+- **Date box beside the hotbar (asked for by Block, 2026-12-29; first draft on main (pull request 1195); Block OK'd the look).**
+  "The box on the bottom left should land next to the hotbar not above it", said of a 1280×720 picture.
+- **Smaller health box (asked for by Block, 2026-12-29; first draft on main (pull request 1195); Block OK'd the look).**
+  "Health bar box should take up less of the screen."
+- **Hotbar parts (asked for by Block, 2026-12-29; first draft on main (pull request 1195); Block OK'd the look).**
+  "Basket and off hand switching sides and all item boxes of the hotbar be seperate part then the tooltip whats in your hand messssage".
+  The off-hand stands left of the numbered slots and the basket right, and the held-item message has its own box above them.
+- **Minimap and block coordinates (asked for by Block, 2026-12-28).** "We need to also improve the mini map display, and add a toggle for block coordinates."
+  Block picked "Build it as drawn" on the mock-up (birch bark map): colour washes for water, woods and rock, compass points, a scale bar and the facing, with coordinates off until N or Options switch them on.
+  First draft on main (pull request 1130).
+  The X, Y and Z letters are yellow and the numbers white (Block, 2026-12-28).
+- **Players and waypoints on the maps (asked for by Block, 2026-12-28; first draft on main (pull request 1130)).**
+  "Mini map and map screen also should show co-op players, and when a player travels off the map should show the marker on the side they traveled so they can still find there way back, as well as a system for markers that show the waypoint the same way off which edge it is."
+  A sign ticked "Show the way to it" is the waypoint (`docs/design/maps.md`).
+  Others show live only on live maps and not while PvP is on (question 113002, Block, 2026-12-28).
 - **Getting hurt effects (asked for by Kyle, 2026-12-20; first draft built on `claude/project-thread-69mqow`).** Losing health shows and sounds like being hurt, whatever hurt you (a bite, a goring, a burn, a cave-in, a sting).
   A hit flashes the screen rim red, harder for a bigger hit, the view jolts and tilts for a moment and a dull thud plays.
   Below a quarter of your health the rim stays dark red and beats with a heartbeat that quickens as health falls.
@@ -27,7 +51,7 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
     Harm with no side to it (hunger, a cave-in from above, a bee sting) doesn't push.
   - **Where a hit came from (asked for by Block, 2026-12-21, question 1112; built, first draft on `claude/project-thread-27kcd0`):** a red mark at the screen edge toward the animal or fire that threw you, for about a second (`HitMarks`); stings and arrows don't push, so show none (question 1393).
   Decided by Block (2026-12-21): keep the hit flash and jolt as built (1110), no option to turn off the jolt (1111), keep the dark rim and heartbeat only at low health (1113), and bites and burns push but stings and arrows don't (1114).
-- **Wear slots and equipment screen (first draft built).** Block's nine wear slots (see "Hide work", `GameData.WEAR_SLOTS`) are a `worn` area of the inventory: eight slots in `Inventory.WORN_SLOTS` order (hat, face, shirt, jacket, belt, pants, gloves, shoes), addresses `worn:N`; the back slot stays `back:0` (save VERSION 16).
+- **Wear slots and equipment screen (first draft built).** The wear slots (see "Hide work", `GameData.WEAR_SLOTS`) are a `worn` area of the inventory: nine slots in `Inventory.WORN_SLOTS` order (hat, face, shirt, jacket, belt, pants, gloves, shoes, neck), addresses `worn:N`; the back slot stays `back:0` (save VERSION 16).
   Worn items are never counted, taken or auto-picked up for crafting (`worn` is not in `Inventory.AREAS`).
   A slot refuses an item whose `wear` is another slot; shift-click puts clothing on its empty slot and takes it off into the basket or hotbar.
   Survival passes the worn stacks to `Survival.comfort_c` through `Clothing.comfort_shift` (M4.1's fur cloak, foot wraps and mitts now keep you warmer when worn), and so do the HUD's "need" temperature and status badges.
@@ -41,7 +65,7 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
     `clothing.mobility` slows you (fur cloak x0.97), multiplied into `speed_factor`.
     The equipment screen shows clothing warmth, the temperature you need and mobility under the body, and hovering a piece shows its warmth now, mobility and condition.
     Wetness protection beyond `wet_keep` waits for rain (Weather).
-    Repairing clothing is not built.
+    Mending worn clothes (Block, 2026-12-28, question 107801): first draft on main (pull request 1078, `Mending`, `GameAuthority.request_mend`). With a bone, antler or copper awl, sinew or cordage (or spun thread/twine) and a matching patch, worn or carried clothes regain 75% of lost condition and lose 5% of their best condition (`max_cond`, floor 25%, no save version bump). Fur garments and the bark rain cape lack dedicated scrap items, so they use a tanned fur piece or birch bark for now.
   - Female body (Block, Q62): the body picker under the model chooses a male or female body (`players[pid].body`, `GameAuthority.request_set_body`, `PlayerModel.build(worn, mat, body)`).
     The female body is about 1.65 m with narrower shoulders, wider hips, a chest, long hair and a fibre bra worn under everything as well as the loincloth.
     Preview: /mnt/project-files/previews/player_female_v1.png.
@@ -89,6 +113,18 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
   - Hotbar size (decided by Block, 2026-12-24: "give the player 8 hotbar slots"): the hotbar has 8 slots, chosen with keys 1-8 or the mouse wheel, up from 6; saves from before get the two new slots empty when they load (`Inventory.ensure_areas`, no save version bump).
     First draft on main (pull request 713).
   - The off-hand slot (`offhand:0`, added by the maps work) shows beside the back slot in the inventory panel; worn clothes never drop on death, but the off-hand item does.
+  - **Inventory screen polish (Block, 2026-12-28: "I like the current style, it just needs polishing, the tech tree needs a lot more polishing then the inventory system, and the main HUD health bars etc... needs improvement").**
+    The inventory screen keeps today's style: it now fits the window (nothing on it scrolls, see below), the item details stand the full height on the right, headings and the item's name use the heading font, and slots show their icon without a cut-off name (first draft on main, pull request 1129).
+  - **Inventory layout (Block, 2026-12-28: "Can we make it so the hotbar is at the bottom of the menu, the inventory items directly above it, and the text at the top. The on screen text needs to be somewhat simplified and clearer to read and follow, possibly small pictures to make things like temperature, season, time etc... easy to tell at a glance as well as the exact data for when it's needed").**
+    Built that way in pull request 1129, with the pictures shared with the HUD (`GlanceIcons`).
+  - **Figure, slots and dropping (Block, 2026-12-28: "Move player model up, and make the inventory section the main focus on the center, the right side works as is. The drop items should be drag off inventory screen or a designated drop square that's easier than the thin bar, probably 1.5-2x the size of an inventory slot and labeled drop item.").**
+    Built in pull request 1129: figure top left, bigger slots in the middle, a "Drop item" square, and dragging off the screen drops.
+    Larger packs are planned for later in the game (Block, 2026-12-28: "This looks good, as long as it will still work with larger packs, as we intend more later game additions"), so the screen takes a pack of any size.
+  - **No scrolling (Block, 2026-12-28: "inventory menu should never require scrolling").**
+    A screen bigger than the window is drawn smaller until all of it shows, and long item details shrink inside their column (first draft on main, pull request 1333).
+  - **Exact figures on the inventory screen (Block, 2026-12-28: "more precise data can be on an inventory screen", and "hunger should be percentage and not calories on the hud, calories and nutrition should be in a menu").**
+    The inventory screen lists them (pull request 1129); the HUD's side of this is pull request 1130.
+    The tech tree and the main HUD parts of that direction are being done separately.
 - **Equipment depth (decided by Block, 2026-12-16, from his features document):** clothing and equipment change the survival meters in clear, readable ways, with the same quality and condition rules as tools.
   - The Tab equipment screen shows the player model with worn items (Block's document lists hat, shirt, jacket or cloak, belt, pants, gloves, shoes or boots and backpack; the decided nine slots also have face or scarf, question 56).
   - Material, condition and quality of clothing change warmth, wetness protection and mobility.
@@ -101,7 +137,14 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
   The M4.1 fur clothing ships with its own models in `PlayerModel` (Block's rule).
   Front, three-quarter and back previews went to Block first.
 
-## A jewellery slot (planned, not built)
+## Craft key strip (first draft on main, pull request 1344)
 
-- Shell beads (pull request 781) and copper beads have no slot to be worn in, so for now they are trade goods only.
+- **One strip for craft keys (look OK'd by Block, 2026-12-28: "that looks good"; mock-ups from vault task T-0251).**
+  Every key that works a piece shows in a strip above the item boxes ([craft key strip](../design/craft-key-strip.md)).
+- Decided by Block on cards, 2026-12-28: a see-through dark pill, not leather; keys that lock after the first knapping strike are hidden at once, with a gold flash on strike; the join cue moves into the strip; every craft's status box sits just above the strip; knapping's mirror key is hidden on a gamepad until the controller work reaches custom buttons.
+- Next step: Block's look at pictures, then the merge.
+
+## Jewellery (first draft on branch)
+
+- A copper bead necklace fits the neck slot. Shell beads remain trade goods pending an answer to question 4958.
 - Plan, following the recommendation of question 4958 (not yet confirmed by Kyle): one jewellery slot later for every ornament, shell and copper beads alike, drawn on the player with no stats, instead of a neck slot for shell beads alone.

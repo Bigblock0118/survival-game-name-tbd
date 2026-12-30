@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Progression check: items nothing gives and items nothing uses (a report, not a gate).
+"""Progression check: items nothing gives and items nothing uses (a report; a gate with --against).
 
 Run it from the repository root:
 
@@ -7,6 +7,12 @@ Run it from the repository root:
     python3 tools/progression/progression_check.py --all      # every item with its evidence
     python3 tools/progression/progression_check.py --json     # the same, for other tools
     python3 tools/progression/progression_check.py --category material part
+    python3 tools/progression/progression_check.py --against origin/main   # exit 1 on a gap this branch adds
+
+CI runs `--against` the base branch in the Smoke test's `changes` job (Block, 2026-12-28): it fails when an
+item that was fine on the base has no giver (or only a guide sentence) or no use on the branch, a new item
+included. Gaps already on the base never fail it. An item that is meant to have the gap for now goes in
+`tools/progression/allowed_gaps.txt` with the reason.
 
 It reads the game's data the way `GameData` does (the big files plus the per-feature parts in
 `data/items/` and `data/guide/`) and looks for how each item can be got and what it is good for:
@@ -29,22 +35,26 @@ It reads the game's data the way `GameData` does (the big files plus the per-fea
 It is a static read: it can't see an id that code builds from pieces (`species + "_pelt"`), and a quoted id in
 a script only means the id is named there, not that it is given or used. So the lists are places to look at,
 not proof: an item in "named only in code or data" has a giver somewhere, and the lists say where to read.
-Only items with no trace at all, or only a guide sentence, are likely gaps. Nothing here fails the build.
+Only items with no trace at all, or only a guide sentence, are likely gaps, and only `--against` fails.
 """
 
 import argparse
 import glob
+import io
 import json
 import os
 import re
+import subprocess
 import sys
+import tarfile
+import tempfile
 from collections import defaultdict
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 # Data files that list or name every item for other reasons, so a mention there says nothing.
 SKIP_DATA = {"items", "recipes", "guide", "textures", "blocks", "motion_pack", "motions",
-             "ground_spots", "sound", "far_art", "materials", "lighting", "climate"}
+             "ground_spots", "sound", "far_art", "materials", "lighting", "climate", "ingredient_groups"}
 
 # Item categories that are used just by being eaten, held, worn, filled or thrown away.
 TERMINAL = {"food", "tool", "clothing", "container", "ammo", "waste"}
@@ -60,7 +70,7 @@ PROCESS_FIELDS = {
     "boils_into", "dries_into", "cooks_into", "grinds_into", "smokes_into", "bakes_into",
     "leaches_into", "eat_leaves", "spoil/rots_into", "spoil/ripens_into", "greenware", "crushes_into",
     "breaks_leave", "strains_into", "rubs_into", "draws_into", "threshes_into", "winnows_into",
-    "saws_into", "mould/casts", "water_paint/makes", "tool/split",
+    "saws_into", "stand_dry", "mould/casts", "water_paint/makes", "tool/split",
 }
 
 # Words in a data path that mean "this is what you get".
@@ -73,6 +83,8 @@ RECIPE_SKIP = {"name", "verb", "refuse", "bonus", "tool", "kind", "blank", "surf
                "tool_bonus", "dry_wood"}
 
 QUOTED = re.compile(r'"([a-z][a-z0-9_]*)"')
+
+ALLOWED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "allowed_gaps.txt")
 
 
 def load(path):
@@ -92,6 +104,28 @@ def load_items():
                 if not k.startswith("_"):
                     items[k] = v
     return {k: v for k, v in items.items() if not k.startswith("_")}
+
+
+def load_recipes():
+    recipes = dict(load("data/recipes.json")["recipes"])
+    for path in part_files("recipes"):
+        with open(path, encoding="utf-8") as f:
+            recipes.update(json.load(f).get("recipes", {}))
+    if os.path.exists(os.path.join(ROOT, "data/ingredient_groups.json")):   # an older ref has none
+        expand_groups(recipes, load("data/ingredient_groups.json").get("groups", {}))
+    return recipes
+
+
+def expand_groups(recipes, groups):
+    """Write each "any_of" step out as GameData does (scripts/data/ingredient_groups.gd)."""
+    for recipe in recipes.values():
+        for stage in recipe.get("stages", []):
+            if "any_of" not in stage:
+                continue
+            (name, n), = stage.pop("any_of").items()
+            first, *rest = groups[name]
+            stage["uses"] = {first["item"]: n}
+            stage["alt"] = [dict({k: v for k, v in c.items() if k != "item"}, uses={c["item"]: n}) for c in rest]
 
 
 def load_guide():
@@ -129,7 +163,7 @@ def analyse():
     items = load_items()
     ids = set(items)
     recipes_file = load("data/recipes.json")
-    recipes = recipes_file["recipes"]
+    recipes = load_recipes()
     sources, guide_text = load_guide()
 
     ev = {i: defaultdict(list) for i in ids}  # item -> evidence kind -> list of short notes
@@ -252,6 +286,58 @@ def short(i, row, show_ev=False):
     return line
 
 
+def gaps(rows):
+    """{(item, what is missing)} for the items that count as gaps."""
+    out = set()
+    for i, r in rows.items():
+        if r["gives"] in ("nothing", "guide text only"):
+            out.add((i, "nothing gives it"))
+        if r["uses"] == "nothing":
+            out.add((i, "nothing uses it"))
+    return out
+
+
+def analyse_ref(ref):
+    """analyse() on the data and scripts of another commit."""
+    global ROOT
+    here = ROOT
+    tar = subprocess.run(["git", "-C", here, "archive", ref, "data", "scripts"],
+                         check=True, stdout=subprocess.PIPE).stdout
+    with tempfile.TemporaryDirectory() as d:
+        with tarfile.open(fileobj=io.BytesIO(tar)) as t:
+            if hasattr(tarfile, "data_filter"):
+                t.extractall(d, filter="data")
+            else:
+                t.extractall(d)
+        ROOT = d
+        try:
+            return analyse()
+        finally:
+            ROOT = here
+
+
+def allowed_ids():
+    if not os.path.exists(ALLOWED):
+        return set()
+    with open(ALLOWED, encoding="utf-8") as f:
+        return {line.split()[0] for line in f if line.strip() and not line.lstrip().startswith("#")}
+
+
+def against(ref):
+    rows = analyse()
+    allowed = allowed_ids()
+    new = sorted(g for g in gaps(rows) - gaps(analyse_ref(ref)) if g[0] not in allowed)
+    if not new:
+        print("Progression check against %s: no new gap in %d items" % (ref, len(rows)))
+        return 0
+    print("Progression check against %s: this change adds %d gap(s)" % (ref, len(new)))
+    for i, what in new:
+        print("  %-34s %-10s %s: %s" % (i, rows[i]["category"], rows[i]["name"], what))
+    print("Give each a recipe, a source or a use. One that is meant to wait goes in "
+          "tools/progression/allowed_gaps.txt with the reason.")
+    return 1
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--all", action="store_true", help="list every item with its evidence counts")
@@ -260,7 +346,10 @@ def main():
     ap.add_argument("--terminal", action="store_true", help="also list foods, tools, clothing, containers, ammo and waste nothing uses")
     ap.add_argument("--named", action="store_true", help="also list items given or used only by being named in data or code")
     ap.add_argument("--evidence", metavar="ITEM", help="print every place one item is named")
+    ap.add_argument("--against", metavar="REF", help="fail on a gap that isn't there at commit REF")
     args = ap.parse_args()
+    if args.against:
+        sys.exit(against(args.against))
 
     rows = analyse()
     if args.evidence:

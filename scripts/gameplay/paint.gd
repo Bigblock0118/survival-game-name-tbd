@@ -192,6 +192,8 @@ static func water_by_colour(colour: String) -> Dictionary:
 static func strength(world: VoxelWorld, b: Vector3i, face: int, m: Array, now: float) -> float:
 	if m.size() < 3:
 		return 1.0
+	if m.size() > 3:
+		return float(m[3])   # fat paint from a poor batch: fainter, but it lasts
 	var wc := water_by_colour(str(m[1]))
 	var from := float(m[2])
 	var age := maxf(0.0, now - from)
@@ -357,6 +359,8 @@ static func apply(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 		var entry: Array = [mark if blocks.size() == 1 else "%s/%d" % [mark, i], colour]
 		if not water_of(item).is_empty():
 			entry.append(a.clock.hours)
+		elif PoorBatch.lost(st) > 0.0:
+			entry.append_array([-1.0, PoorBatch.cover(st)])
 		faces[str(face_of(n))] = entry
 		a.world.set_block_data(cell, "paint", faces, a.clock.hours)
 	Inventory.remove(a.inventory(pid), addr, 1)
@@ -414,3 +418,30 @@ static func take_charcoal(a: GameAuthority, pid: int, id: int, e: Dictionary) ->
 	a.entities.changed(id)
 	a.feedback.emit(pid, "You pick %d piece%s of charcoal out of the cold ashes." % [got, "" if got == 1 else "s"])
 	return {"ok": true, "action": "take_charcoal", "count": got}
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_apply() -> RmbRow:
+	return RmbRow.make("paint.apply",
+		func(c: RmbClick) -> bool: return Paint.wants(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Paint.apply(c.a, c.pid, c.addr, c.target)).sent()
+
+
+static func rmb_tint() -> RmbRow:
+	return RmbRow.make("paint.tint",
+		func(c: RmbClick) -> bool: return Paint.wants_tint(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Paint.tint(c.a, c.pid, c.addr, c.target)).sent()
+
+
+static func rmb_mix() -> RmbRow:
+	return RmbRow.make("paint.mix",
+		func(c: RmbClick) -> bool: return Paint.wants_mix(c.a, c.pid, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Paint.mix(c.a, c.pid, c.addr, c.target)).sent()
+
+
+static func rmb_scrape() -> RmbRow:
+	return RmbRow.make("paint.scrape",
+		func(c: RmbClick) -> bool: return Paint.wants_scrape(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Paint.scrape(c.a, c.pid, c.target)).sent()

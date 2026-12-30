@@ -210,6 +210,9 @@ static func describe(st: Dictionary, wet: float) -> PackedStringArray:
 		out.append("Mobility %s (slows you a little)" % Percent.of(mob))
 	if Durability.fraction(st) >= 0.0 and Durability.fraction(st) < 0.999:
 		out.append("Worn thin: keeps %s of its warmth" % Percent.of(condition_mult(st)))
+	var best := Mending.max_cond(st)
+	if best < 0.999:
+		out.append("Best condition: %s (lowered by mending)" % Percent.of(best))
 	if float(st.get("wet", 0.0)) > 0.0:
 		out.append("Wet (%d%%): hang it on a drying rack by a fire to dry it fastest" % int(round(float(st["wet"]))))
 	return out
@@ -271,3 +274,12 @@ static func treat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	a.inventory_changed.emit(pid)
 	a.feedback.emit(pid, "You warm the %s and rub it into the %s: it sheds water now, and keeps you warmer when wet." % [with, ItemDefs.item_name(st["item"]).to_lower()])
 	return {"ok": true, "action": "treat", "item": st["item"]}
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_treat() -> RmbRow:
+	return RmbRow.make("clothing.treat",
+		func(c: RmbClick) -> bool: return Clothing.wants_treat(c.a.inventory(c.pid), c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Clothing.treat(c.a, c.pid, c.addr)).sent()

@@ -1,0 +1,42 @@
+{
+	"_about": "Field guide page for wood, tools and mending worked by hand, the last of the small crafts (asked for by Block, 2026-12-28; plan approved 2026-12-29). Keep it in step with docs/design/wood-by-hand.md and data/hand_moves/wood.json.",
+	"chapters": [
+		{
+			"id": "mechanics",
+			"entries": [
+				{
+					"id": "wood_by_hand",
+					"title": "Wood and tools by hand",
+					"text": [
+						"Beams, planks, walls, doors, shields and most other wooden things are made by hand on the ground, or held up in your hands with R where they are small enough. Hold the left mouse button and go from mark to mark, as with {entry:hand_moves|other work by hand}, and the wood changes as you go.",
+						"[b]Hewing.[/b] A {recipe:hewn_beam|hewn beam}, a {recipe:wooden_post|post} or a {recipe:wall_log|wall log} starts as a round timber. Hew along it from the gold mark: each stroke leaves a flat, pale face behind it.",
+						"[b]Splitting.[/b] For {recipe:plank|planks}, tap the wedge into the end, then drive it along the timber until the boards part. A saw follows its lines from end to end instead. {recipe:bow_stave|Bow staves} are split the same way, then shaved down.",
+						"[b]Carving.[/b] For a {recipe:wooden_mallet|mallet}, a {recipe:war_club|war club}, a {recipe:tongs|pair of tongs} or an {recipe:ox_yoke|ox yoke}, the wood that has to go is dark. Carve it away and the shape is left.",
+						"[b]Boards and walls.[/b] Lay each board where it goes, then drive the pegs in, for a {recipe:plank_floor|floor}, {recipe:wooden_stairs|stairs} or a {recipe:wooden_ladder|ladder}. A {recipe:framed_wall|framed wall} is cut, knocked together, woven and daubed from its two beams up.",
+						"[b]Binding.[/b] A {recipe:plank_door|door}, a {recipe:plank_box|box}, a {recipe:wooden_shield|shield}, a {recipe:harpoon|harpoon} or a {recipe:pack_saddle|pack saddle} is laid out first, then lashed in turn.",
+						"[b]Mending.[/b] A digging stick gets a new point and a wooden spade a new edge in a few strokes. A {recipe:reflake_stone_knife|stone knife} is unbound, given a new flake and bound again.",
+						"[b]Skipped places.[/b] Hewing, shaving and binding go in turn. If you skip a place it stays rough, thick or loose, which lowers the quality a little. You never lose the piece."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"hew": [
+			"beam",
+			"timber"
+		],
+		"split wood": [
+			"planks",
+			"wedge"
+		],
+		"make a door": [
+			"plank door",
+			"lashed"
+		],
+		"carve": [
+			"mallet",
+			"tongs"
+		]
+	}
+}

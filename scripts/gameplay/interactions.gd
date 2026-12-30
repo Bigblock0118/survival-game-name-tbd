@@ -21,6 +21,9 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 			var e := a.entities.get_entity(int(target["id"]))
 			if e.is_empty():
 				return a._fail(pid, "")
+			var keep := Smithies.hands_off(a, pid, e)
+			if not keep.is_empty():
+				return keep
 			if not a._in_reach(pid, a._closest_on(pid, EntityManager.aabb_of(e))):
 				return a._fail(pid, "Too far away.")
 			match e["type"]:
@@ -31,6 +34,8 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 						return Reaping.reap_plants(a, pid, int(target["id"]), e)   # a sickle on grain, reeds or rushes (Block, 2026-12-22)
 					return Gathering.gather_plant(a, pid, int(target["id"]), e)
 				"workpiece":
+					if BuildSites.is_site(e) and not BuildSites.untouched(e):
+						return BuildUndo.take_last(a, pid, int(target["id"]))   # the last part set comes out again
 					return {"ok": true, "action": "workpiece", "id": int(target["id"])}
 				"fire":
 					var blo := Bloomery.interact(a, pid, int(target["id"]), e)
@@ -54,6 +59,9 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 					var fur := Furnace.interact(a, pid, int(target["id"]), e)
 					if not fur.is_empty():
 						return fur
+					var seat := CampWelcome.sit(a, pid, e)
+					if not seat.is_empty():
+						return seat   # a place at a camp's fire (Block, 2026-12-29)
 					return Fires.interact(a, pid, int(target["id"]), e)
 				"woodpile":
 					var clamp := Charcoal.interact(a, pid, int(target["id"]), e)

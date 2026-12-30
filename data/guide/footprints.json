@@ -1,0 +1,33 @@
+{
+	"_about": "Field guide page for footprints and animal tracks. Keep it in step with docs/design/footprints.md, Footprints and data/animals.json footprints.",
+	"chapters": [
+		{
+			"id": "hunting_chapter",
+			"entries": [
+				{
+					"id": "footprints",
+					"title": "Footprints and animal tracks",
+					"text": [
+						"Players and land animals leave tracks when they step across lying snow, sand or mud. Mud forms on bare soil beside water or when rain wets open dirt, clay, peat, subsoil or trail earth. A tilled plot is loose enough to take them at any time. Fish and dragged loads leave no prints.",
+						"[b]Reading tracks.[/b] Aim at the ground under a print to read what left it, roughly how old it is and which direction it was heading. Players wearing {item:moccasins|moccasins}, {item:foot_wraps|fur foot wraps} or {item:rough_fibre_wraps|rough fibre wraps} leave the outline of those shoes instead of a bare foot. A wild animal or herd also leaves a short approach trail leading toward where it arrived.",
+						"[b]Hunters read further.[/b] If you chose the hunter {entry:class|trade}, prints last half as long again, stay visible further away, show an exact age in hours and estimate how many animals or people were travelling the same way together.",
+						"[b]How tracks fade.[/b] Snow tracks last longest (about thirty-six game hours), mud tracks and those on tilled soil a day, and sand tracks about ten game hours. Heavy rain falling in the open ages tracks twice as fast while it pours, and the loss stays after the rain stops; tracks under a roof or rock shelter keep their time. Snow prints disappear when the snow thaws and pale as fresh snow falls over them. Digging or building on the block removes the print."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"footprints": [
+			"tracks",
+			"tracking",
+			"hunter",
+			"snow"
+		],
+		"tracks": [
+			"footprints",
+			"tracking",
+			"hunting"
+		]
+	}
+}

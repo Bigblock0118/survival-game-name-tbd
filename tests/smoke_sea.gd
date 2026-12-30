@@ -32,7 +32,7 @@ static func run(t) -> void:
 	var share := float(seas) / total
 	t.check(near_ok, "every seed has a sea basin two basins from the start")
 	t.check(start_clear, "the start basin and the basins beside it are never sea")
-	t.check(share > 0.08 and share < 0.3, "about a sixth of the basins are sea (%.0f%%)" % (share * 100.0))
+	t.check(share > 0.25 and share < 0.5, "more than a third of the basins near the start are sea (%.0f%%)" % (share * 100.0))
 	var sb := Basins._near_sea(seed)
 	var lk := Basins.lake(sb, seed)
 	# The shore is the same whether a chunk column works it out or one place does.
@@ -69,6 +69,7 @@ static func run(t) -> void:
 	var land_cols := 0
 	var land_low := 0
 	var beach := 0
+	var near_seas := Basins.seas_for(Rect2(shore.x - 200.0, shore.y - 200.0, 400.0, 400.0), seed)
 	var sx := floori(shore.x)
 	var sz := floori(shore.y)
 	for dz in range(-160, 161, 2):
@@ -80,10 +81,10 @@ static func run(t) -> void:
 			var h := w.gen_height(x, z)
 			if d < -2.0:
 				sea_cols += 1
-				if top < Basins.SEA_LEVEL or top > Basins.SEA_LEVEL + 2 or h >= top:
+				# A shoal's sandbank and a river's delta (Deltas) lie under half a block of water.
+				var flats := 1 if Basins.shoal_lift(near_seas, x + 0.5, z + 0.5) > 0.0 or Deltas.at(w, x + 0.5, z + 0.5) > 0.0 else 0
+				if top < Basins.SEA_LEVEL or top > Basins.SEA_LEVEL + 2 or h >= top + flats:
 					sea_wrong += 1
-				if d < -150.0 and top - h >= 4:
-					deep += 1
 			elif d > 2.0:
 				land_cols += 1
 				# A rock shelf (TidePools) lies level with the sea at high tide.
@@ -91,8 +92,14 @@ static func run(t) -> void:
 					land_low += 1
 				if top < 0 and d < 8.0 and w.soil_at(x, z).x == VoxelDefs.SAND:
 					beach += 1
+	for k in range(160, 400, 10):   # past the shore's shallows, and a delta's flats
+		var q := Vector2(shore.x, shore.y) - toward * k
+		var qx := floori(q.x)
+		var qz := floori(q.y)
+		if Sea.at(w, qx, qz) and w.water_surface(qx, qz) - w.gen_height(qx, qz) >= 4:
+			deep += 1
 	t.check(sea_cols > 2000 and sea_wrong == 0, "out from the shore the sea stands at its level over its bed (%d columns, %d wrong)" % [sea_cols, sea_wrong])
-	t.check(deep > 0, "it deepens away from the shore (%d columns 4 m deep or more)" % deep)
+	t.check(deep > 0, "it deepens away from the shore (%d places 4 m deep or more)" % deep)
 	t.check(land_cols > 2000 and land_low == 0, "the land beside it stands above the sea (%d columns, %d too low)" % [land_cols, land_low])
 	t.check(beach > 40, "a sand beach runs along the shore (%d columns)" % beach)
 	# Nothing the generator places stands out at sea.
@@ -121,7 +128,7 @@ static func run(t) -> void:
 			var nb: Vector2i = s2 + d
 			if Basins.is_sea(nb, sd2) or nb == Vector2i.ZERO:
 				continue
-			t.check(Basins.drains_to(nb, sd2) == s2 or Basins.is_sea(Basins.drains_to(nb, sd2), sd2), "a lake beside the sea drains toward it")
+			t.check(Basins.is_sea(Basins.drains(nb, sd2)[0], sd2), "a lake beside the sea drains toward it")
 			if Basins.spills_to(g2, nb) != s2:
 				continue
 			spills += 1
@@ -151,6 +158,12 @@ static func run(t) -> void:
 	# Salt water (question 2452): too salty to drink, drawn as weak brine.
 	var out_x := floori(lk.x + toward.x * 300.0)
 	var out_z := floori(lk.y + toward.y * 300.0)
+	for k in 40:   # a place at least 6 m deep, for the lowest tide below
+		if w.water_surface(out_x, out_z) - w.gen_height(out_x, out_z) >= 6:
+			break
+		var q := Vector2(lk.x, lk.y) + toward * (300.0 + k * 10.0)
+		out_x = floori(q.x)
+		out_z = floori(q.y)
 	var in_x := floori(shore.x + toward.x * 200.0)
 	var in_z := floori(shore.y + toward.y * 200.0)
 	t.check(Sea.at(w, out_x, out_z) and not Sea.at(w, in_x, in_z) and not Sea.at(t.world, 500, 500), "Sea.at tells the sea from the land")
@@ -316,8 +329,10 @@ static func run(t) -> void:
 			g3 = w4.gen
 		var sb3 := Basins._near_sea(sd3)
 		var around: Array[Vector2i] = [sb3]
-		for d in Basins.SIDES4:
-			around.append(sb3 + d)
+		for i in 25:
+			if i != 12:
+				@warning_ignore("integer_division")
+				around.append(sb3 + Vector2i(i % 5 - 2, i / 5 - 2))
 		for b3 in around:
 			if b3 == Vector2i.ZERO:
 				continue

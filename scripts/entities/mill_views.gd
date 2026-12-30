@@ -15,6 +15,8 @@ extends RefCounted
 ## One per EntityViews; main thread.
 
 const FILE := "res://assets/models/mill_models.json"
+## The big water mill's overshot wheel (tools/items/water_mill_art.py; OvershotViews).
+const FILES_PARTS := ["res://assets/models/mill_models_overshot.json"]
 const META := "survival_mill_models"
 ## How fast a windmill's body swings round to a new wind, radians a second.
 const SWING_RAD_S := 0.6
@@ -27,7 +29,15 @@ static func _parts() -> Dictionary:
 	if not Engine.has_meta(META):
 		var f := FileAccess.get_file_as_string(FILE) if FileAccess.file_exists(FILE) else ""
 		var d = JSON.parse_string(f) if f != "" else null
-		Engine.set_meta(META, d if d is Dictionary else {})
+		var out: Dictionary = d if d is Dictionary else {}
+		for fp: String in FILES_PARTS:
+			var f2 := FileAccess.get_file_as_string(fp) if FileAccess.file_exists(fp) else ""
+			var d2 = JSON.parse_string(f2) if f2 != "" else null
+			if d2 is Dictionary:
+				for k in d2:
+					if not String(k).begins_with("_"):
+						out[k] = d2[k]
+		Engine.set_meta(META, out)
 	return Engine.get_meta(META)
 
 
@@ -52,7 +62,7 @@ static func _build(key: String) -> Mesh:
 	for c in d.get("c", []):
 		var col := Color8(int(c[3]), int(c[4]), int(c[5]))
 		tone[Vector3i(int(c[0]), int(c[1]), int(c[2]))] = VoxelItems.seen(col)
-	return VoxelItems.grid_mesh(tone, v, Vector3(float(oa[0]), float(oa[1]), float(oa[2])))
+	return VoxelItems.grid_mesh(tone, v, Vector3(float(oa[0]), float(oa[1]), float(oa[2])), false, "", true, 0.0, ModelWear.USED)
 
 
 ## Build every part ahead, behind the loading screen (EntityViews.prewarm_models).
@@ -60,6 +70,10 @@ static func prewarm() -> void:
 	for key in _parts():
 		if not String(key).begins_with("_"):
 			part_mesh(String(key))
+
+
+static func part_node(key: String, shadow: bool) -> MeshInstance3D:
+	return _part_node(key, shadow)
 
 
 static func _part_node(key: String, shadow: bool) -> MeshInstance3D:
@@ -79,7 +93,11 @@ static func rate_of(e: Dictionary) -> float:
 	var c := Mills.cfg()
 	var lo := float(c.get("min_spin_rad_s", 0.35))
 	var hi := float(c.get("spin_rad_s", 2.2))
-	return lo + (hi - lo) * sqrt(clampf(u / maxf(1.0, float(c.get("max_w", 2500.0))), 0.0, 1.0))
+	var rate := lo + (hi - lo) * sqrt(clampf(u / maxf(1.0, float(c.get("max_w", 2500.0))), 0.0, 1.0))
+	if OvershotWheels.is_overshot(e):
+		# The big wheel's rim goes no faster than a small wheel's: it turns slower.
+		rate *= float((c.get("water", {}) as Dictionary).get("radius_m", 1.2)) / float(OvershotWheels.cfg().get("radius_m", 2.0))
+	return rate
 
 
 ## Draw mill `e` under `root` (placed at e["pos"]).
@@ -87,7 +105,9 @@ func build(e: Dictionary, root: Node3D) -> void:
 	var id := int(e["id"])
 	var yaw := float(e.get("yaw", 0.0))
 	var rec := {"rate": rate_of(e), "dir": 1.0, "buck": null, "yaw": yaw, "kind": str(e.get("kind", ""))}
-	if str(e.get("kind", "")) == "wind":
+	if OvershotWheels.is_overshot(e):
+		rec["spin"] = OvershotViews.build(e, root)
+	elif str(e.get("kind", "")) == "wind":
 		root.add_child(_part_node("wind.trestle", true))
 		var buck := Node3D.new()
 		buck.name = "buck"

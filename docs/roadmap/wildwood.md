@@ -26,7 +26,7 @@ Kyle saw the previews, played it in the test copy on his PC and had the leaf lit
 - **Forest floor:** dirt under a thin layer of fallen leaves (`forest_floor` block; drawn as single leaves lying on the dirt, asked for by Kyle, 2026-12-23) under the closed canopy, with no tall grass and only woodland plants, breaking into grass toward clearings and the wildwood's edge.
 - **Uses:** beech nuts lie under beeches (question 3305); a linden's bark strips into linden inner bark, which twists into the strongest inner-bark cord and rope; beech is a first-rate fuel and charcoal wood, linden a soft carving wood and a poor fuel.
 - **The other trees (asked for by Kyle, 2026-12-23):** ash (16 to 22 m, a tall clean trunk and an open high crown, the first to drop its leaves), maple (12 to 17 m, a broad round dome, orange in autumn), hornbeam (9 to 14 m, a smaller tree under the others, holding its leaves late), each with its own bark, leaves, end grain, wood numbers and autumn colour.
-  Their shares are question 3440.
+  Their shares were question 3440, answered by Kyle on 2026-12-28 (`docs/roadmap/woodlands.md`).
 - **Fruit trees (asked for by Kyle, 2026-12-23):** crab apple (5 to 8 m, low and wide) and wild cherry (10 to 15 m, red bark with pale bands, red in autumn) where the wildwood thins out at its edge and round its glades.
   Crab apples lie under their tree in autumn and keep for weeks; wild cherries in early and mid summer and are gone in a day or two.
   Both dry on the rack, stew in a pot (and go in one-pot stews), and grind into mash that strains or presses into juice fermenting into crab apple wine or cherry wine (decided by Block, question 3441 (b), 2026-12-24; first draft on main (pull request 721), item art approved by Block 2026-12-24; `docs/design/juicing.md`, questions 4100 to 4102).
@@ -39,7 +39,10 @@ Kyle saw the previews, played it in the test copy on his PC and had the leaf lit
   First draft on main (pull request 766); `docs/design/wildwood.md`.
 - **Beech nut oil (decided by Block, question 3305 (a), 2026-12-24):** beech nuts stay good raw, and three of them press into lamp oil in the screw press, with no cake.
   First draft on main (pull request 904); `docs/design/juicing.md`.
-- **Not built yet:** the wild cat and raised boar and red deer stocks (question 3302), a spring carpet (3304), and a use for aurochs horns (3443); aurochs calves and the horn item are on main (pull request 839).
+- **Aurochs horns:** the raw horn is on main (pull request 839); the drinking-horn prototype is a first draft on main (pull request 1339; Block approved the prototype, 2026-12-29, following answer 3443).
+  Both horn uses stay in the plan: the drinking horn, and an ember horn to carry a fire's embers (decided by Block, 2026-12-30, answering [issue 1340](https://github.com/Bigblock0118/survival-game-name-tbd/issues/1340): "Both").
+  The ember horn is not built yet; how it works (what keeps the ember alive inside, how long it lasts, how it sits beside amadou, which already carries an ember through `Embers`) is still to be designed and asked before it is built.
+- **Not built yet:** the wild cat and raised boar and red deer stocks (question 3302) and a spring carpet (3304).
 
 ## Clashes to line up
 

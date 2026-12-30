@@ -204,8 +204,10 @@ static func describe(st: Dictionary) -> PackedStringArray:
 		lines.append("Work speed %s from quality" % Percent.of(tool_speed(q)))
 	if st.has("dur") and d.has("wear"):
 		# Worn things count game hours of wear (GearWear), not uses.
-		lines.append("Condition %d%%: about %d game hours of wear left (%s from quality)" % [roundi(Durability.fraction(st) * 100.0),
-			int(st["dur"]), Percent.of(float(Durability.max_of(st)) / maxf(1.0, Durability.base_of(st["item"])))])
+		var cap := Mending.max_cond(st)
+		var best := ("; best condition %s" % Percent.of(cap)) if cap < 0.999 else ""
+		lines.append("Condition %d%%: about %d game hours of wear left (%s from quality%s)" % [roundi(Durability.fraction(st) * 100.0),
+			int(st["dur"]), Percent.of(float(Durability.max_of(st)) / maxf(1.0, Durability.base_of(st["item"]))), best])
 	elif st.has("dur"):
 		lines.append("Durability %d / %d uses (%s from quality)" % [int(st["dur"]), Durability.max_of(st),
 			Percent.of(float(Durability.max_of(st)) / maxf(1.0, Durability.base_of(st["item"])))])
@@ -228,13 +230,18 @@ static func describe(st: Dictionary) -> PackedStringArray:
 	var cure := Curing.describe_line(st)
 	if cure != "":
 		lines.append(cure)
+	var sheaf := Sheaves.words(st)
+	if sheaf != "":
+		lines.append(sheaf)
 	var pot := Pottery.describe_line(st)
 	if pot != "":
 		lines.append(pot)
-	var uses := GameData.recipes_for_input(st.get("item", ""))
+	var item_id := str(st.get("item", ""))
+	var uses := GameData.recipes_for_input(item_id)
 	if not uses.is_empty():
 		var names := PackedStringArray()
 		for rid in uses:
 			names.append(GameData.recipe(rid)["name"])
-		lines.append("Right-click it onto a surface to craft: %s" % ", ".join(names))
+		var how := "Shift+right-click" if ItemDefs.placeable(item_id) or Systems.is_kit(item_id) or Hunting.can_throw(item_id) else "Right-click"
+		lines.append("%s it onto a surface to craft: %s" % [how, ", ".join(names)])
 	return lines

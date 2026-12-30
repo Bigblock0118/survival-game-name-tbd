@@ -16,6 +16,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Two pairs play first and a third is held back (decided by Block, 2026-12-28): it passes when both reach night 3 with all three and no help, and otherwise what stopped them is fixed and the third pair plays the fixed build.
   Each pair records their screen while talking to each other and sends the video and any F8 bug reports (decided by Block, 2026-12-28); the developers watch afterwards, not live, and then spend ten minutes asking what the pair thought they were meant to do next.
   Getting connected is part of the test (decided by Block, 2026-12-28): a pair gets the download and one written page, and if they aren't connected after 15 minutes a developer steps in, logs it as its own finding, and the rest of their run still counts.
+  The [first draft of the joining page](../playtest/joining.md) ships as `Joining.md` in the Windows playtest zip.
   New features carry on until the first pair agrees to a date (decided by Block, 2026-12-28).
   From that day Block's sessions take only bugs, crash reporting and half-built work until Block and Kyle pass their own run; Kyle chooses for Kyle's own work.
   Block writes down three pairs and asks the first for a date a few weeks out by Sunday 2027-01-10 (decided by Block, 2026-12-28); Kyle can suggest names.
@@ -43,6 +44,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - **Current M6 assessment (Block, 2026-12-22):** survival rough (unclear what to do or why suffering, and repetitive gathering/maintenance), building rough, multiplayer working in co-op testing.
   The concrete survival priorities are early camp storage and fire maintenance: [combined early storage](storage-and-carrying.md) (started by Codex, taken over by Claude Code at Block's request, 2026-12-22) and [fire upkeep and feedback](m6-early-game-easing.md) (first draft on main, PR 495).
   Existing hints and goals are first drafts, not evidence that progression is understood; observe whether players can understand the next action and cause of suffering without developer coaching.
+  The tip wording on the loading screen, death screen and tips box was rewritten in plain sentences (asked for by Block, 2026-12-28: "most of the text in the tips screens arent worded right"; first draft on main).
   Keep the building follow-up in [building simplification](building-simplification.md) and use co-op to verify the survival fixes.
   Proposed playtest checkpoint: by the first night the players can organize their gathered stock and maintain a fire while making meaningful progress, without excessive repetitive clicks.
   The existing night-3 milestone success criteria remain unchanged.
@@ -62,4 +64,4 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Block asked for fall damage on 2026-12-23 and decided on cards: sprains, worse for higher falls, with broken bones and a splint a later step (question 3290), and only time heals a sprain, not willow bark (question 3291).
   Block found sprains and fall damage happening too often (2026-12-24): running or jumping down a slope counted the whole hillside passed over as one fall, fixed so a fall counts no more than you were above the ground under you; Block then raised the heights (question 4050): harm from 4 m and a sprain on every fall from 6 m (first draft on main (pull request 717); next step: playtest).
   Snow, bedding, boughs and thatch soften a fall a little (Block, question 3292, 2026-12-23): first draft on main (pull request 635); next: playtest the cushion strength.
-  Animals take fall damage by the same table, so herds can be driven over an edge (Block, question 3293, 2026-12-23; asked to be built the same day): first draft on main (pull request 654) (`AnimalFalls`); next: Block plays a cliff drive, open questions 3680 to 3689.
+  Animals take fall damage by the same table, so herds can be driven over an edge (Block, question 3293, 2026-12-23; asked to be built the same day): first draft on main (pull request 654) (`AnimalFalls`); next: a lone animal with no other way to run also goes over (Block, 2026-12-29, question 3681; not built), and Block plays a cliff drive.

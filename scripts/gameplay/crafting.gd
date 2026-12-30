@@ -81,15 +81,14 @@ static func refuse_lay(st: Dictionary) -> String:
 static func metal_ok(r: Dictionary, st: Dictionary) -> bool:
 	var never: Array = r.get("not_metals", [])
 	if not never.is_empty():
-		for p in st.get("state", {}).get("parts", []):
+		for p in ColdWork.metal_parts(st):
 			if never.has(str(p.get("material", ""))):
 				return false
 	var only: Array = r.get("metals", [])
 	if only.is_empty():
 		return true
-	for p in st.get("state", {}).get("parts", []):
-		if str(GameData.material(str(p.get("material", ""))).get("category", "")) == "metal":
-			return only.has(str(p["material"]))
+	for p in ColdWork.metal_parts(st):
+		return only.has(str(p["material"]))
 	return false
 
 
@@ -123,27 +122,12 @@ static func stone_refusal(r: Dictionary, st: Dictionary) -> String:
 
 ## Choose (or change, before any work) what to make. "" or the reason not.
 static func choose(wp: Dictionary, rid: String) -> String:
+	var no := RecipeRequirements.stock(rid, wp["src"], str(wp["surface"]))
+	if not no.is_empty():
+		return str(no["say"])
 	var r := GameData.recipe(rid)
-	if r.is_empty() or r["input"] != wp["src"]["item"]:
-		return "That can't be made from this."
-	if HandAssembly.hands_only(r):
-		return HandAssembly.ground_refusal(r)   # joined in the hands, never on the ground (Block, 2026-12-26)
-	if StoneStriking.is_struck(rid):
-		return str(r["refuse"])   # struck in the hand on rock, never laid (Block, 2026-12-28)
-	if not metal_ok(r, wp["src"]):
-		return metal_refusal(r)   # the bronze saw (Block, question 3469)
-	var soft := stone_refusal(r, wp["src"])
-	if soft != "":
-		return soft   # limestone won't make a hammerstone (Block, 2026-12-25)
 	if started(wp) and wp["recipe"] != rid:
 		return "Work has started on it; finish it or abandon it."
-	if not r["surfaces"].has(wp["surface"]):
-		return "%s can't be made on %s." % [r["name"], GameData.surfaces().get(wp["surface"], wp["surface"]).to_lower()]
-	if bool(r.get("dry_wood", false)) and not Fires.stack_dry(wp["src"]):
-		return "Green or rotten wood won't make an ember: the %s for %s must be dry (seasoned or deadwood)." % [
-			ItemDefs.item_name(wp["src"]["item"]).to_lower(), str(r["name"]).to_lower()]
-	if r["kind"] == "repair" and Durability.fraction(wp["src"]) >= 0.999:
-		return "The %s is still sharp: there's nothing to re-edge yet." % ItemDefs.item_name(wp["src"]["item"]).to_lower()
 	wp["recipe"] = rid
 	if not started(wp) and str(wp["src"].get("hammered", "")) == rid:
 		Machines.start_hammered(wp, rid)   # the trip hammer did its hammer stages (question 1901 (c))
@@ -210,6 +194,16 @@ static func tool_ok(r: Dictionary, tool_id: String) -> bool:
 	return need == "" or ToolDefs.tool_data(tool_id).has(need)
 
 
+## Does the recipe, or one of its steps, ask for a tool that this item is?
+static func uses_tool(r: Dictionary, tool_id: String) -> bool:
+	if str(r.get("tool", "")) != "" and tool_ok(r, tool_id):
+		return true
+	for sg: Dictionary in r.get("stages", []):
+		if str(sg.get("tool", "")) != "" and tool_ok(sg, tool_id):
+			return true
+	return false
+
+
 ## The material category ("stone", "metal", ...) of a tool's cutting edge as
 ## the item is made (its cutting or chopping edge part's default), or "" without one.
 static func edge_category(tool_id: String) -> String:
@@ -220,7 +214,11 @@ static func edge_category(tool_id: String) -> String:
 
 
 static func tool_word(r: Dictionary) -> String:
+	if r.has("tool_metals"):
+		return IronGate.hammer_word()   # beating a bloom (IronGate)
 	if str(r.get("edge", "")) == "metal":
+		if str(r.get("form", "")) == "chisel":
+			return "a copper chisel"   # the timber frame's joints
 		if str(r.get("tool", "")) == "carve":
 			return "a copper knife or chisel"   # the juice press's screw thread
 		return "a copper adze" if str(r.get("form", "")) == "adze" else "a copper adze or axe"
@@ -284,7 +282,7 @@ static func stages(r: Dictionary) -> Array:
 		"seconds": float(r["seconds"]), "uses": r.get("extras", {})}]
 
 
-## Can this stage be skipped on this piece: an optional one, or one marked
+## Can this stage be left out on this piece: an optional one, or one marked
 ## "unless_glued" once an earlier stage glued it (a flake glued into its
 ## handle needs no binding: glue or cordage, either holds; Block, 2026-12-25).
 static func optional_now(wp: Dictionary, sg: Dictionary) -> bool:
@@ -707,6 +705,8 @@ static func progress(wp: Dictionary) -> float:
 		return Weaving.progress(wp)
 	if Coiling.is_coil(r):
 		return Coiling.progress(wp)
+	if Smithing.handles(wp):
+		return Smithing.progress(wp)
 	if is_steps(r):
 		var ss := stages(r)
 		var total := 0
@@ -733,6 +733,9 @@ static func mod_lines(wp: Dictionary, tool_id: String, tool_q: float, skill := 0
 	var n := int(wp.get("mistakes", 0))
 	if n > 0:
 		out.append(["%d mistake%s" % [n, "" if n == 1 else "s"], 1.0 - float(cfg["mistake_penalty"]) * n * Skills.mistake_mult(skill)])
+	var loose := HandMoves.quality_line(wp, skill)
+	if not loose.is_empty():
+		out.append(loose)
 	var fl := flaws_in_outline(wp) if r["kind"] == "pattern" else 0
 	if fl > 0:
 		out.append(["%d flaw%s inside the outline" % [fl, "" if fl == 1 else "s"], pow(1.0 - float(cfg["flaw_penalty"]), fl)])
@@ -754,6 +757,8 @@ static func mod_lines(wp: Dictionary, tool_id: String, tool_q: float, skill := 0
 		out.append(["Glued with %s" % ItemDefs.item_name(gw if gw != "" else "spruce_pitch").to_lower(), float(wp["glued"])])
 	for b in wp.get("bonuses", []):
 		out.append([str(b[0]), float(b[1])])
+	if (wp["src"] as Dictionary).has(ButcheryCuts.CUT):
+		out.append(ButcheryCuts.cut_line(float(wp["src"][ButcheryCuts.CUT])))
 	if skill >= 0.5:
 		out.append(["Your %s skill (%d)" % [Skills.kind_name(Skills.kind_of(r)).to_lower(), roundi(skill)], Skills.quality_mod(skill)])
 	return out
@@ -778,13 +783,15 @@ static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, to
 			taken_all[k] = extras[k]
 		return replaced(wp["src"], str(r["replace_part"]), taken_all, mods_for(wp, tool_id, tool_q, skill) + body_mods)
 	if r["kind"] == "repair":
-		return repaired(wp["src"], float(r["quality_loss"]))
+		return repaired(wp["src"], repair_loss(wp, r, skill))
 	var have: Dictionary = (wp.get("taken", {}) as Dictionary).duplicate()
 	for k in extras:
 		have[k] = extras[k]
 	var choices := []
 	for p in r["parts"]:
 		var src: String = p["from"]
+		if src != "input" and not have.has(src):
+			src = used_instead(r, src, have)
 		var st: Dictionary = wp["src"] if src == "input" else (have.get(src, [{}]) as Array)[0]
 		var ch: Dictionary = _choice(st, src == "input", have.get(src, []))
 		# A recipe can turn its source into another material (willow shoots
@@ -802,7 +809,26 @@ static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, to
 		(out["state"] as Dictionary).merge(r["state"], true)   # a snare tied from twine keeps its plies (Cords)
 	if (wp["src"] as Dictionary).has("tin"):
 		out["tin"] = wp["src"]["tin"]   # forged bronze keeps its tin share (Smelting.tin_in, question 3467)
+	if (wp["src"] as Dictionary).has("arsenic"):
+		out["arsenic"] = wp["src"]["arsenic"]
+	if (wp["src"] as Dictionary).has(ButcheryCuts.CUT) and ButcheryCuts.keeps_cut(out):
+		out[ButcheryCuts.CUT] = wp["src"][ButcheryCuts.CUT]
 	return out
+
+
+## The item that went in for the part `src`, where a stage takes something else
+## instead ("alt": copper wire for cordage, elk rawhide for red deer): what
+## the piece is made of is what was used. `src` itself when nothing did.
+static func used_instead(r: Dictionary, src: String, have: Dictionary) -> String:
+	for sg: Dictionary in stages(r):
+		var uses: Dictionary = sg.get("uses", {})
+		if not uses.has(src):
+			continue
+		for alt: Dictionary in sg.get("alt", []):
+			for k: String in alt.get("uses", {}):
+				if not uses.has(k) and not (have.get(k, []) as Array).is_empty():
+					return k
+	return src
 
 
 ## A tool with one part swapped for a new one (a stone knife's flake): the
@@ -827,6 +853,13 @@ static func replaced(st: Dictionary, role: String, taken: Dictionary, mods: Arra
 	return out
 
 
+## The share of its quality a re-edged tool loses: the recipe's, and a little
+## more for each place of the edge left uneven (HandMoves, question 109103).
+static func repair_loss(wp: Dictionary, r: Dictionary, skill: float) -> float:
+	var rough := HandMoves.quality_line(wp, skill)
+	return 1.0 - (1.0 - float(r["quality_loss"])) * (1.0 if rough.is_empty() else float(rough[1]))
+
+
 ## A re-edged tool: full durability for its new quality, quality x(1 - loss).
 static func repaired(st: Dictionary, loss: float) -> Dictionary:
 	var out := st.duplicate(true)
@@ -847,7 +880,8 @@ static func preview(wp: Dictionary, tool_id: String, tool_q: float, body_mods: A
 		return {}
 	var st := output_stack(wp, {}, tool_id, tool_q, body_mods, skill)
 	if r["kind"] == "repair":
-		return {"stack": st, "lines": [], "base": float(wp["src"]["q"]), "mod": 1.0 - float(r["quality_loss"]),
+		var rough := HandMoves.quality_line(wp, skill)
+		return {"stack": st, "lines": [] if rough.is_empty() else [rough], "base": float(wp["src"]["q"]), "mod": 1.0 - repair_loss(wp, r, skill),
 			"ceiling": 100.0, "limited": false, "final": float(st["q"])}
 	var parts := []
 	for p in st.get("state", {}).get("parts", []):

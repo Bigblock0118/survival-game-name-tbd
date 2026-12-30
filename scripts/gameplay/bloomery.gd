@@ -82,7 +82,7 @@ static func is_ore(item_id: String) -> bool:
 static func is_iron(st: Variant) -> bool:
 	if not st is Dictionary:
 		return false
-	for p in (st as Dictionary).get("state", {}).get("parts", []):
+	for p in ColdWork.metal_parts(st):
 		if str(p.get("material", "")) == "wrought_iron":
 			return true
 	return false
@@ -130,13 +130,9 @@ static func refusal(a: GameAuthority, id: int, e: Dictionary) -> String:
 		return "Let the fire die and the pit cool before you build round it."
 	if built(e):
 		return ""
-	if Kiln.built(e):
-		return "An updraft kiln stands round this pit already."
-	if Oven.built(e):
-		return "A clay oven stands over this pit already."
-	if Furnace.lined(e) or not Smelting.crucible_of(e).is_empty() or not Pottery.pieces(e).is_empty() or Boiling.has_pot(e) \
-			or not (e.get("stones", []) as Array).is_empty() or not HeatTreating.buried(e).is_empty() or not OreRoasting.pieces(e).is_empty():
-		return "Clear the pit first: take out what is in it (E)."
+	var there := FireStations.build_refusal(e)
+	if there != "":
+		return there
 	var c := cfg()
 	var p: Vector3 = e["pos"]
 	var r := float(c["clear_m"])
@@ -172,6 +168,14 @@ static func use(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	return a._fail(pid, "A bloomery stands on this pit: it smelts iron ore, nothing else. Take it down (hold E, when cold) to use the pit for anything else.")
 
 
+## The state of a ruined bloomery's stump (an old work site, OldSites): the
+## first `courses` courses, baked long ago, with nothing of the player's in
+## them (`laid` 0, so knocking it down gives no clay back). It can be built on.
+static func ruin(courses_up: int) -> Dictionary:
+	return {"courses": clampi(courses_up, 1, int(cfg()["courses"]) - 1), "tuyere": false, "air": 1, "open": false, "charge": [],
+		"bloom": 0.0, "bloom_q": 50.0, "t": float(Smelting.cfg()["ambient_c"]), "blow": 0.0, "smelts": 0, "laid": 0, "ruin": true}
+
+
 static func _lay_course(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
 	var why := refusal(a, id, e)
 	if why != "":
@@ -186,6 +190,7 @@ static func _lay_course(a: GameAuthority, pid: int, id: int, e: Dictionary, addr
 		e["bloomery"] = {"courses": 0, "tuyere": false, "air": 1, "open": false, "charge": [], "bloom": 0.0, "bloom_q": 50.0,
 			"t": float(Smelting.cfg()["ambient_c"]), "blow": 0.0, "smelts": 0, "laid": 0}
 	var b := of(e)
+	b.erase("ruin")   # built on, it looks like any shaft going up
 	b["courses"] = int(b["courses"]) + 1
 	b["laid"] = int(b.get("laid", 0)) + need
 	b["wet_until"] = a.clock.hours + float(c["dry_h"])
@@ -417,9 +422,12 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> Array:
 		var q := clampf((float(c["q_base"]) + aq + float(ch.get("q", 0.0))) * CoalFuel.sulphur_mult(e), 1.0, 100.0)   # (raw coal's sulphur)
 		b["bloom_q"] = (float(b.get("bloom_q", 50.0)) * had + q * got) / maxf(had + got, 0.0001)
 		b["bloom"] = had + got
+		b["ore"] = str(ch["item"])   # what a bloom too small to pull is broken back up into
 		list.remove_at(i)
 		done += 1
-	if done > 0 and list.is_empty():
+	if done > 0 and list.is_empty() and blooms(e) == 0:
+		out.append("The charge has all come down, but it is only about %s of iron: a bloom takes %s. Charge more ore." % [Units.mass(float(b["bloom"])), Units.mass(float(c["bloom_kg"]))])
+	elif done > 0 and list.is_empty():
 		out.append("The charge has all come down into the bloom, about %s of iron. Break the front open (E) and pull it out with tongs, or charge more ore." % Units.mass(float(b["bloom"])))
 	return out
 
@@ -439,7 +447,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	var n := blooms(e)
 	var smelting := _burning(e) and not charge(e).is_empty()
 	if n <= 0:
-		return {}   # nothing to pull: E works the hearth as on any fire (fuel back, inspect)
+		return _rake_ore(a, pid, id, e)   # nothing to pull: the ore back, or E works the hearth as on any fire (fuel back, inspect)
 	if smelting or is_open(e):
 		a.feedback.emit(pid, describe(e))
 		return {"ok": true, "action": "inspect"}
@@ -463,6 +471,38 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	return {"ok": true, "action": "pull_bloom", "id": id, "count": n}
 
 
+## Whether E on this bloomery rakes its ore back out: the shaft is cold, with
+## no bloom to pull and no fuel left in the hearth.
+static func rakes_ore(e: Dictionary) -> bool:
+	return built(e) and not charge(e).is_empty() and blooms(e) <= 0 and not _hot(e) and float(of(e).get("t", 0.0)) < float(cfg()["lift_c"]) \
+		and (e["lay"] as Array).is_empty() and (e["tinder"] as Dictionary).is_empty()
+
+
+## E on a cold bloomery whose fire died before a bloom came: the ore comes back
+## out as it went in. {} when there is none to rake out.
+static func _rake_ore(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	if not rakes_ore(e):
+		return {}
+	var n := charge(e).size()
+	for ch in charge(e):
+		Smelting._give(a, pid, Quality.make_stack(str(ch["item"]), 1), e["pos"])
+	of(e)["charge"] = []
+	a.inventory_changed.emit(pid)
+	a.entities.changed(id)
+	a.feedback.emit(pid, "You rake %d piece%s of ore back out of the cold shaft." % [n, "" if n == 1 else "s"])
+	return {"ok": true, "action": "rake_ore", "id": id, "count": n}
+
+
+## The iron gathered here that is too little for a bloom, as lumps of roasted
+## ore to charge again: [item, count], rounded down so it never gives more iron
+## than there was.
+static func scraps(e: Dictionary) -> Array:
+	var ore := str(of(e).get("ore", "roasted_hematite"))
+	var roasted := OreRoasting.into(ore)
+	var item := roasted if roasted != "" else ore
+	return [item, floori((float(of(e).get("bloom", 0.0)) + 0.0001) / maxf(charge_kg(item), 0.01))]
+
+
 ## Hold E on a cold bloomery: knock it down. Unfired clay comes back as it
 ## went in; once smelted in, the baked walls only crumble (no free items).
 static func take_down(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
@@ -470,10 +510,12 @@ static func take_down(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dic
 		return {}
 	if _hot(e) or float(of(e).get("t", 0.0)) >= float(cfg()["lift_c"]):
 		return a._fail(pid, "Not while the bloomery is hot.")
-	if not charge(e).is_empty() or blooms(e) > 0:
+	if blooms(e) > 0:
 		return a._fail(pid, "Empty it first: break the front open and take the bloom out (E).")
 	if not ((e["lay"] as Array).is_empty() and (e["tinder"] as Dictionary).is_empty()):
 		return a._fail(pid, "Take the fuel out of the hearth first (E).")
+	if not charge(e).is_empty():
+		return a._fail(pid, "Rake the ore out of the shaft first (E).")
 	var b := of(e)
 	var c := cfg()
 	var fired := int(b.get("smelts", 0)) > 0 or b.has("baked")
@@ -484,6 +526,10 @@ static func take_down(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dic
 	if bool(b.get("tuyere", false)):
 		Smelting._give(a, pid, Quality.make_stack(str(c["tuyere_item"]), 1), (e["pos"] as Vector3) + Vector3(0.0, 0.05, 0.75))
 		back += " You save the tuyere."
+	var left := scraps(e)
+	if int(left[1]) > 0:
+		Smelting._give(a, pid, Quality.make_stack(str(left[0]), int(left[1])), (e["pos"] as Vector3) + Vector3(0.0, 0.05, 0.75))
+		back += " You break the iron too small for a bloom out of the slag: %d lump%s to charge again." % [int(left[1]), "" if int(left[1]) == 1 else "s"]
 	e.erase("bloomery")
 	a.inventory_changed.emit(pid)
 	a.entities.changed(id)
@@ -510,6 +556,8 @@ static func describe(e: Dictionary) -> String:
 	if not built(e):
 		return ""
 	var c := cfg()
+	if of(e).has("ruin"):
+		return "The broken foot of an old bloomery: %d of %d courses of baked clay still stand." % [courses(e), int(c["courses"])]
 	if not walls_done(e):
 		return "A bloomery going up round the pit: %d of %d courses of straw-tempered clay." % [courses(e), int(c["courses"])]
 	if not complete(e):
@@ -528,6 +576,18 @@ static func describe(e: Dictionary) -> String:
 	var n := charge(e).size()
 	if n > 0:
 		parts.append("%d piece%s of ore in the shaft." % [n, "" if n == 1 else "s"])
-	if float(b.get("bloom", 0.0)) > 0.0001:
+	if float(b.get("bloom", 0.0)) > 0.0001 and blooms(e) == 0:
+		parts.append("About %s of iron has gathered in it, too little to pull: a bloom takes %s." % [Units.mass(float(b["bloom"])), Units.mass(float(c["bloom_kg"]))])
+	elif float(b.get("bloom", 0.0)) > 0.0001:
 		parts.append("About %s of iron has gathered in the bloom (%d bloom%s to pull)." % [Units.mass(float(b["bloom"])), blooms(e), "" if blooms(e) == 1 else "s"])
 	return "  ".join(parts)
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_build() -> RmbRow:
+	# Clay courses, tuyere, ore (Block, 2026-12-27).
+	return RmbRow.make("bloomery.build",
+		func(c: RmbClick) -> bool: return Bloomery.wants(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return Bloomery.use(c.a, c.pid, c.id, c.e, c.addr)).at("fire")

@@ -2,6 +2,9 @@ name: Smoke test
 
 # The gate: every pull request (and every push to main) must pass the
 # headless smoke test on Godot 4.8 stable before it is merged.
+# Pushes to playtest, the shared test branch, run it too, so a build Block and
+# Kyle play from there is a tested one (Block, 2026-12-30;
+# docs/playtest/README.md).
 # The suite outgrew one job, so it runs as parallel shards
 # (tests/smoke_test.gd -- --shard=I/N; keep the matrix in step with
 # SHARD_STARTS there). The "smoke" job at the end passes only when every
@@ -11,21 +14,22 @@ name: Smoke test
 # seconds, so the required checks pass, and the "changes" job runs the question
 # number check in their place (decided by Block, 2026-12-22, to stop docs PRs
 # queuing behind eight Godot jobs each).
-# A draft pull request runs only the quick checks (the "changes" job here and
-# the lint): its shard and walk jobs are skipped whole, so their required checks
+# A draft pull request runs only the quick checks (the "changes" job here, the
+# lint and the "fast" job, the smoke test's fast tier): its shard, walk and boot
+# test jobs are skipped whole, so their required checks
 # stay "expected" and a draft never looks tested. Marking the PR ready for
 # review starts the full run (Block, 2026-12-24; docs/roadmap/ci-speed.md).
 # A newer push to the same pull request cancels its older run still going.
-# On main only the newest push is tested: a run that has started finishes, and a
+# On main and playtest only the newest push is tested: a run that has started finishes, and a
 # newer push replaces the one still waiting behind it (Block, 2026-12-24).
-# Where jobs run: on GitHub's runners, except that shards 1 and 3 (the short
-# ones) run on Block's PC while the repository variables PC_RUNNER and
-# PC_SHARDS are both "on".
+# Where jobs run: on GitHub's runners, except that shards 1 and 3 run on
+# Block's PC while the repository variables PC_RUNNER and PC_SHARDS are both
+# "on".
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches: [main]
+    branches: [main, playtest]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -97,7 +101,7 @@ jobs:
           echo "draft=$draft" >> "$GITHUB_OUTPUT"
           echo "Draft now: $draft"
           if [ "$draft" = "true" ]; then
-            echo "Draft pull request: only the quick checks ran (JSON keys, question numbers, lint). The smoke test and the walk run once it is marked ready for review; run the smoke test locally before that." >> "$GITHUB_STEP_SUMMARY"
+            echo "Draft pull request: only the quick checks ran (JSON keys, question numbers, lint, the fast tier). The whole smoke test and the walk run once it is marked ready for review; run the smoke test locally before that." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: No JSON key used twice (every change; question 2200)
@@ -109,6 +113,20 @@ jobs:
       # other (chosen by Block on a card, 2026-12-26).
       - name: No broken link between Markdown files (every change)
         run: python3 .github/scripts/doc_links.py
+
+      # The traps CLAUDE.md lists under "Engine and code" (get_meta with a null
+      # default, a typed array from a ternary, := from a Variant, a static
+      # function named after a built-in method) mostly fail only when the line
+      # runs. Here they fail in seconds, drafts included (Block, 2026-12-28).
+      - name: No known GDScript trap (every change)
+        run: python3 tools/lint/known_traps.py --strict
+
+      # An item the change leaves with no giver or no use, a new one included
+      # (Block, 2026-12-28). Gaps already on the base never fail it; one meant
+      # to wait goes in tools/progression/allowed_gaps.txt.
+      - name: No new item that nothing gives or uses (every pull request)
+        if: github.event_name == 'pull_request'
+        run: python3 tools/progression/progression_check.py --against HEAD^1
 
       # Codex looks for skills only in .agents/skills, which holds a pointer
       # file for each skill in .claude/skills (Block, 2026-12-26). Checked only
@@ -141,6 +159,80 @@ jobs:
           git fetch -q --depth=1 origin ${{ github.event.pull_request.base.sha }}
           python3 .github/scripts/save_version.py FETCH_HEAD save_patch.txt
 
+      # Plan lines that still say "on branch" or draft for a pull request
+      # that has merged (never fails: a report only). --fetch reads main's
+      # merge history, which this two-commit checkout lacks.
+      - name: Stale status lines (every pull request)
+        if: github.event_name == 'pull_request'
+        run: python3 .github/scripts/stale_status.py --fetch
+
+  # The fast tier (Block, 2026-12-28): the steps in tests/fast_steps.txt with no
+  # world, about a minute of tests, so a draft hears of a broken rule before it
+  # is marked ready. A ready pull request runs everything in the shards instead.
+  # It has no required check of its own: the "smoke" job fails when it does.
+  fast:
+    name: fast tier
+    needs: changes
+    if: needs.changes.outputs.draft == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GODOT_VERSION: "4.8-stable"
+    steps:
+      - name: Docs-only change, nothing for Godot to test
+        if: needs.changes.outputs.code != 'true'
+        run: echo "Only docs changed; the changes job checked the question numbers."
+
+      - uses: actions/checkout@v4
+        if: needs.changes.outputs.code == 'true'
+
+      - name: Cache Godot
+        id: cache-godot
+        if: needs.changes.outputs.code == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Download Godot ${{ env.GODOT_VERSION }}
+        if: needs.changes.outputs.code == 'true' && steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          chmod +x ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64
+
+      - name: Restore the import cache
+        if: needs.changes.outputs.code == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('**/*.import') }}
+          restore-keys: godot-import-${{ env.GODOT_VERSION }}-
+
+      - name: Import project (builds the class_name cache)
+        if: needs.changes.outputs.code == 'true'
+        run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . --import
+
+      - name: Run the fast tier
+        if: needs.changes.outputs.code == 'true'
+        run: |
+          set -o pipefail
+          timeout 420 ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . \
+            -s res://tests/smoke_test.gd -- --fast 2>&1 | tee fast.log
+          grep -qE "^== [0-9]+ passed, 0 failed ==" fast.log
+          if grep -q "SCRIPT ERROR" fast.log; then
+            echo "Script errors found in the fast tier output"; exit 1
+          fi
+
+      - name: Upload log
+        if: always() && needs.changes.outputs.code == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fast-log
+          path: fast.log
+
   shard:
     name: smoke shard ${{ matrix.shard }}
     needs: changes
@@ -169,9 +261,11 @@ jobs:
             pc: true
           - shard: 4
             pc: false
+          - shard: 5
+            pc: false
     env:
       GODOT_VERSION: "4.8-stable"
-      SHARDS: 4
+      SHARDS: 5
     steps:
       - name: Docs-only change, nothing for Godot to test
         if: needs.changes.outputs.code != 'true'
@@ -345,9 +439,79 @@ jobs:
           name: walk-log-${{ strategy.job-index }}
           path: walk.log
 
-  # Runs when a shard or the walk failed too (that is what it reports), but not
+  # The boot test (asked for by Block, 2026-12-28): boots main.tscn, presses
+  # the real keys and clicks and reads the HUD, menus and prompts, which the
+  # smoke test doesn't. About 5 minutes. It has no required check of its own:
+  # the "smoke" job below fails when it does.
+  boot:
+    name: boot test
+    needs: changes
+    # Skipped whole on a draft, like the shards and the walk.
+    if: needs.changes.outputs.draft != 'true'
+    # On GitHub's runners, like the walk: F10's loading wait is timed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GODOT_VERSION: "4.8-stable"
+    steps:
+      - name: Docs-only change, no boot test
+        if: needs.changes.outputs.code != 'true'
+        run: echo "Only docs changed; nothing to boot."
+
+      - uses: actions/checkout@v4
+        if: needs.changes.outputs.code == 'true'
+
+      - name: Cache Godot
+        id: cache-godot
+        if: needs.changes.outputs.code == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Download Godot ${{ env.GODOT_VERSION }}
+        if: needs.changes.outputs.code == 'true' && steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          chmod +x ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64
+
+      - name: Restore the import cache
+        if: needs.changes.outputs.code == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('**/*.import') }}
+          restore-keys: godot-import-${{ env.GODOT_VERSION }}-
+
+      - name: Import project (builds the class_name cache)
+        if: needs.changes.outputs.code == 'true'
+        run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . --import
+
+      - name: Boot the game and press its keys
+        if: needs.changes.outputs.code == 'true'
+        run: |
+          set -o pipefail
+          # It exits 1 on a failed check; the last line proves it got to the end.
+          timeout 900 ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . \
+            -s res://tests/boot_test.gd 2>&1 | tee boot.log
+          grep -qE "^BOOT TEST DONE" boot.log
+          if grep -q "SCRIPT ERROR" boot.log; then
+            echo "Script errors found while booting"; exit 1
+          fi
+
+      - name: Upload log
+        if: always() && needs.changes.outputs.code == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: boot-log
+          path: boot.log
+
+  # Runs when a shard, the walk or the boot test failed too (that is what it reports), but not
   # when a newer push cancelled the run, so a cancelled run frees its runner.
-  # On a draft it reports only the quick checks: the shards and the walk were
+  # On a draft it reports only the quick checks and the fast tier: the shards and the walk were
   # skipped, and their own required checks ("smoke shard N", "walk frame
   # times (...)") stay "expected", which is what keeps a draft, or a pull
   # request in the minute after it is marked ready, from looking tested. Keep
@@ -355,21 +519,27 @@ jobs:
   smoke:
     name: smoke
     if: ${{ !cancelled() }}
-    needs: [changes, shard, walk]
+    needs: [changes, fast, shard, walk, boot]
     # A few seconds of work, so always on GitHub's runners.
     runs-on: ubuntu-latest
     steps:
-      - name: Every shard and the walk passed
+      - name: Every shard, the walk and the boot test passed
         run: |
           if [ "${{ needs.changes.result }}" != "success" ]; then
-            echo "The changes job failed (a JSON key or a question number used twice?): ${{ needs.changes.result }}"; exit 1
+            echo "The changes job failed (see its failed step: data keys, question numbers, known traps or item gaps): ${{ needs.changes.result }}"; exit 1
           fi
           if [ "${{ needs.changes.outputs.draft }}" = "true" ]; then
-            echo "Draft pull request: only the quick checks ran. The smoke test and the walk run once it is ready for review."; exit 0
+            if [ "${{ needs.fast.result }}" != "success" ]; then
+              echo "The fast tier failed or was cut off: ${{ needs.fast.result }}"; exit 1
+            fi
+            echo "Draft pull request: only the quick checks and the fast tier ran. The smoke test and the walk run once it is ready for review."; exit 0
           fi
           if [ "${{ needs.shard.result }}" != "success" ]; then
             echo "A smoke test shard failed or was cut off: ${{ needs.shard.result }}"; exit 1
           fi
           if [ "${{ needs.walk.result }}" != "success" ]; then
             echo "The walk frame-time check failed or was cut off: ${{ needs.walk.result }}"; exit 1
+          fi
+          if [ "${{ needs.boot.result }}" != "success" ]; then
+            echo "The boot test failed or was cut off: ${{ needs.boot.result }}"; exit 1
           fi

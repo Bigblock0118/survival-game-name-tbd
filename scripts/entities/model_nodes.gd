@@ -27,6 +27,7 @@ const CELL_M := 16.0
 
 var parent: Node3D
 var riders := {}   # near MultiMesh -> floating slots
+var _lists := {}   # model path -> {cell: the entries it was last given} (plants, items)
 var _pools := {}   # model path -> Array of MeshInstance3D (trees) or {cell: MultiMeshInstance3D} (plants, items)
 
 
@@ -60,7 +61,9 @@ func place(path: String, mi: MultiMeshInstance3D, xfs: Array) -> void:
 
 ## Draws plant or item holder `mi` (model `path`, custom data and colours)
 ## at `entries` ([Transform3D, colour, band], as EntityViews._pack takes
-## them), one MultiMesh per CELL_M square, reusing last time's.
+## them), one MultiMesh per CELL_M square, reusing last time's. A square
+## whose entries are the ones it has is left alone: as the camera moves,
+## only the squares at the edge of its reach change.
 func place_cells(path: String, mi: MultiMeshInstance3D, entries: Array) -> void:
 	var by_cell := {}
 	for en in entries:
@@ -75,6 +78,7 @@ func place_cells(path: String, mi: MultiMeshInstance3D, entries: Array) -> void:
 			riders.erase((pool[c] as MultiMeshInstance3D).multimesh)
 			(pool[c] as Node).queue_free()
 			pool.erase(c)
+	var had: Dictionary = _lists.get(path, {})
 	for c in by_cell:
 		var cm: MultiMeshInstance3D = pool.get(c)
 		if cm == null:
@@ -89,6 +93,9 @@ func place_cells(path: String, mi: MultiMeshInstance3D, entries: Array) -> void:
 			parent.add_child(cm)
 			pool[c] = cm
 		var list: Array = by_cell[c]
+		if had.has(c) and had[c] == list:
+			continue
+		cm.cast_shadow = mi.cast_shadow if ShadowCasting.any_tall(mi.multimesh.mesh, list) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		cm.multimesh.instance_count = list.size()
 		cm.multimesh.buffer = EntityViews._pack(list)
 		var moving := FloatingItems.slots(list)
@@ -98,8 +105,10 @@ func place_cells(path: String, mi: MultiMeshInstance3D, entries: Array) -> void:
 			riders[cm.multimesh] = moving
 	if pool.is_empty():
 		_pools.erase(path)
+		_lists.erase(path)
 	else:
 		_pools[path] = pool
+		_lists[path] = by_cell
 
 
 ## How many of model `path` are drawn.

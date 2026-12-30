@@ -289,7 +289,7 @@ const POST_WOOD := [Color8(140, 108, 72), Color8(124, 96, 64), Color8(154, 120, 
 ## The spit: a peeled green-wood rod along x at SPIT_Y, sat in the forks of
 ## two sticks pushed into the ground outside the ring.
 static func _spit_mesh() -> Mesh:
-	var g := VoxelShapes.new(0.012)
+	var g := VoxelShapes.new(0.012, true)
 	g.rod(Vector3(-POST_X - 0.07, SPIT_Y, 0), Vector3(POST_X + 0.07, SPIT_Y, 0), 0.011, GREEN_WOOD)
 	for sx in [-1.0, 1.0]:
 		var x: float = POST_X * sx

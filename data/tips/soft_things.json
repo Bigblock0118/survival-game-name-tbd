@@ -1,0 +1,7 @@
+{
+	"_about": "First-time tips for baskets, nets, cords and bundles made by hand (HandMoves; form in data/tips.json). They bring up the guide page in data/guide/soft_things.json.",
+	"tips": {
+		"baskets_by_hand": {"page": "soft_things", "when": {"have": ["cut_grass", "reeds", "rushes"]}, "text": "Baskets, nets and thatch are made by hand: sweep from mark to mark, and go in turn where one shows gold."},
+		"mix_well": {"page": "soft_things", "when": {"have": ["cob", "lime_mortar", "lime_plaster", "limewash"]}, "text": "Mix cob, mortar and plaster well: a poor batch is lumpy, so the wall goes up slower."}
+	}
+}

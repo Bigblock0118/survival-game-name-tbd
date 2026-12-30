@@ -9,6 +9,8 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var ml := Pounding.describe(e)
 	b.title = ml[0].get_slice(":", 0)
 	b.info = "  ·  ".join([ml[0].get_slice(": ", 1)] + Array(ml.slice(1)))
+	if StationWork.applies(e, Pounding.held_item(c.authority, c.pid)):
+		b.info += "  ·  " + StationWork.words(e)
 	var kind := str(e["kind"])
 	var held := ""
 	var st = c.held()
@@ -28,12 +30,10 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			b.acts.append(["Hold LMB", "%s %s" % [verb, ItemDefs.item_name(held).to_lower()], true])
 		else:
 			b.acts.append(["Hold LMB", "%s %s" % [verb, " or ".join(names.slice(0, 2))], false])
-	if kind == Pounding.FLOOR and mine == "toss":
+	if kind == Pounding.FLOOR and mine == "toss" and not Pounding._next(e, "toss").is_empty():
 		var w: Dictionary = steps["toss"].get("wind", {})
 		if not w.is_empty() and c.clock != null:
-			var ms := Pounding.wind_ms(c.authority, e["pos"])
-			var still := "still air indoors: tossing is slow" if Pounding.indoors(c.world, e["pos"]) else "little wind: tossing is slow"
-			b.info += "  ·  " + ("a good breeze for tossing the grain" if Pounding.wind_mult_at(ms, w) >= 1.0 else still)
+			b.info += "  ·  " + WindToss.words(c.authority, e["pos"], w)
 	var empty: bool = (e["heap"] as Array).is_empty()
 	var what := "Take it up" if empty else "Take what's on it"
 	if empty and (e["stack"] as Dictionary).is_empty():

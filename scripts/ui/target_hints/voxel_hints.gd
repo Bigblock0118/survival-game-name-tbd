@@ -23,6 +23,12 @@ static func fill(c: HintCtx, b: HintBox) -> void:
 		var tired := float(c.authority.vitals(c.pid)["awake"]) >= float(Survival.cfg("fatigue")["min_to_sleep"])
 		var rest := float(GameData.item(VoxelDefs.drops(bm)).get("bed_rest", 1.0))
 		var faster := "" if rest <= 1.0 else " (clears exhaustion %d%% faster)" % roundi((rest - 1.0) * 100.0)
+		var theirs := CampWelcome.bed_owner(c.authority, Vector3(mc.x >> 1, mc.y >> 1, mc.z >> 1) + Vector3(0.5, 0.5, 0.5))
+		if not theirs.is_empty():
+			var no := CampWelcome.bed_refusal(theirs, c.pid)   # a camp's own bed (CampWelcome)
+			b.info = "%s keeps watch while you sleep" % str(theirs["name"]) if no == "" else no
+			if no != "":
+				return
 		b.acts.append(["E", "Lie down and sleep" + faster if tired else "Sleep: you're not exhausted enough yet", tired])
 		# Hold E makes camp here (HomeCamp; Block, 2026-12-20).
 		var camp_hint := HomeCamp.hint(c.world, c.entities, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1),
@@ -34,6 +40,10 @@ static func fill(c: HintCtx, b: HintBox) -> void:
 		var weed := Weeds.at(c.authority, pb)
 		if Weeds.shows(weed):
 			b.acts.append(["E", "Pull the weeds by hand (%d%%)" % roundi(weed * 100.0), true])
+	else:
+		var turned := CropDamage.turned_note(c.authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
+		if turned != "":
+			b.info = turned   # a plot boar rooted up (CropRaiders)
 	var grass_g := TallGrass.at_block(c.authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
 	if grass_g >= 0.0:
 		b.title = "Tall grass on %s" % ground_name(c.world, mc, m).to_lower()
@@ -47,6 +57,8 @@ static func fill(c: HintCtx, b: HintBox) -> void:
 			b.acts.append(["E", "Pull the grass by hand (%d cut grass)" % n_grass, true])
 		else:
 			b.acts.append(["E", "Pull the grass: still growing back (%d%%)" % roundi(grass_g * 100.0), false])
+	elif TallGrass.buried(c.authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1)):
+		b.info = "The tall grass here is buried under the snow"
 	if Salt.is_crust(m):
 		var key := Salt.scrape_key(c.world, mc)
 		if key != "":
@@ -81,8 +93,10 @@ static func fill(c: HintCtx, b: HintBox) -> void:
 		else:
 			var verb := "Loosen" if action == "loosen" else "Break"
 			if ToolDefs.hits_per_cell(tool, m) == 0:
-				var need := "a hammerstone" if action == "break" else "a digging tool"
+				var need := "a digging tool" if action != "break" else ("a bronze pick" if IronGate.is_ore(m) else "a hammerstone")
 				b.acts.append(["Hold LMB", "%s it: needs %s (you hold %s)" % [verb, need, ToolDefs.label(tool).to_lower()], false])
+			elif action == "break" and IronGate.ore_refusal(c.authority, c.pid, tool, m) != "":
+				b.acts.append(["Hold LMB", "Break it: needs a bronze pick", false])
 			else:
 				var into := VoxelDefs.material_name(VoxelDefs.breaks_to(m)).to_lower()
 				b.acts.append(["Hold LMB", "%s into %s: %s" % [verb, into, step_text(c, tool, m)], true])

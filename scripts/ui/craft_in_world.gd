@@ -11,7 +11,9 @@ extends RefCounted
 ## _orient, _strike, _weave, _take_back).
 
 const TAKE := "_take"   # the pick list's last row: pick the stock back up, or abandon the work
-const MORE := "_more"   # "Show N more": the recipes the held tool doesn't start (CraftChoices)
+const OVER_DOT := Color(0.91, 0.74, 0.39)    # the marks' gold: over, or twist
+const UNDER_DOT := Color(0.45, 0.66, 0.95)   # and their blue: under, or wrap
+const LAST := "_last"   # the goal tiles' first one: what was made from this stock last time (Block, 2026-12-28)
 const RISK_AMBER := 0.05   # chance a strike costs part of the outline: the aimed cell shows amber
 const RISK_RED := 0.20     # ... and red
 
@@ -19,14 +21,15 @@ const RISK_RED := 0.20     # ... and red
 ## The pick list for a workpiece: one row per recipe that takes its stock,
 ## then the take-back row. Each row: {"id", "label", "tag", "ok", "why",
 ## "current"}, plus "greyed" (can be chosen, but parts or a tool are
-## missing) and "heading" (a group heading: never picked). With the player
-## known (`a`), the order, headings, greyed rows, the remembered pick and the
-## held tool's narrowing come from CraftChoices (Block, 2026-12-19), with a
-## "Show N more" row (MORE) unless `show_all`; without one, recipes that
-## can't be chosen here come after the rest, greyed with the reason.
-static func rows(e: Dictionary, a: GameAuthority = null, pid := 0, show_all := false, goal := "") -> Array:
+## missing), "ready" (everything for it is carried), "by_tool" (the held tool
+## starts it) and "last" (made from this stock last time). With the player
+## known (`a`), the order and those marks come from CraftChoices (Block,
+## 2026-12-19 and 2026-12-28); without one, recipes that can't be chosen here
+## come after the rest, greyed with the reason. `goal` keeps one goal's rows;
+## `find` (typed letters) searches every goal instead, with no take-back row.
+static func rows(e: Dictionary, a: GameAuthority = null, pid := 0, goal := "", find := "") -> Array:
 	if a != null:
-		return _choice_rows(e, a, a.ui_pid if pid == 0 else pid, show_all, goal)
+		return _choice_rows(e, a, a.ui_pid if pid == 0 else pid, goal, find)
 	var ok_rows := []
 	var no_rows := []
 	var started := Crafting.started(e)
@@ -47,58 +50,58 @@ static func rows(e: Dictionary, a: GameAuthority = null, pid := 0, show_all := f
 			for s in r["surfaces"]:
 				on.append(str(GameData.surfaces().get(s, s)).to_lower())
 			why = "Made only on %s." % " or ".join(on)
-		var row := {"id": rid, "label": str(r["name"]), "tag": tag_of(r), "ok": why == "", "why": why,
+		var row := {"id": rid, "label": str(r["name"]), "tag": tag_of(r, str(rid)), "ok": why == "", "why": why,
 			"current": str(e["recipe"]) == rid}
 		if why == "":
 			ok_rows.append(row)
 		else:
 			no_rows.append(row)
 	var out := ok_rows + no_rows
-	out.append({"id": TAKE, "label": "Abandon it (the work is lost)" if started and _lost_if_left(e) else (
-		"Take it apart" if started else "Pick it back up"), "tag": "", "ok": true, "why": "", "current": false})
+	out.append({"id": TAKE, "label": _take_label(e), "tag": "", "ok": true, "why": "", "current": false})
 	return out
 
 
-static func _choice_rows(e: Dictionary, a: GameAuthority, pid: int, show_all: bool, goal := "") -> Array:
-	var all := CraftChoices.in_goal(CraftChoices.entries(a, pid, e), goal)
-	var vis := CraftChoices.visible_entries(all, a.held_tool(pid)[0], "", show_all)
+static func _choice_rows(e: Dictionary, a: GameAuthority, pid: int, goal: String, find: String) -> Array:
+	var all := CraftChoices.entries(a, pid, e)
+	var typed := find.strip_edges() != ""
 	var out := []
-	for x in vis["rows"]:
-		if x.has("heading"):
-			out.append({"id": "", "heading": true, "label": str(x["heading"]), "tag": "", "ok": false, "why": "", "current": false})
-			continue
-		var r := GameData.recipe(str(x["rid"]))
-		var ok := bool(x["choosable"])
-		var why := str(x["why"])
-		if bool(x["locked"]):
-			why = "Work has started on something else."
-		elif not ok:
-			why = why.left(1).to_upper() + why.substr(1) + "."
-		elif why != "":
-			why = "Needs " + why + " (choose it now and fetch them while you work)."
-		out.append({"id": str(x["rid"]), "label": str(x["name"]), "tag": tag_of(r), "ok": ok, "why": why,
-			"current": bool(x["chosen"]), "greyed": not bool(x["ready"])})
-	if int(vis["hidden"]) > 0 or show_all:
-		var tool := ToolDefs.label(a.held_tool(pid)[0]).to_lower()
-		out.append({"id": MORE, "label": "Show %d more (other tools)" % int(vis["hidden"]) if not show_all else "Show only what the %s starts" % tool,
-			"tag": "", "ok": true, "why": "", "current": false})
+	for x in CraftChoices.filtered(all, find) if typed else CraftChoices.in_goal(all, goal):
+		out.append(_row(x, goal == "" and not typed))
+	if typed:
+		return out
 	var started := Crafting.started(e)
-	out.append({"id": TAKE, "label": "Abandon it (the work is lost)" if started and _lost_if_left(e) else (
-		"Take it apart" if started else "Pick it back up"), "tag": "", "ok": true, "why": "", "current": false})
+	out.append({"id": TAKE, "label": _take_label(e), "tag": "", "ok": true, "why": "", "current": false})
 	return out
+
+
+## One of CraftChoices' entries as a pick-list row; `pin`: say "Last: " before
+## the name of what was made last time (a list with no goal tile for it).
+static func _row(x: Dictionary, pin := false) -> Dictionary:
+	var ok := bool(x["choosable"])
+	var why := str(x["why"])
+	if bool(x["locked"]):
+		why = "Work has started on something else."
+	elif not ok:
+		why = why.left(1).to_upper() + why.substr(1) + "."
+	elif why != "":
+		why = "Needs " + why + " (choose it now and fetch them while you work)."
+	return {"id": str(x["rid"]), "label": ("Last: %s" if pin and bool(x["last"]) and not bool(x["locked"]) else "%s") % str(x["name"]),
+		"tag": tag_of(GameData.recipe(str(x["rid"])), str(x["rid"])), "ok": ok, "why": why, "current": bool(x["chosen"]), "greyed": not bool(x["ready"]),
+		"ready": bool(x["ready"]) and ok, "by_tool": bool(x["by_tool"]), "last": bool(x["last"])}
 
 
 ## The goal tiles a long list opens on (`CraftChoices.goal_tiles`), each
-## {goal, label, ready, later, names, out, sub}, then a last tile {goal: TAKE}
-## for picking the stock back up or taking the work apart. [] when the list
-## is short or work has started on one recipe: `rows` is then shown straight
-## away, as before.
+## {goal, label, ready, later, names, out, sub}: first the last pick, "Last:
+## <recipe>" (goal LAST, with its pick-list `row`), then one per goal, then a
+## last tile {goal: TAKE} for picking the stock back up. [] when the list is
+## short or work has started on one recipe: `rows` is then shown straight
+## away.
 static func goals(e: Dictionary, a: GameAuthority, pid := 0) -> Array:
 	if e.is_empty() or a == null:
 		return []
 	pid = a.ui_pid if pid == 0 else pid
 	var all := CraftChoices.entries(a, pid, e)
-	var tiles := CraftChoices.goal_tiles(all, a.held_tool(pid)[0])
+	var tiles := CraftChoices.goal_tiles(all)
 	if tiles.is_empty():
 		return []
 	for t in tiles:
@@ -111,15 +114,20 @@ static func goals(e: Dictionary, a: GameAuthority, pid := 0) -> Array:
 			t["sub"] = "%d later" % later
 		else:
 			t["sub"] = "%d ready, %d later" % [ready, later]
-	tiles.append({"goal": TAKE, "label": "Take it apart" if Crafting.started(e) else "Pick it back up", "ready": 0, "later": 0,
+	var last := CraftChoices.last_entry(all)
+	if not last.is_empty():
+		var row := _row(last)
+		tiles.push_front({"goal": LAST, "label": "Last: %s" % str(last["name"]), "ready": int(bool(row["ready"])), "later": int(not bool(row["ready"])),
+			"names": [str(last["name"])], "out": str(last["output"]), "sub": "ready" if bool(row["ready"]) else "something missing", "row": row})
+	tiles.append({"goal": TAKE, "label": _take_label(e), "ready": 0, "later": 0,
 		"names": [], "out": "", "sub": ""})
 	return tiles
 
 
-## The tile to highlight when the tiles open: the last pick's goal, else
-## the first goal with something ready.
+## The tile to highlight when the tiles open: the last pick when it can be
+## made again now, else its goal, else the first goal with something ready.
 static func first_tile(tiles: Array, e: Dictionary, a: GameAuthority, pid := 0) -> int:
-	if tiles.is_empty():
+	if tiles.is_empty() or (str(tiles[0]["goal"]) == LAST and int(tiles[0]["ready"]) > 0):
 		return 0
 	pid = a.ui_pid if pid == 0 else pid
 	var want := CraftChoices.start_goal(CraftChoices.entries(a, pid, e))
@@ -127,6 +135,20 @@ static func first_tile(tiles: Array, e: Dictionary, a: GameAuthority, pid := 0) 
 		if str(tiles[i]["goal"]) == want and want != "":
 			return i
 	return 0
+
+
+## Does this piece's list get a search box (CraftChoices.wants_filter)?
+static func searchable(e: Dictionary, a: GameAuthority, pid := 0) -> bool:
+	return not e.is_empty() and a != null and CraftChoices.wants_filter(CraftChoices.entries(a, a.ui_pid if pid == 0 else pid, e))
+
+
+## The last row's words. Forged metal comes up as it is, whatever was done to it.
+static func _take_label(e: Dictionary) -> String:
+	if Smithing.worked(e):
+		return "Lift it as it is"
+	if not Crafting.started(e):
+		return "Pick it back up"
+	return "Abandon it (the work is lost)" if _lost_if_left(e) else "Take it apart"
 
 
 ## Knapped or carved work can't be put back (Workpieces._abandon): taking
@@ -137,22 +159,22 @@ static func _lost_if_left(e: Dictionary) -> bool:
 
 
 ## The row to start on: the recipe already chosen, else the first that can be
-## chosen and has everything, else the first that can be; never a heading.
+## chosen and has everything, else the first that can be.
 static func first_row(list: Array) -> int:
 	for i in list.size():
 		if bool(list[i]["current"]):
 			return i
 	for i in list.size():
-		if bool(list[i]["ok"]) and not bool(list[i].get("greyed", false)) and not bool(list[i].get("heading", false)):
+		if bool(list[i]["ok"]) and not bool(list[i].get("greyed", false)):
 			return i
 	for i in list.size():
-		if bool(list[i]["ok"]) and not bool(list[i].get("heading", false)):
+		if bool(list[i]["ok"]):
 			return i
 	return 0
 
 
 ## A short word for how a recipe is worked.
-static func tag_of(r: Dictionary) -> String:
+static func tag_of(r: Dictionary, rid := "") -> String:
 	match str(r["kind"]):
 		"pattern":
 			return Skills.kind_name(Skills.kind_of(r)).to_lower()
@@ -162,6 +184,8 @@ static func tag_of(r: Dictionary) -> String:
 			return "coiling"
 		"repair":
 			return "re-edge"
+	if not Smithing.recipe_cfg(rid).is_empty():
+		return "shaped hot"
 	var n := Crafting.stages(r).size()
 	return "%d step%s" % [n, "" if n == 1 else "s"]
 
@@ -170,15 +194,12 @@ static func tag_of(r: Dictionary) -> String:
 static func row_detail(e: Dictionary, row: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	if str(row["id"]) == TAKE:
-		if Crafting.started(e) and _lost_if_left(e):
+		if Smithing.worked(e):
+			out.append("It comes up as it is now, blows, cracks and all. Lay it back down to go on.")
+		elif Crafting.started(e) and _lost_if_left(e):
 			out.append("Knapped or carved work can't be undone: what is left goes to waste.")
 		else:
 			out.append("The %s and every part put in come back to you." % ItemDefs.stack_name(e["src"]).to_lower())
-		return out
-	if bool(row.get("heading", false)):
-		return out
-	if str(row["id"]) == MORE:
-		out.append("The tool in your hand narrows the list to what it starts; this shows the rest.")
 		return out
 	var r := GameData.recipe(str(row["id"]))
 	if not bool(row["ok"]) or bool(row.get("greyed", false)):
@@ -195,7 +216,12 @@ static func row_detail(e: Dictionary, row: Dictionary) -> PackedStringArray:
 		"coil":
 			out.append("Built where it stands, from the base up: left click lays each coil out to its width, right click smooths it into the one below (%d coils)." % Coiling.total(r))
 		_:
-			out.append("First: %s, with %s." % [str(first["verb"]).to_lower(), Crafting.tool_word(first)])
+			if Smithing.recipe_cfg(str(row["id"])).is_empty():
+				out.append("First: %s, with %s." % [str(first["verb"]).to_lower(), Crafting.tool_word(first)])
+			else:
+				out.append("Shaped hot on the anvil with %s: strike it to the gold outline." % Crafting.tool_word({"tool": "forge"}))
+	if bool(row.get("by_tool", false)) and not bool(row.get("greyed", false)):
+		out.append("The tool in your hand starts this.")
 	if bool(row["current"]) and Crafting.is_steps(r):
 		var dl := Crafting.describe(e)
 		for i in range(2, dl.size()):
@@ -226,7 +252,7 @@ static func preview(e: Dictionary, rid: String) -> Dictionary:
 
 ## The field guide page for what is on the piece: its recipe, or the stock.
 static func guide_page(e: Dictionary, rid := "") -> String:
-	if rid == "" or rid == TAKE or rid == MORE:
+	if rid == "" or rid == TAKE:
 		rid = str(e.get("recipe", ""))
 	return "recipe:" + rid if rid != "" else "item:" + str(e["src"]["item"])
 
@@ -296,20 +322,22 @@ static func pattern_target(a: GameAuthority, pid: int, e: Dictionary, cell: int)
 	var acts: Array = []
 	var w := int(e["w"])
 	if not Crafting.tool_ok(r, ht[0]):
-		acts.append(["LMB", "Strike: needs %s" % Crafting.tool_word(r), false])
+		var draws := ToolSwap.best(a, pid, r)
+		acts.append(["LMB", "Strike: needs %s" % Crafting.tool_word(r) if draws.is_empty() else "Strike" + ToolSwap.words(draws), not draws.is_empty()])
 	elif cell >= 0:
 		info.append(cell_line(a, pid, e, cell))
 		var can := Crafting.refuse_strike(e, cell) == "" and Crafting.on_edge(e, cell % w, cell / w)
-		acts.append(["LMB", "Strike off this cell (%s s)" % ("%.1f" % Crafting.strike_seconds(r, ht[0], ht[1], ht[2])), can])
+		acts.append(["LMB", "Strike this cell (%s s)" % ("%.1f" % Crafting.strike_seconds(r, ht[0], ht[1], ht[2])), can])
 	else:
 		acts.append(["LMB", "Aim at a cell on the edge, outside the gold outline", false])
 	if not Crafting.started(e):
-		acts.append(["RMB", "Move the outline here", cell >= 0])
-		acts.append(["R", "Turn the outline  ·  Shift+R: mirror it", true])
-		acts.append(["E", "Choose something else to make", true])
+		acts.append(["RMB", "Move outline", cell >= 0])
+		acts.append(["R", "Turn", true])
+		acts.append(CraftKeys.row("Shift+R", "Mirror", true, {"no_pad": true}))   # a pad button later (Block, 2026-12-28)
+		acts.append(["E", "Change", true])
 	else:
 		acts.append(["E", "What to make  ·  abandon it", true])
-	acts.append(["G", "Field guide for this", true])
+	acts.append(["G", "Guide", true])
 	return [title, "\n".join(info), acts]
 
 
@@ -331,10 +359,10 @@ static func weave_target(a: GameAuthority, pid: int, e: Dictionary, cell: int) -
 		info.append(why)
 	var ht := a.held_tool(pid)
 	var secs := "%.1f s" % Crafting.strike_seconds(r, ht[0], ht[1], ht[2])
-	acts.append(["LMB", "%s (%s)" % [wd["over_act"], secs], why == ""])
-	acts.append(["RMB", str(wd["under_act"]), why == ""])
+	acts.append(CraftKeys.row("LMB", "%s (%s)" % [wd["over_act"], secs], why == "", {"dot": OVER_DOT}))
+	acts.append(CraftKeys.row("RMB", str(wd["under_act"]), why == "", {"dot": UNDER_DOT}))
 	acts.append(["E", "What to make  ·  take it apart", true])
-	acts.append(["G", "Field guide for this", true])
+	acts.append(["G", "Guide", true])
 	return ["%s: %s" % [str(r["name"]), wd["work"]], "\n".join(info), acts]
 
 
@@ -358,5 +386,5 @@ static func coil_target(a: GameAuthority, pid: int, e: Dictionary, cell: int) ->
 		acts.append(["LMB", "Lay the next coil", false])
 	acts.append(["RMB", "Smooth coil %d down into the one below" % n if smooth == "" else "Smooth the last coil in", smooth == ""])
 	acts.append(["E", "What to make  ·  take it apart", true])
-	acts.append(["G", "Field guide for this", true])
+	acts.append(["G", "Guide", true])
 	return ["%s: coiling" % str(r["name"]), "\n".join(info), acts]

@@ -47,8 +47,8 @@ static func leak_carried(a: GameAuthority, hours: float) -> void:
 		return
 	for pid in a.players:
 		var changed := false
-		for pair in Inventory.stacks(a.inventory(pid)):
-			if leak(pair[1], hours):
+		for st in CarriedStacks.all(a.inventory(pid)):
+			if leak(st, hours):
 				changed = true
 		if changed:
 			a.inventory_changed.emit(pid)
@@ -120,3 +120,12 @@ static func seal(a: GameAuthority, pid: int, addr: String, target: Dictionary) -
 		a.entities.changed(id)
 	a.feedback.emit(pid, "You work %s into the seams of %s: it won't leak now." % [ItemDefs.item_name(sealant).to_lower(), where % ItemDefs.item_name(st["item"]).to_lower()])
 	return {"ok": true, "action": "seal", "item": st["item"]}
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_seal() -> RmbRow:
+	return RmbRow.make("pitch.seal",
+		func(c: RmbClick) -> bool: return Sealing.is_pitch(c.item) and Sealing.wants(c.a, c.pid, c.target),
+		func(c: RmbClick) -> Dictionary: return Sealing.seal(c.a, c.pid, c.addr, c.target)).sent()

@@ -35,6 +35,15 @@ const SLOTS_QUERN := [Vector3(-0.18, 0, 0.0), Vector3(0.0, 0, 0.0), Vector3(0.18
 const SLOTS_STONE := [Vector3(-0.08, 0, 0.0), Vector3(0.12, 0, 0.06), Vector3(0.12, 0, -0.1), Vector3(-0.12, 0, 0.12)]
 
 
+## The same while something is worked place by place (StationMarks): what is
+## finished lies clear of the places.
+const SLOTS_WORK := {
+	Pounding.FLOOR: [Vector3(0.33, 0, -0.22), Vector3(0.34, 0, 0.03), Vector3(0.32, 0, 0.26), Vector3(0.1, 0, 0.31)],
+	Pounding.QUERN: [Vector3(0.18, 0, 0.1), Vector3(-0.02, 0, 0.1), Vector3(-0.22, 0, 0.1), Vector3(0.28, 0, 0.1)],
+	Pounding.STONE: [Vector3(0.17, 0, -0.1), Vector3(0.18, 0, 0.09), Vector3(0.03, 0, -0.14), Vector3(0.07, 0, 0.17)],
+}
+
+
 static func turned(e: Dictionary) -> bool:
 	return absi(roundi(float(e.get("yaw", 0.0)) / (PI * 0.5))) % 2 == 1
 
@@ -67,21 +76,29 @@ static func size_step(count: int) -> int:
 static func look_key(e: Dictionary) -> String:
 	var base: Dictionary = e["stack"]
 	var parts := [str(e["kind"]), str(base.get("item", "")), str(turned(e)), Pounding.stone_material(base)]
+	for h: Array in _heaps(e):
+		parts.append("%s:%d" % h)
+	return "pounding." + ("w." if StationMarks.slot(e) >= 0 else "") + ",".join(parts)
+
+
+## What lies on it in heaps, [item, size]: all but what is worked place by
+## place, which StationMarks draws; smaller heaps on the stones then.
+static func _heaps(e: Dictionary) -> Array:
+	var skip := StationMarks.slot(e)
+	var most := 2 if skip >= 0 and str(e["kind"]) != Pounding.FLOOR else 4
+	var out := []
 	var heap: Array = e["heap"]
-	for i in mini(heap.size(), MAX_HEAPS):
-		parts.append("%s:%d" % [str(heap[i]["item"]), size_step(int(heap[i]["count"]))])
-	return "pounding." + ",".join(parts)
+	for i in heap.size():
+		if i != skip and out.size() < MAX_HEAPS:
+			out.append([str(heap[i]["item"]), mini(most, size_step(int(heap[i]["count"])))])
+	return out
 
 
 static func mesh(e: Dictionary) -> Mesh:
-	var heaps := []
-	var heap: Array = e["heap"]
-	for i in mini(heap.size(), MAX_HEAPS):
-		heaps.append([str(heap[i]["item"]), size_step(int(heap[i]["count"]))])
-	return VoxelShapes.cached(look_key(e), _build.bind(str(e["kind"]), str((e["stack"] as Dictionary).get("item", "")), turned(e), heaps, Pounding.stone_material(e["stack"])))
+	return VoxelShapes.cached(look_key(e), _build.bind(str(e["kind"]), str((e["stack"] as Dictionary).get("item", "")), turned(e), _heaps(e), Pounding.stone_material(e["stack"]), StationMarks.slot(e) >= 0))
 
 
-static func _build(kind: String, base: String, turn: bool, heaps: Array, rock := "sandstone") -> Mesh:
+static func _build(kind: String, base: String, turn: bool, heaps: Array, rock := "sandstone", working := false) -> Mesh:
 	var g := VoxelShapes.new(CELL)
 	var floor := kind == Pounding.FLOOR
 	var top := 0.0
@@ -126,6 +143,8 @@ static func _build(kind: String, base: String, turn: bool, heaps: Array, rock :=
 					g.put(_turn(Vector3i(x, y, z), turn), col)
 		top = STONE_H
 	var slots: Array = SLOTS_FLOOR if floor else (SLOTS_QUERN if kind == Pounding.QUERN else SLOTS_STONE)
+	if working:
+		slots = SLOTS_WORK[kind]
 	for i in heaps.size():
 		var item := str(heaps[i][0])
 		var step := int(heaps[i][1])

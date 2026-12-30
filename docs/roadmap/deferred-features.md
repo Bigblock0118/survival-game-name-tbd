@@ -7,7 +7,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   The Pesse canoe from the Netherlands (about 8040–7510 BC) is a hollowed Scots pine log about 3 m long ([Wikipedia](https://en.wikipedia.org/wiki/Pesse_canoe)).
   It is paddled in deep water, carrying one player and a small load (decided by Block, question 3531, 2026-12-23).
   First draft on main (pull request 658): a log over 3 m and up to 5 m hollowed where it lies, hitched and dragged to the water, "Get in" from its panel, a carved paddle for full speed (`docs/design/canoes.md`).
-  Fishing deeper from it (Block, question 3565 (b); Kyle, question 4955): a hand line let down from the canoe, first draft on main (pull request 793) (`HandLines`).
+  Fishing deeper from it (Block, question 3565 (b); Kyle, question 4955): a hand line let down from the canoe, first draft on main (pull request 793), now part of [fishing with a line](../design/line-fishing.md).
+  Block widened it to the bank as well, with a fight with the fish (2026-12-29; not built, [hand-work.md](hand-work.md)).
   Open: questions 3560 to 3566 (log sizes, paddle, getting in and out, moving on land, tipping over, fishing from it, load size).
   At sea it rides the waves, and a big wave from the side throws the paddler out (Kyle, 2026-12-23; question 3564 answered in part; first draft on main (pull request 643)).
 - **Maps:** now designed by Block (see "Maps" under "Tool stages"); still without a milestone (question 49).
@@ -29,3 +30,5 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - **Chiseling (decided by Block):** carving placed blocks into finer shapes.
   A goal, not needed now.
   It needs a finer grid than the 0.5 m cells, so it's a large rework: propose it before building it.
+  When: planned only after the first outside playtest (Block, 2026-12-28, on a card: "After the outside playtest"), since it changes how blocks are stored, drawn and saved.
+  Only player-chiselled blocks get the finer step, never world generation (Block, question 1626).

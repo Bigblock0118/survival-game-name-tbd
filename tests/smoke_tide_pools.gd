@@ -8,6 +8,9 @@ extends RefCounted
 ## smoke_test.gd with `t` = the smoke test.
 
 
+const SeaShore := preload("res://tests/sea_shore.gd")
+
+
 static func run(t) -> void:
 	print("-- rock shelves and tide pools (question 4957)")
 	var seed: int = t.world.world_seed
@@ -111,6 +114,39 @@ static func _shelf(t, w: VoxelWorld, at: Vector2) -> void:
 	t.check(is_equal_approx(Sea.surface_shift(w, pc.x + 0.5, pc.y + 0.5), 0.0) and (sea_at.x < 0 or Sea.surface_shift(w, sea_at.x + 0.5, sea_at.y + 0.5) < -0.9),
 		"at low water the sea falls and the pool keeps its water")
 	t.check(Sea.water_left(w, pc.x * 2, Basins.SEA_LEVEL * 2, pc.y * 2), "a pool's water is still water with the tide out")
+	# Kyle, 2026-12-28: "can we make tide pools stay full when the tide goes
+	# out". Every pool block at the lowest tide, its edges too (they were
+	# counted by their own shore distance and fell dry).
+	w.tide_m = -2.0
+	var dry := []
+	var chunks := {}
+	for q: Vector2i in pools:
+		chunks[Vector3i(q.x >> 4, sl >> 4, q.y >> 4)] = true
+		for o in [Vector2(0.02, 0.02), Vector2(0.98, 0.02), Vector2(0.02, 0.98), Vector2(0.98, 0.98)]:
+			if not is_zero_approx(Sea.surface_shift(w, q.x + o.x, q.y + o.y)):
+				dry.append(q)
+				break
+	t.check(dry.is_empty(), "every pool is full to its edges at the lowest tide (%d blocks, %d not)" % [pools.size(), dry.size()])
+	# The mesher marks the pools' water and no other, for the water shader.
+	var marked := {}
+	var wrong := 0
+	for cc: Vector3i in chunks:
+		var water: Array = ChunkMesher.build(w.snapshot_for_mesh(cc))["water"]
+		if water.is_empty():
+			continue
+		var wv: PackedVector3Array = water[Mesh.ARRAY_VERTEX]
+		var wn: PackedVector3Array = water[Mesh.ARRAY_NORMAL]
+		var wc: PackedColorArray = water[Mesh.ARRAY_COLOR]
+		for i in range(0, wv.size(), 4):
+			var mid := (wv[i] + wv[i + 1] + wv[i + 2] + wv[i + 3]) * 0.25 - wn[i] * 0.25
+			var col := Vector2i(cc.x * 16 + floori(mid.x), cc.z * 16 + floori(mid.z))
+			var pool := TidePools.at(w, col.x, col.y)
+			if (wc[i].b > 0.5) != pool:
+				wrong += 1
+			elif pool and wn[i].y > 0.5:
+				marked[col] = true
+	var missed := pools.filter(func(q: Vector2i) -> bool: return not marked.has(q))
+	t.check(wrong == 0 and missed.is_empty(), "the mesher marks each pool's water and only it, so it is drawn full whatever the flow map holds (%d pools' blocks, %d missed, %d wrong)" % [marked.size(), missed.size(), wrong])
 	w.tide_m = 0.0
 	t.check(TidePools.at(w, pc.x, pc.y) and Salt.is_brine_water(w, pc.x, pc.y) and Salt.strength_at(w, pc.x, pc.y) > 30.0,
 		"a tide pool's water is sea water, salt")
@@ -150,11 +186,15 @@ static func _cliffs(t, seed: int) -> void:
 	var sb := Basins._near_sea(seed)
 	var lk := Basins.lake(sb, seed)
 	var at := Vector2.INF
-	for i in 40000:
-		var ang := i * 0.0007 * TAU
-		var rr := 100.0 + (i % 200) * 12.0
-		var p := Vector2(lk.x, lk.y) + Vector2(cos(ang), sin(ang)) * rr
-		if absf(mainland_dist(p.x, p.y, seed)) < 1.5 and TidePools.cliff_h(p.x, p.y, seed) > 8.0:
+	# The mainland's shore all the way round the sea nearest the start.
+	for i in 720:
+		var dir := Vector2.from_angle(i * 0.0087266)
+		var p := SeaShore.shore_from(Vector2(lk.x, lk.y), dir, seed)
+		for k in 8:   # back to the shore line itself
+			if mainland_dist(p.x, p.y, seed) < 0.75:
+				break
+			p -= dir * 0.5
+		if TidePools.cliff_h(p.x, p.y, seed) > 8.0 and absf(mainland_dist(p.x, p.y, seed)) < 1.5:
 			at = p
 			break
 	t.check(at != Vector2.INF, "found a stretch of sea cliff")

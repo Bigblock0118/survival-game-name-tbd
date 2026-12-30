@@ -28,6 +28,7 @@ global uniform vec2 wind_dir;
 global uniform float wind_strength;
 global uniform float rain_rate;
 #include "res://scripts/world/world_origin.gdshaderinc"
+#include "res://scripts/world/dreary.gdshaderinc"
 // Ice (Ice, SnowView; question 200): the ice on still water at the camera's
 // latitude (cm), by height (ice_at); running water freezes thinner in
 // proportion to its current and stays open from ice_open_mps. From
@@ -65,12 +66,17 @@ uniform vec2 wave_deep = vec2(2.0, 6.0);
 uniform sampler2D wave_open : filter_linear, repeat_disable, hint_default_black;
 uniform float ice_walk_cm = 6.0;
 uniform float ice_open_mps = 0.5;
+uniform vec3 ice_holes[48];   // broken ice (ThinIce): a column's middle x, z and the share of its ice frozen back
+uniform int ice_hole_n = 0;
 // Colder up high (Climate.cool_c; question 3225): the lying snow and ice
 // at each height level, LEVEL_C degrees of cooling apart (Snow.levels), and
 // the cooling with height, so the snow line follows the ground's height.
 uniform float snow_levels[8];
 uniform float ice_levels[8];
 uniform float deep_ice_levels[8];   // ice on deep water (a lake's middle): shallow water freezes first
+// The most fresh-water ice at any height (SnowView): 0 skips the sums. 1
+// until told, so a material nobody updates still reads the levels.
+uniform float ice_any = 1.0;
 uniform float cool_from_m = 50.0;
 uniform float cool_per_m = 0.075;
 uniform float cool_max_c = 14.0;
@@ -126,6 +132,14 @@ uniform float graze_roughness = 0.3;   // the roughness it reaches seen exactly 
 uniform float graze_min_cos = 0.03;   // water is never lit as if seen at less than this cosine (about 2 degrees); its shine fades out below it
 
 uniform float far_hole_m = 140.0;   // FarSea's sheet is cut away within this of the eye, where the chunks' own water is drawn
+// Seen from under water (UnderwaterView; Kyle, 2026-12-28): the sky shows only
+// in a round window overhead, since light can't leave the water at a flatter
+// angle than about 49 degrees; outside it the surface mirrors the dark water.
+uniform float eye_under = 0.0;   // 1 while the eye is under the drawn surface
+uniform vec3 under_sky : source_color = vec3(0.6, 0.75, 0.8);
+uniform vec3 under_deep : source_color = vec3(0.05, 0.15, 0.15);
+uniform vec3 under_sun_dir = vec3(0.0, 1.0, 0.0);
+uniform float under_sun = 0.0;
 uniform float own_m = 8.0;   // a top face's colour red is its own column's depth over this (ChunkMesher.WATER_OWN)
 
 varying vec3 world_pos;
@@ -156,6 +170,23 @@ void vertex() {
 	// every lake and river stands higher but for a river's last few metres.
 	if (in_flow_map(map_uv) < 0.5) {
 		tide_a = abs(world_pos.y - sea_top) < 0.3 ? 0.0 : 1.0;
+	}
+	// A tide pool (the mesher marks it in the colour's blue,
+	// ChunkMesher._mark_pools) keeps its water whatever the map says here.
+	// (FarSea's sheet is plain white and no pool.)
+	if (COLOR.b > 0.5 && far_sheet < 0.5) {
+		tide_a = 1.0;
+	}
+	// Water standing above the sea's own height is never the sea, whatever
+	// the map says there. The map is made a little behind the player and
+	// read smoothed, so beside a shore, or over land that wasn't made yet
+	// when it was built, a river a block or more up could read as sea: with
+	// the tide out its surface sank, it took the sea's colour and waves, and
+	// the sheet of a waterfall there wasn't drawn at all until the next map
+	// came a few seconds later (Kyle, 2026-12-25: "it fixed it self").
+	// (a surge's water, marked in the colour's green, does stand higher)
+	if (world_pos.y > sea_top + 0.3 && COLOR.g <= 0.5) {
+		tide_a = 1.0;
 	}
 	float sea = clamp((1.0 - tide_a) / 0.247, 0.0, 1.0);
 	float level = tide_m + surge_m * (1.0 - smoothstep(surge_fade.x, surge_fade.y, distance(world_pos.xz, surge_at)));
@@ -291,6 +322,8 @@ void fragment() {
 	fm.rgb = mix(vec3(0.5, 0.5, 0.0), fm.rgb, in_map);   // nor any current or white water
 	vec2 f = (fm.rg - 0.5) * 2.0 * flow_max;
 	float speed = length(f);
+	float from_below = 0.0;
+	vec3 below = vec3(0.0);   // the surface's colour seen from under it
 	if (world_normal.y > 0.5) {
 		float t = TIME * 0.5;
 		float ph0 = fract(t);
@@ -338,15 +371,44 @@ void fragment() {
 		// Foam: a broken line where it laps the bank, streaks in fast water
 		// (and wherever the world marks white water in B).
 		vec2 dir = speed > 0.01 ? f / speed : vec2(1.0, 0.0);
-		vec2 q = vec2(dot(world_pos.xz, dir), dot(world_pos.xz, vec2(-dir.y, dir.x)));
-		float streak = gnoise(vec2(q.x * 0.6 - TIME * speed * 0.9, q.y * 3.5)).x * 0.5 + 0.5;
-		float lap = gnoise(world_pos.xz * 3.0 + vec2(TIME * 0.2, 0.0)).x * 0.5 + 0.5;
-		float shore = smoothstep(0.1, 0.5, f_water.y) * smoothstep(0.45, 0.7, lap + f_water.y * 0.4);
-		float white = clamp(fm.b + smoothstep(0.7, 1.6, speed) * 0.6, 0.0, 1.0);
-		float churn = gnoise(world_pos.xz * 1.3 - f * TIME * 0.6 + vec2(0.0, TIME * 0.7)).x * 0.5 + 0.5;
-		float fast = max(white * smoothstep(0.55, 0.8, streak), fm.b * smoothstep(0.62 - fm.b * 0.3, 0.8, churn));
-		// Far off, fine foam would shimmer: fade it to an even veil.
+		// Far off, fine foam would shimmer: it fades to an even veil (aa).
+		// Each noise below is read only where its result can show, since the
+		// open sea and FarSea fill much of the screen (speed on weaker PCs).
 		float aa = clamp(1.6 - length(fwidth(world_pos.xz)) * 6.0, 0.0, 1.0);
+		// Water a block wide (a dug channel, a brook) has a bank at every
+		// corner, so the bank share is as high in the middle as at the sides
+		// and the foam covered it whole. There the share doesn't fall across
+		// the water, which its slope tells: the foam keeps to the sides the
+		// current runs along, and still water a block wide has hardly any
+		// (the map's zero reads as 0.011 m/s).
+		float bank = f_water.y;
+		vec2 px = dFdx(world_pos.xz);
+		vec2 py = dFdy(world_pos.xz);
+		float area = px.x * py.y - px.y * py.x;
+		if (bank > 0.35 && abs(area) > 1e-9) {
+			float bx = dFdx(water.y);
+			float by = dFdy(water.y);
+			float fall = length(vec2(bx * py.y - by * px.y, by * px.x - bx * py.x) / area);
+			vec2 side = abs(fract(world_pos.xz) - 0.5) * 2.0;
+			float across = speed > 0.03 ? (abs(dir.x) > abs(dir.y) ? side.y : side.x) : 0.3;
+			bank = mix(bank * across * across, bank, smoothstep(0.28, 0.45, fall));
+		}
+		float shore = 0.0;
+		if (bank > 0.1 && aa > 0.0) {
+			float lap = gnoise(world_pos.xz * 3.0 + vec2(TIME * 0.2, 0.0)).x * 0.5 + 0.5;
+			shore = smoothstep(0.1, 0.5, bank) * smoothstep(0.45, 0.7, lap + bank * 0.4);
+		}
+		float white = clamp(fm.b + smoothstep(0.7, 1.6, speed) * 0.6, 0.0, 1.0);
+		float fast = 0.0;
+		if (white > 0.0 && aa > 0.0) {   // white is 0 only where fm.b is 0 too
+			vec2 q = vec2(dot(world_pos.xz, dir), dot(world_pos.xz, vec2(-dir.y, dir.x)));
+			float streak = gnoise(vec2(q.x * 0.6 - TIME * speed * 0.9, q.y * 3.5)).x * 0.5 + 0.5;
+			fast = white * smoothstep(0.55, 0.8, streak);
+			if (fm.b > 0.0) {
+				float churn = gnoise(world_pos.xz * 1.3 - f * TIME * 0.6 + vec2(0.0, TIME * 0.7)).x * 0.5 + 0.5;
+				fast = max(fast, fm.b * smoothstep(0.62 - fm.b * 0.3, 0.8, churn));
+			}
+		}
 		fast = mix(max(fm.b, white * 0.5) * 0.35, fast, aa);
 		// White caps on the high crests of a rough sea: lace and streaks of
 		// foam along the wind, thickest where a crest's downwind face is
@@ -357,11 +419,13 @@ void fragment() {
 		if (wave_caps > 0.0 && f_wave.x > 0.0) {
 			float crest = smoothstep(0.55, 0.95, f_wave.x / wave_total);
 			float face = smoothstep(-0.02, 0.12, -dot(f_wave.yz, wd));   // the side the crest is spilling down
-			float streak = gnoise(wp * vec2(0.35, 2.6) - vec2(TIME * 0.9, 0.0)).x * 0.5 + 0.5;
-			float lace = gnoise(wp * vec2(2.2, 5.5) - vec2(TIME * 1.4, TIME * 0.3)).x * 0.5 + 0.5;
-			float pattern = smoothstep(0.5, 0.78, streak * 0.55 + lace * 0.45 + crest * 0.25 - 0.1);
 			// Far off the lace would shimmer: an even thin veil on the crests instead.
-			pattern = mix(crest * 0.3, pattern, aa);
+			float pattern = crest * 0.3;
+			if (crest > 0.0 && aa > 0.0) {
+				float streak = gnoise(wp * vec2(0.35, 2.6) - vec2(TIME * 0.9, 0.0)).x * 0.5 + 0.5;
+				float lace = gnoise(wp * vec2(2.2, 5.5) - vec2(TIME * 1.4, TIME * 0.3)).x * 0.5 + 0.5;
+				pattern = mix(pattern, smoothstep(0.5, 0.78, streak * 0.55 + lace * 0.45 + crest * 0.25 - 0.1), aa);
+			}
 			caps = wave_caps * 0.8 * crest * mix(0.35, 1.0, face) * pattern;
 		}
 		float foam = clamp(max(max(shore * 0.9 * aa, fast), caps), 0.0, 1.0);
@@ -373,9 +437,17 @@ void fragment() {
 		// (the flow map's alpha: 1 fresh water, a half sea that can freeze,
 		// with its own ice, 0 sea that stays open: Sea.open_at_dist; fresh
 		// water's ice goes from the shallows' to the deep water's by depth)
-		float fresh = mix(ice_at(world_pos.y), deep_ice_at(world_pos.y), clamp((f_water.x - ice_shallow_m) / max(0.01, ice_deep_m - ice_shallow_m), 0.0, 1.0));
+		float fresh = 0.0;
+		if (ice_any > 0.0) {
+			fresh = mix(ice_at(world_pos.y), deep_ice_at(world_pos.y), clamp((f_water.x - ice_shallow_m) / max(0.01, ice_deep_m - ice_shallow_m), 0.0, 1.0));
+		}
 		float hot = step(0.99, fm.a) * step(fm.a, 0.998);   // a hot spring's pool (alpha 254) never freezes
 		float ice = (fm.a > 0.75 ? fresh : (fm.a > 0.25 ? sea_ice_cm : 0.0)) * max(0.0, 1.0 - speed / ice_open_mps) * (1.0 - hot) * in_map;
+		for (int i = 0; i < ice_hole_n && ice > 0.3; i++) {
+			if (all(lessThanEqual(abs(world_pos.xz - ice_holes[i].xy), vec2(0.5)))) {
+				ice *= ice_holes[i].z;
+			}
+		}
 		if (ice > 0.3) {
 			float k = clamp(ice / ice_walk_cm, 0.0, 1.0);
 			vec3 ice_col = mix(vec3(0.55, 0.66, 0.72), vec3(0.78, 0.84, 0.88), k);
@@ -392,6 +464,24 @@ void fragment() {
 		float thin = smoothstep(0.04, thin_fade_m, f_tide_left);
 		ALPHA *= thin;
 		SPECULAR *= thin;
+		vec3 up_to = world_pos - (CAMERA_POSITION_WORLD + world_origin);
+		if (eye_under > 0.5 && up_to.y > 0.0) {
+			from_below = 1.0;
+			vec3 ray = normalize(up_to);
+			float rise = ray.y - dot(slope, ray.xz) * 0.35;   // each ripple tips the window's edge in or out
+			float window = smoothstep(0.62, 0.72, rise);
+			// Where the ray goes once it is out in the air: bent flatter.
+			vec2 flat_out = (ray.xz - slope * 0.3) * 1.333;
+			vec3 out_ray = normalize(vec3(flat_out.x, sqrt(max(0.02, 1.0 - dot(flat_out, flat_out))), flat_out.y));
+			float shine = pow(max(0.0, dot(out_ray, under_sun_dir)), 90.0) * under_sun;
+			float glint = clamp(0.5 + (slope.x + slope.y) * 0.9, 0.0, 1.0);
+			below = mix(under_deep * (0.75 + 0.7 * glint), under_sky * (0.8 + 0.35 * glint), window);
+			below += vec3(1.0, 0.95, 0.82) * shine * window * 2.0;
+			below = mix(below, foam_colour * under_sky * 0.8, foam * 0.6);
+			// Ice lets a dim, even light through and no view of the sky.
+			below = mix(below, mix(under_deep, under_sky, 0.35), clamp(ice / ice_walk_cm, 0.0, 1.0));
+			below *= COLOR.a;   // (cave pools)
+		}
 	} else {
 		// Side faces: water pouring down a step, or the open side of a pool.
 		float fall = gnoise(vec2(world_pos.x * 4.0 + world_pos.z * 4.0, world_pos.y * 1.5 + TIME * 2.2)).x * 0.5 + 0.5;
@@ -442,7 +532,15 @@ void fragment() {
 	SPECULAR *= smoothstep(0.0, graze_min_cos, ndv);
 	// Never hand the lighting a colour or cover it can't take: a non-number
 	// or an infinity comes out of fog and bloom as a black dot.
-	ALBEDO = clamp(ALBEDO, vec3(0.0), vec3(1.0));
+	ALBEDO = dreary_look(clamp(ALBEDO, vec3(0.0), vec3(1.0)));
 	ALPHA = clamp(ALPHA, 0.0, 1.0);
+	if (from_below > 0.5) {
+		ALBEDO = vec3(0.0);
+		SPECULAR = 0.0;
+		ROUGHNESS = 1.0;
+		NORMAL = VIEW;
+		EMISSION = clamp(below, vec3(0.0), vec3(4.0));
+		ALPHA = 0.97;
+	}
 }
 

@@ -9,6 +9,9 @@
 	"cursor_curve": 2.0,
 	"scroll_per_s": 10.0,
 	"layer_button": "back",
+	"_hotbar_wheel": "While playing, a tap of one of these sends its own binding when it comes up, and holding it for hotbar_hold_s opens the hotbar wheel: the right stick points, letting go holds that slot, B keeps what was held (Block, 2026-12-28).",
+	"hotbar_wheel": ["lb", "rb"],
+	"hotbar_hold_s": 0.3,
 	"_play": "While playing (mouse captured): the left stick walks, the right stick looks.",
 	"play": {
 		"a": "Space",
@@ -28,7 +31,7 @@
 		"dpad_left": "I",
 		"dpad_right": "X"
 	},
-	"_play_layer": "While the layer button (back) is held: these instead. A tap of the layer button alone sends its own play binding (G). A chord such as Shift+mouse_right presses its keys first and lets them go last (Block, 2026-12-26: right click picks up, Shift+right click places).",
+	"_play_layer": "While the layer button (back) is held: these instead. A tap of the layer button alone sends its own play binding (G). A chord such as Shift+mouse_right presses its keys first and lets them go last (Block, 2026-12-26: right click picks up, Shift+right click places). Ctrl+Q sets down the whole stack: sneaking by R3 no longer does that to Q (2026-12-28).",
 	"play_layer": {
 		"a": "Z",
 		"b": "H",
@@ -36,9 +39,11 @@
 		"y": "C",
 		"rb": "B",
 		"lb": "T",
-		"lt": "Shift+mouse_right"
+		"lt": "Shift+mouse_right",
+		"dpad_down": "Ctrl+Q",
+		"start": "F1"
 	},
-	"_menu": "In menus and panels (cursor shown): the left stick moves the cursor, the right stick scrolls.",
+	"_menu": "In menus and panels (cursor shown): the left stick moves the cursor, the right stick scrolls. In the inventory the D-pad jumps the cursor between slots, A picks a stack up and puts it down, and LB or RB sends it across (InventoryPad).",
 	"menu": {
 		"a": "click_or_enter",
 		"b": "Escape",

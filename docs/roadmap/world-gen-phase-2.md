@@ -66,7 +66,7 @@ The order (planned by Claude in the "Build world generation phase 2" thread, eac
      Save version 29.
      Tests in `tests/smoke_map_span.gd`.
    - **Faster region building, first draft, on `claude/worldgen-threaded-regions` (chosen by Block, 2026-12-17, as the next step):** a region took about 2.3 s on the main thread (0.7 s of column data, 1.6 s placing its trees, plants and things) plus up to 0.3 s finding rock carvings, a pause each time a player came near new land.
-     Now regions within `keep_m` + 320 m of a player are queued nearest first (`VoxelWorld.queue_regions_near`, every 5 s from the authority) and made a little each frame (`VoxelWorld.step_regions`, 3 ms a frame, `GameAuthority.REGION_BUDGET_MS`): the column data on worker threads without waiting (`WorldGenerator.start_region`), then the entities a few chunk columns a frame (`step_job`), then one outcrop's carvings a frame.
+     Now regions within `keep_m` + 512 m (320 m until question 3450) of a player are queued nearest first (`VoxelWorld.queue_regions_near`, every 5 s from the authority) and made a little each frame (`VoxelWorld.step_regions`, 3 ms a frame, `GameAuthority.REGION_BUDGET_MS`): the column data on worker threads without waiting (`WorldGenerator.start_region`), then the entities a few chunk columns a frame (`step_job`), then one outcrop's carvings a frame.
      A region made this way is exactly the one made at once (checked).
      If a player gets within `keep_m` + 128 m, or anything touches a column of it, before it is done, it is finished at once as before.
      `surface_block_y` skips chunks of only air.
@@ -102,12 +102,13 @@ The order (planned by Claude in the "Build world generation phase 2" thread, eac
      Springs, bank cobbles, sandstone slabs at fords (`GroundStone.place_basin_slabs`) and beaver dam sites (`BeaverDams.place_region` also tries basin streams) follow the channels.
      Save VERSION 34 (generated worlds outside the first map change).
      Tests in `tests/smoke_basins.gd`; `tests/smoke_map_span.gd` updated.
-     Not yet: no deltas or waterfalls, ponds and lakes don't freeze differently by size.
+     Not yet (deltas and waterfalls have since been built): ponds and lakes don't freeze differently by size.
    - **Lake outflows, first draft, on `claude/worldgen-outflows` (Block said to start them, 2026-12-18):** a lake spills into the next valley.
      Each basin has a drainage potential from the seed (`Basins.potential`); its lake spills into the side neighbour with the lowest potential if that is lower than its own (`Basins.drains_to`), so chains of lakes end in closed lakes and never loop (about a third of lakes stay closed).
      The start basin neither spills nor takes another basin's water, so the first map's rivers are unchanged.
      The outflow's course (`Basins.outflow_path`, cached per seed) is a search over a 40 m grid in the two basins' cells that makes ground above the lake dear, so it winds round the hills and over the lowest saddle; a lake stays closed when every way would cut more than 22 m (`OUT_CUT`) through its ridge.
      It is a river channel in the spilling basin's layout (`"outflow"`: the basin it runs to), wider than the others (5 m half width, 26 m valley), from inside one lake into the other, falling a block at a time spread evenly along the way, with no spring and no streams of its own.
+     A river into a lake lies at that lake's level from 24 m before its shore, and its current dies away out in the lake (Kyle's "broken river" report, 2026-12-28; first draft on main (pull request 1081); before, it stood a block above the lake as a wall of water).
      Lakes step down along each chain so outflows really fall (decided by Block, question 641, 2026-12-18): a closed lake sits at level 16 (`SINK_LEVEL`) and each lake spilling into it a block higher, up to 4 blocks (`CHAIN_MAX`; the top of a longer chain runs level), worked out by `Basins.level_of` following `Basins.spills_to` (no outflow when every way over the ridge is too high).
      Neither basin radiates a river within about 35 degrees of an outflow or inflow (`OUT_GAP`), and the receiving basin keeps its streams' springs off the inflow (`"avoid"` in its layout).
      Save VERSION 35 (generated worlds outside the first map change).

@@ -60,14 +60,14 @@ static func fill(st: Dictionary, strength := -1.0) -> float:
 
 ## Water drawn at block column (x, z): is it brine (a salt spring's, or sea water)?
 static func is_brine_water(world: VoxelWorld, x: int, z: int) -> bool:
-	return SaltSprings.brine_at(world, x, z) or Sea.at(world, x, z) or TidePools.at(world, x, z) or TidePools.cave_sea(world, x, z)
+	return SaltSprings.brine_at(world, x, z) or Sea.at(world, x, z) or TidePools.at(world, x, z) or TidePools.cave_sea(world, x, z) or SeaPlaces.in_lagoon(world, x + 0.5, z + 0.5)
 
 
 ## Grams of salt in a litre of the water at block column (x, z).
 static func strength_at(world: VoxelWorld, x: int, z: int) -> float:
 	if SaltSprings.brine_at(world, x, z):
 		return g_per_l()
-	return sea_g_per_l() if Sea.at(world, x, z) or TidePools.at(world, x, z) or TidePools.cave_sea(world, x, z) else 0.0   # a tide pool is the sea's water
+	return sea_g_per_l() if Sea.at(world, x, z) or TidePools.at(world, x, z) or TidePools.cave_sea(world, x, z) or SeaPlaces.in_lagoon(world, x + 0.5, z + 0.5) else 0.0   # a tide pool is the sea's water
 
 
 ## A sip from a salt spring, the sea or a container of brine: refused.
@@ -197,3 +197,13 @@ static func pour_into_pot(a: GameAuthority, pid: int, id: int, fire: Dictionary,
 	a.entities.changed(id)
 	a.feedback.emit(pid, "You pour %s of brine into the pot to boil down for salt." % Units.volume(moved))
 	return {"ok": true, "action": "pour_brine", "id": id, "moved_l": moved, "position": fire["pos"]}
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_pour() -> RmbRow:
+	# Brine to boil down for salt (question 2011).
+	return RmbRow.make("salt.pour",
+		func(c: RmbClick) -> bool: return Salt.wants_pour(c.e, c.st),
+		func(c: RmbClick) -> Dictionary: return Salt.pour_into_pot(c.a, c.pid, c.id, c.e, c.addr)).at("fire")

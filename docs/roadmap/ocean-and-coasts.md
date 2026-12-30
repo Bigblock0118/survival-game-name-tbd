@@ -11,7 +11,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 
 - There was no ocean, sea or coast in the generator, the data or the plan before this work.
 - Past the first 1024 m the land is drainage basins 2 km across, each with a lake that its rivers and streams run into (`Basins`, `docs/design/world.md`).
-- A lake spills into a lower side neighbour through an outflow river, and each chain of lakes ends in a closed lake at level 16 (`Basins.SINK_LEVEL`); about a third of lakes are closed (decided by Block, question 640).
+- (Until pull request 1083:) a lake spills into a lower side neighbour through an outflow river, and each chain of lakes ends in a closed lake at level 16 (`Basins.SINK_LEVEL`); about a third of lakes are closed (decided by Block, question 640).
 - The start basin's lake neither spills nor receives (decided by Block, question 642).
 - The map opens about 8 km on every side of the start and then stops (`WorldGenerator.SPAN_REGIONS`); pull request 910 takes that to about 65 km, 65,536 blocks (Block, 2026-12-26, `docs/roadmap/far-world.md`).
 
@@ -19,7 +19,12 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 
 - **Rivers lead to the ocean (asked for by Kyle, 2026-12-23):** following a river downstream should end at the sea, so the water system joins up.
 - **Most lakes drain, a few stay closed (Kyle's view, 2026-12-23: "most drain"):** most chains of lakes run on to the sea, and a few lakes far inland stay closed.
-  Block agreed (question 2451, 2026-12-23), replacing his answer to question 640 (keep closed lakes, about a third of them); not built yet.
+  Block agreed (question 2451, 2026-12-23), replacing his answer to question 640 (keep closed lakes, about a third of them); first draft on main (pull request 1083).
+- **Longer rivers and a bigger ocean (asked for by Kyle, 2026-12-28, who passed on that Block agrees), first draft on main (pull request 1083):**
+  most rivers lead to the ocean, the first lake's too (question 642); the ocean takes about 35% of the map (question 2453); rivers are long and like real ones, small in the hills, joining, bending in the lowlands and widening to the sea.
+  "The rivers that lead to the sea should always flow towards where it's connected to the ocean": the current runs downstream everywhere, lakes included.
+- **River mouths (picked by Kyle, 2026-12-28), first draft on main (pull request 1083):** wide, muddy deltas with reeds, birds and lots of fish (`docs/design/deltas.md`).
+- **Nothing on land stands in the sea (Kyle's report, 2026-12-28), fixed in pull request 1083:** a hot spring stood on a stone pillar in the sea; springs, ponds and river sources keep to the land.
 
 - **Where the sea lies (decided by Kyle, 2026-12-23, question 2450):** seas and bays placed by the seed, so each world has its own coastline.
 - **The sea's first stage (decided by Kyle, 2026-12-23, question 2452):** a coast with beaches, river mouths that widen into the sea, and salt water that can't be drunk and boils down to salt.
@@ -73,19 +78,20 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Rough seas carry swimmers downwind and cost them more energy (3801, first draft on main, pull request 966).
    See [swimming in rough seas](../questions/q96600-rough-swimming.md) for the playtest values.
    Floating items ride the waves without moving their pickup points (3804, Block, first draft on main (pull request 1000, carrying 969)).
-   Open: bigger boats in a storm (3802), surf and lakes (3803), how fast the sea rises (3805), the canoe's tipping numbers and what happens to its load (3806, 3564).
+   Open: bigger boats in a storm (3802).
+   Block kept, on cards, 2026-12-24: the sea lies flat along the beach and on fresh water (3803), the waves follow the last 3 game hours of wind (3805) and the canoe tips as built (3806).
 6. **Islands (asked for by Kyle, 2026-12-23: "add islands", "i want there to be a reason the use boats later on"): first draft on main (pull request 627).**
    Most sea basins hold islands out in the open sea, each a level beach with a low top climbing behind it; how it works is in `docs/design/sea.md`.
    A mix of larger and smaller islands (decided by Block, 2026-12-24, question 3511: "we need more larger and smaller islands"): a large island about 300 to 400 m across in about half the sea basins, more medium ones and small ones 60 to 100 m across, about three a basin; first draft on main (pull request 732), the largest stays about 400 m across until a playtest (decided by Block, 2026-12-24, question 4210).
    The beach lies level like the mainland's (decided by Kyle, 2026-12-23, after zigzag bands of shadow on a sloping island beach at low sun: half-block steps each throwing one).
    Next: Kyle's look at a picture and in the game, then Block's review.
    What makes islands worth a boat (decided by Kyle, 2026-12-23, question 3510): both seabird colonies (nesting seabirds with eggs, feathers and down in spring, only on islands), built first, and untouched game and old sites (full game stocks, a likelier old camp or work site).
-   The seabirds are the common eider, the herring gull and the puffin (decided by Kyle, 2026-12-23, on a card): first draft on main (pull request 638); their sounds and butchery are questions 3514 and 3515.
+   The seabirds are the common eider, the herring gull and the puffin (decided by Kyle, 2026-12-23, on a card): first draft on main (pull request 638); Block chose their own calls (3514) and the butchery as drafted (3515), on cards, 2026-12-24.
    Untouched game and old sites: first draft on the same branch: more game on islands, deer and boar only on the larger islands (decided by Kyle, 2026-12-23: "lets keep it for larger islands"), and an old camp on most bigger islands.
-   How far out and what grows are questions 3512 and 3513, and the size mix questions 4210 and 4211 (`docs/questions/q3510-islands.md`).
-   Shoals (asked for by Kyle, 2026-12-23: "shoals on the beach that have smaller islands that would be a cool base spot", "shoals beaches as well"): first draft on the same branch, a wade-deep sandbank from the mainland's beach out to one to three small sandy islets; how common is question 3517.
+   Some islands are to be close enough to wade to at low tide (3512, not built), and island plants stay as the mainland's until the shore biomes (3513; both Block, on cards, 2026-12-24); the size mix is questions 4210 and 4211 (`docs/questions/q3510-islands.md`).
+   Shoals (asked for by Kyle, 2026-12-23: "shoals on the beach that have smaller islands that would be a cool base spot", "shoals beaches as well"): first draft on the same branch, a wade-deep sandbank from the mainland's beach out to one to three small sandy islets; how common they are stays as drafted until a playtest (Block, on a card, 2026-12-24, question 3517).
 7. **Sea terrain (asked for by Kyle, 2026-12-23: "can we add diff sea terrain like the shoals").**
-   Skerries and sea stacks first (Kyle chose them on a card): first draft on main (pull request 659), bare rock islets in clusters on a reef a metre under the sea, a hazard for boats later, and tall rock pillars close to the shore; questions 3810 to 3812 (`docs/questions/q3810-sea-terrain.md`).
+   Skerries and sea stacks first (Kyle chose them on a card): first draft on main (pull request 659), bare rock islets in clusters on a reef a metre under the sea, a hazard for boats later, and tall rock pillars close to the shore; Block kept their counts and the local rock (3810, 3812, on cards, 2026-12-24).
    Seabird nests on the islands, skerries and stacks (the art of pull request 679, Kyle, 2026-12-24): eggs only in the nesting season, empty nests the rest of the year (question 3813, decided on the recommendation; may change after a playtest).
    Planned, not built (Kyle: "keep the rest for plans"): rock shelves with tide pools left at low tide, holding crabs, shellfish and seaweed; sea cliffs with caves at their foot and flint in the face; salt marsh and mudflats where rivers meet the sea.
    The last two overlap the shore biomes in `docs/roadmap/biomes.md` (Block's list); build them with that plan.
@@ -105,6 +111,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
       Kyle asked for seals now (2026-12-24), so question 3043's seals are on every coast rather than waiting for Block's shore biomes; when the rocky shore biome comes, seals can be drawn to it.
    How it works is in `docs/design/sea-animals.md`; open questions 4700 to 4709 in `docs/questions/q4700-sea-animals.md` and 93731 to 93736 in `docs/questions/q93730-seals.md`.
    3. Animals that hurt you (jellyfish, weever, stingray, conger eel, orca): first draft on main (pull request 807), built on pull request 776 for the orca's surfacing; next: Kyle looks at the pictures and tries it on his graphics card.
+      Jellyfish made hard to see from above and kept under the falling tide (asked for by Kyle, 2026-12-28): first draft on main (pull request 1137, carrying Kyle's pull request 1109).
       How it works is in `docs/design/sea-dangers.md`; open questions 5110 to 5114 in `docs/questions/q5110-sea-dangers.md`.
 7. **Cold water shock (asked for by Kyle, 2026-12-24): first draft on main (pull request 784).**
    The sea's and fresh water's temperature follows the season and latitude, cold shock cuts your breath in the first moments, a long cold swim numbs your arms so you can't climb a bank, and wet clothes keep a little warmth but drag.
@@ -113,6 +120,13 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 9. **Later:** boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
    Onshore gales raise the sea over high tide, real water comes up over low shores and drains after, fires under it go out and loose things wash off, and a warning comes an hour ahead.
    Built to the recommended answers of questions 4810 to 4812 (`docs/questions/q4810-storm-surges.md`), open until Kyle answers; how it works is in `docs/design/storm-surge.md`.
+7. **More sea biomes: fishing banks, boulder reefs and lagoons (asked for by Kyle, 2026-12-28).**
+   Kyle said the sea "feels empty" and picked three from the coordinator's list: "Fishing banks: shallow spots far out with huge fish shoals, diving seabirds, porpoises and seals", "Boulder reefs: big rocks covered in anemones, sponges and sea fans, with lobsters and conger eels", "Lagoons: calm warm water behind a pebble bar, with young fish and swans".
+   First draft on main (pull request 1045), new worlds only: the three places, what lives and grows on them, the birds and the shoal at a bank, F6 buttons to jump to each and a field guide page (`docs/design/sea-places.md`).
+   This answers question 93711 for now (Kyle chose these three as the next biomes) and puts sea fans and sponges on boulder reefs near the shore; the bare reefs past 24 m (question 93715) stay as they are.
+   Crab numbers are left to Kyle's thread on sea fish, crabs and seaweed.
+   Open questions 108311 to 108314 in `docs/questions/q108310-sea-places.md`.
+   Next: Kyle looks at all three on his graphics card, then the save version bump and the full test run before it is marked ready.
 7. **Later:** bigger boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
 8. **Coast survival (asked for by Kyle, 2026-12-24).**
    Kyle picked eight coast features from the coordinator's list: salt making from sea water, driftwood and flotsam after storms, shell tools and beads, sea caves and tide pools, tides that cut you off, sea fog, fishing from canoes, and bird cliffs with eggs; he left out shell middens.
@@ -121,14 +135,17 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Built in four pull requests, each from main unless it says otherwise:
    - **Beachcombing and salt:** first draft on main (pull request 781): what a gale throws up along the tide line (`Flotsam`, `docs/design/beachcombing.md`), shell fishhooks and shell beads, and the salt pan (`SaltPans`, `docs/design/salt.md`); open questions 4958 (wearing beads) and 4959 (the numbers).
    - **Sea fog and the tide cutting you off** (questions 4953, 4954): first draft on main (pull request 789); Kyle hasn't looked at it on his graphics card yet.
-   - **Fishing from the canoe** (question 4955): first draft on main (pull request 793), a hand line let down from the canoe (`HandLines`), the shell hook line too.
+   - **Fishing from the canoe** (question 4955): first draft on main (pull request 793), a hand line let down from the canoe (`HandLines`), the shell hook line too; the strike and fight come with [fishing with a line](../design/line-fishing.md) (pull request 1335).
    - **Rocky shores: tide pools, low sea cliffs and sea caves** (question 4957): first draft on main (pull request 810).
-   - **Bird cliffs** (question 4956): not built yet; the nests (pull request 659) and the cliffs (pull request 810) are on main, and Kyle handed the rest to Block's side on 2026-12-26 (the next step is in question 4956).
+   - **Bird cliffs** (question 4956): first draft on main (pull request 1135): nest ledges with gull nests part way down some high sea cliffs, reached by a rope ladder.
 7. **Bigger boats and finding the way at sea (asked for by Kyle, 2026-12-24): first draft on main (pull request 786, built on pull request 643).**
    Kyle picked "a log raft first, then a hide-covered boat that carries more and handles rougher water" and "finding your way at sea by landmarks and stars, with islands marked on maps" from the ocean list.
    The six first-draft choices are Claude's recommended picks, taken for Kyle by the project's coordinator, to be changed after a playtest if he wants (question 4900); Kyle approved the pictures of both boats ("Looks good", 2026-12-24).
    Built: the log raft (four to six logs lashed with rope, two aboard, never rolls, washed over in a storm), the hide boat (rawhide over bent rods, three aboard, rides storm waves better, greased again with fat), seats for a crew who paddle with the steerer, the still star and the Plough and W turning round it read with I, and coasts and islands seen from a boat drawn on the live map.
    How it works is in `docs/design/rafts-and-hide-boats.md` and `docs/design/finding-the-way.md`; open questions 4900 to 4908 in `docs/questions/q4900-boats-and-navigation.md`.
+   **River travel (asked for by Kyle, 2026-12-28, picking "River travel: the current carries your raft or canoe downstream, all the way to the sea"):** first draft on main (pull request 1086).
+   A drifting boat swings bow first, glides over small still pools, rides down rapids, and is rolled by them when it lies across the current; a waterfall is heard first and throws you and your load out (`RiverRuns`, `docs/design/canoes.md`).
+   Next: Kyle tries a long trip once the longer rivers that reach the sea (pull request 1083) are on main; open questions 108601 to 108603 (`docs/questions/q108600-river-travel.md`).
    Kyle's first try in the game (2026-12-26): dragging a boat goes on Shift+E with no panel open, since the panel kept him from walking ("should be hold shift and e to drag it"; decided by Kyle); the hide boat was "very slow" and its turns "very snapy", so it paddles faster and swings into turns, and the boat you steer is drawn at your own heading each frame (built).
    Next: Kyle tries those fixes, then islands on old bark maps once pull request 627 is on main.
 7. **A deep open sea (asked for by Kyle, 2026-12-23: "make the open sea way deeper"): first draft on main (pull request 952, carrying Kyle's pull request 663; merged on Block's word, 2026-12-27).**
@@ -138,6 +155,10 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    New worlds only (the save version changes).
    Open questions 3831 to 3833 in `docs/questions/q3830-deep-sea.md`.
    Block looked at graphics card pictures before it merged; how deep water looks from above and under it is question 3832, open for Kyle.
+8. **Small life of the beaches and tide pools (asked for by Kyle, 2026-12-28: "can we add small fish to the beaches minnows and stuff like that", "also hemit crabs in the tide pools"): first draft on main (pull request 1103).**
+   Shoals of sand eels and sticklebacks and single sand gobies in the shallows off the beaches, and hermit crabs in the tide pools.
+   Minnows themselves are fresh-water fish and already live in the streams, so these are the shore fish that fill their place.
+   How it works is in `docs/design/shore-life.md`.
 
 ## What it costs
 
@@ -153,9 +174,30 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 - Murky sea water (asked for by Kyle, 2026-12-24: "the ocean is way too clean looking and easy to see through"; he chose the darkness shown in before and after pictures): grey-green shallows, the bed gone within a few metres, dark over deep water, lakes and rivers unchanged; first draft on main (pull request 683), with a gentle swell on a calm sea (decided by Kyle); Kyle saw it on his graphics card ("looks good", "trees look better and so does water").
 - Where a mountain range meets the sea it comes down to the shore as sea cliffs, as merged (decided by Block, question 2458, 2026-12-23).
 - Rock shelves with tide pools (asked for by Kyle, 2026-12-24, question 4957): about 30% of the low coast is bare rock with pools of sea water that keep their water at low tide, holding weed and shore crabs; first draft on main (pull request 810) (`TidePools`, `docs/design/sea.md`).
+  They stay full at every low tide, also after a fast trip or beside a cliff, where they were drawn empty (asked for by Kyle, 2026-12-28): first draft on main (pull request 1046), seen on Kyle's graphics card and passed (2026-12-28).
   Low sea cliffs on part of the rocky shore, with sea caves at high-water level that the tide floods (question 4957; the low cliffs were the coordinator's pick for Kyle while he slept, 2026-12-24, not yet seen by Kyle): first draft in the same pull request.
-  Nest ledges for bird cliffs (question 4956) come in their own pull request, after the sea stacks (pull request 659).
+  Nest ledges for bird cliffs (question 4956): first draft on main (pull request 1135).
 - Next for the tides (decided by Block, question 2457, 2026-12-23; not built): filling, drinking, traps and floating items follow the tide, with shellfish beds on the bared flats when the shore biomes come.
 - Most lakes drain to the sea and a few inland lakes stay closed (Kyle's view, agreed by Block, question 2451, 2026-12-23); not built yet.
 - Waves on the deep sea (Kyle, 2026-12-23): first draft on main (pull request 643); its new smoke checks pass; not yet seen on a graphics card.
   Next step: Kyle looks at the bigger storm sea (2026-12-26) on his PC, then checks questions 3802 to 3805 (`docs/questions/q3800-sea-waves.md`).
+
+## Under water (asked for by Kyle, 2026-12-28)
+
+- **Under water has to look like you are under water (asked for by Kyle, 2026-12-28: "under water needs to look like you are under water").**
+  Before, the view with your head under was the same clear air as above, with a dark lid for the surface.
+  First draft on main (pull request 1049): murky water by kind and depth, the surface seen from below, light rippling over the bed, shafts of sun, drifting specks and bubbles, in rivers, ponds and the sea alike (`docs/design/underwater-view.md`).
+  After the first pictures Kyle asked for murky water in lakes and ponds, blue water in the ocean, and a look of their own for rivers "with flowing water"; built that way.
+  Tried on his graphics card and approved (Kyle, 2026-12-28: "under water looks good").
+  In a river the lines in the water lie along the flow and stay put in the world when you turn your head (asked for by Kyle, 2026-12-28: "when i spin the lines in teh water spin as well they should follow the flow of the water").
+  How far you see and how fast it darkens are tuning numbers, question 104901.
+
+## Better sea life models (asked for by Kyle, 2026-12-28)
+
+- **Better models for the sea's animals (asked for by Kyle, 2026-12-28: "we need better models for a lot of the sea life").**
+  Eighteen animals are now small-voxel models in the real animal's shape and markings (`docs/design/textures-and-models.md`), first draft on main (pull request 1108).
+  Kyle saw before and after pictures ("way better" on the squid, "better" on the whales, seals and otter) and asked for more work on the white-beaked dolphin, the basking shark ("work on this a lot"), both seals and the walrus, which were worked over again (Kyle on the grey seal: "10/10").
+  The whales surfacing offshore, a plain grey cone before (Kyle: "the model is horrible"), are the new minke whale and a new fin whale.
+- **All shellfish and shells bigger (asked for by Kyle, 2026-12-28: "make all the shellfish and shells bigger").**
+  About twice the size, with fewer to a bed; the food they give is unchanged (`docs/design/sea-life.md`; Kyle on the pictures: "both are nice"), first draft on main (pull request 1108).
+- Next step: Kyle looks at both in the game on his PC.

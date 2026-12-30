@@ -25,14 +25,14 @@ static func _setting(t) -> void:
 	GameSettings.set_value("accessibility", "text_size", 10, false)
 	t.check(int(GameSettings.get_value("accessibility", "text_size")) == 75, "and at least 75%")
 	GameSettings.set_value("accessibility", "text_size", 150, false)
-	t.check(TextSize.px(20) == 30 and TextSize.px(12) == 18, "at 150% a 20 px title shows at 30 px and a 12 px hint at 18 px")
+	t.check(TextSize.px(20) == 30 and TextSize.px(12) == 18, "at 150% a drawn 20 px title is 30 px and a 12 px mark 18 px")
 	var th := UiStyle.theme()
 	var paper := UiStyle.paper_theme()
-	t.check(th.default_font_size == TextSize.px(15) and paper.default_font_size == TextSize.px(15) and th.default_font_size > 15,
+	t.check(th.default_font_size == TextSize.shown(15) and paper.default_font_size == TextSize.shown(15) and th.default_font_size > 17,
 		"the HUD's and the field guide's Themes are made at the text size")
 	GameSettings.set_value("accessibility", "text_size", 100, false)
 	TextSize.apply(_holder(th))
-	t.check(th.default_font_size == 15, "and go back to 15 px when the text size is set back to 100%")
+	t.check(th.default_font_size == 17, "and go back to 17 px (small text's 15 and its lift) when the text size is set back to 100%")
 
 
 ## A Control carrying a Theme, so `apply` can find it.
@@ -64,19 +64,19 @@ static func _scaling(t) -> void:
 	t.check(title.get_theme_font_size("font_size") == 20, "at 100% a panel's own sizes are unchanged")
 	GameSettings.set_value("accessibility", "text_size", 150, false)
 	TextSize.apply(box)
-	t.check(title.get_theme_font_size("font_size") == 30 and rich.get_theme_font_size("normal_font_size") == 21
-		and rich.get_theme_font_size("bold_font_size") == 21, "changing the text size resizes labels and page text that set their own size")
+	t.check(title.get_theme_font_size("font_size") == 30 and rich.get_theme_font_size("normal_font_size") == 24
+		and rich.get_theme_font_size("bold_font_size") == 24, "changing the text size resizes labels and page text that set their own size")
 	t.check(not plain.has_theme_font_size_override("font_size"), "a label without its own size is left to the Theme")
 	t.check(inner.get_theme_font_size("font_size") == 20, "3D branches are skipped")
 	TextSize.apply(box)
 	t.check(title.get_theme_font_size("font_size") == 30, "applying twice doesn't grow the text again")
 	title.add_theme_font_size_override("font_size", 12)
 	TextSize.apply(box)
-	t.check(title.get_theme_font_size("font_size") == 18, "a size the code sets again later is taken as the new base (12 px shows at 18 px)")
+	t.check(title.get_theme_font_size("font_size") == 21, "a size the code sets again later is taken as the new base (12 px, lifted to 14, shows at 21 px)")
 	GameSettings.set_value("accessibility", "text_size", 100, false)
 	TextSize.apply(box)
-	t.check(title.get_theme_font_size("font_size") == 12 and rich.get_theme_font_size("normal_font_size") == 14,
-		"setting it back to 100% puts every size back")
+	t.check(title.get_theme_font_size("font_size") == 14 and rich.get_theme_font_size("normal_font_size") == 16,
+		"setting it back to 100% puts every size back, small text still lifted")
 	# New panels are scaled as they're added (deferred one call, run here by hand).
 	GameSettings.set_value("accessibility", "text_size", 125, false)
 	TextSize.watch(t.get_root().get_tree())
@@ -110,28 +110,26 @@ static func _menu(t) -> void:
 	var kids := acc.get_children()
 	t.check(slider != null and kids.find(slider) > kids.find(op._hud_size),
 		"the Accessibility tab has a Text size slider just below HUD size")
-	var title: Label = null
-	for c in (op.get_child(0) as Node).get_children():
-		if c is Label and (c as Label).text == "Options":
-			title = c
+	# The heading is UiStyle.title's row: its words are the Label "Words" (22 px).
+	var title := (op.get_child(0) as Node).find_child("Words", true, false) as Label
 	var was_w := op.size.x
 	slider.drag_started.emit()
 	slider.value = 150
-	t.check(int(GameSettings.get_value("accessibility", "text_size")) == 150 and title.get_theme_font_size("font_size") == 20,
+	t.check(int(GameSettings.get_value("accessibility", "text_size")) == 150 and title.get_theme_font_size("font_size") == 22,
 		"while the slider is dragged the value changes but the text waits")
 	slider.drag_ended.emit(true)
-	t.check(title.get_theme_font_size("font_size") == 30 and op.get_theme_default_font_size() == TextSize.px(15),
-		"letting go resizes the menu's text (title 20 → 30 px) and the Theme's")
+	t.check(title.get_theme_font_size("font_size") == 33 and op.get_theme_default_font_size() == TextSize.shown(15),
+		"letting go resizes the menu's text (title 22 → 33 px) and the Theme's")
 	t.check(String((op._rows["accessibility/text_size"] as Array)[1].text) == "150%", "the slider shows 150%")
 	op._center()
 	var vs := op.get_viewport_rect().size
-	var mid := op.position + op.size * 0.5
+	var mid := op.position + op.size * op.scale * 0.5
 	t.check(op.size.x >= was_w and absf(mid.x - vs.x * 0.5) <= 1.0, "the bigger menu stays centred")
 	slider.value = 100   # a click or arrow key (no drag) applies at once
-	t.check(title.get_theme_font_size("font_size") == 20, "a click on the slider applies at once")
+	t.check(title.get_theme_font_size("font_size") == 22, "a click on the slider applies at once")
 	slider.value = 130
 	op.reset_all()
-	t.check(int(GameSettings.get_value("accessibility", "text_size")) == 100 and title.get_theme_font_size("font_size") == 20,
+	t.check(int(GameSettings.get_value("accessibility", "text_size")) == 100 and title.get_theme_font_size("font_size") == 22,
 		"Reset to defaults puts the text size back to 100%")
 	op.close()
 	hud.free()

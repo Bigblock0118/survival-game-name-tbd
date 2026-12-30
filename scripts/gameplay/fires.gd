@@ -127,6 +127,14 @@ static func going(e: Dictionary) -> bool:
 	return str(e["stage"]) == "fuel" or (str(e["stage"]) == "kindling" and float(e["stage_h"]) * 60.0 >= catch_minutes(e))
 
 
+## Green or punky wood lies on the fire waiting to catch.
+static func has_damp(e: Dictionary) -> bool:
+	for pc in e.get("lay", []):
+		if not piece_dry(pc):
+			return true
+	return false
+
+
 ## Minutes the kindling must burn before green or punky wood catches on it.
 static func damp_catch_minutes(e: Dictionary) -> float:
 	return catch_minutes(e) * float(cfg().get("damp_catch_mult", 2.0))
@@ -194,7 +202,7 @@ static func clear_refusal(e: Dictionary) -> String:
 		return "Let the embers go out first."
 	if not ((e["lay"] as Array).is_empty() and (e["tinder"] as Dictionary).is_empty() and (e["cook"] as Array).is_empty()):
 		return "Take what's on it off first (E)."
-	return ""
+	return FireStations.fill_refusal(e) if ash_kg(e) <= 0.0001 else ""
 
 
 ## Swing a wooden spade at a cold fire pit: scoop out ash as wood ash, or,
@@ -212,10 +220,6 @@ static func clear_ash(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_i
 	if not a._rate_ok(pid, clear_seconds(tool_id, q)):
 		return {"ok": false, "reason": "rate"}
 	var res := {"ok": true, "action": "clear_ash", "completed": true}
-	if ash_kg(e) <= 0.0001 and not (FireHardening.list(e).is_empty() and (e.get("stones", []) as Array).is_empty() and HeatTreating.buried(e).is_empty() and Pottery.pieces(e).is_empty()):
-		return a._fail(pid, "Take the stones and pots out first (press E, or use tongs while it burns).")
-	if ash_kg(e) <= 0.0001 and Kiln.built(e):
-		return a._fail(pid, "A kiln stands over this pit: take it down first (hold E).")
 	if ash_kg(e) <= 0.0001:
 		a.entities.remove(id)
 		res["action"] = "fill_pit"
@@ -288,7 +292,8 @@ static func drill(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 		need = Sparks.strokes(a, pid, tool_id, need)
 	need = maxi(1, roundi(float(need) * Classes.mult(a, pid, "drill")))   # a firekeeper's knack (Classes)
 	e["drill"] = int(e.get("drill", 0)) + 1
-	var res := {"ok": true, "action": "drill", "progress": float(e["drill"]) / need}
+	var res := {"ok": true, "action": "drill", "progress": float(e["drill"]) / need, "position": e["pos"],
+		"damp": has_damp(e)}   # its smoke, and green wood's hiss (MaterialCues)
 	a._wear_held(pid, tool_id, -1, res)
 	if int(e["drill"]) < need:
 		if int(e["drill"]) == 1:
@@ -387,7 +392,7 @@ static func firing_hours(e: Dictionary) -> float:
 	if Kiln.complete(e):
 		var kc := Kiln.cfg()
 		for p in Kiln.chamber(e):
-			h = maxf(h, float(kc["lime_hours"]) if bool(p.get("lime", false)) else float(kc["fire_hours"]))
+			h = maxf(h, Kiln.piece_hours(p))
 		return h * float(kc["burn_mult"])
 	if not Pottery.pieces(e).is_empty():
 		return float(Pottery.cfg()["fire_hours"])
@@ -490,7 +495,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		return a._fail(pid, pot_pit_refusal(e))   # 2026-12-24 playtest
 	if kind == "":
 		if Survival.is_food(item):   # playtest finding 19: say how to eat it instead
-			return a._fail(pid, "The %s won't help the fire: aim away from the fire to eat it." % ItemDefs.item_name(item).to_lower())
+			return a._fail(pid, "The %s won't help the fire. Hold right click to eat it." % ItemDefs.item_name(item).to_lower())
 		return a._fail(pid, "The %s won't help the fire." % ItemDefs.item_name(item).to_lower())
 	if part.is_empty():
 		part = fuel_part(item)
@@ -554,7 +559,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	else:
 		text = "Laid the %s on the fire%s." % [nm, "" if piece_dry(pc) or kind == "fuel" else " (it's green: it won't catch from tinder)"]
 	a.feedback.emit(pid, text)
-	return {"ok": true, "action": "feed", "id": id, "position": e["pos"], "pieces": n}
+	return {"ok": true, "action": "feed", "id": id, "position": e["pos"], "pieces": n, "dry": piece_dry(pc)}
 
 
 ## E on a fire: take cooked food off it, otherwise take back the last unlit
@@ -1077,7 +1082,7 @@ static func felt_warmth(air_warmth: float) -> float:
 
 ## Keys a fire pit can hold and still have nothing to step (Fires.make_fire
 ## plus the ashes and charcoal left in it).
-const IDLE_KEYS := ["type", "pos", "stage", "tinder", "lay", "burn_h", "heat_v", "stage_h", "drill", "cook", "id", "ash", "char", "band", "band_lit_h"]   # band: a band camp's pit (Settlements)
+const IDLE_KEYS := ["type", "pos", "stage", "tinder", "lay", "burn_h", "heat_v", "stage_h", "drill", "cook", "id", "ash", "char", "band", "band_lit_h", "gather"]   # band: a band camp's pit (Settlements); gather: the autumn gathering's
 
 
 ## A cold, empty fire pit (the generated camps' pits, burned-out fires with
@@ -1193,3 +1198,19 @@ static func cooked_count(e: Dictionary) -> int:
 		if bool(x.get("cooked", false)):
 			n += 1
 	return n
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_add() -> RmbRow:
+	# Anything else goes on the fire; Shift: the whole stack (question 2303).
+	return RmbRow.make("fire.add",
+		func(_c: RmbClick) -> bool: return true,
+		func(c: RmbClick) -> Dictionary: return Fires.add(c.a, c.pid, c.id, c.e, c.addr, c.lay())).at("fire")
+
+
+static func rmb_tinder() -> RmbRow:
+	return RmbRow.make("fire.lay",
+		func(c: RmbClick) -> bool: return Fires.is_tinder(c.item),
+		func(c: RmbClick) -> Dictionary: return Fires.lay_new(c.a, c.pid, c.addr, c.target)).sent()

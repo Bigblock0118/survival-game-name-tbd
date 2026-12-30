@@ -159,12 +159,10 @@ static func run(t, site: Vector3i) -> void:
 		and not (Maps.current_page(got)["seen"] as Dictionary).has("1"),
 		"picked up, the old map is already marked round the camp with a camp sign, and goes in the map slot")
 
-	# --- the first-map hint
-	var done := {"fire": true}
-	var have := {"birch_bark": 1, "chert_flake": 1}
-	t.check(str(ProgressHints.map_hint({"have": have}, done)[0]) == "map_first" and ProgressHints.map_hint({"have": have}, {}).is_empty()
-		and ProgressHints.map_hint({"have": {"birch_bark": 1, "chert_flake": 1, "map_bark": 1}}, done).is_empty(),
-		"after the first fire, carrying birch bark and a flake but no map, a hint says a bark map can be made")
+	# --- the first map: I on birch bark with an edge says it could hold one
+	t.check(str(Thoughts.pick(["item:birch_bark"], {"chert_flake": 1}).get("id", "")) == "bark_map"
+		and str(Thoughts.pick(["item:birch_bark"], {}).get("id", "")) == "bark_tinder",
+		"looking at birch bark with a sharp edge carried, the thought says it could hold a map")
 
 	# --- the map at the hip (Block, question 2145)
 	var hip_inv := Inventory.create()

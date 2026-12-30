@@ -1,0 +1,33 @@
+{
+	"_about": "Sheaves of reaped grain (asked for by Block, 2026-12-29; Sheaves, docs/design/farm-work-by-hand.md). Eight ears bound with a twist of their own straw. stand_dry: stood on the ground out of the rain it becomes item after hours dry hours. A dry one takes a third fewer beats on the threshing floor and weighs less; both give what eight ears give.",
+	"items": {
+		"einkorn_sheaf": {"name": "Einkorn wheat sheaf", "category": "material", "weight": 0.24, "stack": 8,
+			"stand_dry": {"item": "einkorn_sheaf_dry", "hours": 48},
+			"threshes_into": {"item": "einkorn_threshed", "count": 8, "work": 24, "also": {"straw": 8}},
+			"look": {"shape": "bundle", "color": [0.61, 0.63, 0.27]}},
+		"einkorn_sheaf_dry": {"name": "Dry einkorn wheat sheaf", "category": "material", "weight": 0.16, "stack": 8,
+			"threshes_into": {"item": "einkorn_threshed", "count": 8, "work": 16, "also": {"straw": 8}},
+			"look": {"shape": "bundle", "color": [0.74, 0.64, 0.38]}},
+		"barley_sheaf": {"name": "Barley sheaf", "category": "material", "weight": 0.24, "stack": 8,
+			"stand_dry": {"item": "barley_sheaf_dry", "hours": 48},
+			"threshes_into": {"item": "barley_threshed", "count": 8, "work": 24, "also": {"straw": 8}},
+			"look": {"shape": "bundle", "color": [0.64, 0.69, 0.32]}},
+		"barley_sheaf_dry": {"name": "Dry barley sheaf", "category": "material", "weight": 0.16, "stack": 8,
+			"threshes_into": {"item": "barley_threshed", "count": 8, "work": 16, "also": {"straw": 8}},
+			"look": {"shape": "bundle", "color": [0.78, 0.7, 0.44]}},
+		"emmer_sheaf": {"name": "Emmer wheat sheaf", "category": "material", "weight": 0.24, "stack": 8,
+			"stand_dry": {"item": "emmer_sheaf_dry", "hours": 48},
+			"threshes_into": {"item": "emmer_threshed", "count": 8, "work": 24, "also": {"straw": 8}},
+			"look": {"shape": "bundle", "color": [0.69, 0.65, 0.22]}},
+		"emmer_sheaf_dry": {"name": "Dry emmer wheat sheaf", "category": "material", "weight": 0.16, "stack": 8,
+			"threshes_into": {"item": "emmer_threshed", "count": 8, "work": 16, "also": {"straw": 8}},
+			"look": {"shape": "bundle", "color": [0.84, 0.66, 0.3]}},
+		"domestic_barley_sheaf": {"name": "Domestic barley sheaf", "category": "material", "weight": 0.24, "stack": 8,
+			"stand_dry": {"item": "domestic_barley_sheaf_dry", "hours": 48},
+			"threshes_into": {"item": "domestic_barley_threshed", "count": 8, "work": 24, "also": {"straw": 8}},
+			"look": {"shape": "bundle", "color": [0.69, 0.73, 0.29]}},
+		"domestic_barley_sheaf_dry": {"name": "Dry domestic barley sheaf", "category": "material", "weight": 0.16, "stack": 8,
+			"threshes_into": {"item": "domestic_barley_threshed", "count": 8, "work": 16, "also": {"straw": 8}},
+			"look": {"shape": "bundle", "color": [0.84, 0.74, 0.4]}}
+	}
+}

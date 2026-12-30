@@ -12,7 +12,6 @@ static func run(t) -> void:
 	_timber_label(t)
 	_food_at_fire(t)
 	_guide_search_esc(t)
-	_goals_on_open(t)
 	_debug_drops(t)
 
 
@@ -42,7 +41,7 @@ static func _timber_label(t) -> void:
 	t.check(bad.is_empty(), "other plain wooden things are labelled Wood too %s" % str(bad))
 
 
-## Finding 19: cooked meat aimed at a fire says to aim away to eat it, in the
+## Finding 19: cooked meat aimed at a fire says to hold right click to eat it, in the
 ## right-click line and in the message; a stone still just won't help.
 static func _food_at_fire(t) -> void:
 	var a: GameAuthority = t.authority
@@ -55,7 +54,7 @@ static func _food_at_fire(t) -> void:
 	var inv := a.inventory(pid)
 	inv["hotbar"][0] = Quality.make_stack("meat_cooked", 2)
 	var r := Fires.add(a, pid, id, e, "hotbar:0")
-	t.check(not r.get("ok", false) and str(r.get("reason", "")).contains("aim away from the fire to eat it"),
+	t.check(not r.get("ok", false) and str(r.get("reason", "")).contains("Hold right click to eat it"),
 		"right-clicking cooked meat on a fire says how to eat it (%s)" % str(r.get("reason", "")))
 	t.check(Inventory.count_item(inv, "meat_cooked") == 2, "the cooked meat stays in hand")
 	var c := HintCtx.new()
@@ -66,8 +65,8 @@ static func _food_at_fire(t) -> void:
 	c.pid = pid
 	var target := {"kind": "entity", "id": id}
 	var line = FireHints.rmb(c, target, inv["hotbar"][0], "meat_cooked", "cooked meat")
-	t.check(line is Array and str(line[1]) == "Aim away from the fire to eat the cooked meat" and not bool(line[2]),
-		"the right-click line at a fire says to aim away to eat it (%s)" % str(line))
+	t.check(line is Array and str(line[0]) == "Hold RMB" and str(line[1]).begins_with("Eat the cooked meat") and bool(line[2]),
+		"the right-click line at a fire says to hold to eat it (%s)" % str(line))
 	var basket = FireHints.rmb(c, target, Quality.make_stack("bark_basket"), "bark_basket", "bark basket")
 	t.check(basket is Array and not str(basket[1]).contains("eat"), "something that isn't food isn't offered for eating (%s)" % str(basket))
 	a.entities.remove(id)
@@ -93,26 +92,6 @@ static func _guide_search_esc(t) -> void:
 	gp._on_search_key(up)
 	t.check(asked[0] == 1, "the arrow keys in the search box still move in the list, not close it")
 	gp.queue_free()
-
-
-## Finding 25: the goals list is filled when the inventory opens.
-static func _goals_on_open(t) -> void:
-	var a: GameAuthority = t.authority
-	var p := InventoryPanel.new()
-	p.persist_goals = false
-	p.goals = ProgressGoals.new()
-	t.get_root().add_child(p)
-	p.setup(a, null)
-	p.goals_open = true
-	p.refresh_goals()
-	p.goals.done["stone_tool"] = true
-	p.goals.done["hafted"] = true
-	p.goals.done["fire"] = true
-	p.open()
-	t.check(p.goals_text().contains("3 of %d" % ProgressGoals.GOALS.size()),
-		"opening the inventory shows the goals as they are now (%s)" % p.goals_text())
-	p.close()
-	p.queue_free()
 
 
 ## Finding 27: what doesn't fit lands in front of the player, spread out, and

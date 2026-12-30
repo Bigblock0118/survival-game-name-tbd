@@ -94,6 +94,7 @@ static func _coop(t) -> void:
 	cnet.result_arrived.connect(func(m, _a, r): (got["results"] as Array).append([m, r]))
 	cauth.feedback.connect(func(_p, txt): (got["said"] as Array).append(str(txt)))
 	var hname := str(a.players[1].get("name", ""))
+	Cheats.set_on(a, true)   # the world's cheats on: this is the host's per-game gate
 	ClientDebug.set_allowed(a, true)   # hosting must switch it off again
 	t.check(hnet.host(PORT, "Block") == OK and cnet.join("127.0.0.1", PORT, "Guard") == OK, "net guards: host and client start")
 	t.check(not ClientDebug.allowed(a), "net guards: hosting starts with joined players' debug tools off")
@@ -110,6 +111,8 @@ static func _coop(t) -> void:
 			and absf(float(t.clock.hours) - hours) < 1.0 and not GodMode.is_on(a, pid),
 			"net guards: the host refuses a joined player's debug calls (%s)" % str(res))
 		t.check((got["said"] as Array).has(ClientDebug.REFUSED), "net guards: and tells them only the host can use the debug tools")
+		t.check(ClientDebug.refusal(a, "debug_strand_whale") == ClientDebug.REFUSED,
+			"net guards: stranding a whale is also refused while debug tools are off")
 		ClientDebug.set_allowed(a, true)
 		cauth.debug_set_god(pid, true)
 		t._coop_pump(nets, apis, func(): return GodMode.is_on(a, pid), 3000)
@@ -133,6 +136,7 @@ static func _coop(t) -> void:
 	hroot.queue_free()
 	croot.queue_free()
 	ClientDebug.set_allowed(a, false)
+	Cheats.set_on(a, false)
 	if hname == "":
 		a.players[1].erase("name")
 	else:

@@ -1,0 +1,39 @@
+{
+	"_about": "Field guide page for ground stone axes and adzes. Keep it in step with docs/design/ground-stone.md, GroundStone and data/recipes.json.",
+	"chapters": [
+		{
+			"id": "mechanics",
+			"entries": [
+				{
+					"id": "ground_stone",
+					"title": "Ground stone axes and adzes",
+					"text": [
+						"Knapped stone tools cut sharp but chip easily. Grinding a tough stone head smooth on a {item:sandstone_slab|sandstone slab} takes longer, but gives a stronger, longer-lasting head for a {item:hafted_ground_axe|ground stone axe} or a {item:hafted_stone_adze|ground stone adze}.",
+						"[b]Finding a sandstone slab.[/b] Look for flat {item:sandstone_slab|sandstone slabs} lying on the gravel bars at river fords, or quarry one from sandstone rock. Right-click a slab onto the ground to set it down as a flat working surface.",
+						"[b]Grinding a head.[/b] Lay a {item:stone_axe_head|notched stone axe head} or {item:stone_adze_head|rough adze head} onto a set-down sandstone slab. First chip the high ridges down with a hammerstone, then grind the faces smooth on the wet slab and grind the edge to a keen bevel ({recipe:grind_axe_head} or {recipe:grind_adze_head}). Grinding only works on sandstone slabs; on other surfaces the recipe will not show.",
+						"[b]Hafting and hewing.[/b] Put a finished {item:ground_axe_head|ground axe head} or {item:ground_adze_head|ground adze head} together in your hands with a haft, {item:cordage} (or copper wire) and optional warm pitch, birch tar or glue ({recipe:hafted_ground_axe}, {recipe:hafted_stone_adze}). The adze holds its blade across the haft instead of along it. Both axes and adzes perform hewing work such as shaping beams and timber.",
+						"[b]What goes wrong.[/b] If the grinding recipes do not appear when you lay a rough head down, check that it is sitting on a placed sandstone slab rather than ordinary stone, wood or dirt."
+					]
+				}
+			]
+		}
+	],
+	"sources": {
+		"ground_axe_head": "Lay a {item:stone_axe_head} on a placed {item:sandstone_slab}, chip ridges with a hammerstone and grind it smooth: {recipe:grind_axe_head}.",
+		"ground_adze_head": "Lay a {item:stone_adze_head} on a placed {item:sandstone_slab}, chip ridges with a hammerstone and grind it smooth: {recipe:grind_adze_head}.",
+		"hafted_ground_axe": "Join a {item:ground_axe_head}, a haft and {item:cordage} in your hands (glue optional): {recipe:hafted_ground_axe}.",
+		"hafted_stone_adze": "Join a {item:ground_adze_head}, a haft and {item:cordage} in your hands (glue optional): {recipe:hafted_stone_adze}."
+	},
+	"search_words": {
+		"ground stone": [
+			"sandstone slab",
+			"adze",
+			"ground axe"
+		],
+		"adze": [
+			"ground stone",
+			"hewing",
+			"sandstone slab"
+		]
+	}
+}

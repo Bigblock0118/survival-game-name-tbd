@@ -109,7 +109,7 @@ static func seasonal_mean_c(hours: float, lat := 0.0, cool := 0.0) -> float:
 	var amp := float(t["amplitude_c"]) + float(t["amp_per_lat_deg"]) * lat
 	var d := Calendar.day_of_year(h)
 	var mean := float(t["mean_c"]) - float(t["c_per_lat_deg"]) * lat - cool
-	var year := sin(TAU * (d - (float(t["warmest_day"]) - yd * 0.25)) / yd)
+	var year := sin(TAU * (d - (Calendar.year_day(float(t["warmest_day"])) - yd * 0.25)) / yd)
 	# The cold half of the year dips further, deepest at midwinter (Block,
 	# question 91007): nothing at the equinoxes or in summer.
 	var dip := float(t["winter_dip_c"]) * year * year if year < 0.0 else 0.0
@@ -165,7 +165,7 @@ static func ground_c(hours: float, lat := 0.0, cool := 0.0) -> float:
 	var t := cfg("temperature")
 	var yd := Calendar.year_days()
 	var d := Calendar.day_of_year(season_hours(hours))
-	var peak := float(t["warmest_day"]) + float(g["lag_days"])
+	var peak := Calendar.year_day(float(t["warmest_day"]) + float(g["lag_days"]))
 	return float(g["mean_c"]) - float(t["c_per_lat_deg"]) * lat - cool + float(g["amplitude_c"]) * sin(TAU * (d - (peak - yd * 0.25)) / yd)
 
 

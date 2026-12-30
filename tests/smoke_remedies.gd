@@ -37,8 +37,8 @@ static func run(t) -> void:
 	t.check(Remedies.refusal(v, "yarrow_leaves") == "", "a hurt player can use yarrow")
 	a.debug_give_stack(1, Quality.make_stack("yarrow_leaves", 3))
 	t._select("yarrow_leaves")
-	var r := a.request_place(1, "", {})
-	t.check(r.get("ok", false) and str(r.get("action", "")) == "remedy" and t._have("yarrow_leaves") == 2, "right-clicking yarrow uses one (%s)" % r)
+	var r := a.request_eat(1, "")   # what holding right click sends (EatHold; Block, 2026-12-28)
+	t.check(r.get("ok", false) and str(r.get("action", "")) == "remedy" and t._have("yarrow_leaves") == 2, "holding right click with yarrow uses one (%s)" % r)
 	t.check(Remedies.mend_left(v) > 5.0 and HudStatus.badges(v, 15.0, {}).any(func(b): return b[0] == "Mending"), "the HUD shows Mending (%.1f to come)" % Remedies.mend_left(v))
 	var before := Survival.health(v)
 	var ctx := {"air_c": 15.0, "warmth_c": 5.0, "activity": 0.0}

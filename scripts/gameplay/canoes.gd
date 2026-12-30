@@ -203,12 +203,14 @@ static func load_mult(e: Dictionary) -> float:
 ## With `waves` it is the surface as the sea's waves stand right now
 ## (SeaWaves; Kyle, 2026-12-23), what a paddled canoe rides; without, the
 ## still surface a canoe left alone is kept at (its view adds the waves).
-static func surface(world: VoxelWorld, x: float, z: float, y: float, waves := false) -> float:
+## `down` is how many cells below y it looks (more on a river, to see the pool
+## under a waterfall; RiverRuns).
+static func surface(world: VoxelWorld, x: float, z: float, y: float, waves := false, down := 8) -> float:
 	var mx := floori(x * 2.0)
 	var mz := floori(z * 2.0)
 	var my := floori(y * 2.0)
 	var found := -1000000
-	for d in range(4, -9, -1):
+	for d in range(4, -down - 1, -1):
 		if world.get_micro(mx, my + d, mz) == VoxelDefs.WATER:
 			found = my + d
 			break
@@ -329,8 +331,8 @@ static func roll_check(a: GameAuthority, pid: int, e: Dictionary) -> bool:
 
 ## True when a canoe floats at p: water at least float_m deep and nothing
 ## solid where its hull rides (a bridge deck, a dam, a bank).
-static func floats_at(world: VoxelWorld, p: Vector3, y_hint: float, e: Dictionary = {}) -> bool:
-	var s := surface(world, p.x, p.z, y_hint)
+static func floats_at(world: VoxelWorld, p: Vector3, y_hint: float, e: Dictionary = {}, down := 8) -> bool:
+	var s := surface(world, p.x, p.z, y_hint, false, down)
 	if s == -INF:
 		return false
 	var bed := world.ground_height_at(p.x, p.z, s)
@@ -476,6 +478,7 @@ static func board(a: GameAuthority, pid: int, on: bool) -> Dictionary:
 	if not e.has("rider"):
 		e["rider"] = pid
 		e["moved_m"] = 0.0
+		RiverRuns.forget(e)
 		if seats(e) > 1:
 			how = "You sit at the stern and steer: W and S paddle, A and D turn, Space gets out. Others can sit in front and paddle with you."
 	else:
@@ -516,6 +519,7 @@ static func get_out(a: GameAuthority, pid: int) -> Dictionary:
 		e.erase("paddling")
 	if not e.has("rider"):
 		e.erase("moved_m")
+		RiverRuns.forget(e)
 	settle(a, e)
 	a.entities.changed(int(e["id"]))
 	return {"ok": true, "action": "get_out", "id": int(e["id"])}
@@ -560,6 +564,8 @@ static func follow(a: GameAuthority, pid: int, from: Vector3, to: Vector3) -> bo
 	Rafts.wash(a, e)
 	if roll_check(a, pid, e):
 		return false
+	if RiverRuns.follow(a, e):
+		return false
 	return true
 
 
@@ -590,24 +596,32 @@ static func paddle(a: GameAuthority, pid: int, on: bool) -> Dictionary:
 ## a boat with `turn_accel_dps2` swings into and out of a turn at that rate
 ## instead of all at once (Kyle, 2026-12-26: the hide boat's turns were
 ## "very snappy"); one without it turns at once, as the dugout always has.
-## Returns {pos, heading, speed, grounded, spin}.
+## On a river (RiverRuns; Kyle, 2026-12-28) the bow of a boat nobody paddles or
+## turns swings downstream, a drop is ridden down instead of jumped, no boat
+## goes up a waterfall, and `carry` (the current's push a moment ago) dies away
+## over `carry_s` where the water goes still, so a boat glides on over a small
+## still pool.
+## Returns {pos, heading, speed, grounded, spin, carry}.
 static func step(world: VoxelWorld, e: Dictionary, pos: Vector3, heading: float, speed: float,
-		fwd: float, turn: float, mult: float, delta: float, spin: float = 0.0) -> Dictionary:
+		fwd: float, turn: float, mult: float, delta: float, spin: float = 0.0, carry := Vector2.ZERO) -> Dictionary:
 	var c := cfg(e)
 	var want := turn * deg_to_rad(float(c.get("turn_dps", 70.0)))
 	if c.has("turn_accel_dps2"):
 		spin = move_toward(spin, want, deg_to_rad(float(c["turn_accel_dps2"])) * delta)
 	else:
 		spin = want
+	carry = RiverRuns.push(Swimming.current_at(world, pos) * float(c.get("drift", 0.8)), carry, float(c.get("carry_s", 0.0)), delta)
+	var river := carry != Vector2.ZERO
 	heading = wrapf(heading + spin * delta, -PI, PI)
+	if carry.length() >= RiverRuns.SLOW and fwd == 0.0 and turn == 0.0:
+		heading = RiverRuns.swing(heading, carry, float(c.get("swing_dps", 0.0)), delta)
 	var target := fwd * float(c.get("paddle_mps", 1.6)) * mult
 	if fwd < 0.0:
 		target *= float(c.get("back_mult", 0.5))
 	var rate := float(c.get("accel_mps2", 0.9)) if absf(target) > absf(speed) else float(c.get("glide_mps2", 0.5))
 	speed = move_toward(speed, target, rate * delta)
 	var dir := Vector3(sin(heading), 0.0, cos(heading))
-	var cur := Swimming.current_at(world, pos) * float(c.get("drift", 0.8))
-	var move := dir * speed + Vector3(cur.x, 0.0, cur.y)
+	var move := dir * speed + Vector3(carry.x, 0.0, carry.y)
 	var np := pos + move * delta
 	var grounded := false
 	var hull_y := pos.y - seat_m(e) + float(c.get("draft_m", 0.15))
@@ -617,14 +631,19 @@ static func step(world: VoxelWorld, e: Dictionary, pos: Vector3, heading: float,
 	if move.length() > 0.001:
 		var half := length_of(e) * 0.5
 		var lead := mid + move.normalized() * half
-		if not floats_at(world, lead, hull_y, e) or not floats_at(world, mid, hull_y, e):
+		var down := RiverRuns.LOOK_DOWN if river else 8
+		if not floats_at(world, lead, hull_y, e, down) or not floats_at(world, mid, hull_y, e, down) \
+				or (river and RiverRuns.too_high(world, lead, mid, hull_y)):
 			np = pos
+			carry = Vector2.ZERO
 			speed = 0.0
 			grounded = true
-	var s := surface(world, np.x, np.z, hull_y, true)   # riding the waves at sea
+	var s := surface(world, np.x, np.z, hull_y, true, RiverRuns.LOOK_DOWN if river else 8)   # riding the waves at sea
 	if s != -INF:
 		np.y = s - float(c.get("draft_m", 0.15)) + seat_m(e)
-	return {"pos": np, "heading": heading, "speed": speed, "grounded": grounded, "spin": spin}
+		if river:
+			np.y = RiverRuns.ease_down(pos.y, np.y, delta)
+	return {"pos": np, "heading": heading, "speed": speed, "grounded": grounded, "spin": spin, "carry": carry}
 
 
 ## Where a seated player at `pos` gets out, looking along `look`: the first
@@ -656,14 +675,21 @@ static func exit_spot(world: VoxelWorld, mover: VoxelMover, pos: Vector3, look: 
 ## The box round canoe `e` along its heading (aiming at it, its outline).
 static func aabb(e: Dictionary) -> AABB:
 	var p := place_now(e)
-	var r := float(e.get("radius", cfg(e).get("half_beam_m", 0.3)))
-	if e.has("logs"):
-		r = float(e["radius"]) * float(e["logs"])   # a raft's logs side by side
-	var half := length_of(e) * 0.5
+	var hs := half_size(e)
+	var r := hs.x
+	var half := hs.z
 	var yaw := float(e.get("yaw", 0.0))
 	var ex := absf(cos(yaw)) * r + absf(sin(yaw)) * half
 	var ez := absf(sin(yaw)) * r + absf(cos(yaw)) * half
-	return AABB(p - Vector3(ex, 0, ez), Vector3(2.0 * ex, r * 1.3, 2.0 * ez))
+	return AABB(p - Vector3(ex, 0, ez), Vector3(2.0 * ex, hs.y, 2.0 * ez))
+
+
+## Half its beam, its height and half its length, metres, bow along z.
+static func half_size(e: Dictionary) -> Vector3:
+	var r := float(e.get("radius", cfg(e).get("half_beam_m", 0.3)))
+	if e.has("logs"):
+		r = float(e["radius"]) * float(e["logs"])   # a raft's logs side by side
+	return Vector3(r, r * 1.3, length_of(e) * 0.5)
 
 
 ## Canoes can't be picked up: they're dragged or paddled.

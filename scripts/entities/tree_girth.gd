@@ -35,6 +35,11 @@ static func trunk_of(path: String) -> Dictionary:
 	if cache.has(path):
 		return cache[path]
 	var out := {"c": Vector2.ZERO, "r": 0.0}
+	if VoxelTrees.is_voxel(path):
+		var tr: Array = (VoxelTrees.info(path).get("model", {}) as Dictionary).get("trunk", [0.0, 0.0, 0.0])
+		out = {"c": Vector2(tr[0], tr[1]), "r": float(tr[2])}
+		cache[path] = out
+		return out
 	var mesh := ModelMeshes.merged(path)
 	if mesh != null:
 		var pts := PackedVector2Array()
@@ -115,6 +120,8 @@ static func parts_of(path: String) -> Array:
 
 ## The points of each surface of `path`'s merged mesh as drawn: a girth
 ## path's moved points (worked out once and kept), else the model's own.
+## A voxel tree gives its low trunk alone (VoxelTrees.trunk_points): its crown
+## has too many points to look through, and a cut needs none of them.
 static func positions(path: String) -> Array[PackedVector3Array]:
 	var out: Array[PackedVector3Array] = []
 	if not Engine.has_meta(POS_META):
@@ -122,6 +129,10 @@ static func positions(path: String) -> Array[PackedVector3Array]:
 	var cache: Dictionary = Engine.get_meta(POS_META)
 	if cache.has(path):
 		out.assign(cache[path])
+		return out
+	if VoxelTrees.is_voxel(path):
+		out.append(VoxelTrees.trunk_points(path))
+		cache[path] = out
 		return out
 	var base := base_of(path)
 	var src := ModelMeshes.merged(base)

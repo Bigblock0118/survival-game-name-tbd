@@ -39,6 +39,8 @@ extends RefCounted
 ##   that have given birth are in milk (right-click an empty container or
 ##   one of milk onto them, liquid "milk"); sheep moult in spring and summer
 ##   and E plucks raw wool.
+## - Cattle: kept aurochs grow tamer with hand feeding and over generations
+##   (Cattle; Block, question 333).
 ## - Dogs: a wolf pup fed meat or fish grows tame; a tame wolf is a dog. It
 ##   follows its owner or stays to guard a spot, warns of danger, goes off
 ##   hungry when unfed, and keeps raiders off placed storage near it
@@ -172,14 +174,16 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		return a._fail(pid, "The %s is too quick and wary to catch by hand: try a box trap, or catch its young." % Animals.name_of(e).to_lower())
 	if is_dog(e):
 		return Dogs.command(a, pid, id, e)   # follow or stay (Block, question 95508)
-	if wool_ready(a, e):
-		return pluck(a, pid, id, e)
+	if wool_ready(a, e) and int(e.get("led", -1)) != pid:
+		return WoolPluck.stroke(a, pid, {"kind": "entity", "id": id})   # the next tuft; held, E sweeps over them (FarmHands)
+	if Leading.has_halter(e):
+		return Leading.command(a, pid, id, e)   # lead it or tie it up
 	var item := live_item(e["species"], is_young(e))
 	if item == "" or is_dog(e):
 		a.feedback.emit(pid, "%s: %s." % [name_of(e), describe(e)])
 		return {"ok": true, "action": "inspect"}
 	var st := Quality.make_stack(item, 1)
-	for k in ["fed", "health", "born_h", "tame", "birth_h", "wool_h"]:
+	for k in ["fed", "health", "born_h", "tame", "bred", "coat", "birth_h", "wool_h"]:
 		if e.has(k):
 			st[k] = e[k]
 	st["need_h"] = a.clock.hours
@@ -236,6 +240,10 @@ static func let_out(a: GameAuthority, pid: int, addr: String, target: Dictionary
 	e["wool_h"] = float(st.get("wool_h", a.clock.hours))
 	if st.has("birth_h"):
 		e["birth_h"] = float(st["birth_h"])
+	if st.has("bred"):
+		e["bred"] = float(st["bred"])   # its line's tameness (Cattle)
+	if st.has("coat"):
+		e["coat"] = int(st["coat"])
 	if bool(lv.get("young", false)):
 		e["young"] = true
 	Inventory.remove(inv, addr, 1)
@@ -261,11 +269,13 @@ static func feed(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
 	var portion := float((cfg().get("portions", {}) as Dictionary).get(str(st["item"]), cfg().get("portion", 0.35)))
-	e["fed"] = minf(1.0, float(e.get("fed", 0.0)) + portion)
+	var had := float(e.get("fed", 0.0))
+	e["fed"] = minf(1.0, had + portion * Cattle.portion_mult(e))
 	var msg := "The %s eats the %s." % [nm, ItemDefs.item_name(st["item"]).to_lower()]
 	if e["species"] == "wolf" and not is_dog(e) and (cfg().get("dog", {}).get("tames_with", []) as Array).has(st["item"]):
 		e["tame"] = minf(1.0, float(e.get("tame", 0.0)) + float(cfg()["dog"].get("tame_per_feed", 0.25)))
 		msg += "  It is %s." % ("tame now: your dog" if is_dog(e) else "getting used to you (%d%% tame)" % roundi(100.0 * float(e["tame"])))
+	msg += Cattle.on_fed(e, float(e["fed"]) - had) + Leading.on_fed(e, float(e["fed"]) - had)
 	a.entities.changed(id)
 	a.feedback.emit(pid, msg)
 	return {"ok": true, "action": "feed", "fed": e["fed"], "tame": float(e.get("tame", 0.0))}
@@ -274,6 +284,8 @@ static func feed(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 static func name_of(e: Dictionary) -> String:
 	if is_dog(e):
 		return "Dog"
+	if Cattle.is_cattle(e):
+		return Cattle.name_of(e)
 	var n := Animals.name_of(e)
 	return ("Young " + n.to_lower()) if is_young(e) else n
 
@@ -397,7 +409,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 		_drop_manure(a, e)
 		_add_dung(a, e, h)
 	# Run off when not penned (a dog stays with you).
-	if not bool(pen["closed"]) and not dog:
+	if not bool(pen["closed"]) and not dog and not Leading.tied(e):
 		e["loose_h"] = float(e.get("loose_h", 0.0)) + h
 		if float(e["loose_h"]) >= float(c.get("escape_h", 6.0)):
 			e.erase("kept")
@@ -435,6 +447,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 		a.feedback.emit(int(e.get("owner", 1)), "Your %s died of %s." % [nm, "hunger and thirst" if fed <= 0.0 and not watered else ("hunger" if fed <= 0.0 else "thirst")])
 		return true
 	_make_milk(a, e, h)
+	WoolPluck.step(a, e)
 	# Growing up.
 	if is_young(e):
 		var gd := float(young_cfg(e["species"]).get("grow_days", 6.0))
@@ -458,7 +471,7 @@ static func _breed(a: GameAuthority, id: int, e: Dictionary, pen: Dictionary) ->
 		return
 	var cells: Array = pen["cells"]
 	var inside: Dictionary = pen["inside"]
-	var mates := 0
+	var mates: Array = []
 	var crowd := 0
 	for o in a.entities.typed_shared("animal"):
 		if not is_kept(o) or int(o["id"]) == id:
@@ -468,8 +481,8 @@ static func _breed(a: GameAuthority, id: int, e: Dictionary, pen: Dictionary) ->
 			continue
 		crowd += 1
 		if o["species"] == e["species"] and not is_young(o) and float(o.get("fed", 0.0)) >= 0.5:
-			mates += 1
-	if mates < 1 or (crowd + 2) * int(pen.get("space_per", c.get("space_per", 4))) > cells.size():
+			mates.append(o)
+	if mates.is_empty() or (crowd + 2) * int(pen.get("space_per", Cattle.space_per(e, int(c.get("space_per", 4))))) > cells.size():
 		return
 	e["bred_h"] = a.clock.hours
 	e["birth_h"] = a.clock.hours   # in milk from now (goats and sheep, Q333)
@@ -482,12 +495,13 @@ static func _breed(a: GameAuthority, id: int, e: Dictionary, pen: Dictionary) ->
 	y["born_h"] = a.clock.hours
 	y["need_h"] = a.clock.hours
 	y["hp"] = float(y["hp"]) * 0.3
+	var line := Cattle.on_born(y, e, mates)
 	a.entities.add(y)
 	if FishPonds.is_fish(e):
 		e.erase("birth_h")
 		a.feedback.emit(int(e.get("owner", 1)), "Young %s fry are growing in your pond." % Animals.name_of(e).to_lower())
 		return
-	a.feedback.emit(int(e.get("owner", 1)), "A young %s was born in your pen." % Animals.name_of(e).to_lower())
+	a.feedback.emit(int(e.get("owner", 1)), ("A young %s was born in your pen." % Animals.name_of(e).to_lower()) if line == "" else line)
 
 
 ## Whether a kept fowl is fed and well enough to lay.
@@ -506,6 +520,11 @@ static func step_move(a: GameAuthority, e: Dictionary, dt: float) -> bool:
 	var walk := float(s["walk"]) * (0.6 if is_young(e) else 1.0)
 	if is_dog(e) and Dogs.step_move(a, e, dt):
 		return true   # follows, stays, growls or fights (Dogs)
+	if HerdCalm.standing(a, e):
+		e["state"] = "idle"
+		return true   # hands on it: being milked or plucked
+	if Leading.step_move(a, e, dt):
+		return true   # led on its halter, or back to where it is tied
 	match str(e.get("state", "idle")):
 		"walk":
 			var g: Vector3 = e["goal"]
@@ -532,12 +551,14 @@ static func dog_near(a: GameAuthority, p: Vector3) -> bool:
 
 
 ## The target panel's line for a kept animal.
-static func describe(e: Dictionary) -> String:
+static func describe(e: Dictionary, pid := -1) -> String:
 	var s := "Fed %d%%, health %d%%" % [roundi(100.0 * float(e.get("fed", 0.0))), roundi(float(e.get("health", 0.0)))]
 	if e["species"] == "wolf" and not is_dog(e):
 		s += ", %d%% tame" % roundi(100.0 * float(e.get("tame", 0.0)))
+	s += Cattle.describe(e)
 	if is_dog(e):
 		s += ", " + Dogs.describe(e)
+	s += Leading.describe(pid, e)
 	if float(e.get("milk_l", 0.0)) >= 0.05:
 		s += ", %s of milk waiting" % Units.volume(float(e["milk_l"]))
 	elif in_milk(a_hours(e), e):
@@ -633,7 +654,7 @@ static func _make_milk(a: GameAuthority, e: Dictionary, h: float) -> void:
 	if float(e.get("fed", 0.0)) < float(mc.get("min_fed", 0.5)):
 		return
 	var per_h := float((mc["l_per_day"] as Dictionary)[e["species"]]) / 24.0
-	e["milk_l"] = minf(float(mc.get("max_l", 2.0)), float(e.get("milk_l", 0.0)) + per_h * h)
+	e["milk_l"] = minf(max_milk(e), float(e.get("milk_l", 0.0)) + per_h * h)
 
 
 ## Does right-clicking this item at the target mean milking a kept animal?
@@ -645,33 +666,23 @@ static func wants_milk(a: GameAuthority, item: String, target: Dictionary) -> bo
 		and not is_young(e)
 
 
-## Right-click a container onto a kept goat or sheep: milk it.
-static func milk(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
-	var inv := a.inventory(pid)
-	var st = Inventory.get_slot(inv, addr)
-	var nm := name_of(e).to_lower()
-	if st == null:
-		return a._fail(pid, "")
-	if not a._in_reach(pid, e["pos"]):
-		return a._fail(pid, "Too far away.")
-	if not in_milk(a.clock.hours, e):
-		return a._fail(pid, "The %s has no milk: only one that has had young in your pen gives milk." % nm)
-	var k := Liquids.kind(st)
-	if k != "" and k != "milk":
-		return a._fail(pid, "Empty the %s first: it holds %s." % [ItemDefs.item_name(st["item"]).to_lower(), Liquids.name_of(st)])
+## Milk up to `litres` of `e` into the vessel `st` (HandMilking). What went in.
+static func take_milk(a: GameAuthority, pid: int, id: int, e: Dictionary, st: Dictionary, litres: float) -> float:
 	var have := float(e.get("milk_l", 0.0))
-	if have < 0.05:
-		return a._fail(pid, "The %s has been milked dry. It makes more while it's well fed." % nm)
 	var had := Liquids.amount(st)
-	var got := Liquids.add(st, "milk", have)
+	var want := have if have - litres < 0.05 else minf(have, litres)   # the last drops come with the last squeeze
+	var got := Liquids.add(st, "milk", want)
 	Dairy.on_milked(st, had, got)   # fresh milk shares out the old milk's age (question 420)
-	if got <= 0.0:
-		return a._fail(pid, "The %s is full." % ItemDefs.item_name(st["item"]).to_lower())
 	e["milk_l"] = have - got
 	a.inventory_changed.emit(pid)
 	a.entities.changed(id)
-	a.feedback.emit(pid, "You milk the %s: %s of milk." % [nm, Units.volume(got)])
-	return {"ok": true, "action": "milk", "litres": got}
+	return got
+
+
+## The most milk it carries.
+static func max_milk(e: Dictionary) -> float:
+	var mc := milk_cfg()
+	return float((mc.get("max_l_of", {}) as Dictionary).get(e["species"], mc.get("max_l", 2.0)))
 
 
 static func wool_cfg(species: String) -> Dictionary:
@@ -686,19 +697,6 @@ static func wool_ready(a: GameAuthority, e: Dictionary) -> bool:
 	if not (wc.get("seasons", []) as Array).has(Calendar.season(a.clock.hours)):
 		return false
 	return a.clock.hours - float(e.get("wool_h", e.get("born_h", a.clock.hours))) >= float(wc.get("regrow_days", 60.0)) * 24.0
-
-
-## E on a moulting kept sheep: pluck its loose wool by hand.
-static func pluck(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
-	var wc := wool_cfg(e["species"])
-	var item := str(wc.get("item", "raw_wool"))
-	var n := a.give(pid, item, int(wc.get("count", 4)))
-	if n <= 0:
-		return a._fail(pid, a._room_for(pid, item))
-	e["wool_h"] = a.clock.hours
-	a.entities.changed(id)
-	a.feedback.emit(pid, "The %s is moulting: you pluck %d handfuls of loose wool." % [name_of(e).to_lower(), n])
-	return {"ok": true, "action": "pluck", "item": item, "count": n}
 
 
 # --- live animals carried or stored (Q139) ---------------------------------------
@@ -750,6 +748,8 @@ static func _release(a: GameAuthority, st: Dictionary, pos: Vector3, dead: bool)
 	if bool(lv.get("young", false)):
 		e["young"] = true
 		e["hp"] = float(e["hp"]) * 0.3
+	if st.has("bred"):
+		e["bred"] = float(st["bred"])
 	if dead:
 		a.entities.add(Butchery.make(e))
 		return
@@ -813,3 +813,25 @@ static func step_dropped(a: GameAuthority, id: int, e: Dictionary) -> bool:
 	a.entities.remove(id)
 	_release(a, st, e["pos"], false)
 	return true
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_milk() -> RmbRow:
+	# Milking itself goes by request_farm_work (HandMilking).
+	return RmbRow.make("animal.milk",
+		func(c: RmbClick) -> bool: return Husbandry.wants_milk(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return c.a._fail(c.pid, "Hold right click to squeeze, let go at the mark, then go on.")).at(RmbRow.ANY_ENTITY).sent()
+
+
+static func rmb_feed() -> RmbRow:
+	return RmbRow.make("animal.feed",
+		func(c: RmbClick) -> bool: return Husbandry.wants_feed(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Husbandry.feed(c.a, c.pid, c.id, c.e, c.addr)).at(RmbRow.ANY_ENTITY).sent_when(func(c: RmbClick) -> bool: return Husbandry.wants_feed(c.a, c.item, c.target))
+
+
+static func rmb_let_out() -> RmbRow:
+	return RmbRow.make("animal.let_out",
+		func(c: RmbClick) -> bool: return Husbandry.is_live_item(c.item),
+		func(c: RmbClick) -> Dictionary: return Husbandry.let_out(c.a, c.pid, c.addr, c.target)).sent()

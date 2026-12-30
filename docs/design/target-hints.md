@@ -18,6 +18,10 @@ Block asked for the split on 2026-12-21 (bug-check ranking): same strings, same 
   It asks each system's `rmb...` function in a fixed order, and the first that answers wins (the order is the order the checks always had: more specific first).
   A `rmb...` function returns `null` for "not mine, ask the next one", or an Array (even an empty one) as the answer.
 
+## Craft keys
+
+A row with a fourth element (`CraftKeys`) works a piece and is drawn in the [craft key strip](craft-key-strip.md) instead of the box.
+
 ## Helpers, one per system
 
 | File | Target lines | Right-click lines |
@@ -40,6 +44,18 @@ Block asked for the split on 2026-12-21 (bug-check ranking): same strings, same 
 | `light_hints.gd` | torches and lamps on the ground | lighting, filling, setting down |
 | `liquid_hints.gd` | | weirs, water paint, scraping, tinting, melting fat |
 | `voxel_hints.gd` | the ground, beds, tilled soil | dry stone, quenching hot rock |
+| `row_hints.gd` | | sealing a leak, hollowing a log, mending clothes, lashing a log, warping a loom (each only when `RmbTable` gives it the click) |
+
+## Loose stock in the live target box
+
+`InteractionHints.with_context` names the single portion Q sets down for sticks, raw timber, kindling, birch bark, nettle stalks, raw clay, storage baskets and firewood.
+At a workpiece or storage box the Q line says it sets the portion down in front of the player.
+The targeted action keeps its own line, and a crowded drop still shows the authority's ground-spot refusal.
+
+## Eating, and a click that picks up
+
+With food or a working remedy in hand the box ends with a "Hold RMB" line, whatever a tap would do there (`ItemHints.eat_row`, added in `TargetHints.info`; Block, 2026-12-28), and `RmbHints` gives the tap's own line: laying it down to craft with, putting it in or on.
+At a thing lying on the ground the "RMB" line is the one that picks it up, so what else a right click could do there reads "Shift+RMB"; when the held item works on that thing, its line is "RMB" and picking up is "E" (`RightClick.works_on`).
 
 ## Adding a hint
 
@@ -64,6 +80,7 @@ A building piece or roof covering in hand answers the right-click line from the 
 `Main._target_info` passes `Player.place_ghost()` to `HintCtx.look`; with no preview (the golden looks, or anything that isn't a building piece) the line is worked out as before.
 Whatever answers, the right-click line ends with what C is set to for the held item, such as "(C: flush)", "(C: rafter 1:1)", "(C: level beam)", "(C: 1:1 pitch)", "(C: fitted)" or the paint mark (Block, question 2104, 2026-12-22).
 `Main._target_info` passes `Player.c_settings()` to `HintCtx.look`, and `RmbHints.action` adds it through `CKeyHints.add_to`; `CKeyHints.text` follows the order of `Player._cycle_pitch`, so a new meaning of C goes in both.
+With a light in the off hand C is for the main hand's item when C sets something for it (`CKeyHints.sets`), and otherwise puts the light out.
 See `docs/design/walls-and-openings.md`.
 - Key badges: helpers name the mouse buttons "LMB" and "RMB" ("Hold LMB", "Shift+RMB"), and the HUD spells them out when it draws the badge (`UiStyle.key_words`: "Hold left click", "Right-click"; Block, question 2704, 2026-12-23), so the golden file and the checks that compare badges keep the short names.
 - Build readouts (the building review's round 2, Block's question 95101, 2026-12-27; first draft): a placed beam or rafter's target box says its wood, its span and how much of it the span uses, "Held well", "Near its limit" (from 80% of the span) or "Over its limit" (`BuildHints.run_line`, called from `VoxelHints.fill`; read only, `Beams.why_not` still decides).

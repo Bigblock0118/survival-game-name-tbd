@@ -22,7 +22,7 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
   First draft built (PR 494, merged 2026-12-22): see "Three soil nutrients, crop rotation and weeds" below and `docs/design/farming.md`.
   **Wild grains domesticated by saving seed (decided by Block, question 2215, 2026-12-22: over generations):** seed kept from the best-grown plots carries a line value that rises a little with each sowing.
   As it rises, fewer ears fall off and yields go up; past a threshold the seed becomes the domestic crop (wild einkorn to emmer, wild barley to domestic barley).
-  Not built yet: it needs its own branch.
+  First draft on main (pull request 1024; `Domestication`, `docs/design/farming.md`, questions 102400 to 102402).
 - **Stages 1–2 (Stone Age):**
   - Tend and replant wild patches: roots, tubers and seed from foraged plants. This builds on M4 foraging and regrowth.
   - Clear and loosen ground with a digging stick, then an early wooden hoe.
@@ -57,16 +57,27 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
     **Winter heaps and pen grass (Block, 422 and 423).** First draft on main (pull request 820). Larger heaps rot faster in the cold and grass spreads faster on dunged ground.
     **Manure** drops from kept animals in their pen, and the grass or dirt under a kept animal gains dung (per-block data `dung`, up to 0.4) that goes into the plot's nutrients when tilled, so a moved pen leaves rich ground.
     Fertilizers can now each fade at their own pace (`data/soil.json` "fertilizers": a number, or `add` and `half_h`): wood ash adds 0.15 fading by half in 20 game days, manure 0.25 in 50, compost 0.2 in 40; a plot keeps the mix (`fert_half`).
-    Still not built: rain watering plots.
+    Rain waters open plots (asked for by Block, 2026-12-28): first draft on main (`RainWater`; `docs/design/farming.md`).
     Open: questions 127, 422 and 423.
   - **Three soil nutrients, crop rotation and weeds, first draft built (Block, question 2211, 2026-12-22: three nutrients plus weeds), PR 494, merged 2026-12-22:** a plot keeps nitrogen, phosphorus and potassium (shown as leaf, root and ash strength); each crop feeds mostly on one (grain and nettles nitrogen, flax and dandelions potassium, ramps phosphorus) and its harvest takes most from that one; they come back toward the soil's own level, fastest while the plot lies fallow; fertilizers feed them in their own mix (wood ash potassium, manure nitrogen, bone meal phosphorus, compost all three).
     Weeds come up on a sown plot over days, faster with wild grass round it, slow the crop, and are pulled with E or hoed with a till tool.
     Design: `docs/design/farming.md` (`SoilNutrients`, `Weeds`).
-    Legumes (peas) give a nutrient back through a `fixes` hook when they come; no species uses it yet.
+    Legumes give a nutrient back through a `fixes` hook: peas and lentils do (pull request 1068).
     Answered: questions 2240 to 2245 (`docs/questions/q2240-soil-nutrients-weeds.md`).
     The player sees the three by folk names, leaf strength (nitrogen, `n`), root strength (phosphorus, `p`) and ash strength (potassium, `k`) (decided by Block, question 2240 (b)); pulled or hoed weeds give a weeds item for the compost or goats and sheep (decided by Block, question 2242 (a)); an unsown plot weeds over at half a sown plot's pace and, untended for a season with no crop, goes back to grass (decided by Block, question 2245 (a)): first draft on main (pull request 706); the weeds icon approved by Block (2026-12-24).
     Weed tufts drawn on a weedy plot (decided by Block, question 2243 (a)): first draft on main (pull request 783), its look approved by Block after a preview (2026-12-24).
     A fallow plot regains its strengths at the first draft's pace, half the loss back every 20 game days (asked for by Block, 2026-12-23; speed decided by Block, question 4010 (a)), and weeds over at half a sown plot's pace (decided by Block, question 4011 (a)) (`docs/questions/q4010-fallow-plots.md`).
+- **Peas, lentils and farm flax (asked for by Block, 2026-12-28: crops first, then animals raiding open fields as its own change):** peas and lentils give nitrogen back to their plot, so rotating crops pays; farm flax improves on wild flax through the saved seed lines of pull request 1024.
+  The first pea and lentil seed comes from both wild stands and band camps (decided by Block, question 106800): wild stands in the Stone Age tamed by saving seed, with camps selling ready field seed.
+  The art was looked at and approved by Block (2026-12-28).
+  First draft on main (pull request 1068); questions 106801 open (`docs/questions/q106800-peas-lentils.md`); animals raiding open fields follows below.
+- **Animals raiding open fields (asked for by Block, 2026-12-28; spec picked "Build it as planned", Block, 2026-12-29):** open plots near woodland draw wild deer and boar out after dark, giving fences, hurdles, ditches, farm dogs and night watches a job once a farm grows past a camp patch.
+  Red and roe deer browse a crop back a stage; wild boar root it up and leave turned earth.
+  A closed fence of hurdles, walls or ditches stops both, a brush fence only cuts the odds; someone awake, a fed dog or a lit fire helps, and hunting the deer and boar about lowers it.
+  How it works: [deer and boar in the fields](../design/crop-raiders.md); answers to questions 129301 to 129306 in [q129300-crop-raiders.md](../questions/q129300-crop-raiders.md).
+  First draft on main (pull request 1337); questions 133701 to 133704 as built until a playtest (`docs/questions/q133700-crop-raid-numbers.md`).
+  Left for later: a scarecrow, hares on young greens, animals getting used to a guard.
+  Farm and herd work by hand (sowing, binding sheaves, milking, plucking wool) follows it (Block, 2026-12-29; [hand-work.md](hand-work.md)).
 - **Threshing and winnowing (decided by Block, question 1480, 2026-12-21: beat, then winnow):** ears are beaten on a threshing floor (packed earth, rock, or a hide or mat lying on the ground) with a stick, club or mallet into husked grain and straw, and the husked grain is tossed in a winnowing basket, best in a breeze, into clean grain and chaff; ears no longer grind in the mortar.
   Built on main (`Pounding`; `docs/design/pounding.md`); open questions 1481 to 1484 and 1487 to 1489 (`docs/questions/q1480-threshing-and-crushing.md`).
   Art (icons, ground models, the voxel floors and crushing stone) looked at and approved by Block (2026-12-21) for the next playtest.
@@ -85,7 +96,15 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
       Sheep moult in spring and summer: E on a kept adult plucks 4 raw wool, once every 60 days.
       Raw wool stuffs fur clothing (a stage `alt` with flag `wool`: warmer than grass, keeps most of it wet).
       Goats give a hide tanned like deer (leather, rawhide); sheep give a sheepskin tanned fleece-on into tanned sheepskin (cloak, foot wraps, mitts, hat) with 2 raw wool pulled off while scraping.
-      Aurochs tamed over generations come later, once aurochs exist.
+      **Cattle from aurochs (asked for by Block, 2026-12-28, on a card: "Cattle first"; question 333):** the first animals that carry and pull are cattle, bred from the wildwood's aurochs, in four steps.
+      Step one, first draft on main (pull request 1064; `Cattle`; `docs/design/cattle.md`): aurochs can be fed, driven into pens and pits (Block, question 1323 (c)) and bred, and a kept herd grows tamer each generation until it is cattle, which give milk.
+      Feeding by hand tames an animal part way and its calves start where the parents got to (decided by Block, question 106401 (a), 2026-12-28).
+      Step two, first draft on main (pull request 1101; `Leading`, `Draft`; `docs/design/draft-animals.md`): a halter and a yoke, leading an animal, and an ox that pulls the plank sledge.
+      An animal tied up on its halter stays put outside a pen, and goats and sheep take the halter once hand fed a little (decided by Block, questions 110101 (a) and 110102 (a), 2026-12-28).
+      The rope halter is made in the Stone Age and leads animals early; the carved yoke, and so pulling, needs copper tools (decided by Block, question 106403 (a), 2026-12-28).
+      The yoke is made so the animal-powered whim (question 100805), a cart and a plough can use it later.
+      Step three, first draft on main (pull request 1112; `Packs`; `docs/design/draft-animals.md`): a pack saddle with two baskets, so a led cow carries goods over rough ground where a sledge drags badly; after the sledge and before carts (decided by Block, question 106404 (a), 2026-12-28).
+      Step four, first draft on main (pull request 1112; `Carts`; `docs/design/draft-animals.md`): carts pulled by oxen, a bronze age landmark, "so roads become worth building" (decided by Block, 2026-12-28; `later-ages.md`).
       **Driving grown goats and sheep (Block, question 421, 2026-12-18; first draft, branch `claude/project-thread-d7t0ds`):** drive fences now turn goats and sheep; a wild grown one shut in a closed pen (6 or more cells, 6 or more fence, hurdle or wall pieces round it) becomes your kept animal, and so does the rest of its herd in there; a pit with two fence arms meeting at it can catch one, and E hauls it out alive (`Herding`).
       **A pit takes one or two herd members, not a whole herd (Block, question 1324, 2026-12-21; branch `claude/project-thread-6kltav`):** `pit_take` [1, 2], and E hauls them all out alive.
       **Milk keeping (Block, question 420 (a), 2026-12-18): milk sours over a day or two into soured milk, then curds and cheese keep it.**

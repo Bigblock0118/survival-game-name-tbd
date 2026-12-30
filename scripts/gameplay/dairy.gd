@@ -102,11 +102,11 @@ static func step_all(a: GameAuthority, hours: float, placed := true) -> void:
 	var now := a.clock.hours
 	for pid in a.players:
 		var held := []
-		for pair in Inventory.stacks(a.inventory(pid)):
-			if FoodLiquids.cool(a, pair[1], a.players[pid]["pos"], hours, pid):
+		for st in CarriedStacks.all(a.inventory(pid)):
+			if FoodLiquids.cool(a, st, a.players[pid]["pos"], hours, pid):
 				a.inventory_changed.emit(pid)
-			if ages(pair[1]):
-				held.append(pair[1])
+			if ages(st):
+				held.append(st)
 		if held.is_empty():
 			continue
 		var lat := Climate.latitude_at(a.world, a.players[pid]["pos"])   # the air where the carrier is
@@ -281,3 +281,20 @@ static func on_milked(st: Dictionary, had: float, got: float) -> void:
 	if not st.has(AGE_KEY) or got <= 0.0:
 		return
 	st[AGE_KEY] = float(st[AGE_KEY]) * had / maxf(had + got, 0.0001)
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_fire() -> RmbRow:
+	# Curds strained out of the pot (question 420).
+	return RmbRow.make("dairy.pot",
+		func(c: RmbClick) -> bool: return Dairy.wants(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return Dairy.strain(c.a, c.pid, c.id, c.e, c.addr)).at("fire")
+
+
+static func rmb_vessel() -> RmbRow:
+	# Curds strained out of curdled milk (question 420).
+	return RmbRow.make("dairy.strain",
+		func(c: RmbClick) -> bool: return Dairy.wants(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return Dairy.strain(c.a, c.pid, c.id, c.e, c.addr)).at("vessel")

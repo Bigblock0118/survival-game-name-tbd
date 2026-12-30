@@ -203,7 +203,7 @@ Rain comes with weather.)
   Faster than a drill but needs pyrite, a rarer find (a new stone, found in outcrops).
   It pairs with the amadou ember-catcher (tall grass, PR 19).
   Neanderthals made fire this way about 50,000 years ago: flint hand axes from French sites carry the wear of striking pyrite ([Leiden University](https://www.universiteitleiden.nl/en/news/2018/07/neanderthals-could-make-fire)).
-  - **Built (first draft, `Sparks`):** pyrite nodules lie at the grassy foot of the limestone hill, rarer than ochre, dug with a digging stick (1 nodule; another shows after 30 game days).
+  - **Built (first draft, `Sparks`):** pyrite nodules lie on the bare rock of the limestone hill (see "Ochre and pyrite on stone" below), rarer than ochre, dug with a digging stick (1 nodule; another shows after 30 game days).
     Hold the nodule on the hotbar and hold LMB on laid tinder, carrying a flint or chert striker (sharp flake, nodule, core or hand axe).
     Without amadou, only tinder at least 90% dry catches (dried birch bark or grass): 11 strikes on dry bark, about 4 s against 12 s for a fire drill.
     Carrying amadou, the sparks catch on it first: any tinder, half the strikes, one amadou used.
@@ -237,7 +237,11 @@ Rain comes with weather.)
     The hafted axe has a new optional step between seating and binding: glue the head with 1 pitch, a x1.08 quality modifier.
     Optional steps (a new `optional` stage flag) are skipped when you don't have what they use.
     The amounts, regrowth and bonus are first-draft choices, open to change.
-  - **Ochre in the glue (decided by Block).** **Built (first draft):** red ochre seams lie at the grassy foot of the limestone hill.
+  - **Ochre in the glue (decided by Block).** **Built (first draft):** red ochre seams lie on the bare rock of the limestone hill.
+    **Ochre and pyrite on stone (decided by Kyle, 2026-12-28):** both deposits lie on stone, not on the grass round the hill as first built.
+    First draft on main (pull request 1048), with voxel models for both.
+    **Flat to the rock (decided by Kyle, 2026-12-28):** the first models, from Kyle's art pack, were mounds, so both are now thin patches in the stone, 3 cm high at most, and a dug-out one leaves a faint stain.
+    About as many lie on the map as before (densities raised for the smaller ground), and a cave's ochre seams keep off its clay patches.
     They are dug like roots: 2 lumps, and the seam shows more after 20 game days.
     Pound the lumps to ochre powder in the mortar.
     Ochre pitch is spruce resin warmed by the embers with ochre powder stirred in, and it makes 2.
@@ -420,7 +424,7 @@ First draft built (rules in `PlantGrowth` and `PlantPlacement`, numbers in `data
 - **Growth stages:** every wild plant patch grows over game time from when it was picked (or sown young by world generation) through its stages: nettle, ramps, reeds and rushes young, grown, flowering; dandelion young, grown, flowering, seeding; cattail shoot, young, grown, flowering; hazel and willow coppice cut, young, grown.
   It grows taller as it goes.
   It can be gathered once grown, so regrow times are unchanged.
-  Sphagnum, acorns, ochre and pyrite have looks but no stages.
+  Sphagnum and acorns have looks but no stages; ochre and pyrite are either whole or dug out.
 - **Until seasons exist:** a grown patch goes round its later stages (flowering, seeding, back to plain leaf) every couple of weeks of game time (`cycle`); **with seasons built (first draft), the months drive it instead:** a grown patch shows flowering or seeding only in its months (`months` in `data/climate.json` "plants", or a species' own), otherwise plain leaf; growth stops in winter.
   A fixed climate (tests) keeps the old cycle (question 66).
 - **A new world** starts with a mix: about a fifth of patches young (not yet ready to gather), the rest grown and at different points of their cycle.
@@ -535,6 +539,7 @@ The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, a
 - **M5, building:** reeds and rushes at the stream, with grass, for thatch, mats and baskets; sphagnum moss to chink gaps between logs in walls; clubmoss and bracken fern as bedding and thatch; mullein stalks dipped in fat or resin as torches, and rush lights (rush pith soaked in fat), for M5 lighting.
 - **Farming:** bracken ash as fertilizer, beside wood ash.
 - **Early healing remedies (asked for by Block, 2026-12-17/18): first draft built on `claude/project-thread-mz7jq9`.** Block chose **remedies only**: no new injuries (no bleeding or wound states); each remedy gives health back faster than resting.
+  Block kept it so when asked about wounds to clean, dress and bandage (2026-12-29).
   **Timing (decided by Block):** quick items give less health over 1 to 2 real seconds, slower items give more over 30 seconds to a minute (in game time: 1 game minute, and 10 to 30 game minutes).
   Built (`Remedies`, items with a `remedy` block in `data/items.json`, numbers in `data/survival.json` "remedies"): **yarrow** (new meadow plant, white flat-topped flowers) and **broadleaf plantain** (new plant on damp grass near water) give leaves that are quick poultices (8 and 6 health in a moment); a **moss dressing** (2 sphagnum, 1 cordage) gives 25 over about 40 seconds; a **resin salve** (spruce resin warmed with fat or tallow by a fire) gives 35 over about a minute; better-made dressings and salves give a little more (quality x0.8 to x1.2), and at most 50 health can be waiting at once.
   **Willow bark** (2 more with every willow cut) is chewed to ease the Unwell and Sick penalties for 8 game hours, never Gravely ill and without healing.

@@ -5,8 +5,8 @@ extends RefCounted
 ## in five or six materials, so a herd in view made hundreds of draws at Low
 ## (309 for 59 animals in the census view). Past FAR_M the parts are hidden
 ## and the animal is drawn from this mesh instead: its parts joined in their
-## rest pose, one surface per material. The mesh is built once per species
-## and age (the models vary by nothing else) and shared by every animal of it,
+## rest pose, one surface per material. The mesh is built once per species,
+## age, coat and gear (AnimalModels.look_key: the models vary by nothing else) and shared by every animal of it,
 ## so the renderer draws them together, and so are its materials: parts that
 ## differ only by colour share one (question 1712), so a goose is 6 surfaces,
 ## not 10.
@@ -21,10 +21,25 @@ extends RefCounted
 
 const FAR_M := 30.0        # past this from the camera an animal is drawn joined
 const BACK_M := 27.0       # and nearer than this it gets its parts back (no flicker at the edge)
+## One that came out of the woods to a field or a store (WalkIns) is watched from
+## afar: it keeps its walk and its lowered head this far (Block, 2026-12-29, on
+## the crop raids: "looked good other than animals not having animations").
+const WATCHED_M := 64.0
+const WATCHED_BACK_M := 60.0
 const META := "survival_animal_far"
 const BAKED_SHADER := "res://scripts/entities/surface_baked.gdshader"
 const CUSTOM_FORMAT := (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) \
 	| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)
+
+
+## How far from the camera animal `e`, drawn by node `n`, keeps its moving parts;
+## `far`: it is drawn joined now.
+static func parts_m(n: Node3D, e: Dictionary, far: bool) -> float:
+	if e.has("walk_in") and not n.has_meta("watched"):
+		n.set_meta("watched", true)   # and on its way back
+	if n.has_meta("watched"):
+		return WATCHED_BACK_M if far else WATCHED_M
+	return BACK_M if far else FAR_M
 
 
 ## The shared joined mesh for a live animal (by species and whether it is
@@ -34,8 +49,10 @@ static func mesh_for(e: Dictionary) -> Mesh:
 	var sp := String(e.get("species", ""))
 	if not AnimalModels.has_model(sp):
 		return null
+	if SeaModels.has(sp):
+		return SeaModels.far_mesh(LandModels.look(e))   # made ahead, in bigger voxels
 	var cache := _cache()
-	var key := "%s|%s" % [sp, Husbandry.is_young(e)]
+	var key := AnimalModels.look_key(e)
 	if cache.has(key):
 		return cache[key]
 	var model := AnimalModels.build(e)
@@ -139,7 +156,7 @@ static func _add_part(mesh: Mesh, src: Material, xf: Transform3D, groups: Dictio
 ## Whether a part's material is a flat colour (no texture): a plain
 ## StandardMaterial3D, or the textured shader with no texture layer.
 static func is_flat(src: Material) -> bool:
-	return not src is ShaderMaterial or float((src as ShaderMaterial).get_shader_parameter("layer")) < 0.0
+	return AnimalModels.is_glass(src) or not src is ShaderMaterial or float((src as ShaderMaterial).get_shader_parameter("layer")) < 0.0
 
 
 ## What a part's vertices carry in CUSTOM2 for the shared material: a
@@ -149,7 +166,9 @@ static func is_flat(src: Material) -> bool:
 static func vertex_colour(src: Material) -> Color:
 	var c := Color.WHITE
 	var rough := 1.0
-	if src is StandardMaterial3D:
+	if AnimalModels.is_glass(src):
+		pass   # its own material carries its colour (far_material)
+	elif src is StandardMaterial3D:
 		c = (src as StandardMaterial3D).albedo_color
 		rough = (src as StandardMaterial3D).roughness
 	elif src is ShaderMaterial:
@@ -165,6 +184,8 @@ static func vertex_colour(src: Material) -> Color:
 ## every flat colour, and one per texture layer and repeat (the parts' tints
 ## ride on the vertices, `vertex_colour`), all on the baked shader.
 static func far_material(src: Material) -> Material:
+	if AnimalModels.is_glass(src):
+		return src   # a jellyfish stays see-through and fades by the water over it
 	var cache := _cache()
 	var ck := "flat"
 	var s: ShaderMaterial = null

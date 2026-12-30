@@ -1,0 +1,4 @@
+{"tips": {
+"ash_marked": {"page": "ash_marked", "when": {"aim_entity": ["bandit"]}, "text": "The ash-marked want your goods, not your life. Make for a band's camp, or fight them off with LMB."},
+"band_quarrels": {"page": "band_quarrels", "when": {"aim_entity": ["person"]}, "text": "Strike one of a band's people and the whole camp turns on you, and their trust falls. Trade with E instead."}
+}}

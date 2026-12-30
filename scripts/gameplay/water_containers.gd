@@ -41,6 +41,8 @@ static func fill(a: GameAuthority, pid: int, addr: String, target: Dictionary) -
 	var mc: Vector3i = target.get("micro", Vector3i.ZERO)
 	if a.world.get_micro(mc.x, mc.y, mc.z) != VoxelDefs.WATER:
 		return a._fail(pid, "There's no water there.")
+	if not Sea.water_left(a.world, mc.x, mc.y, mc.z):
+		return a._fail(pid, "The tide has gone out there.")
 	if not a._in_reach(pid, GameAuthority.micro_center(mc)):
 		return a._fail(pid, "Too far away.")
 	if JarLids.has_lid(st):
@@ -106,16 +108,37 @@ static func drink(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		return a._fail(pid, "You're not thirsty.")
 	var unsafe := bool(st.get("unsafe", false))
 	var sip := minf(sip_l(), water_l(st))
+	# Honey Meadwort keeps its liquid id while it ferments. Berry
+	# Meadwort only gets its final id when the must is ready.
+	var kind := Liquids.kind(st)
+	var ease := float(Liquids.defs().get(kind, {}).get("eases_h", 0.0))
 	var brew := Bees.sip_extra(a, v, st, sip)
 	var food := Liquids.sip_kcal(a, v, st, sip)
+	var message := brew if brew != "" else food
+	if ease > 0.0 and (kind != "meadwort" or Bees.is_mead(a, st)):
+		v["eased_h"] = maxf(float(v.get("eased_h", 0.0)), ease)
+		message += " The meadowsweet eases your aches."
 	st["water_l"] = maxf(0.0, water_l(st) - sip_l())
 	if water_l(st) <= 0.0001:
 		Liquids.empty(st)
 	Survival.drink(v)
-	if brew != "":
-		a.feedback.emit(pid, brew)
-	elif food != "":
-		a.feedback.emit(pid, food)
+	if message != "":
+		a.feedback.emit(pid, message)
 	UnsafeWater.sip(v, unsafe)   # any sickness shows hours later (question 2024)
 	a.inventory_changed.emit(pid)
 	return {"ok": true, "action": "drink", "water": float(v["water"]), "left_l": water_l(st), "position": a.players[pid]["pos"]}
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_fill() -> RmbRow:
+	return RmbRow.make("water.fill",
+		func(c: RmbClick) -> bool: return WaterContainers.holds_water(c.item) and c.kind == "water",
+		func(c: RmbClick) -> Dictionary: return WaterContainers.fill(c.a, c.pid, c.addr, c.target))
+
+
+static func rmb_drink() -> RmbRow:
+	return RmbRow.make("water.drink",
+		func(c: RmbClick) -> bool: return WaterContainers.holds_water(c.item),
+		func(c: RmbClick) -> Dictionary: return WaterContainers.drink(c.a, c.pid, c.addr)).sent()

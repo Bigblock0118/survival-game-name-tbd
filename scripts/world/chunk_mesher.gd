@@ -44,7 +44,35 @@ const CS := 0.5   # cell size
 ## +x-z, -x-z.
 const EDGE_NB := [1, -1, 18, -18, 19, 17, -17, -19]
 const AIR := 0
+## Corner shading (voxel ambient occlusion; Block, 2026-12-28): what a face's
+## corner is multiplied by with 3, 2, 1 or 0 of the three cells that crowd it
+## in front of the face solid (two solid sides shut the corner whatever lies
+## between them), as drawn (sRGB, like SHADE).
+const CORNER_SHADE: Array[float] = [0.42, 0.60, 0.80, 1.0]
+const CORNER_OPEN := 0xFF   # all four corners at level 3, two bits each
+## Per face direction, the pad steps along the face so that its four corners
+## (CORNERS) come in the order (0, 0), (1, 0), (1, 1), (0, 1) of (u, v).
+const FACE_U := [18, 324, 1, 18, 324, 1]
+const FACE_V := [324, 18, 18, 1, 1, 324]
+## The same two steps from cell to cell inside a block, and the first of the
+## four cells of the block in front that touch the face.
+const CELL_U := [2, 4, 1, 2, 4, 1]
+const CELL_V := [4, 2, 2, 1, 1, 4]
+const CELL_NEAR := [0, 1, 0, 4, 0, 2]
+## The chunks round a chunk that touch it only along a level edge or at a
+## corner (above and below its sides): the snapshot carries their blocks for
+## the corner shading ("nround", `VoxelWorld._round_blocks`).
+const ROUND := [
+	Vector3i(1, 1, 0), Vector3i(-1, 1, 0), Vector3i(0, 1, 1), Vector3i(0, 1, -1),
+	Vector3i(1, -1, 0), Vector3i(-1, -1, 0), Vector3i(0, -1, 1), Vector3i(0, -1, -1),
+	Vector3i(1, 1, 1), Vector3i(-1, 1, 1), Vector3i(1, 1, -1), Vector3i(-1, 1, -1),
+	Vector3i(1, -1, 1), Vector3i(-1, -1, 1), Vector3i(1, -1, -1), Vector3i(-1, -1, -1),
+]
+const ROUND_EDGES := 8   # the first ones touch along an edge (16 blocks), the rest at a corner (1)
 const BEDROCK := 1
+const GRASS := 6      # VoxelDefs.GRASS and CUT_SOD (literals: this runs on worker threads)
+const CUT_SOD := 18
+const STRIP := 0.25   # metres deep the earth strip under a roof on the ground is (_ground_strip)
 const WATER := 10
 const SUBDIV := 255
 const STEP_REACH := 1   # BlockRegistry.STEP_REACH (a literal: this runs on worker threads)
@@ -77,25 +105,33 @@ static func _face(d: int) -> int:
 ## Vertex colour: face shade only on a textured face (the texture and its
 ## look variants carry the colour, so neighbouring blocks of one material
 ## match; a per-block brightness tint there showed as a patchwork of light
-## and dark squares on open ground: Kyle, 2026-12-21); the material's flat
+## and dark squares on open ground: Kyle, 2026-12-21; only a wooden block's
+## state carries a tint, its wood's colour); the material's flat
 ## colour with shade and the per-block tint on an untextured one.
 static func _col(colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array,
 		m: int, d: int, tint: float) -> Color:
 	if tex[m * BlockTextures.STRIDE + _face(d) * 2 + 1] > 0:
 		var s: float = shade[d]
+		var wt: int = tex[m * BlockTextures.STRIDE + BlockTextures.TINT_AT + _face(d)]
+		if wt != 0:   # a wooden block takes its wood's colour (BlockTextures._wood_looks)
+			return Color(s * float((wt >> 16) & 255) / 255.0, s * float((wt >> 8) & 255) / 255.0, s * float(wt & 255) / 255.0, 1.0)
 		return Color(s, s, s, 1.0)
 	var k: float = shade[d] * tint
 	var c: Color = colors[m if d == 2 else side_as[m]]
 	return Color(c.r * k, c.g * k, c.b * k, 1.0)
 
 
-## Texture-array layer for face d of material m; h picks the variant (per block).
+## Texture-array layer for face d of material m; h picks the variant (per
+## block). The part after the point is the face's look for the block shader,
+## in 32nds (BlockTextures.LOOK_*): 1 natural ground, 2 stone, and 4 times one
+## of eight turns for a picture that may lie any way round.
 static func _layer(tex: PackedInt32Array, m: int, d: int, h: int) -> float:
 	var i: int = m * BlockTextures.STRIDE + _face(d) * 2
 	var n: int = tex[i + 1]
 	if n <= 0:
 		return 0.0
-	return float(tex[i] + h % n)
+	var look: int = tex[m * BlockTextures.STRIDE + BlockTextures.LOOK_AT + _face(d)]
+	return float(tex[i] + h % n) + float((look & 3) + (((h >> 8) & 7) * 4 if look & BlockTextures.LOOK_TURN else 0)) / 32.0
 
 
 ## Path edges (trails; Block, 2026-12-20): the wear (`worn` in blocks.json:
@@ -354,6 +390,23 @@ static func _mark_surge(wv: PackedVector3Array, wn: PackedVector3Array, wc: Pack
 				wc[k].r = clampf(float(Basins.SEA_LEVEL + over - bed) / WATER_OWN, 0.0, 1.0)
 
 
+## Mark a tide pool's water in the colour's blue, so the shader keeps it at its
+## own level whatever the tide. `pools` has 1 for each pool column of the
+## chunk (TidePools.mesh_input; empty with none). The flow map can't be
+## trusted with it: it is read smoothed, so a cliff beside a pool drew the
+## pool down, and after a fast trip the pools past its edge were taken for the
+## sea and stood empty at low tide (Kyle, 2026-12-28).
+static func _mark_pools(wv: PackedVector3Array, wn: PackedVector3Array, wc: PackedColorArray, pools: PackedByteArray, wy0: int) -> void:
+	if pools.is_empty():
+		return
+	for q in range(0, wv.size(), 4):
+		var mid: Vector3 = (wv[q] + wv[q + 1] + wv[q + 2] + wv[q + 3]) * 0.25 - wn[q] * 0.25
+		if wy0 + floori(mid.y) > Basins.SEA_LEVEL or pools[clampi(floori(mid.x), 0, 15) + clampi(floori(mid.z), 0, 15) * 16] == 0:
+			continue
+		for k in range(q, q + 4):
+			wc[k].b = 1.0
+
+
 ## _water_corner for a surge's water `over` blocks over the sea's top one: a
 ## column with air there and the sea under it counts as the sea, up to the
 ## same level.
@@ -507,9 +560,12 @@ static func _water_cells(wv: PackedVector3Array, wn: PackedVector3Array, wc: Pac
 					_curtain(wv, wn, wc, wu, wi, corners, normals, bpos, cx, cy, cz, d, fall, water_col)
 
 
+## One square face. `code`: its corner shading (_corner_code). A shaded one is
+## split along its brighter diagonal, so a dark corner fades the same way
+## whichever way the square lies.
 static func _quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array, ii: PackedInt32Array,
 		corners: PackedVector3Array, normals: PackedVector3Array, origin: Vector3, s: float, d: int, col: Color, layer: float,
-		voff := 0.0) -> void:
+		voff := 0.0, code := CORNER_OPEN) -> void:
 	var base := vv.size()
 	var nrm: Vector3 = normals[d]
 	var k0 := d * 4
@@ -521,21 +577,124 @@ static func _quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColo
 	nn.append(nrm)
 	nn.append(nrm)
 	nn.append(nrm)
-	cc.append(col)
-	cc.append(col)
-	cc.append(col)
-	cc.append(col)
 	var uv := Vector2(layer, voff)
 	uu.append(uv)
 	uu.append(uv)
 	uu.append(uv)
 	uu.append(uv)
+	if code == CORNER_OPEN:
+		cc.append(col)
+		cc.append(col)
+		cc.append(col)
+		cc.append(col)
+	else:
+		var a := col.a
+		cc.append(Color(col * CORNER_SHADE[code & 3], a))
+		cc.append(Color(col * CORNER_SHADE[(code >> 2) & 3], a))
+		cc.append(Color(col * CORNER_SHADE[(code >> 4) & 3], a))
+		cc.append(Color(col * CORNER_SHADE[code >> 6], a))
+		if (code & 3) + ((code >> 4) & 3) < ((code >> 2) & 3) + (code >> 6):
+			ii.append(base + 1)
+			ii.append(base + 2)
+			ii.append(base + 3)
+			ii.append(base + 1)
+			ii.append(base + 3)
+			ii.append(base)
+			return
 	ii.append(base)
 	ii.append(base + 1)
 	ii.append(base + 2)
 	ii.append(base)
 	ii.append(base + 2)
 	ii.append(base + 3)
+
+
+## Corner shading ---------------------------------------------------------------
+## A corner is darker the more of the three cells round it, in the layer in
+## front of its face, are solid ground: crevices, the foot of a step, under an
+## overhang and the corners of a room. It goes into the vertex colour's red,
+## green and blue (the alpha is the daylight underground), so it costs the
+## graphics card nothing. Solid means a full or half block (`occ`: 0 open, 1
+## solid, 2 a subdivided block) or a cell of a subdivided one (`bits`: a bit a
+## cell, 0 for every other block); shapes, pieces and trees aren't in it.
+## Corner levels are packed two bits a corner in the order of CORNERS, 3 open
+## to 0 shut.
+
+## The corner levels of a whole block's face whose eight neighbours in front
+## (`l`eft, `r`ight, `d`own, `u`p and the four corners between) are whole
+## blocks or open: every solid one takes a level off the corners it touches,
+## and two sides that meet shut theirs.
+static func _corner_code(l: int, r: int, d: int, u: int, ld: int, rd: int, ru: int, lu: int) -> int:
+	return CORNER_OPEN - l * 65 - r * 20 - d * 5 - u * 80 - (ld | l & d) - (rd | r & d) * 4 - (ru | r & u) * 16 - (lu | l & u) * 64
+
+
+## The same where some of the eight are half blocks or dug: only the cells
+## that touch the corner count. `q` is the block in front, `near` the first of
+## its cells that touch the face, `su` and `sv` the steps between its cells.
+static func _corner_blocks(pad: PackedInt32Array, occ: PackedByteArray, bits: PackedByteArray,
+		q: int, fu: int, fv: int, near: int, su: int, sv: int) -> int:
+	var a: int = q - fu
+	var b: int = q + fu
+	var ml: int = (bits[a] if occ[pad[a]] == 2 else occ[pad[a]] * 255) >> near
+	var mr: int = (bits[b] if occ[pad[b]] == 2 else occ[pad[b]] * 255) >> near
+	a = q - fv
+	b = q + fv
+	var md: int = (bits[a] if occ[pad[a]] == 2 else occ[pad[a]] * 255) >> near
+	var mu: int = (bits[b] if occ[pad[b]] == 2 else occ[pad[b]] * 255) >> near
+	a -= fu
+	b += fu
+	var mld: int = (bits[a] if occ[pad[a]] == 2 else occ[pad[a]] * 255) >> near
+	var mru: int = (bits[b] if occ[pad[b]] == 2 else occ[pad[b]] * 255) >> near
+	a = q + fu - fv
+	b = q - fu + fv
+	var mrd: int = (bits[a] if occ[pad[a]] == 2 else occ[pad[a]] * 255) >> near
+	var mlu: int = (bits[b] if occ[pad[b]] == 2 else occ[pad[b]] * 255) >> near
+	var suv := su + sv
+	var l0: int = (ml >> su) & 1
+	var l1: int = (ml >> suv) & 1
+	var r0: int = mr & 1
+	var r1: int = (mr >> sv) & 1
+	var d0: int = (md >> sv) & 1
+	var d1: int = (md >> suv) & 1
+	var u0: int = mu & 1
+	var u1: int = (mu >> su) & 1
+	return CORNER_OPEN - l0 - d0 - ((mld >> suv) & 1 | l0 & d0) - (r0 + d1 + ((mrd >> sv) & 1 | r0 & d1)) * 4 \
+		- (r1 + u1 + (mru & 1 | r1 & u1)) * 16 - (l1 + u0 + ((mlu >> su) & 1 | l1 & u0)) * 64
+
+
+## The corner levels of a half-metre face: `q` the block its front cell is in,
+## (u, v) that cell's place in it along the face, 0 or 1.
+static func _corner_cell(pad: PackedInt32Array, occ: PackedByteArray, bits: PackedByteArray,
+		q: int, fu: int, fv: int, near: int, su: int, sv: int, u: int, v: int) -> int:
+	var qu: int = q + (fu if u == 1 else -fu)
+	var qv: int = q + (fv if v == 1 else -fv)
+	var qd: int = qu + qv - q
+	var m0: int = bits[q] if occ[pad[q]] == 2 else occ[pad[q]] * 255
+	var mu: int = bits[qu] if occ[pad[qu]] == 2 else occ[pad[qu]] * 255
+	var mv: int = bits[qv] if occ[pad[qv]] == 2 else occ[pad[qv]] * 255
+	var md: int = bits[qd] if occ[pad[qd]] == 2 else occ[pad[qd]] * 255
+	if m0 | mu | mv | md == 0:
+		return CORNER_OPEN
+	# The cell beside it along u, along v and across the corner: each once in
+	# its own block and once in the next one.
+	var au := near + (1 - u) * su + v * sv
+	var av := near + u * su + (1 - v) * sv
+	var ad := near + (1 - u) * su + (1 - v) * sv
+	var ui: int = (m0 >> au) & 1
+	var uo: int = (mu >> au) & 1
+	var vi: int = (m0 >> av) & 1
+	var vo: int = (mv >> av) & 1
+	var ii: int = (m0 >> ad) & 1
+	var oi: int = (mu >> ad) & 1
+	var io: int = (mv >> ad) & 1
+	var oo: int = (md >> ad) & 1
+	if u == 0:
+		if v == 0:
+			return _corner_code(uo, ui, vo, vi, oo, io, ii, oi)
+		return _corner_code(uo, ui, vi, vo, oi, ii, io, oo)
+	if v == 0:
+		return _corner_code(ui, uo, vo, vi, io, oo, oi, ii)
+	return _corner_code(ui, uo, vi, vo, ii, oi, oo, io)
 
 
 ## Faces of a shape block's boxes. A face on the block's boundary is hidden
@@ -589,6 +748,62 @@ static func _shape_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 			ii.append(base + 3)
 
 
+## Faces of a built piece that fills its block (a plank, log or brick wall),
+## shaded at the corners like ground. `reach`: it stands on a half-height step
+## and its foot fills the half metre down to it (`_step_mode`).
+static func _wall_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
+		ii: PackedInt32Array, corners: PackedVector3Array, normals: PackedVector3Array, pad: PackedInt32Array,
+		coff: PackedInt32Array, cells: PackedInt32Array, op: PackedByteArray, occ: PackedByteArray, bits: PackedByteArray,
+		off: PackedInt32Array, p: int, m: int, bpos: Vector3, colors: PackedColorArray, side_as: PackedInt32Array,
+		shade: PackedFloat32Array, tex: PackedInt32Array, tint: float, h: int, reach: bool) -> void:
+	for d in 6:
+		if d == 3 and reach:
+			continue   # resting on the step's ground, which hides it
+		var q: int = p + off[d]
+		var col := _col(colors, side_as, shade, tex, m, d, tint)
+		var layer := _layer(tex, m, d, h)
+		if op[pad[q]] != 1:
+			_quad(vv, nn, cc, uu, ii, corners, normals, bpos, 1.0, d, col, layer, 0.0,
+				_corner_blocks(pad, occ, bits, q, FACE_U[d], FACE_V[d], CELL_NEAR[d], CELL_U[d], CELL_V[d]))
+		if not reach or d == 2:
+			continue
+		q -= P2
+		if op[pad[q]] == 1:
+			continue
+		for a in 2:
+			# The foot's half-metre cell in this block, its place along the face
+			# (u, v), and the cell in front of it.
+			var fx := (1 if d == 0 else 0) if d < 2 else a
+			var fz := (1 if d == 4 else 0) if d > 3 else a
+			if pad[q] == SUBDIV and op[cells[coff[q] + (1 - fx if d < 2 else fx) + (1 - fz if d > 3 else fz) * 2 + 4]] == 1:
+				continue
+			_quad(vv, nn, cc, uu, ii, corners, normals, bpos + Vector3(fx * CS, -CS, fz * CS), CS, d, col, layer, 0.0,
+				_corner_cell(pad, occ, bits, q, FACE_U[d], FACE_V[d], CELL_NEAR[d], CELL_U[d], CELL_V[d],
+				a if d == 0 or d == 5 else 1, 1 if d == 0 or d == 5 else a))
+
+
+## The feet of built walls that reach down to a half-height step fill the upper
+## half of the step's block: marked in `bits`, so they shade the corners of the
+## ground beside them. A chunk with no such wall in its palettes is passed over.
+static func _wall_feet(snap: Dictionary, pad: PackedInt32Array, coff: PackedInt32Array, cells: PackedInt32Array,
+		op: PackedByteArray, occ: PackedByteArray, bits: PackedByteArray) -> void:
+	var step_t: PackedByteArray = snap.get("step", PackedByteArray())
+	var palettes: Array = [snap["palette"]]
+	palettes.append_array(snap["npalette"])
+	var done := {}
+	for pal: PackedInt32Array in palettes:
+		for i in range(BlockRegistry.IDENTITY_MAX, pal.size()):
+			var m: int = pal[i]
+			if m >= step_t.size() or step_t[m] != STEP_REACH or occ[m] != 1 or done.has(m):
+				continue
+			done[m] = true
+			var p := pad.find(m)
+			while p >= 0:
+				if _step_mode(step_t, pad, coff, cells, op, p, m) == STEP_REACH:
+					bits[p - P2] |= 0xF0
+				p = pad.find(m, p + 1)
+
+
 ## How the piece m at pad index p stands (BlockRegistry step table): 0 on
 ## its own block's floor, STEP_REACH / STEP_LIE when the block under it is a
 ## step (its upper half open over solid ground: a half-height block or one
@@ -617,17 +832,28 @@ static func _step_mode(step_t: PackedByteArray, pad: PackedInt32Array, coff: Pac
 ## low edge, and at a gable end where the roof stops, the wedge between the
 ## wall's stepped edge and the slope's underside. Both are drawn with the wall
 ## block's own side texture, so the wall seems to carry on under the roof. Only
-## over a full, opaque block: a wall made of model panels fills its own gaps
+## over a built wall block (`wall`): the ground under a roof that comes down to
+## it would seem to stand up with its grass edge again a metre up, so there
+## only a low strip of plain earth closes the gap under the eave
+## (`_ground_strip`; Kyle, 2026-12-28). The sod on top of a turf wall roots
+## into grass while it waits for its roof, so grass over laid sod counts as the
+## sod wall it is. A wall made of model panels fills its own gaps
 ## (`BuildingJoins`), and a roof on posts or rafters stays open. A piece with
 ## another roof piece beside it (the way the roof runs on, or down the slope)
-## has no eave or gable end there.
+## has no eave or gable end there. A whole wall block piece (log, plank or
+## framed wall; `_wall_full`) is a built wall too.
 static func _roof_infill(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
 		ii: PackedInt32Array, normals: PackedVector3Array, pad: PackedInt32Array, op: PackedByteArray, shp: PackedInt32Array,
-		roof_kind: PackedByteArray, p: int, bpos: Vector3, slopes: PackedFloat32Array, first: int, count: int,
-		colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array, h: int) -> void:
+		roof_kind: PackedByteArray, wall: PackedByteArray, p: int, bpos: Vector3, slopes: PackedFloat32Array, first: int, count: int,
+		colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array, h: int,
+		box_first: PackedInt32Array, box_count: PackedInt32Array, boxes: PackedFloat32Array) -> void:
 	var mb: int = pad[p - P2]
-	if mb <= AIR or mb == SUBDIV or mb >= op.size() or op[mb] != 1 or shp[mb] > 0:
+	if mb == GRASS and p >= 2 * P2 and pad[p - 2 * P2] == CUT_SOD:
+		mb = CUT_SOD
+	if not _wall_full(mb, op, shp, box_first, box_count, boxes):
 		return
+	# A whole-wall piece is laid by hand, never natural ground.
+	var built := (mb < shp.size() and shp[mb] > 0) or (mb < wall.size() and wall[mb] == 1)
 	var best := -1
 	var area := 0.0
 	for k in count:
@@ -658,11 +884,15 @@ static func _roof_infill(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 		var n: int = pad[p + e_off - dy * P2]
 		if n > AIR and n != SUBDIV and n < roof_kind.size() and roof_kind[n] == 3:
 			e_near = false
-		if dy == 0 and n > AIR and n != SUBDIV and n < op.size() and op[n] == 1:
+		if dy == 0 and _wall_full(n, op, shp, box_first, box_count, boxes):
 			e_near = false   # a wall right beside it hides the strip
 	if e_near:
 		var yl := lo.y + (rise if low_hi else 0.0)
 		var cl := (hi.z if along_z else hi.x) if low_hi else (lo.z if along_z else lo.x)
+		if not built:
+			_ground_strip(vv, nn, cc, uu, ii, normals, pad, op, roof_kind, p, bpos, lo, hi, yl, cl, along_z, low_hi,
+				colors, side_as, shade, tex, side_as[mb], h)
+			return
 		var a0 := lo.x if along_z else lo.z
 		var a1 := hi.x if along_z else hi.z
 		var v0 := Vector3(a0, 0.0, cl) if along_z else Vector3(cl, 0.0, a0)
@@ -671,11 +901,13 @@ static func _roof_infill(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 		var t0 := Vector3(a0, yl, cl) if along_z else Vector3(cl, yl, a0)
 		_infill_quad(vv, nn, cc, uu, ii, normals, bpos, [v0, v1, t1, t0], eave_n,
 			colors, side_as, shade, tex, mb, h)
+	if not built:
+		return
 	# Gable ends: the wedge between the wall and the slope's underside.
 	for e in 2:
 		var end_off: int = cross if e == 0 else -cross
 		var n2: int = pad[p + end_off]
-		if n2 > AIR and n2 != SUBDIV and n2 < op.size() and (op[n2] == 1 or (n2 < roof_kind.size() and roof_kind[n2] == 3)):
+		if _wall_full(n2, op, shp, box_first, box_count, boxes) or (n2 > AIR and n2 != SUBDIV and n2 < roof_kind.size() and roof_kind[n2] == 3):
 			continue
 		if n2 == SUBDIV:
 			continue
@@ -693,11 +925,61 @@ static func _roof_infill(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 		_infill_quad(vv, nn, cc, uu, ii, normals, bpos, pts, d, colors, side_as, shade, tex, mb, h)
 
 
+## Does block `m` fill its cell as a wall: a full, opaque block, or a whole
+## wall block piece (one box as big as the block: log, plank, framed walls)?
+static func _wall_full(m: int, op: PackedByteArray, shp: PackedInt32Array, box_first: PackedInt32Array,
+		box_count: PackedInt32Array, boxes: PackedFloat32Array) -> bool:
+	if m <= AIR or m == SUBDIV or m >= op.size():
+		return false
+	if shp[m] <= 0:
+		return op[m] == 1
+	if m >= box_count.size() or box_count[m] != 1:
+		return false
+	var i := box_first[m] * 6
+	return boxes[i] <= 0.0 and boxes[i + 1] <= 0.0 and boxes[i + 2] <= 0.0 \
+		and boxes[i + 3] >= 1.0 and boxes[i + 4] >= 1.0 and boxes[i + 5] >= 1.0
+
+
+## The low strip of plain earth (`mb`, what the ground's sides show) along the
+## eave of a roof piece that stands on natural ground, from the ground up to
+## the slab's low edge at `yl` (Kyle, 2026-12-28): STRIP deep, so it is there
+## from inside too, with its ends drawn where the roof stops.
+static func _ground_strip(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
+		ii: PackedInt32Array, normals: PackedVector3Array, pad: PackedInt32Array, op: PackedByteArray, roof_kind: PackedByteArray,
+		p: int, bpos: Vector3, lo: Vector3, hi: Vector3, yl: float, cl: float, along_z: bool, low_hi: bool,
+		colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array, mb: int, h: int) -> void:
+	if yl <= 0.01 or yl > 0.5:
+		return   # the slab is on the ground already, or too far up for a low strip
+	var ci := cl - STRIP if low_hi else cl + STRIP
+	var a := Vector3(lo.x, 0.0, minf(cl, ci)) if along_z else Vector3(minf(cl, ci), 0.0, lo.z)
+	var b := Vector3(hi.x, yl, maxf(cl, ci)) if along_z else Vector3(maxf(cl, ci), yl, hi.z)
+	for d in 6:
+		if d == 3:
+			continue
+		if (d < 2) == along_z and d != 2:
+			var n: int = pad[p + OFF[d]]   # an end: hidden where the roof or a block goes on beside it
+			if n > AIR and n != SUBDIV and ((n < roof_kind.size() and roof_kind[n] == 3) or (n < op.size() and op[n] == 1)):
+				continue
+		var pts: Array
+		if d < 2:
+			var x := b.x if d == 0 else a.x
+			pts = [Vector3(x, a.y, a.z), Vector3(x, a.y, b.z), Vector3(x, b.y, b.z), Vector3(x, b.y, a.z)]
+		elif d == 2:
+			pts = [Vector3(a.x, b.y, a.z), Vector3(b.x, b.y, a.z), Vector3(b.x, b.y, b.z), Vector3(a.x, b.y, b.z)]
+		else:
+			var z := b.z if d == 4 else a.z
+			pts = [Vector3(a.x, a.y, z), Vector3(b.x, a.y, z), Vector3(b.x, b.y, z), Vector3(a.x, b.y, z)]
+		_infill_quad(vv, nn, cc, uu, ii, normals, bpos, pts, d, colors, side_as, shade, tex, mb, h, false)
+
+
 ## One face of a roof infill: four points in the block's own space, drawn with
-## block `mb`'s texture for face `d`.
+## block `mb`'s texture for face `d`. Drawn from both sides: a wall's infill
+## stands in the roof's cell, so from indoors it is seen from behind. The
+## ground strip and a carried-up post are closed, so they ask for the outer
+## side only.
 static func _infill_quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
 		ii: PackedInt32Array, normals: PackedVector3Array, bpos: Vector3, pts: Array, d: int, colors: PackedColorArray,
-		side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array, mb: int, h: int) -> void:
+		side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array, mb: int, h: int, both_sides := true) -> void:
 	var base := vv.size()
 	var col := _col(colors, side_as, shade, tex, mb, d, 1.0)
 	var uv := Vector2(_layer(tex, mb, d, h), 0.0)
@@ -709,12 +991,65 @@ static func _infill_quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 		nn.append(normals[d])
 		cc.append(col)
 		uu.append(uv)
-	ii.append(base)
-	ii.append(base + 1)
-	ii.append(base + 2)
-	ii.append(base)
-	ii.append(base + 2)
-	ii.append(base + 3)
+	for k in [0, 1, 2, 0, 2, 3]:
+		ii.append(base + k)
+	if not both_sides:
+		return
+	for q in 4:
+		vv.append(bpos + (pts[q] as Vector3))
+		nn.append(-normals[d])
+		cc.append(col)
+		uu.append(uv)
+	for k in [4, 6, 5, 4, 7, 6]:
+		ii.append(base + k)
+
+
+## A post under a straight roof piece is drawn on up to the slab, so it carries
+## the thatch instead of ending short of it (Block, 2026-12-28: "the roofs
+## shouldn't have gaps"; found on the copper smith's shed). `mb` is the block
+## under the roof piece: any shape of one upright box narrower than its block
+## and as tall as it.
+static func _post_up(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
+		ii: PackedInt32Array, normals: PackedVector3Array, mb: int, bpos: Vector3, slopes: PackedFloat32Array, first: int, count: int,
+		boxes: PackedFloat32Array, box_first: PackedInt32Array, box_count: PackedInt32Array, shp: PackedInt32Array,
+		colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array, h: int) -> void:
+	if mb <= AIR or mb == SUBDIV or mb >= box_count.size() or shp[mb] <= 0 or box_count[mb] != 1:
+		return
+	var bi := box_first[mb] * 6
+	# A centimetre in from the post's own sides: a rafter is as wide as a post,
+	# and two faces in one plane flicker.
+	var x0 := boxes[bi] + 0.01
+	var z0 := boxes[bi + 2] + 0.01
+	var x1 := boxes[bi + 3] - 0.01
+	var z1 := boxes[bi + 5] - 0.01
+	if boxes[bi + 1] > 0.0 or boxes[bi + 4] < 1.0 or x1 - x0 > 0.5 or z1 - z0 > 0.5:
+		return
+	var best := -1
+	var area := 0.0
+	for k in count:
+		var i := (first + k) * 8
+		var a := (slopes[i + 3] - slopes[i]) * (slopes[i + 5] - slopes[i + 2])
+		if a > area:
+			area = a
+			best = i
+	if best < 0:
+		return
+	# The slab's underside over each corner of the post.
+	var tops := PackedFloat32Array()
+	for c in [Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]:
+		var tx := ((c as Vector2).x - slopes[best]) / maxf(0.001, slopes[best + 3] - slopes[best])
+		var tz := ((c as Vector2).y - slopes[best + 2]) / maxf(0.001, slopes[best + 5] - slopes[best + 2])
+		tops.append(slopes[best + 1] + slopes[best + 6] * tx + slopes[best + 7] * tz)
+	if maxf(maxf(tops[0], tops[1]), maxf(tops[2], tops[3])) <= 0.0:
+		return
+	var at := [Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]
+	for k in 4:
+		var a: Vector2 = at[k]
+		var b: Vector2 = at[(k + 1) % 4]
+		var ya := maxf(0.0, tops[k])
+		var yb := maxf(0.0, tops[(k + 1) % 4])
+		_infill_quad(vv, nn, cc, uu, ii, normals, bpos, [Vector3(a.x, 0.0, a.y), Vector3(b.x, 0.0, b.y), Vector3(b.x, yb, b.y), Vector3(a.x, ya, a.y)],
+			[5, 0, 4, 1][k], colors, side_as, shade, tex, mb, h, false)
 
 
 ## Faces of a shape block's sloped slabs (rafters, roofs): boxes sheared
@@ -1064,13 +1399,21 @@ static func _half_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pack
 		coff: PackedInt32Array, cells: PackedInt32Array, op: PackedByteArray, off: PackedInt32Array,
 		tdx: PackedInt32Array, tdy: PackedInt32Array, tdz: PackedInt32Array, p: int, bpos: Vector3,
 		colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array,
-		tint: float, h: int, halfp: PackedByteArray, worn: PackedByteArray) -> void:
+		tint: float, h: int, halfp: PackedByteArray, worn: PackedByteArray, occ: PackedByteArray, bits: PackedByteArray) -> void:
 	var full: int = cells[coff[p]]
 	if op[full] == 0:
 		return
-	# Top: always open (the block's own upper half is air).
+	# Top: always open (the block's own upper half is air). Its corners meet
+	# the upper halves beside it, so only a neighbour that isn't open or a half
+	# block itself (with no wall's foot in it, `_wall_feet`) can shade it.
+	var code := CORNER_OPEN
+	for i in 8:
+		var n: int = p + EDGE_NB[i]
+		if occ[pad[n]] != 0 and (halfp[n] == 0 or bits[n] > 15):
+			code = _corner_blocks(pad, occ, bits, p, 1, P, 4, 1, 2)
+			break
 	_quad(vv, nn, cc, uu, ii, corners, normals, bpos - Vector3(0.0, 0.5, 0.0), 1.0, 2, _col(colors, side_as, shade, tex, full, 2, tint),
-		_layer(tex, full, 2, h), _edge_code(pad, coff, cells, halfp, op, worn, p, full, true))
+		_layer(tex, full, 2, h), _edge_code(pad, coff, cells, halfp, op, worn, p, full, true), code)
 	for d in 6:
 		if d == 2:
 			continue
@@ -1083,7 +1426,7 @@ static func _half_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pack
 		if whole and op[nmat] == 1:
 			continue
 		if d == 3 and whole:
-			_quad(vv, nn, cc, uu, ii, corners, normals, bpos, 1.0, d, col, lay)
+			_quad(vv, nn, cc, uu, ii, corners, normals, bpos, 1.0, d, col, lay, 0.0, _corner_blocks(pad, occ, bits, q, P, 1, 4, 2, 1))
 			continue
 		# 0.5 m quads over the lower cell layer's face (the bottom: all four).
 		for a in 2:
@@ -1105,7 +1448,9 @@ static func _half_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pack
 					var nz: int = (fz + tdz[d]) & 1
 					if op[cells[coff[q] + nx + nz * 2 + ny * 4]] == 1:
 						continue
-				_quad(vv, nn, cc, uu, ii, corners, normals, bpos + Vector3(fx, fy, fz) * CS, CS, d, col, lay, voff)
+				_quad(vv, nn, cc, uu, ii, corners, normals, bpos + Vector3(fx, fy, fz) * CS, CS, d, col, lay, voff,
+					_corner_cell(pad, occ, bits, q, FACE_U[d], FACE_V[d], CELL_NEAR[d], CELL_U[d], CELL_V[d],
+					fz if d == 0 or d == 3 else (fy if d == 1 or d == 4 else fx), fy if d == 0 or d == 5 else (fz if d == 1 else fx)))
 
 
 static func _arrays(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array, ii: PackedInt32Array) -> Array:
@@ -1163,7 +1508,7 @@ static func _add_half(cells: PackedInt32Array, full: int, top: int) -> void:
 ## blocks become SUBDIV with their cells, flagged in `halfp` so their side
 ## faces line their texture up with the half block's top.
 static func _pad(snap: Dictionary, pad: PackedInt32Array, coff: PackedInt32Array, cells: PackedInt32Array,
-		halfp: PackedByteArray) -> void:
+		halfp: PackedByteArray, op: PackedByteArray, bits: PackedByteArray) -> void:
 	var center: PackedByteArray = snap["center"]
 	var lut := _lut(snap["palette"])
 	var hb: PackedInt32Array = snap.get("half_base", PackedInt32Array())
@@ -1181,6 +1526,7 @@ static func _pad(snap: Dictionary, pad: PackedInt32Array, coff: PackedInt32Array
 					pad[dst + x] = SUBDIV
 					coff[dst + x] = cells.size()
 					halfp[dst + x] = 1
+					bits[dst + x] = op[hb[m]] * 15 + op[ht[m]] * 240
 					_add_half(cells, hb[m], ht[m])
 				else:
 					pad[dst + x] = m
@@ -1189,8 +1535,10 @@ static func _pad(snap: Dictionary, pad: PackedInt32Array, coff: PackedInt32Array
 		var x: int = k & 15
 		var z: int = (k >> 4) & 15
 		var y: int = k >> 8
-		coff[(x + 1) + (z + 1) * P + (y + 1) * P2] = cells.size()
+		var at := (x + 1) + (z + 1) * P + (y + 1) * P2
+		coff[at] = cells.size()
 		_add_cells(cells, cm[k], lut)
+		bits[at] = _last_bits(cells, op)
 	var nb: Array = snap["nblocks"]
 	var nm: Array = snap["nmicro"]
 	var npal: Array = snap["npalette"]
@@ -1213,12 +1561,14 @@ static func _pad(snap: Dictionary, pad: PackedInt32Array, coff: PackedInt32Array
 						pad[ix.y] = SUBDIV
 						coff[ix.y] = cells.size()
 						halfp[ix.y] = 1
+						bits[ix.y] = op[hb[m]] * 15 + op[ht[m]] * 240
 						_add_half(cells, hb[m], ht[m])
 						continue
 					pad[ix.y] = m
 					if m == SUBDIV:
 						coff[ix.y] = cells.size()
 						_add_cells(cells, micro[ix.x], nlut)
+						bits[ix.y] = _last_bits(cells, op)
 	# The diagonal chunks' columns at this chunk's vertical edges (block states).
 	var ne: Array = snap.get("nedge", [])
 	for e in ne.size():
@@ -1236,14 +1586,72 @@ static func _pad(snap: Dictionary, pad: PackedInt32Array, coff: PackedInt32Array
 					pad[dst] = SUBDIV
 					coff[dst] = cells.size()
 					cells.append_array(ec[ly])
+					bits[dst] = _last_bits(cells, op)
 				continue
 			if has_half and hb[m] != 0:
 				pad[dst] = SUBDIV
 				coff[dst] = cells.size()
 				halfp[dst] = 1
+				bits[dst] = op[hb[m]] * 15 + op[ht[m]] * 240
 				_add_half(cells, hb[m], ht[m])
 				continue
 			pad[dst] = m
+	# The chunks that touch this one along a level edge or at a corner, for
+	# the corner shading.
+	var nr: Array = snap.get("nround", [])
+	for e in nr.size():
+		if nr[e] == null:
+			continue
+		var dg: Vector3i = ROUND[e]
+		var dst := (17 if dg.x > 0 else 0 if dg.x < 0 else 1) + (17 if dg.z > 0 else 0 if dg.z < 0 else 1) * P \
+			+ (17 if dg.y > 0 else 0) * P2
+		var count := 16 if e < ROUND_EDGES else 1
+		var step_d := 1 if dg.x == 0 else P
+		var got: Array = nr[e]
+		if got.is_empty():   # all solid blocks
+			for i in count:
+				pad[dst] = BEDROCK
+				dst += step_d
+			continue
+		var bl: PackedByteArray = got[0]
+		var rpal: PackedInt32Array = got[1]
+		var rc: Dictionary = got[2]
+		var src := round_first(dg) if count == 16 else 0
+		var step_s := 1 if dg.x == 0 else 16
+		for i in count:
+			var raw: int = bl[src]
+			var m: int = SUBDIV if raw == SUBDIV else rpal[raw]
+			if m == SUBDIV:
+				if rc.has(src):
+					pad[dst] = SUBDIV
+					coff[dst] = cells.size()
+					for c in (rc[src] as PackedByteArray):
+						cells.append(rpal[c])
+					bits[dst] = _last_bits(cells, op)
+			elif has_half and hb[m] != 0:
+				pad[dst] = SUBDIV
+				coff[dst] = cells.size()
+				halfp[dst] = 1
+				bits[dst] = op[hb[m]] * 15 + op[ht[m]] * 240
+				_add_half(cells, hb[m], ht[m])
+			else:
+				pad[dst] = m
+			src += step_s
+			dst += step_d
+
+
+## Which of the 8 cells appended last are solid, a bit each (`bits` in build).
+static func _last_bits(cells: PackedInt32Array, op: PackedByteArray) -> int:
+	var n := cells.size() - 8
+	var out := 0
+	for ci in 8:
+		out |= op[cells[n + ci]] << ci
+	return out
+
+
+## The first block of the row a chunk at offset dg (ROUND) shares with this one.
+static func round_first(dg: Vector3i) -> int:
+	return (0 if dg.x >= 0 else 15) + (0 if dg.z >= 0 else 15) * 16 + (0 if dg.y > 0 else 15) * 256
 
 
 static func build(snap: Dictionary) -> Dictionary:
@@ -1275,6 +1683,7 @@ static func build(snap: Dictionary) -> Dictionary:
 	# keeps its flat colour.
 	var piece: PackedInt32Array = snap.get("piece", PackedInt32Array())
 	var roof_kind: PackedByteArray = snap.get("roof_kind", PackedByteArray())
+	var wall: PackedByteArray = snap.get("wall", PackedByteArray())   # built wall blocks (_roof_infill)
 	var step_t: PackedByteArray = snap.get("step", PackedByteArray())   # how a piece stands over a half-height step
 	var sill_t: PackedFloat32Array = snap.get("sill", PackedFloat32Array())   # a door's threshold over a step
 	var worn: PackedByteArray = snap.get("worn", PackedByteArray())
@@ -1289,9 +1698,18 @@ static func build(snap: Dictionary) -> Dictionary:
 	coff.resize(P * P * P)
 	coff.fill(-1)
 	var cells := PackedInt32Array()
+	var face_u := PackedInt32Array(FACE_U)
+	var face_v := PackedInt32Array(FACE_V)
+	var cell_u := PackedInt32Array(CELL_U)
+	var cell_v := PackedInt32Array(CELL_V)
+	var cell_near := PackedInt32Array(CELL_NEAR)
+	var occ: PackedByteArray = snap["crowd"]   # what shades a face's corner: 0 open, 1 solid, 2 look at its cells (`bits`)
+	var bits := PackedByteArray()
+	bits.resize(P * P * P)
 	var halfp := PackedByteArray()
 	halfp.resize(P * P * P)
-	_pad(snap, pad, coff, cells, halfp)
+	_pad(snap, pad, coff, cells, halfp, op, bits)
+	_wall_feet(snap, pad, coff, cells, op, occ, bits)
 
 	var ov := PackedVector3Array()
 	var on := PackedVector3Array()
@@ -1305,6 +1723,7 @@ static func build(snap: Dictionary) -> Dictionary:
 	var wi := PackedInt32Array()
 	var water_col: Color = colors[WATER]
 	water_col.g = 0.0   # 1 marks a storm surge's water (_mark_surge)
+	water_col.b = 0.0   # 1 marks a tide pool's water (_mark_pools)
 	water_col.a = 1.0   # the alpha is daylight underground (the water shader's AO)
 
 	var cc: Vector3i = snap["coord"]
@@ -1339,7 +1758,7 @@ static func build(snap: Dictionary) -> Dictionary:
 					continue
 				if halfp[p] == 1:
 					_half_faces(ov, on, oc, ou, oi, corners, normals, pad, coff, cells, op, off, tdx, tdy, tdz, p, bpos,
-						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z), halfp, worn)
+						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z), halfp, worn, occ, bits)
 					if cells[coff[p] + 4] == WATER:
 						_water_cells(wv, wn, wc, wu, wi, corners, normals, pad, coff, cells, tdx, tdy, tdz, p, bpos, x, y, z, water_col)
 					continue
@@ -1362,10 +1781,11 @@ static func build(snap: Dictionary) -> Dictionary:
 							var ny: int = cy + tdy[d]
 							var nz: int = cz + tdz[d]
 							var open: bool
+							var q: int = p
 							if nx >= 0 and nx < 2 and ny >= 0 and ny < 2 and nz >= 0 and nz < 2:
 								open = op[cells[co + nx + nz * 2 + ny * 4]] == 0
 							else:
-								var q: int = p + off[d]
+								q = p + off[d]
 								var nmat: int = pad[q]
 								if nmat == SUBDIV:
 									open = op[cells[coff[q] + (nx & 1) + (nz & 1) * 2 + (ny & 1) * 4]] == 0
@@ -1375,7 +1795,9 @@ static func build(snap: Dictionary) -> Dictionary:
 								if tint < 0.0:
 									tint = _tint((wx0 + x) * 2 + cx, (wy0 + y) * 2 + cy, (wz0 + z) * 2 + cz, 1)
 								_quad(ov, on, oc, ou, oi, corners, normals, bpos + Vector3(cx, cy, cz) * CS, CS, d,
-									_col(colors, side_as, shade, tex, cm, d, tint), _layer(tex, cm, d, bh))
+									_col(colors, side_as, shade, tex, cm, d, tint), _layer(tex, cm, d, bh), 0.0,
+									_corner_cell(pad, occ, bits, q, face_u[d], face_v[d], cell_near[d if q != p else d ^ 1], cell_u[d], cell_v[d],
+									cz if d == 0 or d == 3 else (cy if d == 1 or d == 4 else cx), cy if d == 0 or d == 5 else (cz if d == 1 or d == 2 else cx)))
 					if wet:
 						_water_cells(wv, wn, wc, wu, wi, corners, normals, pad, coff, cells, tdx, tdy, tdz, p, bpos, x, y, z, water_col)
 					continue
@@ -1384,11 +1806,14 @@ static func build(snap: Dictionary) -> Dictionary:
 						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))
 					continue
 				if shp[m] > 0 and m < slope_count.size() and slope_count[m] > 0:
+					if m < roof_kind.size() and roof_kind[m] == 3:
+						_post_up(ov, on, oc, ou, oi, normals, pad[p - P2], bpos, slopes, slope_first[m], slope_count[m], boxes, box_first,
+							box_count, shp, colors, side_as, shade, tex, _hash(wx0 + x, wy0 + y, wz0 + z))
 					_slope_faces(ov, on, oc, ou, oi, corners, normals, m, bpos, slopes, slope_first[m], slope_count[m],
 						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))
 					if m < roof_kind.size() and roof_kind[m] == 3:
-						_roof_infill(ov, on, oc, ou, oi, normals, pad, op, shp, roof_kind, p, bpos, slopes, slope_first[m], slope_count[m],
-							colors, side_as, shade, tex, _hash(wx0 + x, wy0 + y, wz0 + z))
+						_roof_infill(ov, on, oc, ou, oi, normals, pad, op, shp, roof_kind, wall, p, bpos, slopes, slope_first[m], slope_count[m],
+							colors, side_as, shade, tex, _hash(wx0 + x, wy0 + y, wz0 + z), box_first, box_count, boxes)
 					continue
 				if shp[m] > 0 and m < roof_kind.size() and (roof_kind[m] == 1 or roof_kind[m] == 2):
 					# A ridge cap below the roof edges beside it: close the ridge.
@@ -1409,6 +1834,11 @@ static func build(snap: Dictionary) -> Dictionary:
 					# A bare ridge beam: the roof beside it is carried on to it.
 					_carry_faces(ov, on, oc, ou, oi, corners, normals, pad, p, m, bpos, Vector3i(wx0 + x, wy0 + y, wz0 + z), roof_kind,
 						boxes, box_first, box_count, slopes, slope_first, slope_count, colors, side_as, shade, tex)
+				if shp[m] > 0 and occ[m] == 1:
+					_wall_faces(ov, on, oc, ou, oi, corners, normals, pad, coff, cells, op, occ, bits, off, p, m, bpos,
+						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z),
+						_step_mode(step_t, pad, coff, cells, op, p, m) == STEP_REACH)
+					continue
 				if shp[m] > 0:
 					_shape_faces(ov, on, oc, ou, oi, corners, normals, pad, op, off, p, m, bpos, boxes, box_first[m], box_count[m],
 						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z),
@@ -1516,11 +1946,32 @@ static func build(snap: Dictionary) -> Dictionary:
 								var ny: int = (fy + tdy[d]) & 1
 								var nz: int = (fz + tdz[d]) & 1
 								if op[cells[nco + nx + nz * 2 + ny * 4]] == 0:
-									_quad(ov, on, oc, ou, oi, corners, normals, bpos + Vector3(fx, fy, fz) * CS, CS, d, col, lay)
+									_quad(ov, on, oc, ou, oi, corners, normals, bpos + Vector3(fx, fy, fz) * CS, CS, d, col, lay, 0.0,
+										_corner_cell(pad, occ, bits, q, face_u[d], face_v[d], cell_near[d], cell_u[d], cell_v[d],
+										fz if d == 0 or d == 3 else (fy if d == 1 or d == 4 else fx), fy if d == 0 or d == 5 else (fz if d == 1 or d == 2 else fx)))
 					elif op[nmat] == 0:
+						# Corner shading: most open faces have nothing beside them.
+						var fu: int = face_u[d]
+						var fv: int = face_v[d]
+						var nl: int = occ[pad[q - fu]]
+						var nr: int = occ[pad[q + fu]]
+						var nd: int = occ[pad[q - fv]]
+						var nu: int = occ[pad[q + fv]]
+						var nld: int = occ[pad[q - fu - fv]]
+						var nrd: int = occ[pad[q + fu - fv]]
+						var nru: int = occ[pad[q + fu + fv]]
+						var nlu: int = occ[pad[q - fu + fv]]
+						var near: int = nl | nr | nd | nu | nld | nrd | nru | nlu
+						var code := CORNER_OPEN
+						if near > 1:
+							code = _corner_blocks(pad, occ, bits, q, fu, fv, cell_near[d], cell_u[d], cell_v[d])
+						elif near == 1:
+							code = _corner_code(nl, nr, nd, nu, nld, nrd, nru, nlu)
 						_quad(ov, on, oc, ou, oi, corners, normals, bpos, 1.0, d, _col(colors, side_as, shade, tex, m, d, btint),
-							_layer(tex, m, d, bh), _edge_code(pad, coff, cells, halfp, op, worn, p, m, false) if d == 2 else 0.0)
+							_layer(tex, m, d, bh), _edge_code(pad, coff, cells, halfp, op, worn, p, m, false) if d == 2 else 0.0, code)
+	ShoreDamp.mark(ov, ou, pad, coff, cells)
 	_mark_surge(wv, wn, wc, wu, snap.get("surge", PackedInt32Array()), wy0, pad, coff, cells)
+	_mark_pools(wv, wn, wc, snap.get("tide_pools", PackedByteArray()), wy0)
 	# A fall over a slanting lip: one smooth sheet (Block, question 921).
 	FallSheet.apply(wv, wn, snap.get("fall_sheet", {}), wx0, wz0)
 	# Daylight underground (caves, question 661): in the colour's alpha.

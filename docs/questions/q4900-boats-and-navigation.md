@@ -1,5 +1,7 @@
 # Questions 4900 to 4909: rafts, hide boats and finding the way
 
+Unanswered questions here are open as issue #1258: answer there.
+
 Raised by the first drafts of the log raft, the hide boat and finding the way at sea (asked for by Kyle, 2026-12-24; `docs/design/rafts-and-hide-boats.md`, `docs/design/finding-the-way.md`).
 These are suggestions, not decisions: each stays open until Block or Kyle answers it.
 Answered questions stay, marked answered, so their numbers are never reused.
@@ -31,9 +33,11 @@ Answered questions stay, marked answered, so their numbers are never reused.
 4906. **Raft numbers.**
       Built: logs 2 to 3.5 m long and 20 to 50 cm across, two poles and a rope to start, a rope a log, 4 to 6 logs, 40 kg of load a log, 0.9 m/s paddled, soaked in a rough sea up to 60 points of wetness an hour.
       Claude's suggestion, not decided: keep until a playtest.
+      **As built until a playtest (Block's rule, 2026-12-24).**
 4907. **Hide boat numbers.**
       Built: 5 poles, 24 willow rods, 14 cordage, three red deer or boar rawhides (two aurochs or bear), three fat; 45 kg; 3 seats and 90 kg of load; 1.7 m/s; rolls at a wave slope of 0.32; leaks after about three game days afloat and dries in about a day and a half out of the water.
       Claude's suggestion, not decided: keep until a playtest.
+      **As built until a playtest (Block's rule, 2026-12-24).**
 4908. **Should seeing far work on foot from a high place too?**
       Built: only from a boat does a live map mark out to its sea sight.
       Options: (a) as built; (b) also standing on a hilltop, sea cliff or tor; (c) also from a hilltop, but only for the coast and water.

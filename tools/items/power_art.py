@@ -62,6 +62,16 @@ CU = [(186, 112, 62), (176, 104, 56), (194, 120, 68)]
 CU_L = [(222, 164, 108), (214, 156, 100)]   # filed bright: a copper clutch's sliding half
 CU_LD = [(196, 136, 84)]
 CU_D = [(146, 84, 46)]
+# The drawn stock and what it makes (Block, question 1904): each is drawn in
+# its metal's own colour, on the ground and in the inventory.
+METAL_ITEMS = ("copper_bar", "copper_sheet", "copper_nails", "copper_rivets", "copper_wire", "copper_pot", "copper_hinge_straps")
+# The filed-bright CU_L is a shade too yellow to be recoloured
+# (StoneLooks.COPPER_RG), so on these it is drawn a little redder.
+CU_L_RED = {CU_L[0]: (222, 156, 100), CU_L[1]: (214, 150, 96)}
+
+
+def recolourable(rgb):
+    return CU_L_RED.get(tuple(rgb), rgb)
 
 
 def copper_shaft_rod():
@@ -758,20 +768,32 @@ def write_lines(path, d):
 
 # --- copper bar and sheet (the trip hammer's drawn stock) -----------------------
 
-BAR_V = 0.005
+# The bar's model is about 28 x 7 x 3.5 cm; lying on the
+# ground it is drawn about 1.45 times that (GroundLook), so 40 x 10 x 5 cm: the
+# size a bar is drawn at on the anvil.
+BAR_V = 0.00861
 SHEET_V = 0.008
 
 
-def copper_bar():
-    """A bar of metal (0.5 kg) about 11 cm long, 3.5 cm wide and 2 cm thick,
-    along Z: cast or beaten into a stout ingot bar with sloping sides and ends,
-    its top face mottled by the hammer (Block, question 1901 (b); made more
-    like an ingot at Block's look, 2026-12-27: "The bars should look more like
-    ingots")."""
-    g = Grid(BAR_V)
-    n = 22
-    for j, (w, cut) in enumerate([(7, 0), (7, 0), (5, 1), (5, 1)]):   # sloping sides and ends, layer by layer
-        x0 = (7 - w) // 2
+# The layers of the bar, bottom up: (width in cells, cells cut off each end).
+BAR_LAYERS = [(8, 0), (8, 0), (6, 1), (6, 2)]
+BAR_LONG = 32
+# The inventory icon keeps the stouter shape Block saw it in.
+ICON_LAYERS = [(7, 0), (7, 0), (5, 1), (5, 1)]
+ICON_LONG = 22
+ICON_V = 0.005
+
+
+def copper_bar(layers=BAR_LAYERS, n=BAR_LONG, v=BAR_V):
+    """A bar of metal (0.5 kg) along Z: cast or beaten into a stout ingot bar
+    with sloping sides and ends, its top face mottled by the
+    hammer (Block, question 1901 (b); made more like an ingot at Block's look,
+    2026-12-27: "The bars should look more like ingots"; made bigger,
+    2026-12-28: "they look too small placed on the ground")."""
+    g = Grid(v)
+    wide = layers[0][0]
+    for j, (w, cut) in enumerate(layers):   # sloping sides and ends, layer by layer
+        x0 = (wide - w) // 2
         for k in range(cut, n - cut):
             for i in range(x0, x0 + w):
                 edge = i in (x0, x0 + w - 1) or k in (cut, n - 1 - cut)
@@ -979,6 +1001,35 @@ def made_from_stock_preview(preview):
     print("preview", os.path.join(preview, "copper_from_stock_v1.png"))
 
 
+def drive_metal(grid, metal):
+    """Keep timber and swap only cast fittings for the forged alloy."""
+    result = Grid(grid.v)
+    for cell, colour in grid.c.items():
+        if colour in CU + CU_D + CU_L + CU_LD:
+            red = colour[0]
+            colour = (red, int(red * .79), int(red * .38)) if metal == "bronze" else (red - 66, red - 55, red - 44)
+        result.c[cell] = colour
+    return result
+
+
+def tier_sheet(folder):
+    """Render the ground kits from their cell records, including the copper reference."""
+    with open("assets/models/voxel_items_power.json") as stream:
+        kits = json.load(stream)
+    sheet = Image.new("RGB", (840, 598), "#eee8d9")
+    draw = ImageDraw.Draw(sheet)
+    for j, label in enumerate(("Shaft", "Gear box", "Clutch", "Belt pulley")):
+        draw.text((190 + j * 179, 28), label, fill="#493626", anchor="mm", font_size=18)
+    for i, metal in enumerate(("copper", "bronze", "iron")):
+        y = 52 + i * 180
+        draw.line((20, y, 820, y), fill="#b8ad99")
+        draw.text((18, y + 89), metal.title(), fill="#493626", anchor="lm", font_size=18)
+        for j, part in enumerate(("shaft", "gear_box", "clutch", "belt_pulley")):
+            icon = voxel_icons.render(kits[metal + "_" + part], size=156, lay=False)
+            sheet.paste(icon, (112 + 179 * j, y + 12), icon)
+    sheet.save(os.path.join(folder, "2026-12-28-drive-tiers.png"))
+
+
 def main():
     preview = None
     if "--preview" in sys.argv:
@@ -1006,6 +1057,12 @@ def main():
                          "trip.cams": [0, SHAFT_Y, TRIP_CAM_Z], "trip.helve": list(TRIP_PIVOT),
                          "stamp.cams": [0, CAM_Y, -0.32], "stamp.stem": [0, 0.15, 0], "thresher.drum": [0, 0.85, 0],
                          "jack.whirls": [0, JACK_Y, 0.0]}
+    for key, grid in parts.items():
+        if key.endswith(".copper"):
+            for metal in ("bronze", "iron"):
+                name = key.replace(".copper", "." + metal)
+                models[name] = part_entry(drive_metal(grid, metal))
+                models["_pivots"][name] = models["_pivots"][key]
     write_lines("assets/models/power_models.json", models)
 
     def place(*pieces):
@@ -1034,6 +1091,12 @@ def main():
     # On the ground the small pieces lie as they are, the machines as a
     # scaled-down kit, so a dropped one reads as the thing it makes.
     sizes = {"line_shaft": 0.6, "gear_box": 0.5, "copper_shaft": 0.6, "copper_gear_box": 0.5, "belt_pulley": 0.6, "copper_belt_pulley": 0.6, "drive_clutch": 0.6, "copper_clutch": 0.6, "stamp_mill": 0.3, "saw_mill": 0.28, "mill_bellows": 0.35, "trip_hammer": 0.4, "threshing_drum": 0.4, "rope_walk_jack": 0.45}
+    for key, grid in list(whole.items()):
+        if key.startswith("copper_"):
+            for metal in ("bronze", "iron"):
+                name = key.replace("copper_", metal + "_")
+                whole[name] = drive_metal(grid, metal)
+                sizes[name] = sizes[key]
     kits = {k: centred(scaled(g, sizes[k])) for k, g in whole.items()}
     # The trip hammer's drawn stock lies at its own size, in finer cells.
     kits["copper_bar"] = centred(copper_bar())
@@ -1043,10 +1106,16 @@ def main():
         kits[k] = centred(f())
     ground = {"_about": "Cell models of the mechanical power items lying on the ground, in voxelized.json's format (standing, no lie), merged by VoxelItems. Colours toned as VoxelShapes tones placed pieces. Made by tools/items/power_art.py; regenerate, don't hand-edit."}
     for k, d in kits.items():
-        ground[k] = {"v": d["v"], "o": [round(x, 4) for x in d["o"]], "c": [c[:3] + list(toned(c[3:6])) for c in d["c"]], "src": "tools/items/power_art.py"}
+        # A metal thing keeps its own colour: toned copper is too grey for
+        # StoneLooks to know it, so bronze and iron ones would look like it.
+        shade = recolourable if k in METAL_ITEMS else toned
+        ground[k] = {"v": d["v"], "o": [round(x, 4) for x in d["o"]], "c": [c[:3] + list(shade(c[3:6])) for c in d["c"]], "src": "tools/items/power_art.py"}
     write_lines("assets/models/voxel_items_power.json", ground)
     for k, d in kits.items():
-        voxel_icons.render(d, lay=False).save("assets/textures/items/%s.png" % k)
+        icon_of = centred(copper_bar(ICON_LAYERS, ICON_LONG, ICON_V)) if k == "copper_bar" else d
+        if k in METAL_ITEMS:
+            icon_of = dict(icon_of, c=[c[:3] + list(recolourable(c[3:6])) for c in icon_of["c"]])
+        voxel_icons.render(icon_of, lay=False).save("assets/textures/items/%s.png" % k)
         print("icon", k, len(d["c"]), "cells")
     if preview:
         os.makedirs(preview, exist_ok=True)
@@ -1084,6 +1153,7 @@ def main():
         clutch_preview(parts, preview)
         saw_preview(preview)
         copper_preview(parts, preview)
+        tier_sheet(preview)
         bellows_preview(preview)
         trip_preview(preview)
         copper_clutch_preview(parts, preview)

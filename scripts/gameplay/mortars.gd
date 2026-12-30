@@ -112,8 +112,8 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 
 
 ## Hold LMB with a hammerstone on a mortar: one pound. Every grind_work pounds
-## grind one portion.
-static func grind(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
+## grind one portion. `spot`: the lump aimed at, -1 for the next (StationWork).
+static func grind(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float, spot := -1) -> Dictionary:
 	if not is_pestle(tool_id):
 		return a._fail(pid, "Pound it with a hammerstone as the pestle.")
 	var load: Dictionary = e["load"]
@@ -129,15 +129,31 @@ static func grind(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 			many += "s"   # potsherds; raspberries are already plural
 		return a._fail(pid, "%d %s grind together into one %s: put %d more in." % [n, many,
 			ItemDefs.item_name(GameData.item(load["item"])["grinds_into"]).to_lower().get_slice(" (", 0), n - loaded(e)])
+	if StationWork.refused(e, spot):
+		return {"ok": false, "reason": "spot"}   # that lump is broken already
 	if not a._rate_ok(pid, swing_s()):
 		return {"ok": false, "reason": "rate"}
-	var need := work_needed(load["item"])
-	e["work"] = float(e["work"]) + Quality.tool_speed(q)
+	var res := StationWork.stroke(a, pid, e, spot, _pound.bind(e, Quality.tool_speed(q)))
+	if res.get("completed", false):
+		a.feedback.emit(pid, "Ground to %s%s. Press E to take it." % [ItemDefs.item_name(str(res["made"])).to_lower(),
+			" (%d more in the hollow)" % loaded(e) if loaded(e) > 0 else ""])
+	a.entities.changed(id)
+	a._wear_held(pid, tool_id, -1, res, float(res["places"]))
+	return res
+
+
+## The work of one place: every work_needed of it grinds a portion.
+static func _pound(e: Dictionary, amount: float) -> Dictionary:
+	var load: Dictionary = e["load"]
+	if load.is_empty() or loaded(e) < takes(str(load["item"])):
+		return {}
+	var need := work_needed(str(load["item"]))
+	e["work"] = float(e["work"]) + amount
 	var res := {"ok": true, "action": "grind", "progress": minf(1.0, float(e["work"]) / need)}
 	if float(e["work"]) >= need:
 		e["work"] = 0.0
 		var one := Inventory._piece(load, 1)
-		load["count"] = int(load["count"]) - n
+		load["count"] = int(load["count"]) - takes(str(load["item"]))
 		var out := Quality.make_stack(GameData.item(one["item"])["grinds_into"])
 		if Spoilage.is_spoiling(one):
 			out["spoil"] = Spoilage.frac(one)
@@ -145,10 +161,7 @@ static func grind(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 		if loaded(e) <= 0:
 			e["load"] = {}
 		res["completed"] = true
-		a.feedback.emit(pid, "Ground to %s%s. Press E to take it." % [ItemDefs.item_name(out["item"]).to_lower(),
-			" (%d more in the hollow)" % loaded(e) if loaded(e) > 0 else ""])
-	a.entities.changed(id)
-	a._wear_held(pid, tool_id, -1, res)
+		res["made"] = out["item"]
 	return res
 
 
@@ -183,6 +196,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		if int(load["count"]) <= 0:
 			e["load"] = {}
 			e["work"] = 0.0
+		StationWork.settle(e)
 		a.entities.changed(id)
 		return {"ok": true, "action": "take_back", "count": n}
 	var ms: Dictionary = e["stack"]
@@ -230,3 +244,18 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	for d in e["done"]:
 		out.append("Ground: %s" % Inventory.label(d).to_lower())
 	return out
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_add() -> RmbRow:
+	return RmbRow.make("mortar.load",
+		func(_c: RmbClick) -> bool: return true,
+		func(c: RmbClick) -> Dictionary: return Mortars.add(c.a, c.pid, c.id, c.e, c.addr)).at("mortar")
+
+
+static func rmb_set_down() -> RmbRow:
+	return RmbRow.make("mortar.set_down",
+		func(c: RmbClick) -> bool: return Mortars.is_mortar_item(c.item),
+		func(c: RmbClick) -> Dictionary: return Mortars.set_down(c.a, c.pid, c.addr, c.target)).sent()

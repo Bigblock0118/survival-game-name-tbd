@@ -13,7 +13,9 @@
 shader_type spatial;
 render_mode cull_disabled;
 #include "res://scripts/world/season.gdshaderinc"
+#include "res://scripts/world/dreary.gdshaderinc"
 #include "res://scripts/world/world_origin.gdshaderinc"
+#include "res://scripts/entities/tree_wind.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 // The bare tree in the same frames (the bake tools' `_bare.png`); a species
@@ -27,6 +29,8 @@ uniform float half_w = 4.0;
 uniform float y0 = 0.0;
 uniform float y1 = 12.0;
 uniform float roughness_v = 0.9;
+// The model's own shine; a voxel tree's cells are matt (voxel_tree.gdshaderinc).
+uniform float specular_v = 0.5;
 // Pixels with less cover than this are cut out (textures.json impostor
 // "scissor"; the built trees' fine sprays want less than the pack trees).
 uniform float scissor = 0.5;
@@ -42,6 +46,10 @@ uniform bool deciduous = false;
 uniform vec3 autumn_col = vec3(0.8, 0.6, 0.2);
 uniform vec4 leaf_turn = vec4(0.2, 0.6, 0.45, 0.95);
 uniform vec3 twig_col = vec3(0.24, 0.21, 0.19);
+// 1 where the near model bends in the wind (the voxel trees), else 0.
+uniform float sway = 0.0;
+// As on the voxel models: fine noise in place of the grid (on trial).
+uniform bool noise_fade = false;
 // Fresh spring leaves (Kyle, 2026-12-19): SeasonLook.model_lift().
 uniform vec3 spring_lift = vec3(0.45, 1.22, 1.12);
 
@@ -53,6 +61,9 @@ varying flat float tree_seed;
 
 // The smallest a small clump of falling leaves is drawn, in pixels.
 const float LEAF_CLUMP_PX = 5.0;
+
+// Far trees stop swaying between these distances: a pixel of it only shimmers.
+const vec2 SWAY_FAR_M = vec2(60.0, 100.0);
 
 // Smooth noise, 0..1, one value a metre of `p`.
 float clump_noise(vec2 p, float seed) {
@@ -87,6 +98,22 @@ void vertex() {
 	frame_b = mod(frame_a + 1.0, frames);
 	vec3 right = vec3(d.y, 0.0, -d.x);
 	VERTEX = right * mix(-half_w, half_w, UV.x) + vec3(0.0, mix(y1, y0, UV.y), 0.0);
+	// The quad drawn into the shadow map stands on the same axis but faces the
+	// light, so half the crown lay in its shadow, with a straight line down the
+	// middle, plain to see now that far views start at 25 m (Kyle's voxel
+	// trees, 2026-12-28). In that pass it leans away from the light, which
+	// leaves the shadow it throws where it was and the crown in front of it.
+	if (distance(CAMERA_POSITION_WORLD, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) > 0.01) {
+		VERTEX -= normalize((inverse(MODEL_MATRIX) * vec4(CAMERA_DIRECTION_WORLD, 0.0)).xyz) * half_w * (0.4 + 1.3 * (1.0 - UV.y));
+	}
+	// The top of the quad leans with the wind as the model's crown does
+	// (0.8: a straight lean meets the model's curved bend mid-crown).
+	float lean = sway * (1.0 - smoothstep(SWAY_FAR_M.x, SWAY_FAR_M.y, distance(origin, MAIN_CAM_INV_VIEW_MATRIX[3].xyz)));
+	if (lean > 0.0) {
+		vec3 push = tree_sway(origin.xz + world_origin.xz, y1 * length(MODEL_MATRIX[1].xyz)) * (0.8 * lean * (1.0 - UV.y));
+		mat3 m = mat3(MODEL_MATRIX);
+		VERTEX += vec3(dot(m[0], push) / dot(m[0], m[0]), dot(m[1], push) / dot(m[1], m[1]), dot(m[2], push) / dot(m[2], m[2]));
+	}
 	NORMAL = vec3(d.x, 0.0, d.y);
 	TANGENT = right;
 	BINORMAL = vec3(0.0, 1.0, 0.0);
@@ -110,7 +137,8 @@ void fragment() {
 	// pixel groups a graphics card takes mip levels from, and real cards then
 	// read the wrong mip on the pixels kept, which showed as a dotted pattern
 	// across crowns being handed over (Block, 2026-12-26; pack_tree.gdshader).
-	bool dither_out = bayer4(FRAGCOORD.xy) >= show_in;
+	float grid = noise_fade ? fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) : bayer4(FRAGCOORD.xy);
+	bool dither_out = grid >= show_in;
 	vec2 ua = cell_uv(frame_a, UV);
 	vec2 ub = cell_uv(frame_b, UV);
 	vec4 ca = texture(albedo_tex, ua);
@@ -172,7 +200,7 @@ void fragment() {
 			col = mix(col, season_leaf_colour(season_spring_leaf(col, spring_lift), autumn_col, leaf_turn, fract(hue_n * 7.13)), leaf);
 		}
 	}
-	ALBEDO = col * mix(inner_shade, 1.0, depth) * shade;
+	ALBEDO = dreary_look(col * mix(inner_shade, 1.0, depth) * shade);
 	ALPHA = alpha;
 	ALPHA_SCISSOR_THRESHOLD = scissor;
 	vec3 n = normalize((na4.rgb * wa + nb4.rgb * wb) / wsum * 2.0 - 1.0 + vec3(0.0001));
@@ -180,6 +208,7 @@ void fragment() {
 	// crown takes the light as evenly as the many-layered model does.
 	NORMAL = normalize(mix(normalize((VIEW_MATRIX * vec4(MODEL_NORMAL_MATRIX * n, 0.0)).xyz), NORMAL, normal_flat));
 	ROUGHNESS = roughness_v;
+	SPECULAR = specular_v;
 	if (dither_out) {
 		discard;
 	}

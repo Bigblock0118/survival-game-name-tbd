@@ -100,6 +100,7 @@ static func evaluate(world: VoxelWorld, pos: Vector3, with_cellar := false) -> D
 				out["interior"] = room["interior"]
 				(room as Dictionary).erase("interior")
 				out["class"] = "solid_shelter" if float(room["insulation"]) >= float(c["solid_min"]) else "shelter"
+				out["timber"] = TimberHouse.check(world, out["interior"], room["door_at"])
 			else:
 				out["room"] = room
 				(room as Dictionary).erase("interior")
@@ -108,6 +109,10 @@ static func evaluate(world: VoxelWorld, pos: Vector3, with_cellar := false) -> D
 	out["name"] = NAMES[cls2]
 	out["effect"] = EFFECTS[cls2]
 	out["next"] = next_tier(cls2, int(out["walls"]), out.get("room", {}))
+	var timber: Dictionary = out.get("timber", {})
+	if bool(timber.get("done", false)):
+		out["name"] = "%s (timber house)" % NAMES[cls2]
+	(out["next"] as Array).append_array(TimberHouse.missing(timber))
 	if with_cellar:
 		out["cellar"] = cellar_text(world, bx, feet, bz)
 	out["smokehouse"] = Smokehouses.requirements_text()
@@ -158,6 +163,13 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 				_note_piece(world, n, pieces)
 				continue
 			if not _roofed(world, n, ceil_m):
+				sky[n] = true
+				leak_from[n] = p
+				continue
+			# Roof that sticks out past the walls (a porch, an eave) is not part of
+			# the room (Block, 2026-12-28, question 114702): a cell at floor level
+			# counts only with walls on both sides of it, along some line.
+			if n.y <= start.y + 1 and not interior.has(n + Vector3i.DOWN) and not _between_walls(world, n, span, ceil_m):
 				sky[n] = true
 				leak_from[n] = p
 				continue
@@ -216,8 +228,27 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 		"openings": openings, "gaps": gaps, "insulation": ins, "interior": interior, "paved": paved,
 		"washed": float(washed) / float(ins_n) if ins_n > 0 else 0.0,
 		"floor_y": lo.y, "lo": lo, "hi": hi,
-		"doors": (pieces["doors"] as Dictionary).size(), "shutters": (pieces["shutters"] as Dictionary).size(),
+		"doors": (pieces["doors"] as Dictionary).size(), "door_at": (pieces["doors"] as Dictionary).keys(), "shutters": (pieces["shutters"] as Dictionary).size(),
 		"chimneys": (pieces["chimneys"] as Dictionary).keys()}
+
+
+## Is the cell n between walls along the x line or the z line: something that
+## seals, at its own height, within `span` blocks on both sides? (A cell above
+## room floor is in the room already.)
+static func _between_walls(world: VoxelWorld, n: Vector3i, span: int, ceil_m: int) -> bool:
+	for axis in [Vector3i(1, 0, 0), Vector3i(0, 0, 1)]:
+		var found := 0
+		for sign in [1, -1]:
+			for k in range(1, span + 1):
+				var m: Vector3i = n + axis * (k * sign)
+				if _seals(world, m.x, n.y, m.z):
+					found += 1
+					break
+				if not _roofed(world, m, ceil_m):
+					break   # the line runs out from under the roof: a porch, not a room
+		if found == 2:
+			return true
+	return false
 
 
 ## Doors (two-block pieces that open), shutters (one-block pieces that open)

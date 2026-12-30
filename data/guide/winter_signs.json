@@ -1,0 +1,22 @@
+{
+	"_about": "Signs that winter is coming (WinterSigns; Block, 2026-12-28).",
+	"chapters": [
+		{
+			"id": "land",
+			"entries": [
+				{
+					"id": "winter_signs",
+					"title": "Signs of winter",
+					"text": [
+						"Winter does not come without warning, and what you have put by before it is what you live on.",
+						"[b]Frost.[/b] When the air is near freezing, grass and open ground turn white overnight. The morning sun takes it off again. The first frosts come late in autumn, and sooner on high ground and in the north.",
+						"[b]Geese.[/b] At the start of late autumn skeins of geese pass high overhead, flying south and honking. The grey geese on the shores stay, and can still be hunted.",
+						"[b]The sky.[/b] Point at open sky in autumn and press I to think about how low the sun is getting.",
+						"[b]Camp people[/b] talk of the cold to come when you trade with them in autumn.",
+						"[b]What to do.[/b] Gather the {entry:acorns|nuts} while they lie, dry or {entry:smoking|smoke} food, stack {entry:woodpile|firewood} under cover, and make warm {entry:clothing|clothes}."
+					]
+				}
+			]
+		}
+	]
+}

@@ -38,7 +38,8 @@ static func can_strike_line(tool_id: String) -> bool:
 
 ## How far a thrust (or another strike along the line) reaches, metres from the eye.
 static func reach_m(tool_id: String) -> float:
-	return float(Hunting.strike_data(tool_id).get("reach_m", ToolDefs.reach_m()))
+	var sd := Hunting.strike_data(tool_id)
+	return float(sd.get("reach_m", sd.get("blow_m", ToolDefs.reach_m())))   # blow_m: an axe's or knife's shorter blow, a halberd's longer one (Weapons)
 
 
 ## The animal a thrust from `eye` along `dir` meets first, or {} (and where
@@ -56,16 +57,20 @@ static func find(world: VoxelWorld, em: EntityManager, eye: Vector3, dir: Vector
 	var best_d := stop
 	# Every animal whose box could reach the line: centre within the reach,
 	# plus room for a big animal's half-length and the aim slack.
-	for e: Dictionary in em.near(eye + d * (rng * 0.5), rng * 0.5 + 2.0 + slack + SeaWaves.roughness(world, eye.x, eye.z), "animal"):
+	for e: Dictionary in em.near(eye + d * (rng * 0.5), rng * 0.5 + 4.5 + slack + SeaWaves.roughness(world, eye.x, eye.z), "animal"):
 		# Kept animals get no aim slack (Block, 2026-12-21, question 1010): a
 		# near miss never hits a penned goat or a dog, only the crosshair on it.
-		var hit = Animals.aabb_of(e).grow(0.0 if Husbandry.is_kept(e) else slack).intersects_ray(eye, d)
+		var hit = AimShapes.animal_hit(e, eye, d, 0.0 if Husbandry.is_kept(e) else slack)
 		if hit == null:
 			continue
 		var dist := (hit as Vector3).distance_to(eye)
 		if dist < best_d:
 			best_d = dist
 			best = {"id": int(e["id"]), "at": hit, "distance": dist}
+	# One of a band's people or a bandit, if nearer (Fighters; Block, question 2265).
+	var pf := Fighters.on_line(em, eye, d, best_d, slack)
+	if not pf.is_empty():
+		best = {"id": int((pf["e"] as Dictionary)["id"]), "at": pf["at"], "distance": float(pf["distance"])}
 	return best
 
 
@@ -129,7 +134,8 @@ static func thrust(a: GameAuthority, pid: int, dir: Vector3) -> Dictionary:
 	if not pf.is_empty():
 		var pmult := float(sprint_cfg().get("damage_mult", 1.0)) if sprint else 1.0
 		res = {"ok": true, "action": "strike"}
-		Pvp.hit(a, pid, int(pf["pid"]), Hunting.damage(tool_id, "strike", q) * pmult * Classes.mult(a, pid, "melee"), res)
+		Pvp.hit(a, pid, int(pf["pid"]), Hunting.damage(tool_id, "strike", q) * pmult * Classes.mult(a, pid, "melee") * Weapons.edge_mult(a, pid, tool_id), res)
+		Weapons.stagger_player(a, int(pf["pid"]), tool_id, res)
 		a._wear_held(pid, tool_id, -1, res)
 		res["position"] = pf["at"]
 	elif f.is_empty():

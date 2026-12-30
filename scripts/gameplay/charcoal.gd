@@ -406,3 +406,12 @@ static func describe(a: GameAuthority, e: Dictionary) -> PackedStringArray:
 	else:
 		out.append("charred and cool: E opens it")
 	return out
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_cover() -> RmbRow:
+	return RmbRow.make("charcoal.cover",
+		func(c: RmbClick) -> bool: return Charcoal.wants(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return Charcoal.use(c.a, c.pid, c.id, c.e, c.addr)).at("woodpile")

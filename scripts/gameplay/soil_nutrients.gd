@@ -217,6 +217,14 @@ static func on_harvest(p: Dictionary, species: String, hours: float) -> String:
 	return main
 
 
+## " and gave back leaf strength" for a legume's harvest, "" for other crops.
+static func fixes_note(species: String) -> String:
+	var names := PackedStringArray()
+	for k in (Farming.crop_cfg(species).get("fixes", {}) as Dictionary):
+		names.append(nutrient_name(k))
+	return "" if names.is_empty() else " and gave back %s" % " and ".join(names)
+
+
 ## The fertilizer that helps a nutrient most (for the reading's advice).
 static func best_fertilizer(key: String) -> String:
 	var best := ""

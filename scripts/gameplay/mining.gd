@@ -47,10 +47,14 @@ static func toughness(a: GameAuthority, mc: Vector3i, m: int) -> float:
 
 ## Why tool_id can't break cell mc now ("" = it can): the antler pick only
 ## works rock up to its max_toughness. With pid, the held stack's metal can
-## reach further (profile: a bronze pick breaks sound granite).
+## reach further (profile: a bronze pick breaks sound granite), and iron ore
+## takes a bronze or iron pick whatever its toughness (IronGate).
 static func refuse(a: GameAuthority, tool_id: String, mc: Vector3i, m: int, pid := -1) -> String:
 	if ToolDefs.action_for(m) != "break":
 		return ""
+	var gate := IronGate.ore_refusal(a, pid, tool_id, m)
+	if gate != "":
+		return gate   # iron ore takes a bronze pick, cracked by fire or not (Block, 2026-12-28)
 	var p := profile(a, pid, tool_id, m)
 	if not p.has("max_toughness") or toughness(a, mc, m) <= float(p["max_toughness"]) + 0.0001:
 		return ""
@@ -409,10 +413,17 @@ static func collapse(a: GameAuthority, rc: Vector3i) -> int:
 	for pid in a.players:
 		var pp: Vector3 = a.players[pid]["pos"]
 		if Vector2(pp.x - at.x, pp.z - at.z).length() <= (r + 1.5) * VoxelDefs.MICRO_SIZE and pp.y < at.y and at.y - pp.y < 3.0:
-			Survival.hurt(a.vitals(pid), float(c.get("hurt", 35.0)))
+			_roof_hit(a, pid, float(c.get("hurt", 35.0)))
 			a.feedback.emit(pid, "The roof comes down on you in a rush of earth!" if soil else "The roof comes down on you in a roar of rock!")
 	_tell_near(a, at, "The unsupported earth overhead slumps in." if soil else "With a crack and a roar, the unsupported roof falls in.")
 	return n
+
+
+static func _roof_hit(a: GameAuthority, pid: int, damage: float) -> void:
+	var v := a.vitals(pid)
+	Survival.hurt(v, damage)
+	if Survival.health(v) <= 0.0:
+		PlayerSurvival.die(a, pid, "cave_in")
 
 
 ## A line for inspecting a cell: how cracked it is.
@@ -421,3 +432,13 @@ static func note(a: GameAuthority, mc: Vector3i) -> String:
 	if k >= 0.999:
 		return ""
 	return "  Cracked by fire (%d%% as hard)." % roundi(k * 100.0)
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_quench() -> RmbRow:
+	# Water on fire-set rock (Block, question 602).
+	return RmbRow.make("rock.quench",
+		func(c: RmbClick) -> bool: return Mining.wants_quench(c.a, c.st, c.target),
+		func(c: RmbClick) -> Dictionary: return Mining.quench(c.a, c.pid, c.addr, c.target))

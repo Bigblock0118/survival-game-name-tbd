@@ -18,7 +18,7 @@ A draft runs only the quick checks, so the full run starts when it is marked rea
 2. A branch that changes the save format or generation takes main's next save version now, as its last step (skill `bump-save-version`).
 3. Change the branch's own status lines to how they read once it merges: "first draft on main (pull request N)", and the row in `ROADMAP.md`'s table only if the milestone's stage changes.
    Update the priority's lines in `STATUS.md` if this finishes or starts one.
-4. Run the tests on that commit (skill `run-tests`): the four smoke shards, the boot test for UI or input, the walk test for work that can land in one frame, the lint and `data_keys.py`.
+4. Run the tests on that commit (skill `run-tests`): the five smoke shards, the boot test for UI or input, the walk test for work that can land in one frame, the lint and `data_keys.py`.
 5. Write the description to `.github/pull_request_template.md`: `Agent:`, `Owner:`, `Based on:`, `Model:`, then what and why, the plan files changed, how it was tested with the commit named, and the next step.
 6. Push. Then, a moment later and not in the same moment, mark it ready:
    ```

@@ -117,6 +117,8 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
     A bleeding land animal drops blood (entity type `blood`, a few dark red splashes drawn in code, never aimed at, gone after a game day) every 2.5 m, so it can be tracked.
     If it bleeds out it drops dead where it is, a carcass to find, and counts as the hunter's kill in the journal.
     A light wound clots and the animal lives.
+  - **How a hit and a wound show (asked for by Block, 2026-12-28; first draft on main (pull request 1155); `docs/report/2026-12-28-hunting-feedback.md`).** An animal flinches as the blow or spear arrives; under 40% health it limps, cries out now and then and leaves a closer trail; tracks with its blood by them say so; and a drawn spear or bow closes a cue round the crosshair.
+    Bows and spear-throwers are now drawn by holding right click (Block, question 115502, 2026-12-29).
     The blood's look is flat colour so far (question 219).
 - **The rest of the animal AI pass (Block's answers to questions 216-220, 2026-12-18; first draft, branch `claude/project-thread-d12qny`).** Block chose all of D, F and G together in one pass, the sneak key with the crouch, sight and motion only (no scent), lone wolves before packs and a blood decal.
   Every number is a first draft in `data/animals.json` ("senses" sneak keys, the wolf's `packs_from_night`, "beds", "predators", "walk_ins").
@@ -259,7 +261,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
     **Honey-preserved food:** cooked meat or fish sealed in honey keeps about 3 months.
     **Honey flatbread:** acorn meal or cattail flour baked with honey.
     Every number is a first-draft choice, open to change.
-  - **Tie-ins on the plan, not built yet (asked for by Block):** overwintering and swarming seasons (need seasons); waxed tinder that resists damp (needs weather and rain); bowstring wax (with bows, Stage 2); wax polish for leather (with hide work); candles and fat lamps (M5) and lost-wax casting (M8) were already planned.
+  - **Tie-ins on the plan, not built yet (asked for by Block):** overwintering (swarming once a year is on main, `BeeForecast`); waxed tinder that resists damp (needs weather and rain); bowstring wax (with bows, Stage 2); wax polish for leather (with hide work); candles and fat lamps (M5) and lost-wax casting (M8) were already planned.
   - **Hive raiders (asked for by Block, 2026-12-16; first draft built on `claude/project-thread-777p0v`, 2026-12-21).** Block chose the badger and the brown bear together (2026-12-21), both as real animals (`HiveRaiders`, numbers in `data/animals.json` "hive_raiders").
     The **badger** (new species: night, forest, flees people) digs at hives on the ground: it eats a comb or two, and the brood with the last of them (the colony leaves), and leaves the hive tipped over; a tipped hive makes no comb until E sets it upright.
     A hive set on a post or wall top, a metre or more above the ground on every side ("raised", worked out when it is set down), is out of a badger's reach.

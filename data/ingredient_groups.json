@@ -1,0 +1,10 @@
+{
+	"_comment": "Choices a recipe step offers under one name (docs/design/ingredient-groups.md). A step writes \"any_of\": {\"glue\": 1} instead of \"uses\" and \"alt\"; the first item listed is the one used unless another is carried or picked, and \"flag\", \"glue\" and \"bonus\" come with that choice.",
+	"groups": {
+		"stuffing": [{"item": "cut_grass"}, {"item": "down", "flag": "down"}, {"item": "raw_wool", "flag": "wool"}],
+		"binding": [{"item": "cordage"}, {"item": "copper_wire", "bonus": ["Bound with copper wire", 1.06]}],
+		"glue": [{"item": "spruce_pitch"}, {"item": "birch_tar", "glue": 1.15}, {"item": "ochre_pitch", "glue": 1.12}, {"item": "hide_glue", "glue": 1.1}],
+		"fat": [{"item": "animal_fat"}, {"item": "tallow"}],
+		"sweetener": [{"item": "honeycomb"}, {"item": "honey"}, {"item": "birch_syrup"}]
+	}
+}

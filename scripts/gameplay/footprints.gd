@@ -34,6 +34,7 @@ const WET_CELL_M := 64.0   # the rain's wetness is worked out once per this squa
 const EDGE_M := 0.3        # a print's middle keeps this far inside its column
 const RAIN_BAND_M := 16.0  # heavy rain is worked out per wet square and this much height (snow up high)
 const RAIN_KEEP_H := 240   # a square's kept rain hours start over after this many game hours
+const BLOOD_NEAR_M := 1.3  # a wounded animal's drop this near a print marks the track
 
 
 static func cfg() -> Dictionary:
@@ -188,8 +189,8 @@ static func lay(a: GameAuthority, walker: String, from: Vector3, to: Vector3, ho
 	return true
 
 
-## What the ground under feet at `pos` takes prints as: "snow", "sand", "mud"
-## or "" (dry soil, grass, rock, a floor).
+## What the ground under feet at `pos` takes prints as: "snow", "sand", "mud",
+## "soil" (a tilled plot) or "" (dry soil, grass, rock, a floor).
 static func ground_at(a: GameAuthority, pos: Vector3, hour := INF) -> String:
 	var w := a.world
 	if Snow.lying_cm(w, pos, a.clock.hours if hour == INF else hour) >= float(Snow.cfg()["show_cm"]):
@@ -201,6 +202,8 @@ static func ground_at(a: GameAuthority, pos: Vector3, hour := INF) -> String:
 	var gname := BlockRegistry.type_name(m)
 	if gname == "mud" or gname == "loose_mud" or gname == "mud_half":
 		return "mud"   # mud always takes a print (question 98802)
+	if (c["soft_on"] as Array).has(gname):
+		return "soil"   # a tilled plot is loose enough at any time (crop raiders, 2026-12-29)
 	if not (c["mud_on"] as Array).has(gname):
 		return ""
 	if w.wdist(floori(pos.x), floori(pos.z)) <= float(c["mud_water_m"]):
@@ -267,6 +270,7 @@ static func clearness(a: GameAuthority, p: Array, depths := {}, mult := 1.0) -> 
 	if now < float(Snow.cfg()["show_cm"]):
 		return 0.0
 	var fresh := now - float(p[DEPTH])   # snow fallen on it since
+	fresh += drift_hours(a, pos, float(p[HOUR]), a.clock.hours) * float(Blizzards.cfg()["drift_cm_per_h"])   # and blown over it (Blizzards)
 	return minf(left, 1.0 - clampf(fresh / float(cfg()["bury_cm"]), 0.0, 1.0))
 
 
@@ -288,6 +292,15 @@ static func rain_hours(a: GameAuthority, pos: Vector3, from_h: float, to_h: floa
 	return _rain_until(a, cell, to_h) - _rain_until(a, cell, from_h)
 
 
+## Hours of blizzard (by its strength) over `pos`'s square between two game
+## hours: its drifting snow fills prints (Kyle, 2026-12-28).
+static func drift_hours(a: GameAuthority, pos: Vector3, from_h: float, to_h: float) -> float:
+	if a.clock == null or to_h <= from_h or Climate.is_fixed():
+		return 0.0
+	var cell := _rain_cell(a, pos, "drift")
+	return _rain_until(a, cell, to_h) - _rain_until(a, cell, from_h)
+
+
 ## Heavy rain hours in a square from its first kept hour up to game hour `t`.
 static func _rain_until(a: GameAuthority, cell: Dictionary, t: float) -> float:
 	var i := floori(t)
@@ -296,19 +309,26 @@ static func _rain_until(a: GameAuthority, cell: Dictionary, t: float) -> float:
 		return 0.0
 	var now := floori(a.clock.hours)
 	var cum: PackedFloat32Array = cell["cum"]
-	var at: Vector3 = cell["pos"]
 	while base + cum.size() - 1 < mini(i + 1, now):   # hours gone by, read once each
 		var h := base + cum.size() - 1
-		cum.append(cum[cum.size() - 1] + _heavy(a, at, float(h) + 0.5))
+		cum.append(cum[cum.size() - 1] + _hour_of(a, cell, float(h) + 0.5))
 	cell["cum"] = cum
 	if i >= now:   # the hour going on now: as it is this quarter hour
 		var slot := floori(a.clock.hours * 4.0)
 		if int(cell.get("slot", -1)) != slot or str(cell.get("held", "")) != Climate.weather_override():
 			cell["slot"] = slot
 			cell["held"] = Climate.weather_override()
-			cell["now"] = _heavy(a, at, a.clock.hours)
+			cell["now"] = _hour_of(a, cell, a.clock.hours)
 		return cum[now - base] + (t - float(now)) * float(cell["now"])
 	return cum[i - base] + (t - float(i)) * (cum[i - base + 1] - cum[i - base])
+
+
+## What a square's kept hours count at game hour `h`: heavy rain, or a
+## blizzard's strength ("drift").
+static func _hour_of(a: GameAuthority, cell: Dictionary, h: float) -> float:
+	if str(cell.get("what", "at")) == "drift":
+		return Blizzards.at(a.world, cell["pos"], h)
+	return _heavy(a, cell["pos"], h)
 
 
 ## 1 when heavy rain falls at `pos` at game hour `h`, else 0.
@@ -323,18 +343,18 @@ static func _heavy(a: GameAuthority, pos: Vector3, h: float) -> float:
 ## where the weather is read, so every caller and co-op player gets the same
 ## answer)}. Its first hour is as far back as a print lasts; one kept for
 ## more than RAIN_KEEP_H starts over.
-static func _rain_cell(a: GameAuthority, pos: Vector3) -> Dictionary:
+static func _rain_cell(a: GameAuthority, pos: Vector3, what := "at") -> Dictionary:
 	var kept: Dictionary = a.get_meta("footprint_rain", {})
 	if kept.is_empty() or bool(kept["fixed"]) != Climate.is_fixed() or int(kept["seed"]) != Climate.weather_seed():
-		kept = {"fixed": Climate.is_fixed(), "seed": Climate.weather_seed(), "at": {}}
+		kept = {"fixed": Climate.is_fixed(), "seed": Climate.weather_seed(), "at": {}, "drift": {}}
 		a.set_meta("footprint_rain", kept)
-	var at: Dictionary = kept["at"]
+	var at: Dictionary = kept[what]
 	var k := Vector3i(floori(pos.x / WET_CELL_M), floori(pos.y / RAIN_BAND_M), floori(pos.z / WET_CELL_M))
 	var now := floori(a.clock.hours)
 	var cell: Dictionary = at.get(k, {})
 	if cell.is_empty() or now - int(cell["base"]) > RAIN_KEEP_H or now < int(cell["base"]):
 		var mid := Vector3((float(k.x) + 0.5) * WET_CELL_M, (float(k.y) + 0.5) * RAIN_BAND_M, (float(k.z) + 0.5) * WET_CELL_M)
-		cell = {"base": now - ceili(max_life_h()) - 1, "cum": PackedFloat32Array([0.0]), "pos": mid}
+		cell = {"base": now - ceili(max_life_h()) - 1, "cum": PackedFloat32Array([0.0]), "pos": mid, "what": what}
 		at[k] = cell
 	return cell
 
@@ -394,12 +414,18 @@ static func reading(a: GameAuthority, b: Vector3i, pid: int = 0) -> String:
 	if p.is_empty() or kind(p[WALKER]).is_empty() or floori(float(p[Y]) - 0.05) != b.y or clearness(a, p, {}, mult) <= 0.0:
 		return ""
 	var w := str(p[WALKER])
-	if not is_hunter(a, pid):
-		return "%s in the %s, %s, heading %s" % [kind(w)["name"], p[GROUND], age_words(age_h(a, p)), heading(float(p[YAW]))]
-	var n := trail_count(a, b, p)
 	var is_person := w == "player" or (cfg().get("shoes", {}) as Dictionary).has(w)
+	var blood := ", spotted with blood" if not is_person and bloodied(a, b) else ""
+	if not is_hunter(a, pid):
+		return "%s in the %s, %s, heading %s%s" % [kind(w)["name"], p[GROUND], age_words(age_h(a, p)), heading(float(p[YAW])), blood]
+	var n := trail_count(a, b, p)
 	var who := ("1 person" if n == 1 else "%d people" % n) if is_person else ("1 animal" if n == 1 else "%d animals" % n)
-	return "%s (%s) in the %s, %s, heading %s" % [kind(w)["name"], who, p[GROUND], hunter_age_words(age_h(a, p)), heading(float(p[YAW]))]
+	return "%s (%s) in the %s, %s, heading %s%s" % [kind(w)["name"], who, p[GROUND], hunter_age_words(age_h(a, p)), heading(float(p[YAW])), blood]
+
+
+## Is there a drop from a wounded animal on or beside the print on block `b`?
+static func bloodied(a: GameAuthority, b: Vector3i) -> bool:
+	return not a.entities.within_xz(Vector3(b.x + 0.5, b.y + 1.0, b.z + 0.5), BLOOD_NEAR_M, ["blood"]).is_empty()
 
 
 static func age_words(h: float) -> String:
@@ -447,7 +473,7 @@ static func missing(animals: Dictionary) -> Array[String]:
 	var walkers: Dictionary = (animals.get("footprints", {}) as Dictionary).get("walkers", {})
 	var species: Dictionary = animals.get("species", {})
 	for sp: String in species:
-		if species[sp].get("habitat", "") != "water" and not walkers.has(sp):
+		if species[sp].get("habitat", "") != "water" and not walkers.has(sp) and not bool(species[sp].get("no_prints", false)):
 			out.append(sp)
 	return out
 
@@ -478,7 +504,7 @@ static func validate(db: Dictionary, errors: Array[String]) -> void:
 		errors.append("animals.json footprints: hunter_group_m must be at least 1")
 	if float(c.get("hunter_group_h", 0.0)) <= 0.0:
 		errors.append("animals.json footprints: hunter_group_h must be above 0")
-	for g in ["snow", "mud", "sand"]:
+	for g in ["snow", "mud", "sand", "soil"]:
 		if float((c.get("life_h", {}) as Dictionary).get(g, 0.0)) <= 0.0:
 			errors.append("animals.json footprints: life_h needs %s above 0" % g)
 	var walkers: Dictionary = c.get("walkers", {})

@@ -57,6 +57,7 @@ Their buildings are stamped like the camp lean-to (`Shapes.stamp_generated`), le
 ### What players do with them
 
 **Decided by Block (question 2262, 2026-12-22):** barter, learn techniques, and supply what a settlement is short of; hiring help is not planned.
+Block put learning, hearing what they need, a place at their fire and their coming to you on the list to build, without quests (2026-12-29; [hand-work.md](hand-work.md)).
 
 - **Barter** (question 2263 for how): goods for goods, valued by need.
 - **Learn:** each settlement knows a few techniques; staying near its people while they work (or trading for it) writes the technique in the journal and unlocks its hint, the same reward as an old work site (question 2212).
@@ -112,6 +113,7 @@ The proposal keeps it light, as the expansion direction asks, and pays nothing p
 ### Growing and shrinking
 
 **Decided by Block (question 2269, 2026-12-22):** a settlement that is supplied through hard times grows over the years (a new family, a new longhouse, a specialist such as a potter or a smith), and one left short through a hard winter, or raided, loses people or moves away; the change is worked out in the catch-up and stamped between visits.
+First draft on main (pull request 1026; `SettlementGrowth`, `docs/design/settlements.md`, questions 102600 to 102602; raids hook present, raids not built yet).
 That gives players' trade a lasting mark on the world without simulating anyone in detail.
 
 ## Test version (Block, 2026-12-23)
@@ -141,13 +143,15 @@ Block's answers to the test version's questions (2026-12-23), first draft on mai
 - **Theft (decided by Block, question 3422 (a)):** taking down a piece of a band's lean-tos lowers your standing with that band by what it was worth, and the band puts its camp right when its people next come out at most once a season (decided by Block, question 3425 (a)), so a camp can't be stripped for building pieces again and again.
 - **Anger at a taken-down camp (asked for by Block, 2026-12-28):** the band is angry with the player who takes its camp apart, will not trade with them for two days, and its people turn to face them; first draft on branch `claude/project-thread-iof738` (pull request 1035), putting the pieces back calms them at once (decided by Block, question 103502).
 - **Goods at the season's turn (decided by Block, question 3421 (a)):** food and fuel players brought are used up, and the band keeps half of everything else (tools, pots, hides, stone) beside the new season's goods.
-- **Copper before traders (decided by Block, question 3424 (a)):** bands keep their copper goods until walking traders are built (step 4), then copper comes only with the traders.
+- **Copper before traders (decided by Block, question 3424 (a)):** bands keep their copper goods until walking traders are built (step 4), then copper comes only with the traders. The traders are a first draft on main (pull request 1070), and bands no longer have copper of their own.
+
+- **Small signs of life (asked for by Block, 2026-12-28):** people breathe out of step, blink, turn their heads to whoever is near, carry a spear or basket, stir a pot or tend the fire, and have a soft shadow under their feet; first draft on main (pull request 1149).
 
 Left for later steps (each with its age, as before):
 - Learning techniques from bands (step 2), farming villages (step 3), walking traders and smiths (step 4), towns and standard goods (step 5).
-- People being hurt, fighting back and raids both ways (questions 2265, 2270 to 2275): people can't be struck yet.
+- People being hurt, fighting back and raids both ways (questions 2265, 2270 to 2275): people being struck, fighting back and fleeing, and bands raiding a player's stores are a first draft on main (pull request 1034, built with Kyle's bandits, `docs/roadmap/bandits.md`); players raiding a band (question 2274) is not built yet.
 - Growing and shrinking with supply (question 2269), founding a settlement (question 2261), gestures or speech beside the bar (question 2267).
-- Their own art: tents, drying racks and work motions at the camp; people use the player body and camp lean-tos for now.
+- Their own art: tents and drying racks at the camp; people use the player body and camp lean-tos for now.
 
 ## Proposed build order (when: decided by Block, question 2268, then 2026-12-23; the steps themselves are a proposal)
 
@@ -157,6 +161,7 @@ Step 1 is being built now as a test version (Block, 2026-12-23; see "Test versio
 2. **Learning:** techniques taught by bands, joined with the journal and the old work sites.
 3. **Farming villages:** longhouses, fields and pens stamped by world generation, grain and seed in trade, growth and decline.
 4. **Traders and smiths:** a trader walking a route between settlements, metal in trade, tool mending.
+   Started for the copper age (asked for by Block, 2026-12-28); its plan is [walking traders and the copper village smith](traders-and-smiths.md).
 5. **Later ages:** towns, standard goods as money, roads; founding a settlement.
 
 Each step needs its art (people's clothes, tents, longhouses, the trade window) shown to Block as previews first.

@@ -2,14 +2,15 @@ class_name Butchery
 extends RefCounted
 ## Butchery (M4.1, first draft; decided by Block: a butcher action on the
 ## sharp flake and the hand axe, a carcass worked in ordered steps such as
-## skin, gut, joint). Hold left click on a carcass with a butcher tool; each
-## step takes its swings (divided by the tool's butcher speed) and gives its
-## items. The carcass spoils like raw meat, and the meat and fat taken from
+## skin, gut, joint). Hold left click on a carcass with a butcher tool and
+## sweep over the places to cut (ButcheryCuts; Block, 2026-12-29); each step
+## has one for each of its swings, a quicker tool cuts them sooner, and it
+## gives its items when they are all done. The carcass spoils like raw meat, and the meat and fat taken from
 ## it keep its freshness. Called through GameAuthority. Numbers in
 ## data/animals.json "carcass" and the tools' butcher entries.
 ##
 ## Entity: {"type": "carcass", "species", "kind" (carcass key), "pos", "yaw",
-## "step", "work", "spoil"}, plus "young" and "yield" for a young animal's.
+## "step", "work", "spoil"} and what ButcheryCuts keeps, plus "young" and "yield" for a young animal's.
 
 
 static func carcass_cfg(kind: String) -> Dictionary:
@@ -18,12 +19,22 @@ static func carcass_cfg(kind: String) -> Dictionary:
 
 static func make(animal: Dictionary) -> Dictionary:
 	var kind: String = Animals.spec(animal["species"])["carcass"]
-	var pos: Vector3 = animal["pos"]
+	var pos: Vector3 = WildFliers.foot(animal)   # shot in the air or up a tree, it falls to the ground
 	var c := {"type": "carcass", "species": animal["species"], "kind": kind, "pos": pos,
 		"yaw": float(animal.get("yaw", 0.0)), "step": 0, "work": 0, "spoil": 0.0}
+	if bool(animal.get("white", false)):
+		c["white"] = true   # in its winter coat (the mountain hare)
 	if Husbandry.is_young(animal):
 		c["young"] = true   # drawn and sized as the young one it was
 		c["yield"] = Husbandry.scale_of(animal)   # a young one gives less (Husbandry)
+	if Cattle.is_cattle(animal):
+		c["bred"] = Cattle.bred(animal)   # drawn as the cow it was
+		c["coat"] = Cattle.coat_of(animal)
+	var gear := Leading.gear_stacks(animal)
+	if not gear.is_empty():
+		c["gear"] = gear   # what it wore, taken off at the first cut (Packs.shed)
+	if animal.has(Lifting.CARGO):
+		c[Lifting.CARGO] = (animal[Lifting.CARGO] as Array).duplicate(true)   # and what it carried
 	return c
 
 
@@ -77,28 +88,49 @@ static func swings_needed(e: Dictionary, tool_id: String, edge := 1.0) -> int:
 	return maxi(1, ceili(float(st.get("swings", 1)) / maxf(0.1, float(_spec(tool_id).get("speed", 1.0)) * edge) - 0.0001))
 
 
-static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float, edge := 1.0) -> Dictionary:
+## Seconds to cut one place, so a step takes as long as its swings_needed
+## did when they were only counted.
+static func place_seconds(e: Dictionary, tool_id: String, q: float, edge := 1.0) -> float:
+	return swing_seconds(tool_id, q, edge) * swings_needed(e, tool_id, edge) / maxf(1.0, ButcheryCuts.total(e))
+
+
+## `spot`: the place it was aimed at, -1 for the next one; `over`: staying on
+## a patch that is loose already (ButcheryCuts.over).
+static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float, edge := 1.0, spot := -1, over := false) -> Dictionary:
 	if not can_butcher(tool_id):
 		return a._fail(pid, "Butcher it with a sharp edge: a sharp flake, stone knife, scraper or hand axe.")
 	var st := current(e)
 	if st.is_empty():
 		return a._fail(pid, "")
-	if not a._rate_ok(pid, swing_seconds(tool_id, q, edge)):
+	if HandMoves.refused(ButcheryCuts.done(e), ButcheryCuts.total(e), spot) and not over:
+		return {"ok": false, "reason": "spot"}   # that place is done already
+	if not a._rate_ok(pid, place_seconds(e, tool_id, q, edge)):
 		return {"ok": false, "reason": "rate"}
-	var need := swings_needed(e, tool_id, edge)
-	e["work"] = int(e["work"]) + 1
-	var res := {"ok": true, "action": "butcher", "verb": st["verb"], "progress": float(e["work"]) / need}
-	if int(e["work"]) < need:
+	if over:
+		return ButcheryCuts.over(a, pid, id, e, spot)
+	Packs.shed(a, e)
+	var cut := ButcheryCuts.stroke(a, pid, e, spot)
+	var share := float(cut["places"]) * swings_needed(e, tool_id, edge) / maxf(1.0, ButcheryCuts.total(e))   # a place wears the edge as its share of a swing did
+	var res := {"ok": true, "action": "butcher", "verb": st["verb"], "progress": float(e["work"]) / maxf(1.0, ButcheryCuts.total(e)),
+		"move": ButcheryCuts.move_at(e, int((e["spots"] as Array)[-1]))}
+	if bool(cut["untidy"]):
+		res["untidy"] = true
+	Workpieces._practice(a, pid, ButcheryCuts.SKILL, float(Skills.cfg()["xp_per_action"]) * int(cut["places"]))
+	if not bool(cut["full"]):
 		a.entities.changed(id)
-		a._wear_held(pid, tool_id, -1, res)
+		a._wear_held(pid, tool_id, -1, res, share)
 		return res
+	var hide_mods := ButcheryCuts.hide_mods(a, pid, e)
+	ButcheryCuts.clear(e)
 	e["work"] = 0
 	e["step"] = int(e["step"]) + 1
 	var got := PackedStringArray()
 	var dropped := false
 	for g in st.get("gives", []):
 		var out := Quality.make_stack(str(g[0]), maxi(1, roundi(int(g[1]) * float(e.get("yield", 1.0)))),
-			hide_choices(str(g[0]), str(e["species"])))
+			hide_choices(str(g[0]), str(e["species"])), hide_mods.map(func(m: Array) -> float: return m[1]) if ButcheryCuts.is_hide(str(g[0])) else [])
+		if ButcheryCuts.is_hide(str(g[0])):
+			ButcheryCuts.mark(out, hide_mods)
 		FishFrames.mark_species(out, str(e["species"]))   # a gutted fish keeps its species (Kyle, 2026-12-24)
 		if Spoilage.perishable(out["item"]):
 			out["spoil"] = float(e["spoil"])
@@ -124,12 +156,14 @@ static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	var msg := "%s: done." % st["verb"]
 	if not got.is_empty():
 		msg = "%s: you get %s." % [st["verb"], ", ".join(got)]
+	if str(ButcheryCuts.look_of(str(st["verb"]))["look"]) == "skin" and not (st.get("gives", []) as Array).is_empty():
+		msg += "  %s." % hide_mods[0][0]   # how it was cut
 	if not current(e).is_empty():
 		msg += "  Next: %s." % str(current(e)["verb"]).to_lower()
 	if dropped:
 		msg += "  What didn't fit is on the ground."
 	a.feedback.emit(pid, msg)
-	a._wear_held(pid, tool_id, -1, res)
+	a._wear_held(pid, tool_id, -1, res, share)
 	return res
 
 

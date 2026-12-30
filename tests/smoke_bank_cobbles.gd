@@ -29,7 +29,7 @@ static func run(t) -> void:
 	a.world.set_block(site.x, site.y, site.z, VoxelDefs.GRANITE)   # solid rock
 	var wid := _lay(t, a, site, "granite")
 	var shown := 0
-	for rows in [CraftInWorld.rows(t.entities.get_entity(wid)), CraftInWorld.rows(t.entities.get_entity(wid), a, 1, true)]:
+	for rows in [CraftInWorld.rows(t.entities.get_entity(wid)), CraftInWorld.rows(t.entities.get_entity(wid), a, 1)]:
 		for row in rows:
 			if str(row.get("id", "")) == "strike_hammerstone":
 				shown += 1

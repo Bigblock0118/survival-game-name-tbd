@@ -47,6 +47,21 @@ static func switch(a: GameAuthority, pid: int, on: bool) -> void:
 	a.feedback.emit(pid, "God mode on: nothing hurts you and your meters stay full." if on else "God mode off.")
 
 
+## The player leaves the game: it is off when they come back, as in every
+## world that starts.
+static func forget(a: GameAuthority, pid: int) -> void:
+	if a.has_meta(META):
+		(a.get_meta(META) as Dictionary).erase(pid)
+	((a.players.get(pid, {}) as Dictionary).get("vitals", {}) as Dictionary).erase(KEY)
+
+
+## `players` (copies, for a save) with the mark taken off each.
+static func without(players: Dictionary) -> Dictionary:
+	for p in players.values():
+		((p as Dictionary).get("vitals", {}) as Dictionary).erase(KEY)
+	return players
+
+
 ## Hold every meter full (called each survival step before the meters run).
 static func keep(a: GameAuthority, pid: int) -> void:
 	if not a.players.has(pid):
@@ -64,6 +79,7 @@ static func keep(a: GameAuthority, pid: int) -> void:
 	v["zero_water_h"] = 0.0
 	v["starving_h"] = 0.0
 	v["drowning_h"] = 0.0
+	Frostbite.clear(v)
 	var groups: Dictionary = v["groups"]
 	for g in groups:
 		groups[g] = maxf(float(groups[g]), float((fresh["groups"] as Dictionary)[g]))

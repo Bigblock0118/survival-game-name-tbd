@@ -17,7 +17,8 @@ extends RefCounted
 ## The spindle's "spindle" block: stroke_s (real seconds a turn), strokes (turns
 ## a thread at quality 50: a better spindle spins faster), wear (durability a
 ## thread). Thread quality comes from its material and condition (role "yarn")
-## with the Spinning skill's quality bonus. Progress is kept in the player's
+## with the Spinning skill's quality bonus, and letting go for a moment as the
+## thread fills keeps it even (SpinRhythm). Progress is kept in the player's
 ## "spin_work", saved with the player: a half-spun thread carries on after a
 ## load.
 
@@ -100,43 +101,59 @@ static func stroke(a: GameAuthority, pid: int) -> Dictionary:
 	var gap := int(float(c.get("stroke_s", 0.7)) * 1000.0 * float(p.get("rate_slack", 0.9)))
 	if now - int(p.get("spin_ms", -100000)) < gap:
 		return {"ok": false, "reason": "rate"}
+	var rested := now - int(p.get("spin_ms", now))
 	p["spin_ms"] = now
 	var w: Dictionary = p.get("spin_work", {})
 	if w.is_empty() or str(w.get("item", "")) != str(src["item"]) or str(w.get("addr", "")) != addr:
 		w = {"item": src["item"], "addr": addr, "n": 0}
+	var need := strokes_needed(st)
+	SpinRhythm.turn(w, need, a.skill_level(pid, KIND), rested, float(c.get("stroke_s", 0.7)))
 	w["n"] = int(w["n"]) + 1
 	p["spin_work"] = w
-	var need := strokes_needed(st)
 	if int(w["n"]) < need:
 		return {"ok": true, "action": "spin", "progress": float(w["n"]) / float(need)}
 	p.erase("spin_work")
-	return _finish(a, pid, addr, st, src)
+	return _finish(a, pid, addr, st, src, w)
 
 
-static func _finish(a: GameAuthority, pid: int, addr: String, spindle: Dictionary, src: Dictionary) -> Dictionary:
+static func _finish(a: GameAuthority, pid: int, addr: String, spindle: Dictionary, src: Dictionary, w: Dictionary) -> Dictionary:
 	var inv := a.inventory(pid)
 	var d := spin_def(str(src["item"]))
 	Inventory.remove(inv, str(src["addr"]), int(d.get("per", 1)))
 	var lv := a.skill_level(pid, KIND)
 	var thread := Quality.make_stack("thread", 1, [{"material": str(d["material"]), "condition": str(d.get("condition", "retted"))}],
 		[Skills.quality_mod(lv)])
+	SpinRhythm.finish(thread, w)
 	Workpieces._practice(a, pid, KIND, float(Skills.cfg()["xp_per_finish"]))
 	Workpieces._give_or_drop(a, pid, thread, a.players[pid]["pos"])
-	var res := {"ok": true, "action": "spun", "material": str(d["material"]), "q": float(thread["q"])}
+	var res := {"ok": true, "action": "spun", "material": str(d["material"]), "q": float(thread["q"]), "even": SpinRhythm.quality(w) >= 1.0}
 	if Durability.wear(spindle, float(spindle_cfg(str(spindle["item"])).get("wear", 1.0))):
 		var left := Salvage.broken_tool(a, spindle)
 		Inventory._put(inv, addr, null if left.is_empty() else left)
 		res["broke"] = spindle["item"]
 		a.feedback.emit(pid, "Your drop spindle's shaft snapped%s." % ("" if left.is_empty() else ", but the whorl is whole"))
 	else:
-		a.feedback.emit(pid, "You spin a %s thread of %s." % [Quality.tier(float(thread["q"])).to_lower(),
-			str(GameData.material(str(d["material"])).get("name", d["material"])).to_lower()])
+		a.feedback.emit(pid, "You spin a %s thread of %s.%s" % [Quality.tier(float(thread["q"])).to_lower(),
+			str(GameData.material(str(d["material"])).get("name", d["material"])).to_lower(), SpinRhythm.said(w)])
 	Journal.made(a, pid, "thread")
 	a.inventory_changed.emit(pid)
 	return res
 
 
-## The HUD line while spinning ("Spinning: 3 of 8 turns").
+## Show only the action under the held button. A different wheel or a
+## different hotbar slot can have a suspended thread of its own.
+static func held_progress(a: GameAuthority, pid: int, target: Dictionary) -> float:
+	var inv := a.inventory(pid)
+	var p: Dictionary = a.players[pid]
+	if Inventory.held(inv) != null:
+		if p.get("spin_work", {}).get("addr", "") == Inventory.selected_addr(inv) and RightClick.target_type(a, target) != "storage":
+			return progress_of(a, pid)
+	elif target.get("kind", "") == "entity" and int(target["id"]) == int(p.get("wheel_work", {}).get("id", -1)):
+		return SpinningWheels.progress_of(a, pid)
+	return -1.0
+
+
+## Fraction of a thread on the spindle.
 static func progress_of(a: GameAuthority, pid: int) -> float:
 	var w: Dictionary = a.players.get(pid, {}).get("spin_work", {})
 	if w.is_empty():

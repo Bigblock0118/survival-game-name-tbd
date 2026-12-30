@@ -5,8 +5,11 @@ extends RefCounted
 ## measured against the model mesh the tree is drawn with. Own file; run from
 ## smoke_test.gd with `t` = the smoke test.
 
+const OlderTrees := preload("res://tests/older_trees.gd")
+
 
 static func run(t, _site: Vector3i) -> void:
+	OlderTrees.use(true)   # the trees the voxel ones replaced
 	print("-- Sap bores sit on the drawn birch trunk")
 	var m := BlockTextures.model("tree.birch")
 	t.check(not m.is_empty() and (m["near"] as Array).size() > 0, "the pack birch model is listed")
@@ -57,3 +60,4 @@ static func run(t, _site: Vector3i) -> void:
 	var pine := TreeLogic.make_tree("pine", Vector3(0, 5, 0), 12.0, 0.25)
 	t.check(TreeBark.surface_at(pine, 1.0).is_empty() and TreeBark.bore_pos(pine, 0.0).is_equal_approx(SapTaps.bore_pos(pine, 0.0)),
 		"a tree built without a pack model keeps its radius")
+	OlderTrees.use(false)

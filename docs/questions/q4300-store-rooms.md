@@ -1,5 +1,7 @@
 # Questions 4300 to 4309: store rooms and keeping food longer
 
+Unanswered questions here are open as issue #1249: answer there.
+
 Raised by Kyle's ask "food spoiling add store rooms and stuff to keep food longer" (2026-12-24; `docs/design/shelters-cellars-smokehouses.md`, "Store rooms" in `docs/roadmap/spoilage-and-preservation.md`).
 Kyle was away when the first draft was built, so these are the choices it left open, each with a recommendation; Kyle answered 4300 to 4302 the same day, and 4303 to 4305 stay open.
 Answered questions stay, marked answered, so their numbers are never reused.
@@ -28,6 +30,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Snow pits and later ice houses kept food and drink cold through the warm months.
       Options: (a) snow gathered in winter and packed into a store keeps it near 0 °C, melting away by the outside warmth over weeks; (b) later, with the Bronze Age or after a food playtest; (c) no.
       Recommended: (b), since lying snow is built but the melt over months is a new slow simulation.
+      **Answered by Block (2026-12-28, on a card): (a), build it now ("Yes, build it now"): snow packed into a pit or cellar in winter keeps it near freezing, melting away over weeks with the outside warmth.** First draft on main (pull request 1080, `docs/design/snow-stores.md`).
 4304. **Should a granary or store hut raised on posts come as its own building?**
       The raised food cache (a pole tripod) is built and raiders never reach it.
       Options: (a) a raised floor of planks on posts, walled and roofed, counting as a dry store room out of every raider's reach; (b) wait for question 4301's answer, since a granary's point is dryness; (c) no.
@@ -36,3 +39,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       A store room pulls its air toward the day's mean by 0.8 times its insulation; sunk into the ground it leans toward the deep ground's temperature by 0.8 of a cellar's share at the depth over 5 m; raiders get into it or a cellar 0.15 as often (`data/survival.json` "shelter" "store_room").
       Options: (a) keep them until a playtest; (b) change them now.
       Recommended: (a).
+      **As built until a playtest (Block's rule, 2026-12-24).**

@@ -12,7 +12,7 @@ extends Node3D
 
 const ATLAS := "res://assets/textures/fx/footprints_4x4.png"   # tools/fx/footprint_art.py
 const PRINTS := ["foot", "hoof", "boar", "paw", "bear", "badger", "hare", "bird", "web", "beaver", "ox", "moccasin", "fur_wrap", "fibre_wrap"]   # atlas cells, row by row
-const TINT := {"snow": Color(0.50, 0.58, 0.70), "mud": Color(0.17, 0.12, 0.08), "sand": Color(0.52, 0.41, 0.26)}
+const TINT := {"snow": Color(0.50, 0.58, 0.70), "mud": Color(0.17, 0.12, 0.08), "sand": Color(0.52, 0.41, 0.26), "soil": Color(0.15, 0.1, 0.07)}
 const EVERY_S := 0.4
 const SCAN_BUDGET_US := 400
 const MAX_DRAWN := 3000
@@ -21,7 +21,7 @@ const FLOATS := 20      # one instance: a 3 by 4 transform, its colour, its cust
 
 var authority: GameAuthority
 var focus_node: Node3D
-var viewer_pid: int = 0
+var viewer_pid: int = 0   # whose eyes: follows the player node, since a co-op client's id comes after the world is built
 var _mm := MultiMesh.new()
 var _timer := 0.0
 var _origin := Vector3.ZERO   # where the look round now running began
@@ -60,6 +60,9 @@ func _process(delta: float) -> void:
 		_timer -= delta
 		if _timer > 0.0:
 			return
+		var id: Variant = focus_node.get("player_id")
+		if id is int:
+			viewer_pid = id
 		_begin(WorldOrigin.world_of(focus_node))
 	var t0 := Time.get_ticks_usec()
 	_scan_some(FrameBudget.take(SCAN_BUDGET_US))
@@ -124,10 +127,19 @@ func _add(p: Array) -> void:
 	var tint: Color = (TINT[p[Footprints.GROUND]] as Color).srgb_to_linear()   # the shader takes instance colours as they are
 	# The transform's rows: turned about Y by yaw, sized, moved to the print.
 	_buf.append_array([c, 0.0, sn, float(p[Footprints.X]) - _origin.x,
-		0.0, 1.0, 0.0, float(p[Footprints.Y]) - _origin.y + LIFT_M + (_snow_lift if str(p[Footprints.GROUND]) == "snow" else 0.0),
+		0.0, 1.0, 0.0, float(p[Footprints.Y]) - _origin.y + LIFT_M + (_snow_at(p) if str(p[Footprints.GROUND]) == "snow" else 0.0),
 		-sn, 0.0, c, float(p[Footprints.Z]) - _origin.z,
 		tint.r, tint.g, tint.b, sqrt(clear),
 		float(PRINTS.find(k["print"])), 0.0, 0.0, 0.0])
+
+
+## How high the snow stands under a print: the raised layer, less the path
+## pressed into it there.
+func _snow_at(p: Array) -> float:
+	if _snow_lift <= 0.0:
+		return 0.0
+	var at := Vector3(p[Footprints.X], p[Footprints.Y], p[Footprints.Z])
+	return maxf(_snow_lift - SnowTrails.groove_at(authority, at) * 0.01, minf(_snow_lift, 0.01))
 
 
 func _show() -> void:

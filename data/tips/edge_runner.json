@@ -1,0 +1,6 @@
+{
+	"_about": "First-time tip for the edge runner mill (FirstTips; form in data/tips.json). It brings up the guide page in data/guide/edge_runner.json.",
+	"tips": {
+		"edge_runner": {"page": "edge_runner", "when": {"have": ["edge_runner", "crushed_bark"]}, "text": "An edge runner on a turning shaft crushes oak bark, presses oil seeds and mixes clay with grog."}
+	}
+}

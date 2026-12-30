@@ -107,3 +107,13 @@ static func grease(a: GameAuthority, pid: int, addr: String, target: Dictionary)
 	a.entities.changed(int(e["id"]))
 	a.feedback.emit(pid, "You rub the fat into the seams and over the hide. It will shed water again." if was > 0.05 else "You rub more fat into the hide. It already sheds water well.")
 	return {"ok": true, "action": "grease", "id": int(e["id"])}
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_grease() -> RmbRow:
+	# Fat greases a hide boat's hides (Kyle, 2026-12-24).
+	return RmbRow.make("boat.grease",
+		func(c: RmbClick) -> bool: return HideBoats.wants(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return HideBoats.grease(c.a, c.pid, c.addr, c.target)).sent()

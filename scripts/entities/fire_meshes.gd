@@ -14,6 +14,9 @@ static func _light_mesh(ev: EntityViews, e: Dictionary, root: Node3D) -> void:
 		return
 	model.rotation = Vector3.ZERO
 	model.position.y = 0.16 if Lights.is_torch(str(st["item"])) else 0.022
+	# Keeping layer 1 as well would still let the flame shadow its own model.
+	for part in model.find_children("*", "MeshInstance3D", true, false):
+		(part as MeshInstance3D).layers = LightViews.PLACED_LAYER
 	root.add_child(model)
 	LightViews.set_lit(LightViews.anchor(model), Lights.glow_of(st))
 
@@ -60,7 +63,7 @@ static func _fire_ring(_ev: EntityViews, root: Node3D, _sm: Material) -> void:
 
 ## The built ring in voxel cubes: an ash bed and seven stones round it.
 static func _ring_mesh() -> Mesh:
-	var g := VoxelShapes.new(0.02)
+	var g := VoxelShapes.new(0.02, true)
 	g.tube(Vector3(0, 0, 0), Vector3(0, 0.02, 0), 0.29, 0.27, ASH_TONES)
 	for k in 7:
 		var ang := k * TAU / 7.0
@@ -114,7 +117,7 @@ static func _fire_rest(ev: EntityViews, e: Dictionary, root: Node3D, _sm: Materi
 ## The lay as voxel sticks (Block, question 961): each piece of wood a short
 ## stick leaning into a small teepee, or collapsed in the middle as embers.
 static func _lay_mesh(stage: String, radii: Array, charred: bool) -> Mesh:
-	var g := VoxelShapes.new(0.012)
+	var g := VoxelShapes.new(0.012, true)
 	var tones: Array = CHAR_TONES if charred else WOOD_TONES
 	var n := radii.size()
 	for k in n:
@@ -144,21 +147,21 @@ const ASH_TONES := [Color8(70, 64, 58), Color8(88, 82, 76), Color8(56, 52, 48)]
 
 
 static func _tinder_mesh() -> Mesh:
-	var g := VoxelShapes.new(0.015)
+	var g := VoxelShapes.new(0.015, true)
 	g.ball(Vector3.ZERO, 0.08, TINDER_TONES, Vector3(1.0, 0.44, 1.0))
 	return g.mesh()
 
 
 ## A digging stick 0.9 m long along y, its point at -y.
 static func _hardening_mesh() -> Mesh:
-	var g := VoxelShapes.new(0.015)
+	var g := VoxelShapes.new(0.015, true)
 	g.rod(Vector3(0, 0.45, 0), Vector3(0, -0.45, 0), 0.025, WOOD_TONES, 0.4)
 	return g.mesh()
 
 
 ## A stone the size of the old rock shape (about 15 cm), cold or glowing hot.
 static func _stone_mesh(hot: bool) -> Mesh:
-	var g := VoxelShapes.new(0.02)
+	var g := VoxelShapes.new(0.02, true)
 	g.ball(Vector3.ZERO, 0.075, HOT_TONES if hot else STONE_TONES, Vector3(1.0, 0.67, 0.85))
 	return g.mesh()
 
@@ -166,7 +169,7 @@ static func _stone_mesh(hot: bool) -> Mesh:
 ## A lump of iron ore roasting in a fire: rusty brown, then cracked dark red
 ## once roasted (OreRoasting, question 98703).
 static func _ore_mesh(roasted: bool) -> Mesh:
-	var g := VoxelShapes.new(0.02)
+	var g := VoxelShapes.new(0.02, true)
 	var tones := [Color8(110, 40, 30), Color8(92, 32, 26), Color8(130, 52, 34), Color8(60, 24, 20)] if roasted \
 		else [Color8(132, 82, 52), Color8(118, 72, 46), Color8(146, 92, 58)]
 	g.ball(Vector3(0, 0.04, 0), 0.055, tones, Vector3(1.0, 0.75, 0.85))
@@ -175,7 +178,7 @@ static func _ore_mesh(roasted: bool) -> Mesh:
 
 ## A lump of limestone in a kiln's chamber, or the quicklime it burns into.
 static func _lime_mesh(burned: bool) -> Mesh:
-	var g := VoxelShapes.new(0.02)
+	var g := VoxelShapes.new(0.02, true)
 	var tones := [Color8(236, 234, 226), Color8(226, 224, 214), Color8(244, 242, 236)] if burned \
 		else [Color8(190, 184, 164), Color8(176, 170, 150), Color8(200, 194, 176)]
 	g.ball(Vector3(0, 0.05, 0), 0.07, tones, Vector3(1.0, 0.7, 0.85))
@@ -184,7 +187,7 @@ static func _lime_mesh(burned: bool) -> Mesh:
 
 ## A heap of glowing coals: a low dome on y = 0.
 static func _coal_mesh(embers: bool) -> Mesh:
-	var g := VoxelShapes.new(0.02)
+	var g := VoxelShapes.new(0.02, true)
 	var r := 0.13 if embers else 0.09
 	var h := 0.035 if embers else 0.02
 	g.ball(Vector3.ZERO, r, Color.WHITE, Vector3(1.0, h / r, 1.0))
@@ -193,7 +196,7 @@ static func _coal_mesh(embers: bool) -> Mesh:
 
 ## Cut grass packed round a pot in a firing pit.
 static func _packing_mesh() -> Mesh:
-	var g := VoxelShapes.new(0.02)
+	var g := VoxelShapes.new(0.02, true)
 	g.ball(Vector3.ZERO, 0.13, GRASS_TONES, Vector3(1.0, 0.62, 1.0))
 	return g.mesh()
 
@@ -329,6 +332,10 @@ static func _fire_rest_burning(ev: EntityViews, e: Dictionary, root: Node3D, sta
 	# the pack's models bring their own ember bed from kindling on.
 	if not packed or stage == "tinder":
 		_fire_coals(ev, root, stage, seed, hk)
+	elif heat_c >= HOT_COALS_C:
+		# A fire hotter than a wood fire: a glowing bed in its heat's colour
+		# over the pack's own (Block, 2026-12-28).
+		_hot_bed(ev, root, seed, hk)
 	if big > 0.0 and fx:
 		_pack_flames(ev, root, big, seed, hk)
 	elif big > 0.0:
@@ -382,6 +389,10 @@ static func _wild_fire_mesh(ev: EntityViews, e: Dictionary, root: Node3D) -> voi
 		_fire_light(ev, e, root, stage)
 
 
+## Above this a fire's coals are drawn in its heat's colour, degrees C.
+const HOT_COALS_C := 1000.0
+
+
 static func _fire_coals(ev: EntityViews, root: Node3D, stage: String, seed: float, hk := 0.5) -> void:
 	var embers := stage == "embers"
 	var coals := VoxelShapes.cached_node("fire.coals.embers" if embers else "fire.coals", _coal_mesh.bind(embers))
@@ -389,6 +400,28 @@ static func _fire_coals(ev: EntityViews, root: Node3D, stage: String, seed: floa
 	coals.position.y = 0.02
 	coals.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(coals)
+
+
+## The glowing bed of a hot fire, wide enough to cover the pack's embers.
+static func _hot_bed(ev: EntityViews, root: Node3D, seed: float, hk: float) -> void:
+	var bed := VoxelShapes.cached_node("fire.coals.hot", _hot_coal_mesh)
+	bed.material_override = _flame_material(ev, 2, seed, 1.0, hk)
+	bed.position.y = 0.11
+	bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(bed)
+
+
+static func _hot_coal_mesh() -> Mesh:
+	# Lumps spread over the bed, with gaps the pack's embers show through.
+	var g := VoxelShapes.new(0.015, true)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 30:
+		var k := (i + 0.5) / 30.0
+		var at := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4) * sqrt(k) * 0.17
+		at.y = rng.randf_range(-0.012, 0.018) + 0.02 * (1.0 - k)
+		g.ball(at, rng.randf_range(0.022, 0.034), Color.WHITE, Vector3(1.0, 0.8, 1.0))
+	return g.mesh()
 
 
 ## Flame tongues from the pack's flipbook: a few camera-facing quads of

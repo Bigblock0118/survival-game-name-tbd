@@ -16,3 +16,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1562. **Should a treadle wheel come with iron?** Not built.
       Options: (a) **yes, in the iron age** (recommended: faster, and both hands free to draft the fibre); (b) no, the great wheel is enough.
       **Answered by Block (2026-12-21, on a card): (a), yes, a treadle wheel in the iron age.**
+      First draft on main (pull request 1318, carrying 1178): `treadle_wheel` and forged `iron_flyer`, reusing `SpinningWheels` (follow-ups in `q131800-treadle-wheel.md`).

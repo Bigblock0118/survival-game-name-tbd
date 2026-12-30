@@ -13,7 +13,8 @@ extends RefCounted
 ##   question 2211), "fert", "fert_h" and "fert_half" (fertilizer added per
 ##   nutrient and when; it fades), "wet" and "wet_h" (water poured on and
 ##   when; it dries), "weed" (weeds left from the last crop, Weeds).
-##   Moisture is the column's soil moisture plus what was poured; fertility
+##   Moisture is the column's soil moisture plus what was poured and what
+##   rain has left (RainWater); fertility
 ##   for a crop is mostly the nutrient it feeds on, plus fertilizer.
 ## - Sowing: right-click a seed (an item with "sow": species) onto a plot.
 ##   The crop is a plant entity with "crop": true over the plot. It grows by
@@ -24,7 +25,8 @@ extends RefCounted
 ##   nutrient the crop feeds on (less of the others); resting a plot or
 ##   rotating crops lets them come back. Weeds slow a growing crop until
 ##   pulled (E) or hoed (a till tool's right-click).
-## - Watering: pour a water container onto a plot. Fertilizing: right-click
+## - Watering: pour a water container onto a plot, or let rain do it
+##   (RainWater; Block, 2026-12-28). Fertilizing: right-click
 ##   wood ash onto it. E on a plot reads its moisture and fertility.
 ## - Seasons: crops grow at the season's pace (none in winter); frost kills
 ##   them, except einkorn and barley, which overwinter (Block, question 205;
@@ -125,7 +127,7 @@ static func use(a: GameAuthority, pid: int, addr: String, target: Dictionary) ->
 		return a._fail(pid, "Too far away.")
 	if is_tilled(s):
 		if sows(item) != "":
-			return sow(a, pid, addr, b)
+			return SeedCast.stroke(a, pid, target, false)   # one patch (held, FarmHands sweeps: Block, 2026-12-29)
 		if is_fertilizer(item):
 			return fertilize(a, pid, addr, b)
 		if WaterContainers.holds_water(item):
@@ -165,6 +167,7 @@ static func till(a: GameAuthority, pid: int, tool_id: String, b: Vector3i) -> Di
 	a.work.erase(key)
 	# Ground a pen stood on is richer (Q138): its dung goes into the nutrients.
 	var dung := Husbandry.dung_at(a, b)
+	var was: Dictionary = CropDamage.turned(a, b).get("plot", {})   # a plot boar rooted up keeps what it had
 	w.set_block(b.x, b.y, b.z, tilled_id())
 	var ash := FireSpread.ash_fert(a, b.x, b.z)   # recently burned ground is richer (Kyle, question 522)
 	var p := SoilNutrients.start(w, b, dung, a.clock.hours, under)
@@ -175,6 +178,7 @@ static func till(a: GameAuthority, pid: int, tool_id: String, b: Vector3i) -> Di
 	p["weed"] = 0.0
 	p["weed_h"] = a.clock.hours
 	p["weed_p"] = Weeds.pressure(w, b)   # an unsown plot weeds over too (question 2245)
+	p.merge(was, true)
 	tend(p, a.clock.hours)
 	w.set_block_data(b, KEY, p, a.clock.hours)
 	PlantSpread.watch(a, b)
@@ -224,11 +228,21 @@ static func go_wild(a: GameAuthority, b: Vector3i) -> bool:
 
 
 ## 0-1: the column's soil moisture plus water poured on, drying by half
-## every wet_half_h game hours. Seasons and rain will add here.
-static func moisture(a: GameAuthority, b: Vector3i) -> float:
+## every wet_half_h game hours, plus what rain has left (RainWater). Now, or
+## at the earlier game time `at_h` (for a crop catching up).
+static func moisture(a: GameAuthority, b: Vector3i, at_h := -1.0) -> float:
+	var t := a.clock.hours if at_h < 0.0 else at_h
+	var held := _ground_and_poured(a, b, t)
+	return clampf(held + RainWater.adds(a, b, held, t), 0.0, 1.0)
+
+
+static func _ground_and_poured(a: GameAuthority, b: Vector3i, t: float) -> float:
 	var p := plot(a, b)
 	var base := float(Soil.traits(a.world, b.x, b.z).get("moisture", 0.45))
-	var left := pow(0.5, maxf(0.0, a.clock.hours - float(p.get("wet_h", 0.0))) / float(cfg().get("wet_half_h", 24.0)))
+	var wet_h := float(p.get("wet_h", 0.0))
+	if t < wet_h and t < a.clock.hours:
+		return base   # before the last pour
+	var left := pow(0.5, maxf(0.0, t - wet_h) / float(cfg().get("wet_half_h", 24.0)))
 	return clampf(base + float(p.get("wet", 0.0)) * left, 0.0, 1.0)
 
 
@@ -242,12 +256,23 @@ static func fertility(a: GameAuthority, b: Vector3i, species := "") -> float:
 
 ## How well the plot suits the species now, 0-1 (1 = ideal): moisture near
 ## the crop's "water" need, and fertility.
-static func suits(a: GameAuthority, b: Vector3i, species: String) -> float:
+static func suits(a: GameAuthority, b: Vector3i, species: String, at_h := -1.0) -> float:
 	var c := cfg()
 	var need := float(crop_cfg(species).get("water", 0.5))
-	var wet_fit := 1.0 - absf(moisture(a, b) - need) * float(c.get("water_k", 2.0))
+	var wet_fit := 1.0 - absf(moisture(a, b, at_h) - need) * float(c.get("water_k", 2.0))
 	var fert_fit := lerpf(float(c.get("poor_fit", 0.3)), 1.0, clampf(fertility(a, b, species) / float(c.get("rich", 0.7)), 0.0, 1.0))
 	return clampf(minf(clampf(wet_fit, 0.0, 1.0), 1.0) * fert_fit, float(c.get("min_fit", 0.1)), 1.0)
+
+
+## `suits` averaged over a span of game time, sampled every few hours, so a
+## crop that catches up days at once (its land was left alone) gets the rain
+## of those days, not only of this moment.
+static func suits_over(a: GameAuthority, b: Vector3i, species: String, from_h: float, to_h: float) -> float:
+	var n := clampi(ceili((to_h - from_h) / 6.0), 1, 40)
+	var sum := 0.0
+	for i in n:
+		sum += suits(a, b, species, from_h + (to_h - from_h) * float(i + 1) / float(n))
+	return sum / float(n)
 
 
 ## The seasons hook (Block): crops grow at the season's pace (Climate,
@@ -258,7 +283,8 @@ static func season_mult(a: GameAuthority, _species: String) -> float:
 	return 1.0
 
 
-static func sow(a: GameAuthority, pid: int, addr: String, b: Vector3i) -> Dictionary:
+## `say`: tell the player how the plot suits the crop.
+static func sow(a: GameAuthority, pid: int, addr: String, b: Vector3i, say := true) -> Dictionary:
 	var inv := a.inventory(pid)
 	var st = Inventory.get_slot(inv, addr)
 	var species := sows(st["item"])
@@ -268,16 +294,35 @@ static func sow(a: GameAuthority, pid: int, addr: String, b: Vector3i) -> Dictio
 	for e in a.entities.near(top, 0.45, "plant"):
 		return a._fail(pid, "Something is already growing in this plot.")
 	var per := int(crop_cfg(species).get("seed_per_plot", 1))
-	if a.count_item(pid, st["item"]) < per:
-		return a._fail(pid, "Sowing a plot takes %d %s." % [per, ItemDefs.item_name(st["item"]).to_lower()])
-	Inventory.take_item(inv, st["item"], per)
+	var seed_item := str(st["item"])
+	if a.count_item(pid, seed_item) < per:
+		return a._fail(pid, "Sowing a plot takes %d %s." % [per, ItemDefs.item_name(seed_item).to_lower()])
+	var used_lines: Array[int] = []
+	var left_need := per
+	var take_first := Inventory.remove(inv, addr, left_need)
+	if not take_first.is_empty():
+		var cnt := int(take_first["count"])
+		for _i in cnt:
+			used_lines.append(Domestication.line_of(take_first))
+		left_need -= cnt
+	if left_need > 0:
+		for extra in Inventory.take_item(inv, seed_item, left_need):
+			var ec := int(extra["count"])
+			for _i in ec:
+				used_lines.append(Domestication.line_of(extra))
+	var line_sum := 0
+	for ln in used_lines:
+		line_sum += ln
+	var sown_line := floori(float(line_sum) / float(maxi(1, used_lines.size())))
 	a.inventory_changed.emit(pid)
 	var e := Gathering.make_plant(species, top)
 	e["crop"] = true
 	e["sown_h"] = a.clock.hours
 	e["g"] = 0.0
 	e["g_h"] = a.clock.hours
+	e["raid_h"] = a.clock.hours   # deer and boar may come from now on (CropRaiders)
 	e["fit_sum"] = 0.0
+	Domestication.set_line(e, sown_line)
 	# Nutrients come back more slowly under a crop; the plot's weeds go onto it.
 	var p := plot(a, b)
 	SoilNutrients.on_sow(p, a.clock.hours)
@@ -286,7 +331,8 @@ static func sow(a: GameAuthority, pid: int, addr: String, b: Vector3i) -> Dictio
 	_save(a, b, p)
 	var id := a.entities.add(e)
 	var name := str(GameData.plant(species).get("name", species)).to_lower()
-	a.feedback.emit(pid, "You sow %s. %s" % [name, reading(a, b, species)])
+	if say:
+		a.feedback.emit(pid, "You sow %s. %s" % [name, reading(a, b, species)])
 	return {"ok": true, "action": "sow", "id": id, "species": species}
 
 
@@ -348,7 +394,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 		a.entities.remove(id)
 		return true
 	var grow_h := maxf(1.0, float(crop_cfg(e["species"]).get("grow_days", d.get("regrow_days", 3.0))) * 24.0)
-	var fit := suits(a, b, e["species"]) * Weeds.slow(float(e.get("weed", 0.0)))
+	var fit := suits_over(a, b, e["species"], a.clock.hours - dt, a.clock.hours) * Weeds.slow(float(e.get("weed", 0.0)))
 	var g := float(e.get("g", 0.0))
 	# By season (Climate.growing_hours: nothing grows in winter); a crop's
 	# own season_mult is the hook for species that differ later.
@@ -409,7 +455,7 @@ static func overwinter_growth(a: GameAuthority, e: Dictionary, g: float, dg: flo
 			e["wintering"] = true
 		return clampf(cap - g, 0.0, dg) if bool(e.get("wintering", false)) or g + dg > cap else dg
 	if bool(e.get("wintering", false)):
-		return grow_dt / maxf(1.0, float(oc.get("spring_days", 28.0)) * 24.0) * (1.0 - cap) * fit
+		return grow_dt / maxf(1.0, Calendar.year_day(float(oc.get("spring_days", 28.0))) * 24.0) * (1.0 - cap) * fit
 	return dg
 
 
@@ -443,22 +489,39 @@ static func harvest(a: GameAuthority, pid: int, id: int, e: Dictionary, quiet :=
 			return Weeds.pull(a, pid, b0, "")   # E on a weedy growing crop pulls weeds (question 2211)
 		return a._fail(pid, "%s: still growing (%d%%). %s" % [name, roundi(100.0 * float(e.get("g", 0.0))), reading(a, b0, e["species"])])
 	var cc := crop_cfg(e["species"])
-	var mult := lerpf(float(cfg().get("yield_low", 0.5)), float(cfg().get("yield_high", 1.5)), mean_fit(e))
+	var sp := str(e["species"])
+	var fit := mean_fit(e)
+	var sown_line := Domestication.line_of(e)
+	var dom := Domestication.next_harvest(sp, sown_line, fit)
+	var mult := lerpf(float(cfg().get("yield_low", 0.5)), float(cfg().get("yield_high", 1.5)), fit) * Domestication.yield_mult(sp, sown_line) * SeedCast.yield_mult(e)
 	var got := PackedStringArray()
 	var all: Array = []
-	var keep := Reaping.keep(str(e["species"]), str(a.held_tool(pid)[0]))
+	var keep := Reaping.keep(sp, str(a.held_tool(pid)[0]), sown_line)
 	var lost := 0
 	for g in d.get("gives", []):
 		var gg := (g as Dictionary).duplicate()
 		var whole := maxi(1, roundi(float(gg["count"]) * mult))
 		gg["count"] = maxi(1, roundi(float(gg["count"]) * mult * keep))
 		lost += whole - int(gg["count"])
+		if not bool(dom["on_seed"]):   # the gives are the seed (grain, peas, lentils)
+			if bool(dom["became_domestic"]):
+				gg["item"] = str(dom["domestic_ears"])
+			elif int(dom["line"]) > 0:
+				gg[Domestication.KEY] = int(dom["line"])
 		all.append(gg)
 	var seed: String = str(cc.get("seed", ""))
 	if seed != "" and int(cc.get("seed_back", 0)) > 0:
-		all.append({"item": seed, "count": maxi(1, roundi(float(cc["seed_back"]) * mult))})
+		var back := {"item": seed, "count": maxi(1, roundi(float(cc["seed_back"]) * mult))}
+		if bool(dom["on_seed"]):   # flax: the line is on the seed, not the stalks
+			if bool(dom["became_domestic"]):
+				back["item"] = str(dom["domestic_seed"])
+			elif int(dom["line"]) > 0:
+				back[Domestication.KEY] = int(dom["line"])
+		all.append(back)
 	for gg in all:
 		var stk := Gathering._give_stack(gg)
+		if (gg as Dictionary).has(Domestication.KEY):
+			Domestication.set_line(stk, int(gg[Domestication.KEY]))
 		var n := a.give_stack(pid, stk)
 		if n < int(gg["count"]):
 			var rest := stk.duplicate(true)
@@ -467,15 +530,22 @@ static func harvest(a: GameAuthority, pid: int, id: int, e: Dictionary, quiet :=
 		got.append("%d %s" % [int(gg["count"]), ItemDefs.item_name(gg["item"]).to_lower()])
 	var b := plot_under(e)
 	var p := plot(a, b)
-	var drawn := SoilNutrients.on_harvest(p, str(e["species"]), a.clock.hours)
+	var drawn := SoilNutrients.on_harvest(p, sp, a.clock.hours)
 	Weeds.on_gone(p, e, a.clock.hours)
 	tend(p, a.clock.hours)
 	_save(a, b, p)
 	a.entities.remove(id)
+	var dom_note := ""
+	if bool(dom["became_domestic"]):
+		var dname := str(GameData.plant(str(dom["domestic_species"])).get("name", str(dom["domestic_species"]))).to_lower()
+		dom_note = "  The seed line has crossed into %s!" % dname
+	elif bool(dom["advanced"]):
+		dom_note = "  Saved seed from this plot improves the line (%d/%d)." % [int(dom["line"]), Domestication.threshold()]
 	if not quiet:
-		a.feedback.emit(pid, "You harvest the %s: %s (it grew %s). It drew most on the soil's %s.%s" % [name.to_lower(), ", ".join(got), fit_word(mean_fit(e)),
-			SoilNutrients.nutrient_name(drawn), Reaping.lost_note(lost)])
-	return {"ok": true, "action": "harvest", "count": got.size(), "mult": mult, "lost": lost, "drawn": drawn}
+		a.feedback.emit(pid, "You harvest the %s: %s (it grew %s). It drew most on the soil's %s%s.%s%s" % [name.to_lower(), ", ".join(got), fit_word(fit),
+			SoilNutrients.nutrient_name(drawn), SoilNutrients.fixes_note(sp), Reaping.lost_note(lost), dom_note])
+	return {"ok": true, "action": "harvest", "count": got.size(), "mult": mult, "lost": lost, "drawn": drawn,
+		"line": int(dom["line"]), "became_domestic": bool(dom["became_domestic"])}
 
 
 ## The right-click hint for the target panel: ["RMB", text, can].
@@ -487,7 +557,9 @@ static func hint(a: GameAuthority, item: String, target: Dictionary) -> Array:
 		return ["RMB", "Till the ground into a plot (%d%%)" % roundi(done * 100.0), true]
 	var crop: bool = target.get("kind", "") == "entity"
 	if sows(item) != "":
-		return ["RMB", "Sow the %s here" % name if not crop else "Something is already growing here", not crop]
+		if not SeedCast.open(a, b, item).is_empty():
+			return ["Hold RMB", "Cast the %s over the bare patches" % name if crop else "Sow the %s: sweep over the plot, and on to the next" % name, true]
+		return ["RMB", "This plot is sown" if SeedCast.unsprouted(SeedCast.crop_at(a, b)) else "Something is already growing here", false]
 	if is_fertilizer(item):
 		return ["RMB", "Work the %s into the plot" % name, true]
 	if WaterContainers.holds_water(item):
@@ -503,6 +575,7 @@ static func crop_info(a: GameAuthority, e: Dictionary) -> String:
 	var t := "Sown in a plot, %d%% grown. %s" % [roundi(100.0 * minf(1.0, float(e.get("g", 0.0)))), reading(a, plot_under(e), e["species"])]
 	if bool(e.get("wintering", false)) and float(e.get("g", 0.0)) < 1.0:
 		t += " A green tuft: it waits out the winter and ripens early next summer."
+	t += Domestication.crop_note(e) + SeedCast.crop_note(a, e) + CropDamage.crop_note(a, e)
 	return t
 
 
@@ -534,6 +607,9 @@ static func reading(a: GameAuthority, b: Vector3i, species := "") -> String:
 	var m := moisture(a, b)
 	var p := plot(a, b)
 	var out := "Moisture %s. %s." % [_pct(m), SoilNutrients.text(p, a.clock.hours)]
+	var rain := RainWater.note(a, b, _ground_and_poured(a, b, a.clock.hours))
+	if rain != "":
+		out += " " + rain
 	var weeds := Weeds.text(Weeds.at(a, b))
 	if weeds != "":
 		out += " " + weeds
@@ -556,3 +632,12 @@ static func reading(a: GameAuthority, b: Vector3i, species := "") -> String:
 			var fix := "spread %s on it" % ItemDefs.item_name(best).to_lower() if best != "" else "spread manure or compost on it"
 			out += " Low in %s: %s, rest the plot or sow a crop that feeds on another." % [nname, fix]
 	return out
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_work() -> RmbRow:
+	return RmbRow.make("farm.work",
+		func(c: RmbClick) -> bool: return Farming.wants(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Farming.use(c.a, c.pid, c.addr, c.target)).sent()

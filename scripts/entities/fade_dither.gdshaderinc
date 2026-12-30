@@ -74,3 +74,14 @@ bool fade_hidden(vec2 levels, vec2 frag) {
 	float b = fade_bayer4(frag);
 	return b >= levels.x || b < levels.y;
 }
+
+// The same hand-over with interleaved gradient noise in place of the 4x4 grid
+// (trees on trial, voxel_tree.gdshaderinc). Both looks of one thing must use
+// the same test, or they no longer cover every pixel exactly once.
+bool fade_hidden_noise(vec2 levels, vec2 frag) {
+	if (levels.x >= 1.0 && levels.y <= 0.0) {
+		return false;
+	}
+	float b = fract(52.9829189 * fract(dot(floor(frag), vec2(0.06711056, 0.00583715))));
+	return b >= levels.x || b < levels.y;
+}

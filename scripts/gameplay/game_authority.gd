@@ -50,6 +50,7 @@ var dams := {}         # dam id -> pool record (Dams)
 var dam_checks := {}   # block column Vector2i -> game hour its water is looked at for a new dam (Dams)
 var dam_next := 1
 var floated_until := -1.0  # game hour floating items were last stepped (FloatingItems)
+var ice_holes := {}   # where ice broke under someone, column -> game hour (ThinIce)
 var surge := {}   # storm surge walks per player and where its water lies (StormSurge; not saved)
 var _settle_accum := 0.0
 var _cure_accum := 0.0
@@ -62,7 +63,8 @@ const CURE_CELLS_PER_FRAME := 3   # active-area cells the spread curing pass ste
 const TRAIL_CELLS_PER_FRAME := 1  # new active-area cells game trails are laid on a frame
 const ENSURE_AHEAD_M := 128.0    # a region still being made within keep_m + this (+ URGENT_AHEAD_M) of a player makes the frame budget urgent; a world's start makes at once only the view's regions (WorldStart.start_reach)
 const ENSURE_NOW_M := 96.0       # while playing, only a region within this of a player is made at once (VoxelWorld.ensure_regions_near); further out a late one is waited for
-const REGION_AHEAD_M := 320.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near)
+const REGION_AHEAD_M := 512.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near; Block, question 3450)
+var region_ahead_m := REGION_AHEAD_M   # narrowed while F10 measures (Benchmark.hold_far_land)
 const SURVIVE_BUDGET_US := 2000   # frame time the tick spends catching the meters up after a time skip (PlayerSurvival.step_all)
 const REGION_BUDGET_MS := 6.0    # frame time each frame may spend making them (VoxelWorld.step_regions), from the shared FrameBudget
 const REGION_CHECK_S := 1.0      # seconds between looks at which regions to make in the background
@@ -105,14 +107,20 @@ var now_ms: Callable = func() -> int: return Time.get_ticks_msec()
 func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	world = w
 	entities = e
+	entities.clock = c
+	entities.world = w
 	clock = c
 	world.log_edits = true
 	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid) * Classes.mult(self, pid, "fire_warmth")
 	warmth_sources["shelter"] = func(pid: int) -> float: return Shelters.warmth_for(self, pid)
-	world.on_filled = func(cc: Vector2i) -> void: Trails.restamp(self, cc)
+	world.on_filled = _on_column_filled   # not a lambda: one reads as valid after its authority is freed
 	warmth_sources["wind"] = func(pid: int) -> float: return Weather.wind_chill_for(self, pid)
 	warmth_sources["cave"] = func(pid: int) -> float: return Caves.warmth_for(self, pid)
 	inventory_changed.connect(func(pid: int) -> void: Maps.fill_found(self, pid))   # old maps found at camps
+
+
+func _on_column_filled(cc: Vector2i) -> void:
+	Trails.restamp(self, cc)
 
 
 func add_player(id: int, pos: Vector3) -> void:
@@ -150,10 +158,12 @@ func update_player_position(id: int, pos: Vector3) -> void:
 
 
 ## Which way the player faces (radians about +Y, the camera yaw), for the
-## position arrow on maps.
-func update_player_facing(id: int, yaw: float) -> void:
+## position arrow on maps; pitch is how far up they look, for their body on
+## other screens (LookPitch).
+func update_player_facing(id: int, yaw: float, pitch := 0.0) -> void:
 	if players.has(id):
 		players[id]["yaw"] = yaw
+		LookPitch.keep(self, id, pitch)
 
 
 func vitals(id: int) -> Dictionary:
@@ -203,9 +213,9 @@ func load_speed_factor(pid: int) -> float:
 ## tall grass, Trails.ground_speed; soft bog ground, SoftGround).
 func speed_factor(pid: int) -> float:
 	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid))) \
-		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) * Lifting.speed_mult(self, pid) \
-		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0) * Jimbo.walk_mult(self, pid) \
-		* SoftGround.walk_mult(world, players[pid]["pos"])
+		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) * Draft.leader_mult(self, pid) * Lifting.speed_mult(self, pid) \
+		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0) * Jimbo.walk_mult(self, pid) * Blizzards.walk_mult(self, pid) \
+		* SoftGround.walk_mult(world, players[pid]["pos"]) * Guard.walk_mult(self, pid)
 
 
 ## The player took hold of a rope ladder or let go (Climbing; Block,
@@ -232,6 +242,12 @@ func request_sneak(pid: int, on: bool) -> Dictionary:
 		return {"ok": false}
 	players[pid]["sneak"] = on
 	return {"ok": true, "action": "sneak", "sneak": on}
+
+
+## The shield in the off-hand raised or lowered (right click held; Guard,
+## Kyle, 2026-12-28).
+func request_guard(pid: int, on: bool) -> Dictionary:
+	return Guard.set_up(self, pid, on)
 
 
 ## PvP on or off for this world (Kyle, 2026-12-28; Pvp): the host's switch in
@@ -298,7 +314,7 @@ func can_sprint(pid: int) -> bool:
 func give_stack(pid: int, st: Dictionary) -> int:
 	var n := Inventory.add(inventory(pid), st)
 	if n > 0:
-		TechTree.learn(self, pid, str(st["item"]))   # opens its branches in the guide's tech tree (Kyle)
+		TechTree.learn(self, pid, str(st["item"]), st)   # opens its branches in the guide's tech tree (Kyle)
 		inventory_changed.emit(pid)
 	return n
 
@@ -310,9 +326,10 @@ func give(pid: int, item: String, n: int) -> int:
 	return give_stack(pid, Quality.make_stack(item, n))
 
 
-## Remove n of an item from anywhere in the inventory. False if not enough.
+## Remove n of an item from anywhere in the inventory (none with something in
+## it). False if not enough.
 func take(pid: int, item: String, n: int) -> bool:
-	if count_item(pid, item) < n:
+	if Inventory.count_free(inventory(pid), item) < n:
 		return false
 	Inventory.take_item(inventory(pid), item, n)
 	inventory_changed.emit(pid)
@@ -380,9 +397,18 @@ static func entity_stack(e: Dictionary) -> Dictionary:
 	return st
 
 
+## True while `feedback` carries a refusal, so it can be shown as a warning.
+var refusing := false
+## In front of a refusal a co-op host sends a client (NetSession.host_feedback);
+## `HUD.message` takes it off.
+const WARN_MARK := "\u2063"
+
+
 func _fail(pid: int, text: String) -> Dictionary:
 	if text != "":
+		refusing = true
 		feedback.emit(pid, text)
+		refusing = false
 	return {"ok": false, "reason": text}
 
 
@@ -411,7 +437,7 @@ func _rate_ok(pid: int, swing_seconds: float) -> bool:
 	var now: int = now_ms.call()
 	var last: int = players[pid]["last_swing"]
 	# Co-op clients get more slack ("rate_slack"): their swings arrive with network jitter.
-	if now - last < int(swing_seconds * Jimbo.work_mult(self, pid) * 1000.0 * float(players[pid].get("rate_slack", 0.9))):
+	if now - last < int(swing_seconds * Jimbo.work_mult(self, pid) * Frostbite.work_mult(vitals(pid)) * 1000.0 * float(players[pid].get("rate_slack", 0.9))):
 		return false
 	players[pid]["last_swing"] = now
 	# A swing is work: it counts as full exertion for a couple of game minutes.
@@ -444,7 +470,7 @@ static func block_of(mc: Vector3i) -> Vector3i:
 ## Seconds the client should wait between swings at this target, with the
 ## held tool (or bare hands when `hand` is true: the E scoop).
 func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
-	return _swing_seconds_base(pid, target, hand) * Jimbo.work_mult(self, pid)   # the F6 Jimbo debuff (Block, 2026-12-23)
+	return _swing_seconds_base(pid, target, hand) * Jimbo.work_mult(self, pid) * Frostbite.work_mult(vitals(pid))   # the F6 Jimbo debuff (Block, 2026-12-23); cold hands (Kyle, 2026-12-28)
 
 
 func _swing_seconds_base(pid: int, target: Dictionary, hand: bool) -> float:
@@ -481,7 +507,7 @@ func _swing_seconds_base(pid: int, target: Dictionary, hand: bool) -> float:
 			"animal":
 				return Hunting.swing_seconds(tool_id, ht[1])
 			"carcass":
-				return Butchery.swing_seconds(tool_id, ht[1], float(ht[2]) if ht.size() > 2 else 1.0) if Butchery.can_butcher(tool_id) else 0.0
+				return Butchery.place_seconds(e, tool_id, ht[1], float(ht[2]) if ht.size() > 2 else 1.0) if Butchery.can_butcher(tool_id) else 0.0
 			"item":
 				var act := Firewood.action_for(tool_id, e.get("item", ""))
 				return Firewood.swing_seconds(tool_id, act, ht[1]) if act != "" else 0.0
@@ -514,6 +540,8 @@ func work_progress(pid: int, target: Dictionary) -> float:
 				return 0.0
 			if Tamping.wants(self, pid, mc):
 				return Tamping.progress(self, mc)
+			if StoneStriking.wants(self, pid, target):
+				return StoneStriking.progress(self, pid)
 			var b := block_of(mc)
 			if ToolDefs.can_cut(tool_id, world.get_block(b.x, b.y, b.z)):
 				return float(work.get(work_key("cut", b), 0)) / ToolDefs.cut_swings(tool_id, world.get_block(b.x, b.y, b.z))
@@ -542,7 +570,7 @@ func work_progress(pid: int, target: Dictionary) -> float:
 					var act := Firewood.action_for(tool_id, e.get("item", ""))
 					return float(e.get("split_work", 0)) / Firewood.swings_needed(tool_id, act) if act != "" else 0.0
 				"carcass":
-					return float(e["work"]) / Butchery.swings_needed(e, tool_id, float(held_tool(pid)[2])) if Butchery.can_butcher(tool_id) else 0.0
+					return ButcheryCuts.done(e).size() / maxf(1.0, ButcheryCuts.total(e)) if Butchery.can_butcher(tool_id) else 0.0
 	return 0.0
 
 
@@ -562,7 +590,8 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 			var busy := Hands.swing_reason(self, pid, ht[0], entities.get_entity(int(target["id"])))
 			if busy != "":
 				return _fail(pid, busy)
-			return _swing_entity(pid, ht[0], ht[1], int(target["id"]))
+			var work := WorkPose.ask(self, int(target["id"]))
+			return WorkPose.tag(_swing_entity(pid, ht[0], ht[1], int(target["id"]), HandMoves.spot_of(target), HandMoves.over_of(target)), work)
 		"voxel":
 			var busy_v := Hands.busy_reason(self, pid, ht[0])
 			if busy_v != "":
@@ -593,6 +622,12 @@ func request_thrust(pid: int, dir: Vector3) -> Dictionary:
 	return Thrust.thrust(self, pid, dir)
 
 
+## The throwing arm drawn back (on) or lowered again, for others to see
+## (ThrowWindup). Changes nothing in the world.
+func request_throw_ready(pid: int, on: bool) -> Dictionary:
+	return ThrowWindup.ready(self, pid, on)
+
+
 ## Throw the held throwing stick or spear along `dir` (right click with
 ## nothing in reach; Hunting).
 func request_throw(pid: int, dir: Vector3) -> Dictionary:
@@ -607,9 +642,51 @@ func request_throw(pid: int, dir: Vector3) -> Dictionary:
 ## Hold right click with a harpoon's line out: haul the animal on it in a
 ## beat (HarpoonLines; Kyle, 2026-12-24).
 func request_haul_line(pid: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	return HarpoonLines.haul(self, pid)
+
+
+## Fish with a line: "throw" along `dir` drawn back `power`, "strike", "pull",
+## "give" or "in" (LineFishing; Block, 2026-12-29).
+func request_fish(pid: int, what: String, dir: Vector3, power: float) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	var full := _hands_full(pid) if what == "throw" else {}
+	return full if not full.is_empty() else LineFishing.act(self, pid, what, dir, power)
+
+
+## At a camp or with its visitor (Block, 2026-12-29; CampLife): "stand" up
+## from its fire, "send_away" person `id`.
+func request_camp(pid: int, what: String, id: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return CampLife.ask(self, pid, what, id)
+
+
+## Farm and herd work by hand (Block, 2026-12-29): "sow" the patch aimed at,
+## "squeeze" and "let_go" at the milking ("stop": broken off), "pluck" a tuft of wool.
+func request_farm_work(pid: int, what: String, target: Dictionary) -> Dictionary:
+	if what == "stop" and players.has(pid):
+		return HandMilking.stop(self, pid)   # asleep or not
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
+	match what:
+		"sow":
+			return SeedCast.stroke(self, pid, target)
+		"squeeze":
+			return HandMilking.squeeze(self, pid, target)
+		"let_go":
+			return HandMilking.let_go(self, pid, target)
+		"pluck":
+			return WoolPluck.stroke(self, pid, target)
+	return _fail(pid, "")
 
 
 ## Collect a loose cell by hand, whatever is selected (hold E).
@@ -718,6 +795,7 @@ func tick(delta: float) -> void:
 	var t := Time.get_ticks_usec()   # FrameTimes laps: the F10 report's breakdown
 	if clock != null:
 		Ice.refresh(world, clock.hours)
+		world.ice_holes = ice_holes
 	if wildlife:
 		var ta := Time.get_ticks_usec()
 		_animal_accum += delta
@@ -728,10 +806,13 @@ func tick(delta: float) -> void:
 		FrameTimes.add(Animals.FT_SPAWN, ta)   # the F10 animals line in parts (Block, question 1920)
 		Animals.step_all(self, delta)
 		Strandings.step(self)   # now and then a dead whale on a beach (sea animals)
+		WildFliers.finds(self)   # and a half-eaten deer with ravens over it
 		HarpoonLines.tick(self)   # lines whose animal died or was let go
 	t = FrameTimes.lap("tick: animals", t)
 	if people:
 		Settlements.step(self, delta)   # the bands' people near players (settlements, first test version)
+		Fighters.step(self, delta)   # people in a fight, and the ash-marked bandits (Kyle, 2026-12-28)
+		t = FrameTimes.lap("tick: people", t)   # their own F10 line, not the curing one's
 	_cure_accum += delta
 	if _cure_accum >= Gathering.CURE_INTERVAL:
 		_cure_accum = 0.0
@@ -743,19 +824,17 @@ func tick(delta: float) -> void:
 	t = FrameTimes.lap("tick: curing, fire spread, trails", t)
 	survive_now(SURVIVE_BUDGET_US)
 	t = FrameTimes.lap("tick: survival (every game minute)", t)
-	var hand_lines_down := has_meta(HandLines.META) and not (get_meta(HandLines.META) as Dictionary).is_empty()
+	LineFishing.step_all(self, delta)   # lines thrown from the bank or let down from a canoe
 	for pid in players:
 		if players[pid].has("news"):
 			Ownership.deliver(self, pid)   # co-op: what others did to their things while away (Q530)
-		if hand_lines_down:
-			HandLines.step(self, pid)   # a hand line down from a canoe (question 4955)
 	_unload_accum += delta
 	if _unload_accum >= UNLOAD_INTERVAL:
 		_unload_accum = 0.0
 		var pts: Array = []
 		for pid in players:
 			pts.append(players[pid]["pos"])
-		world.unload_far(pts)
+		world.unload_far(pts + Arrivals.points(self))   # nor round where a joined player is held (Arrivals)
 		# Regions on demand (world generation phase 2): make the regions
 		# players are heading into before they get there.
 		world.ensure_regions_near(pts, ENSURE_NOW_M)
@@ -772,10 +851,14 @@ func tick(delta: float) -> void:
 		for pid in players:
 			rpts.append(players[pid]["pos"])
 			rahead.append(region_ahead(pid, _region_accum))
+		for at in Arrivals.points(self):   # where a joined player is held is made first (Arrivals)
+			rpts.append(at)
+			rahead.append(at)
 		_region_accum = 0.0
-		world.queue_regions_near(rpts, world.keep_m + REGION_AHEAD_M, rahead)
+		world.queue_regions_near(rpts, world.keep_m + region_ahead_m, rahead)
 	t = FrameTimes.lap("tick: unloading, region checks", t)
 	var pts_now := step_background_land()
+	Arrivals.step(self)   # a held joined player taken where they went once the land there is made
 	t = FrameTimes.lap("tick: new land (regions, entities joining)", t)
 	var tb := Time.get_ticks_usec()
 	world.pack_far(pts_now, FrameBudget.take(VoxelWorld.PACK_BUDGET_US))   # column data far from every player, packed (question 1602)
@@ -794,11 +877,13 @@ func tick(delta: float) -> void:
 	Mining.step(self)   # roofs that were warned come down (Block, question 600)
 	t = FrameTimes.lap("tick: water flow, dams, mining", t)
 	FloatingItems.step_all(self)
+	Smithing.step(self)   # metal heating in fires, and its glow (Block, 2026-12-28)
 	Maps.step_live(self)
 	ProspectFinds.step(self)   # finds shown to companions beside you (Block, question 95504)
 	Seines.step_all(self)   # held seine ends follow their haulers (Kyle, 2026-12-24)
 	t = FrameTimes.lap("tick: floating items, live map", t)
 	StormSurge.step(self)   # storm surges over low shores (Kyle, questions 4804 to 4806)
+	ThinIce.step(self, delta)   # ice cracking under players (Kyle, 2026-12-28)
 	t = FrameTimes.lap("tick: storm surge", t)
 	if _settle_next.is_empty():
 		_settle_accum = 0.0
@@ -825,7 +910,7 @@ func settle_wave() -> int:
 	return Settling.wave(self)
 
 
-func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
+func _swing_entity(pid: int, tool_id: String, q: float, id: int, spot := -1, over := false) -> Dictionary:
 	var e := entities.get_entity(id)
 	if e.is_empty():
 		return _fail(pid, "")
@@ -833,7 +918,7 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 	if not _in_reach(pid, near_pt):
 		return _fail(pid, "Too far away.")
 	if e["type"] == "workpiece":
-		return Workpieces.swing(self, pid, id)
+		return Workpieces.swing(self, pid, id, spot, over)
 	if e["type"] == "fire":
 		return Fires.drill(self, pid, id, e, tool_id, q)
 	if e["type"] == "vessel":
@@ -841,15 +926,17 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 			return HotStones.tongs_vessel(self, pid, id, e, tool_id, q)
 		return _fail(pid, "Move hot stones into the tub with tongs.")
 	if e["type"] == "mortar":
-		return Mortars.grind(self, pid, id, e, tool_id, q)
+		return Mortars.grind(self, pid, id, e, tool_id, q, spot)
 	if TorchLighting.can_try(e, tool_id):
 		return TorchLighting.drill(self, pid, id, e, tool_id, q)   # a torch set in the ground, lit with a fire starter
+	if e["type"] == Pounding.TYPE:
+		return Pounding.swing(self, pid, id, e, tool_id, q, spot)
 	if Systems.hook(e["type"], "work").is_valid():
 		return Systems.work(self, pid, id, e, tool_id, q)   # a registered system's left-click work (the press's crank)
 	if e["type"] == "animal":
 		return Hunting.strike(self, pid, id, e, tool_id, q)
 	if e["type"] == "carcass":
-		return Butchery.swing(self, pid, id, e, tool_id, q, float(held_tool(pid)[2]))
+		return Butchery.swing(self, pid, id, e, tool_id, q, float(held_tool(pid)[2]), spot, over)
 	if e["type"] == "plant" and Uprooting.wants(e, tool_id):
 		return Uprooting.pull(self, pid, id, e, tool_id, q)
 	if e["type"] == "plant" and Gathering.plant_dug(e) and Gathering.plant_picked(e) and not e.has("left") and Uprooting.can_uproot(e):
@@ -895,6 +982,9 @@ func request_take_up(pid: int, target: Dictionary) -> Dictionary:
 ## The woodpile list: take `count` pieces (-1: all that fit) of the chosen
 ## wood off pile `id` (Woodpiles).
 func request_woodpile_take(pid: int, id: int, index: int, selection: String, count: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	return Woodpiles.take_chosen(self, pid, id, index, selection, count)
 
 
@@ -902,6 +992,13 @@ func request_woodpile_take(pid: int, id: int, index: int, selection: String, cou
 ## [[inventory address, count, snapshot key], ...], take [[their store index, count, snapshot key], ...].
 func request_trade(pid: int, id: int, give: Array, take: Array) -> Dictionary:
 	return Settlements.trade(self, pid, id, give, take)
+
+
+## Leave an order with a band's smith (Smithies): `kind` "cast" an item id or
+## "mend" the tool at an inventory address (`key` its snapshot), paid for with
+## `give` as in request_trade.
+func request_smith_order(pid: int, id: int, kind: String, what: String, key: String, give: Array) -> Dictionary:
+	return Smithies.order(self, pid, id, kind, what, key, give)
 
 
 ## Place one unit from inventory slot `addr` ("" = the selected hotbar slot)
@@ -912,7 +1009,13 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return full
 	if addr == "":
 		addr = Inventory.selected_addr(inventory(pid))
+	if target.get("kind", "") == "entity":
+		var keep := Smithies.hands_off(self, pid, entities.get_entity(int(target["id"])))
+		if not keep.is_empty():
+			return keep
 	var st = Inventory.get_slot(inventory(pid), addr)
+	if addr != "back:0" and ColdStores.wants(self, pid, st, target):
+		return ColdStores.pack(self, pid, int(target["id"]))   # snow into a pit or cellar (question 4303)
 	if st == null and RightClick.target_type(self, target) == "fire":
 		return Bloomery.set_air(self, pid, int(target["id"]), entities.get_entity(int(target["id"])))   # empty hand: the bloomery's tuyere (question 98702)
 	if st == null:
@@ -975,6 +1078,11 @@ func request_move(pid: int, from: String, to: String, count := -1, selection := 
 	return {"ok": true, "action": "move"}
 
 
+## One part dragged onto another in the inventory: one to each hand.
+func request_join_parts(pid: int, from: String, to: String) -> Dictionary:
+	return JoinPartner.join(self, pid, from, to)
+
+
 ## Keys 1-8 / mouse wheel: choose the hotbar slot you hold.
 func request_select(pid: int, index: int) -> Dictionary:
 	var inv := inventory(pid)
@@ -993,11 +1101,17 @@ func request_snuff(pid: int) -> Dictionary:
 
 ## F: swap the held hotbar item with the off-hand (Hands).
 func request_offhand_swap(pid: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	return Hands.swap(self, pid)
 
 
 ## X: draw the next tool hanging on the belt into your hand (Belt; Block, Q42).
 func request_quick_draw(pid: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	var why := Belt.quick_draw(inventory(pid))
@@ -1009,6 +1123,9 @@ func request_quick_draw(pid: int) -> Dictionary:
 
 ## Hold R: one stroke of marking the map in hand (Maps).
 func request_map_stroke(pid: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	return Maps.stroke(self, pid)
@@ -1016,6 +1133,9 @@ func request_map_stroke(pid: int) -> Dictionary:
 
 ## Hold right click with a drop spindle: one turn of spinning thread (Spinning).
 func request_spin(pid: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	return Spinning.stroke(self, pid)
@@ -1024,6 +1144,9 @@ func request_spin(pid: int) -> Dictionary:
 ## Hold right click at a great wheel with an empty hand: one turn of it
 ## (SpinningWheels; Block, question 1490).
 func request_wheel_spin(pid: int, id: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	return SpinningWheels.turn(self, pid, id)
@@ -1046,6 +1169,9 @@ func request_hold_e(pid: int, target: Dictionary) -> Dictionary:
 
 ## One stroke of touching up the worn map in hand (hold Shift+R; Maps).
 func request_map_touch(pid: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	return Maps.touch_stroke(self, pid)
@@ -1063,10 +1189,10 @@ func request_map_name(pid: int, addr: String, text: String) -> Dictionary:
 
 ## Mark a named sign on the map in slot `addr` at world (x, z); idx >= 0
 ## changes that sign (Maps.add_sign; asked for by Block, 2026-12-20).
-func request_map_sign(pid: int, addr: String, idx: int, x: float, z: float, icon: String, label: String) -> Dictionary:
+func request_map_sign(pid: int, addr: String, idx: int, x: float, z: float, icon: String, label: String, show := false) -> Dictionary:
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
-	return Maps.add_sign(self, pid, addr, idx, x, z, icon, label)
+	return Maps.add_sign(self, pid, addr, idx, x, z, icon, label, show)
 
 
 ## Scrape sign idx off the map in slot `addr` (Maps.remove_sign).
@@ -1089,6 +1215,26 @@ func request_quick_move(pid: int, addr: String, selection := {}) -> Dictionary:
 	Storage.touched(self, pid, addr, "store:0" if v.has("store") else addr, took)
 	inventory_changed.emit(pid)
 	return {"ok": true, "action": "move"}
+
+
+## The switch that fills a worn basket before the hotbar (BagRules).
+func request_bag_first(pid: int, on: bool) -> Dictionary:
+	if not players.has(pid):
+		return _fail(pid, "")
+	BagRules.set_first(inventory(pid), on)
+	inventory_changed.emit(pid)
+	return {"ok": true, "action": "bag"}
+
+
+## Keep a kind of item for the basket once its stacks are full, or stop.
+func request_bag_item(pid: int, item_id: String, on: bool) -> Dictionary:
+	if not players.has(pid):
+		return _fail(pid, "")
+	var why := BagRules.set_item(inventory(pid), item_id, on)
+	if why != "":
+		return _fail(pid, why)
+	inventory_changed.emit(pid)
+	return {"ok": true, "action": "bag"}
 
 
 ## The inventory as the inventory panel sees it: with the open storage's
@@ -1158,6 +1304,22 @@ func request_board(pid: int, on: bool) -> Dictionary:
 	return Canoes.board(self, pid, on)
 
 
+## Step out of a treadwheel (Space; Treadwheels.tread). E steps in.
+func request_tread(pid: int, on: bool) -> Dictionary:
+	return Treadwheels.tread(self, pid, on)
+
+
+## Hold right click on grindstone `id` with a worn tool selected: one stroke
+## of grinding its edge (Grindstones; Block, question 101917).
+func request_grind(pid: int, id: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Grindstones.grind(self, pid, id)
+
+
 ## The seated player turned their canoe to `yaw` (Canoes.steer).
 ## A crew member in a boat started or stopped paddling (Canoes.paddle; Kyle, 2026-12-24).
 func request_paddle(pid: int, on: bool) -> Dictionary:
@@ -1176,6 +1338,9 @@ func request_cut_loose(pid: int) -> Dictionary:
 
 ## Pick the open storage back up (with its contents if it is small enough).
 func request_store_take_up(pid: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	var r := Storage.take_up(self, pid)
 	if r.get("ok", false):
 		inventory_changed.emit(pid)
@@ -1197,32 +1362,64 @@ func request_craft_orient(pid: int, id: int, op: String) -> Dictionary:
 	return Workpieces.orient(self, pid, id, op)
 
 
+## R where a piece was just finished: the same stock and recipe again (CraftAgain).
+func request_craft_again(pid: int, target: Dictionary) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty() or _asleep(pid):
+		return full if not full.is_empty() else _fail(pid, "")
+	return CraftAgain.start(self, pid, target)
+
+
 ## Pattern workpiece: strike/carve away grid cell `cell` with the held tool.
 func request_craft_strike(pid: int, id: int, cell: int) -> Dictionary:
 	var full := _hands_full(pid)
 	if not full.is_empty():
 		return full
-	return Workpieces.strike(self, pid, id, cell)
+	var work := WorkPose.ask(self, id)
+	return WorkPose.tag(Workpieces.strike(self, pid, id, cell), work)
 
 
 ## Weaving: pass the weft over (true) or under (false) one crossing.
 func request_craft_weave(pid: int, id: int, cell: int, over: bool) -> Dictionary:
-	return Workpieces.weave(self, pid, id, cell, over)
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
+	var work := WorkPose.ask(self, id)
+	return WorkPose.tag(Workpieces.weave(self, pid, id, cell, over), work)
 
 
 ## Take an untouched workpiece back, or abandon a started one.
 func request_craft_take_back(pid: int, id: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	return Workpieces.take_back(self, pid, id)
 
 
 ## Hold R with one part in each hand (a head and a haft): one swing of the
-## recipe that joins them, worked in the hands (HandAssembly).
-func request_hand_work(pid: int) -> Dictionary:
-	return HandAssembly.work(self, pid)
+## recipe that joins them, worked in the hands (HandAssembly). `spot`: the
+## place on the joint it was aimed at (HandMoves), -1 for the next one.
+func request_hand_work(pid: int, spot := -1) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
+	return HandAssembly.work(self, pid, spot)
 
 
 func request_hand_take_apart(pid: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	return HandAssembly.take_apart(self, pid)
+
+
+## Mend a worn or carried garment with an awl, thread and matching patch (Mending).
+## Empty `addr` picks the most worn mendable garment.
+func request_mend(pid: int, addr := "") -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
+	return Mending.mend(self, pid, addr)
 
 
 ## Debug only (F6 spawn panel): add a ready-made stack; whatever doesn't fit
@@ -1293,6 +1490,24 @@ func debug_strand_whale(pid: int) -> void:
 	Strandings.debug_strand(self, pid)
 
 
+## Debug (F6, asked for by Kyle, 2026-12-28): bring a group of the
+## ash-marked to the player now (Bandits).
+func debug_bandits(pid: int) -> void:
+	Bandits.debug_come(self, pid)
+
+
+## Debug (F6, asked for by Kyle, 2026-12-28): lay out a camp of the
+## ash-marked near the player now (BanditCamps).
+func debug_bandit_camp(pid: int) -> void:
+	BanditCamps.debug_make(self, pid)
+
+
+## Debug (F6, asked for by Kyle, 2026-12-28, testing crabs): an edible crab
+## on the sea bed near the player, where one could live.
+func debug_spawn_crab(pid: int) -> void:
+	Animals.debug_spawn_near(self, pid, "edible_crab")
+
+
 ## Debug (F6, asked for by Block, 2026-12-23, a playtest joke): switch the
 ## Jimbo debuff on or off for every player with "jimbo" in their name. Host
 ## only; shared with co-op clients through NetSync's shared state; saved with
@@ -1310,18 +1525,17 @@ func debug_set_block_prank(pid: int, on: bool) -> void:
 
 func to_save() -> Dictionary:
 	settle_all()
-	var saved_players: Dictionary = players.duplicate(true)
-	for sp in saved_players.values():
-		(sp["vitals"] as Dictionary).erase(GodMode.KEY)   # god mode is never saved
+	var saved_players := GodMode.without(players.duplicate(true))   # god mode is never saved
 	return {"players": saved_players, "work": work.duplicate(), "cured_until": cured_until,
 		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow), "dams": Dams.to_save(dams), "dam_next": dam_next,
-		"flow_pending": WaterFlow.pending_to_save(self), "dam_checks": Dams.checks_to_save(dam_checks), "lightning": Lightning.to_save(self),
-		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true),
+		"flow_pending": WaterFlow.pending_to_save(self), "dam_checks": Dams.checks_to_save(self), "races": RaceCopies.to_save(self), "race_checks": RaceCopies.checks_to_save(self), "lightning": Lightning.to_save(self),
+		"floated_until": floated_until, "away": GodMode.without(away.duplicate(true)), "beams": beams.duplicate(true),
 		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self),
-		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self), "jimbo": Jimbo.to_save(self), "pvp": Pvp.to_save(self)}
+		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self), "jimbo": Jimbo.to_save(self), "pvp": Pvp.to_save(self), "ice_holes": ice_holes.duplicate()}
 
 
 func from_save(d: Dictionary) -> void:
+	LoadReset.forget(self)
 	players = (d["players"] as Dictionary).duplicate(true)
 	work = (d["work"] as Dictionary).duplicate()
 	cured_until = float(d.get("cured_until", -1.0))
@@ -1332,6 +1546,7 @@ func from_save(d: Dictionary) -> void:
 	WaterFlow.pending_from_save(self, d.get("flow_pending"))
 	Dams.from_save(self, d.get("dams"))
 	Dams.checks_from_save(self, d.get("dam_checks"))
+	RaceCopies.from_save(self, d.get("races"), d.get("race_checks"))
 	Lightning.from_save(self, d.get("lightning"))
 	dam_next = maxi(dam_next, int(d.get("dam_next", 1)))
 	floated_until = float(d.get("floated_until", -1.0))
@@ -1344,14 +1559,14 @@ func from_save(d: Dictionary) -> void:
 	Settlements.from_save(self, d.get("settlements"))
 	Jimbo.from_save(self, d.get("jimbo"))   # saves from before question 2901 load with it off (no save version bump)
 	Pvp.from_save(self, d.get("pvp"))   # saves from before PvP load with it off (no save version bump)
+	ice_holes = ThinIce.from_save(d.get("ice_holes"))   # saves from before thin ice have none (no save version bump)
 	world.take_edits()
 	_settle_next = {}
 	for p in players.values() + away.values():
 		if p is Dictionary and (p as Dictionary).get("inv") is Dictionary:
 			Inventory.ensure_areas(p["inv"])   # the map slot, in saves from before it (no save version bump)
 	for pid in players:
-		players[pid]["last_swing"] = -100000
-		players[pid]["last_sip"] = -100000
+		LoadReset.restart_clocks(players[pid])
 		players[pid]["move_m"] = 0.0
 		players[pid].erase("open_store")
 		inventory_changed.emit(pid)
@@ -1429,6 +1644,16 @@ func request_study_mushroom(pid: int) -> Dictionary:
 	return Mushrooms.study(self, pid)
 
 
+## H on a warning or a first-time tip hides it in this world (HiddenHints; Block, question 136).
+func request_hide_hint(pid: int, id: String) -> Dictionary:
+	return HiddenHints.hide(self, pid, id)
+
+
+## Warnings and tips turned on again in Options: the hidden ones show again.
+func request_show_hints(pid: int) -> Dictionary:
+	return HiddenHints.show_all(self, pid)
+
+
 ## I on a standing stone at block b: read the line it marks to the solstice
 ## sunrise (Ruins; Block, question 95506).
 func request_study_ruin(pid: int, b: Vector3i) -> Dictionary:
@@ -1484,6 +1709,9 @@ func step_background_land() -> Array:
 	var here: Array = []
 	for pid in players:
 		here.append(players[pid]["pos"])
+	for at in Arrivals.points(self):   # a held joined player's land is pressing too (Arrivals)
+		pts_now.append(at)
+		here.append(at)
 	FrameBudget.set_urgent(world.pending_region_m(pts_now) <= world.keep_m + ENSURE_AHEAD_M + URGENT_AHEAD_M,
 		world.pending_region_m(here) <= ENSURE_NOW_M + PRESSING_AHEAD_M)
 	var tb := Time.get_ticks_usec()

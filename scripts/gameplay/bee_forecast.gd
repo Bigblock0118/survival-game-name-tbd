@@ -60,6 +60,11 @@ static func reset() -> void:
 		Engine.remove_meta(META)
 
 
+## The day of the year the late-spring swarms fly.
+static func swarm_day() -> float:
+	return Calendar.year_day(float(cfg().get("swarm_day", 22.0)))
+
+
 ## Game hours of day `day` (0 = the first day of spring) of year `y`.
 static func hours_of(y: int, day: float) -> float:
 	return (float(y - 1) * Calendar.year_days() + day - float(Calendar.cfg()["start_day"])) * 24.0
@@ -69,7 +74,7 @@ static func hours_of(y: int, day: float) -> float:
 ## most recently (before the first swarm of the game, the year before).
 static func bee_year(hours: float) -> int:
 	var y := Calendar.year(hours)
-	if Calendar.day_of_year(hours) < float(cfg().get("swarm_day", 22.0)):
+	if Calendar.day_of_year(hours) < swarm_day():
 		y -= 1
 	return y
 
@@ -88,7 +93,7 @@ static func snow_sum(y: int, lat_b: int) -> float:
 
 
 static func _job(key: Vector2i) -> Dictionary:
-	return {"key": key, "t": hours_of(key.x, float(cfg().get("from_day", 70.0))), "end": hours_of(key.x, Calendar.year_days()),
+	return {"key": key, "t": hours_of(key.x, Calendar.year_day(float(cfg().get("from_day", 70.0)))), "end": hours_of(key.x, Calendar.year_days()),
 		"where": Weather.place_lat(float(key.y)), "total": 0.0}
 
 
@@ -210,7 +215,7 @@ static func occupy_chance(h: float, y: int, lat: float) -> float:
 ## and year. A hollow opened (cut wider) before that year's swarm is passed
 ## over: bees seek a sound cavity.
 static func occupied(e: Dictionary, y: int, lat: float) -> bool:
-	if BeeNests.is_open(e) and e.has("nest_open_h") and float(e["nest_open_h"]) < hours_of(y, float(cfg().get("swarm_day", 22.0))):
+	if BeeNests.is_open(e) and e.has("nest_open_h") and float(e["nest_open_h"]) < hours_of(y, swarm_day()):
 		return false
 	return WorldGenerator.hash3(int(e.get("id", 0)), OCCUPY_SALT, y, 0) < occupy_chance(hollow_height(e), y, lat)
 
@@ -221,7 +226,7 @@ static func occupied(e: Dictionary, y: int, lat: float) -> bool:
 static func seal(hours: float, e: Dictionary, lat: float) -> float:
 	var c := cfg()
 	var y := Calendar.year(hours)
-	if Calendar.day_of_year(hours) < float(c.get("seal_from_day", 56.0)):
+	if Calendar.day_of_year(hours) < Calendar.year_day(float(c.get("seal_from_day", 56.0))):
 		return 0.0
 	var k := WorldGenerator.hash3(int(e.get("id", 0)), SEAL_SALT, y, 0) * 2.0 - 1.0
 	return clampf(depth(y, lat) + k * float(c.get("seal_scatter", 0.15)), 0.0, 1.0)

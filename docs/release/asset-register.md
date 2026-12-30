@@ -33,6 +33,11 @@ The game's code, art, text and animation were made with AI assistants under the 
 The music, recorded sounds and fonts in section 1 are not: they are other people's licensed work.
 The developers keep the detailed records privately.
 
+- [Bronze and iron drive pieces](provenance/2026-12-28-drive-tiers.md) (icons and voxel models). Third-party material: none.
+- [Copper bead necklace](provenance/2026-12-28-copper-necklace.md) (icon, dropped model and worn geometry). Third-party material: none.
+- [Drinking horn](provenance/2026-12-29-drinking-horn.md) (icon and voxel model). Third-party material: none.
+- [Weathered limestone](provenance/2026-12-28-weathered-limestone.md) (four block textures). Original procedural art. Third-party material: none.
+
 ## 3. Not part of the game
 
 `docs/concepts/`, `docs/previews/`, `docs/benchmarks/` and `docs/promotion/` are not in the game build.

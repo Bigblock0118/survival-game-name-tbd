@@ -16,9 +16,9 @@ Raised by the Vintage Story and TerraFirmaCraft comparison (2026-12-18):
 332. **Later-age suggestions from the comparison** answered by Block (2026-12-18): **all three soon:** spinning and weaving cloth (on the clay spindle whorls and loom weights of question 244), soaking vessels, and arsenical copper (which needs smelting, so it comes with M9).
      Spinning and weaving: first draft on main (see [later ages](../roadmap/later-ages.md); Block answered questions 570-573).
      Soaking vessels: first draft on main (pull request 672; see [soaking jars](../design/soaking-jars.md)).
-     Arsenical copper is not built yet (it needs smelting, so it comes with M9).
+     Arsenical copper is being built on branch `claude/project-thread-xkfulb` (see [arsenical copper](../roadmap/arsenical-copper.md)).
 333. **Where dairy and wool come from:** answered by Block (2026-12-18): **both, in order:** wild goats or sheep in the hills first (caught and kept for milk and wool), then aurochs tamed over generations once they exist.
-     **Which first: both goats and sheep (decided by Block, 2026-12-18).** Goats and sheep built (first draft), on main (PR 184); aurochs not yet.
+     **Which first: both goats and sheep (decided by Block, 2026-12-18).** Goats and sheep built (first draft), on main (PR 184); aurochs tamed over generations: first draft on main (pull request 1064, `docs/design/cattle.md`).
 420. **Milk keeping:** answered by Block (2026-12-18): **(a), milk sours over a day or two into soured milk, then curds and cheese are the way to keep it.**
      First draft on main (`Dairy`, `docs/design/dairy.md`); follow-up questions 2050 to 2053.
 421. **Catching grown goats and sheep:** answered by Block (2026-12-18): **(a), grown ones can be driven** with drive fences into a pit or a hurdle pen and kept, besides catching kids and lambs.

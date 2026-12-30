@@ -1,0 +1,7 @@
+{
+	"_about": "Icons of the edge runner mill and crushed bark, drawn by tools/items/edge_runner_art.py (preview previews/automation/edge_runner_v2.png).",
+	"items": {
+		"edge_runner": "edge_runner",
+		"crushed_bark": "crushed_bark"
+	}
+}

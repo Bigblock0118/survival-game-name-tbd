@@ -107,20 +107,30 @@ static func wants_burnish(a: GameAuthority, item: String, target: Dictionary) ->
 	return str(e.get("type", "")) == "item" and is_greenware(str(e.get("item", "")))
 
 
+## Why greenware `e` can't take the fine burnish now ("" when it can).
+static func burnish_refusal(e: Dictionary) -> String:
+	var c := cfg()
+	var nm := ItemDefs.item_name(str(e["item"])).to_lower()
+	if bool(e.get("burnished_fine", false)):
+		return "The %s is already burnished to a gloss." % nm
+	var d := dryness(e)
+	if d < float(c["leather_min"]):
+		return "The clay is still too soft: the stone drags and smears it. Let the %s dry to leather-hard first." % nm
+	if d > float(c["leather_max"]):
+		return "The %s is too dry to burnish: the stone only scratches it. Burnish while it is leather-hard, before it pales." % nm
+	return ""
+
+
 ## One stroke of the fine burnish. Leather-hard only: wet clay smears, dry
 ## clay only scratches. burnish_strokes strokes make it burnished_fine.
 static func burnish(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
 	var c := cfg()
 	if not a._in_reach(pid, e["pos"]):
 		return a._fail(pid, "Too far away.")
+	var why := burnish_refusal(e)
+	if why != "":
+		return a._fail(pid, why)
 	var nm := ItemDefs.item_name(str(e["item"])).to_lower()
-	if bool(e.get("burnished_fine", false)):
-		return a._fail(pid, "The %s is already burnished to a gloss." % nm)
-	var d := dryness(e)
-	if d < float(c["leather_min"]):
-		return a._fail(pid, "The clay is still too soft: the stone drags and smears it. Let the %s dry to leather-hard first." % nm)
-	if d > float(c["leather_max"]):
-		return a._fail(pid, "The %s is too dry to burnish: the stone only scratches it. Burnish while it is leather-hard, before it pales." % nm)
 	var n := int(e.get("burnish_n", 0)) + 1
 	var need := int(c["burnish_strokes"])
 	if n >= need:
@@ -191,8 +201,8 @@ static func dry_carried(a: GameAuthority, hours: float) -> void:
 		var changed := false
 		if slump_carried(a, pid):
 			changed = true
-		for pair in Inventory.stacks(a.inventory(pid)):
-			if dry_stack(pair[1], hours):
+		for st in CarriedStacks.all(a.inventory(pid)):
+			if dry_stack(st, hours):
 				changed = true
 		if changed:
 			a.inventory_changed.emit(pid)
@@ -205,13 +215,13 @@ static func slump_carried(a: GameAuthority, pid: int) -> bool:
 		return false
 	var inv := a.inventory(pid)
 	var back := {}   # body item -> lumps' worth (summed before rounding down)
-	for pair in Inventory.stacks(inv):
-		var st: Dictionary = pair[1]
+	for s in CarriedStacks.slots(inv):   # wherever it is: the water reaches it all
+		var st: Dictionary = s[0][s[1]]
 		if not is_greenware(str(st.get("item", ""))):
 			continue
 		var body := body_of(str(st["item"]))
 		back[body] = float(back.get(body, 0.0)) + slump_share(str(st["item"])) * int(st.get("count", 1))
-		Inventory.remove(inv, str(pair[0]), int(st.get("count", 1)))
+		s[0][s[1]] = null
 	if back.is_empty():
 		return false
 	for body in back:
@@ -513,7 +523,8 @@ static func firing_kind(level: float) -> String:
 static func fired_stacks(st: Dictionary, cracked: bool, level := 1.0) -> Array:
 	var g := gdef(str(st["item"]))
 	if cracked:
-		return [Quality.make_stack("potsherd", int(g.get("sherds", 2)))]
+		var sherds := int(g.get("sherds", 2))
+		return [Quality.make_stack("potsherd", sherds)] if sherds > 0 else []   # a small core only crumbles
 	var c := cfg()
 	var t := temper_of(st)
 	var q := float(st.get("q", 50.0)) * float(t.get("q_mult", c["untempered"]["q_mult"]))
@@ -576,6 +587,20 @@ static func cool(p: Dictionary) -> bool:
 	return float(p["heat_h"]) <= 0.0 or float(p["cool_h"]) >= float(cfg()["cool_hours"])
 
 
+## Give what came out of a firing to player pid: as much as fits, the rest at
+## their feet. False, with nothing changed, when none of it fits.
+static func hand_over(a: GameAuthority, pid: int, st: Dictionary) -> bool:
+	var n := a.give_stack(pid, st.duplicate(true))
+	if n <= 0:
+		return false
+	if n < int(st["count"]):
+		var rest := st.duplicate(true)
+		Inventory.drop_front(rest, n)
+		a._spawn_item(rest, a.players[pid]["pos"])
+		a.feedback.emit(pid, "You can't carry all of it: the rest lies at your feet.")
+	return true
+
+
 ## E on a bare pit with pieces in it: take the last one out once cool.
 ## Returns {} when the pit holds none.
 static func take_out(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
@@ -589,7 +614,7 @@ static func take_out(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	var fired := str(p.get("fired", ""))
 	var got: Array = [st.duplicate(true)] if fired == "" else fired_stacks(st, fired == "cracked", piece_level(p))
 	for g in got:
-		if a.give_stack(pid, (g as Dictionary).duplicate(true)) == 0:
+		if not hand_over(a, pid, g):
 			return a._fail(pid, a._room_for(pid, g["item"]))
 	list.remove_at(list.size() - 1)
 	if list.is_empty():
@@ -607,7 +632,8 @@ static func take_out(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 				text = "You lift out the %s: it rings clear when tapped, fired hard in a hot fire." % ItemDefs.item_name(got[0]["item"]).to_lower()
 			Journal.made(a, pid, str(got[0]["item"]))
 		"cracked":
-			text = "The %s cracked in the fire: you pick out %d potsherds. Ground in a mortar they make crushed pottery, the best filler." % [nm, int(got[0]["count"])]
+			text = "The %s cracked in the fire: you pick out %d potsherds. Ground in a mortar they make crushed pottery, the best filler." % [nm, int(got[0]["count"])] if not got.is_empty() \
+				else "The %s cracked in the fire and falls to crumbs in your hand." % nm
 		_:
 			text = "You take the %s back out, unfired." % nm if float(p["heat_h"]) <= 0.0 else \
 				"You take the %s out half-fired: set it back in and give it a longer fire." % nm
@@ -669,3 +695,18 @@ static func describe_line(st: Dictionary) -> String:
 	elif bool(st.get("fire_hard", false)):
 		bits.append("hard-fired")
 	return ", ".join(bits)
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_burnish() -> RmbRow:
+	return RmbRow.make("pottery.burnish",
+		func(c: RmbClick) -> bool: return Pottery.wants_burnish(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Pottery.burnish(c.a, c.pid, int(c.target["id"]), c.a.entities.get_entity(int(c.target["id"])))).sent()
+
+
+static func rmb_close() -> RmbRow:
+	return RmbRow.make("pottery.close",
+		func(c: RmbClick) -> bool: return Pottery.wants_close(c.a, c.pid, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Pottery.close_jar(c.a, c.pid, c.addr, c.target)).sent()

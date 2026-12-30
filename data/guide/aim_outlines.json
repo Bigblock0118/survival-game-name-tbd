@@ -1,0 +1,33 @@
+{
+	"_about": "Field guide page for aim outlines and colour-blind outline sets. Keep it in step with docs/design/aim-outlines.md and OutlineColours.",
+	"chapters": [
+		{
+			"id": "start",
+			"entries": [
+				{
+					"id": "aim_outlines",
+					"title": "Aim outlines and reaching in",
+					"text": [
+						"When you look at something within reach, a coloured box outlines what your next click will affect. Each colour has one meaning so you can tell at a glance what left click and right click will do.",
+						"[b]Left click and right click.[/b] A [b]yellow[/b] box marks what a left click works on — a cell, whole block, log, item or animal — deepening to [b]orange[/b] as the work progresses. Water outlines [b]pale blue[/b]. Holding a building piece shows a [b]green[/b] outline where right click can place it, or a [b]red[/b] outline when it cannot (the crosshair box explains why). A sloping rafter run previews one box per block.",
+						"[b]Plants and water.[/b] Wild plants use a soft outline sized to the plant: aiming past a plant hits a pot, fire pit or item within {cm:90} behind it instead of selecting the plant. Your aim also reaches through water to plants, items on the bed or fish nearer than the bottom; holding a container to fill, a pan or a sluice still aims at the water surface itself.",
+						"[b]Colour-blind sets.[/b] Open Options → Accessibility → Outline colours to switch away from red and green. The alternative sets use blue for \"can place\" and orange-red or magenta with a doubled inner box for \"cannot\", and update the work ramp and workpiece risk marks to match. For crafting outlines on a workpiece, see {entry:pattern_work|knapping and carving}."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"outline": [
+			"aim",
+			"highlight",
+			"colour-blind",
+			"placement"
+		],
+		"colour-blind": [
+			"outline",
+			"accessibility",
+			"colours"
+		]
+	}
+}

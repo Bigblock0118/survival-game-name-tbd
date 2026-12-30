@@ -12,9 +12,15 @@ static func action(c: HintCtx, t: Dictionary) -> Array:
 	var lifted := StorageHints.rmb_lifted(c, t)   # a basket or box in both hands (Lifting)
 	if not lifted.is_empty():
 		return lifted
+	if Guard.wants(c.authority, c.pid, t, false):
+		return ["RMB", "Hold to raise your shield", true]
 	var st = c.held()
+	var snow := StorageHints.rmb_snow(c, t, st)   # bare hands or a spade, while snow lies (ColdStores)
+	if not snow.is_empty():
+		return snow
 	if st == null:
-		return FireHints.rmb_empty(c, t)
+		var left := SeedCast.seed_for(c.authority, c.pid, t)   # the last of the seed, for the plot it was taken for
+		return Farming.hint(c.authority, left, t) if left != "" else FireHints.rmb_empty(c, t)
 	return CKeyHints.add_to(_action(c, t, st), str(st["item"]), c.c_settings)   # ends with what C is set to (question 2104)
 
 
@@ -23,6 +29,9 @@ static func _action(c: HintCtx, t: Dictionary, st: Dictionary) -> Array:
 	var name := ItemDefs.item_name(item).to_lower()
 	if not c.ghost.is_empty() and t.get("micro") == c.target.get("micro") and t.get("id") == c.target.get("id"):
 		return ["RMB", str(c.ghost["text"]), bool(c.ghost["ok"])]   # a building piece: where it goes, or why it can't (PlaceGhost)
+	var said := RowHints.rmb(c, t, st)   # uses no system's helper words (RmbTable)
+	if not said.is_empty():
+		return said
 	var liq := LiquidHints.rmb(c, t, st)
 	if not liq.is_empty():
 		return liq

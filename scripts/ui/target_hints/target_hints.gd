@@ -23,7 +23,7 @@ extends RefCounted
 static func info(c: HintCtx) -> Array:
 	var t := c.target
 	if t.is_empty():
-		return ["", "", []]
+		return _open_air(c, t)
 	if t["kind"] == "water":
 		return _water(c, t)
 	var ht := c.authority.held_tool(c.pid)
@@ -41,10 +41,47 @@ static func info(c: HintCtx) -> Array:
 			b.acts.append(["Hold E", TakeUp.label(e), true])   # pick it up whole (Block, 2026-12-19)
 		var rmb := RmbHints.action(c, t)
 		if not rmb.is_empty():
+			if rmb[0] == "RMB" and RightClick.picks_up(c.authority, t, false, c.pid, c.held()):
+				rmb[0] = "Shift+RMB"   # a plain right click picks it up
 			b.acts.append(rmb)
+		_add_again(c, b)
+		_add_eating(c, b)
 		return b.result()
 	VoxelHints.fill(c, b)
+	_add_again(c, b)
+	_add_eating(c, b)
 	return b.result()
+
+
+## Nothing aimed at: the fishing line, or mending what you wear.
+static func _open_air(c: HintCtx, t: Dictionary) -> Array:
+	var st = c.held()
+	if st != null and Lifting.held(c.authority, c.pid).is_empty() and not Guard.wants(c.authority, c.pid, t, false):
+		var said := RowHints.rmb(c, t, st)
+		if not said.is_empty():
+			return [ItemDefs.item_name(str(st["item"])), "", [said]]
+	return FishingHints.far(c)
+
+
+## R where a piece was just finished: the same again (CraftAgain).
+static func _add_again(c: HintCtx, b: HintBox) -> void:
+	var rid := CraftAgain.offer(c.authority, c.pid, c.target)
+	if rid != "":
+		b.acts.push_front(CraftKeys.row("R", CraftAgain.words(rid), true))
+
+
+## Holding right click eats the food in hand wherever it is aimed (EatHold),
+## so the box says so beside what a tap does here.
+static func _add_eating(c: HintCtx, b: HintBox) -> void:
+	var st = c.held()
+	if st == null or not Lifting.held(c.authority, c.pid).is_empty():
+		return
+	for act in b.acts:
+		if act[0] == "Hold RMB":
+			return
+	var row := ItemHints.eat_row(c, st)
+	if not row.is_empty():
+		b.acts.append(row)
 
 
 ## The one-line form of the box ("title  -  detail  -  [key] action ...").
@@ -73,11 +110,19 @@ static func _water(c: HintCtx, t: Dictionary) -> Array:
 		wacts = [["Hold E", "Too salty to drink", false]]
 		if not wrmb.is_empty():
 			wacts.append(wrmb)
+		wacts.append_array(FishingHints.rows(c))
 		if not SaltSprings.brine_at(c.world, mc.x >> 1, mc.z >> 1):
 			return ["Sea", "Salt water: boil it down in a clay pot for salt", wacts]   # (question 2452)
 		return ["Salt spring", "Brine: boil it down in a clay pot for salt", wacts]
 	if not wrmb.is_empty():
 		wacts.append(wrmb)
+	wacts.append_array(FishingHints.rows(c))
+	var ice := Ice.thick_cm(c.world, mc.x >> 1, mc.z >> 1, c.world.ice_hours, mc.y * 0.5) if c.world.get_micro(mc.x, mc.y + 1, mc.z) != VoxelDefs.WATER else 0.0
+	if ice >= float(ThinIce.cfg()["hold_cm"]):
+		return ["Ice", "%s thick: %s" % [Units.small(ice), ThinIce.words(ice)], wacts]   # (Kyle, 2026-12-28)
+	var channel := ChannelHints.line(c.world, mc.x >> 1, mc.y >> 1, mc.z >> 1)
+	if channel != "":
+		return ["Channel", "%s You're at %d%% water" % [channel, w], wacts]
 	return ["Water", "You're at %d%% water" % w, wacts]
 
 

@@ -149,6 +149,8 @@ static func gather_plant(a: GameAuthority, pid: int, id: int, e: Dictionary, qui
 	var name := str(d.get("name", e["species"]))
 	if bool(d.get("look_only", false)):
 		return a._fail(pid, "%s: nothing on it to gather." % name)   # a plant that gives nothing yet (bogbean; Kyle, question 3104)
+	if e.has("spring_only") and Mushrooms.hidden(e, a.clock.hours):
+		return a._fail(pid, "%s: died back for the season." % name)
 	if plant_picked(e) and not e.has("left"):
 		var h := regrow_left(a, e)
 		return a._fail(pid, "%s: picked clean. It grows back in about %s." % [name, Fires.game_time(h)])
@@ -427,13 +429,14 @@ static func cure_all(a: GameAuthority, hours: float, spread := false) -> void:
 	for pid in a.players:
 		var inv := a.inventory(pid)
 		var changed := false
-		for pair in Inventory.stacks(inv):
-			if Curing.advance(pair[1], hours, Curing.CARRIED):
+		for st in CarriedStacks.all(inv):
+			if Curing.advance(st, hours, Curing.CARRIED):
 				changed = true
 		if changed:
 			a.inventory_changed.emit(pid)
 	Pottery.dry_carried(a, hours)
 	Spoilage.step_players(a, hours, a.clock.hours)
+	Lifting.soak_held(a, hours)
 	# Only entities in the active area near players are stepped (chunk
 	# streaming, world generation phase 2): each 64 m cell catches up on
 	# every hour it missed when a player comes near it again (ActiveArea).
@@ -591,7 +594,7 @@ static func item_may_change(a: GameAuthority, e: Dictionary) -> bool:
 		key += "|sealed"
 	if memo.has(key):
 		return bool(memo[key])
-	var may := not Curing.rule_for(e).is_empty() or Embers.is_ember(item_id) \
+	var may := not Curing.rule_for(e).is_empty() or not Sheaves.rule(item_id).is_empty() or Embers.is_ember(item_id) \
 		or Pottery.is_greenware(item_id) or Survival.is_food(item_id) or Spoilage.perishable(item_id) \
 		or Husbandry.is_live_item(item_id) or (not sealed and Sealing.leak_rate(item_id) > 0.0)
 	memo[key] = may
@@ -616,7 +619,8 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 			# Cut grass dries lying out, but not while rain falls on it (Q24).
 			var gh := hours * Weather.dry_share(a.world, e["pos"], a.clock.hours - hours, a.clock.hours) \
 				if bool(GameData.item(str(e.get("item", ""))).get("rain_delays", false)) else hours
-			var cured := Curing.advance(e, gh, Curing.GROUND) or Pottery.dry_item(a, e, hours) or Liming.step_paste(e, hours)
+			var cured := Curing.advance(e, gh, Curing.GROUND) or Pottery.dry_item(a, e, hours) or Liming.step_paste(e, hours) \
+				or Sheaves.step(a, e, hours)
 			var spoiled := Spoilage.step_item(a, e, hours, a.clock.hours)
 			var liquid_spoiled := FoodLiquids.cool(a, e, e["pos"], hours) or Dairy.ages(e) and Dairy.step_at(a, [e], e["pos"], hours, a.clock.hours)
 			if Sealing.leak(e, hours) or cured or spoiled or liquid_spoiled:
@@ -640,19 +644,23 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 		"plant":
 			if bool(e.get("crop", false)):
 				Farming.step(a, id, e)
+				if not a.entities.get_entity(id).is_empty():
+					CropRaiders.step(a, e)   # deer and boar come to the field at night
 			else:
 				regrow(a, id, e)
 		"stump":
 			if StumpShoots.step(a, id, e):   # a felled stump sends up its shoots (question 3532)
 				a.entities.changed(id)
 		"carcass":
-			if Butchery.spoil(a, e, hours):
+			var shed := Packs.shed(a, e)   # its gear and packs don't rot away with it
+			if Butchery.spoil(a, e, hours) or shed:
 				a.entities.changed(id)
 		"trap":
 			if Traps.step(a, id, e):
 				a.entities.changed(id)
 		"animal":
 			if Husbandry.is_kept(e):
+				Packs.step(a, e, hours)
 				Husbandry.step(a, id, e)
 		"woodpile":
 			# Wood seasons only out of the rain (Block): rain on an open pile pauses it.

@@ -4,13 +4,16 @@ extends RefCounted
 ## line so a setting never works silently (Block, question 2104 (a)). The
 ## order follows Player._cycle_pitch: the first meaning that applies to the
 ## item is the one C changes. `s` is Player.c_settings(): inset, roof_pitch,
-## fitted, marker, mark, beam_pitch. "" when C means nothing
+## fitted, marker, mark, beam_pitch, flip (BuildFlip's words for a big thing
+## picked to go up either way round). "" when C means nothing
 ## for it.
 
 
 static func text(item: String, s: Dictionary) -> String:
 	if item == "":
 		return ""
+	if str(s.get("flip", "")) != "":
+		return str(s["flip"])
 	var first := ItemDefs.places_shape(item)
 	if first >= 0 and BlockRegistry.property(first, "inset") != "":
 		return "flush" if str(s.get("inset", "middle")) == "flush" else "middle"
@@ -33,6 +36,11 @@ static func text(item: String, s: Dictionary) -> String:
 			return "rafter, %s" % Beams.pitch_words(p)
 		return "level beam" if Beams.can_level(item) else "pitch automatic"
 	return ""
+
+
+## True when C changes something about `item` in the main hand.
+static func sets(item: String, s: Dictionary) -> bool:
+	return TrailMarkers.marks_with(item) or text(item, s) != ""
 
 
 ## The right-click action with C's setting added to its text.

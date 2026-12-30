@@ -86,6 +86,9 @@ static func swim_burn(a: GameAuthority, pid: int, depth: float) -> float:
 static func move_activity(a: GameAuthority, pid: int, real_s: float) -> float:
 	var act := Survival.cfg("activity")
 	var mps := float(a.players[pid].get("move_m", 0.0)) / maxf(real_s, 0.001)
+	var tread := Treadwheels.activity(a, pid)   # walking a treadwheel tires you (question 100805 (a))
+	if tread >= 0.0:
+		return tread
 	var climb := Climbing.activity(a, pid, mps)   # a ladder climb works like sprinting (question 1744)
 	if climb >= 0.0:
 		return climb
@@ -188,6 +191,7 @@ static func step_all(a: GameAuthority, budget_us := -1) -> void:
 				GearWear.step(a, pid, step, act)
 				Clothing.step_wet(a, pid, step, float(ctx["air_c"]) + float(ctx["warmth_c"]) + float(ctx["sun_c"]))
 	for pid in live:
+		Blizzards.warn(a, pid)   # the sky warns before one (Kyle, 2026-12-28)
 		var after := Survival.status_key(a.players[pid]["vitals"])
 		if after != live[pid][2]:
 			announce_status(a, pid, live[pid][2], after)
@@ -305,7 +309,7 @@ static func recovery_tip(v: Dictionary, meter: String, cold := PackedStringArray
 			if not Survival.food_stage(v).is_empty():
 				if float(v["stomach"]) >= float(Survival.cfg("nutrition")["stomach_size"]) - 10.0:
 					return ["Wait for digestion", "Your energy is low but your stomach is full. Wait before eating more."]
-				return ["Eat food", "Your energy is low. Forage for edible plants or cook food; right-click to eat."]
+				return ["Eat food", "Your energy is low. Forage for edible plants or cook food; hold right click to eat."]
 		"Exhaustion":
 			if not Survival.rest_stage(v).is_empty() and not bool(v.get("asleep", false)):
 				return ["Sleep somewhere warm", "Too many hours awake. Find a warm, sheltered spot and press Z to sleep."]
@@ -414,6 +418,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	if not kept.is_empty():
 		fresh["worn"] = kept
 	fresh["map"][0] = kept_map
+	BagRules.carry_over(inv, fresh)
 	p["inv"] = fresh
 	p["vitals"] = Survival.respawn_vitals()
 	Classes.refit(a, pid)   # the class's own tunic again, and its traits on the vitals
@@ -426,6 +431,8 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	Haulers.unhitch(a, pid)
 	Lifting.drop(a, pid, at)   # a basket or box carried in both hands is set down where they fell
 	Canoes.get_out(a, pid)
+	if p.has("tread"):
+		Treadwheels.step_out(a, pid)   # a treadwheel is left standing still where you fell
 	p["pos"] = wake["pos"]
 	p["woke_at_camp"] = bool(wake["camp"])
 	p["move_m"] = 0.0
@@ -454,11 +461,24 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 
 
 ## What a death's cause reads as after "You died of ".
+const HARM_NAMES := {
+	"bees": "bee stings", "cave_in": "a cave-in", "smoke": "smoke inhalation",
+	"food_poisoning": "food poisoning", "bad_water": "drinking contaminated water",
+	"weever": "a weever sting",
+}
+
+
 static func cause_text(cause: String) -> String:
 	if cause.begins_with(Pvp.CAUSE):
 		return Pvp.cause_text(cause)   # killed by another player (PvP, Kyle)
+	if HARM_NAMES.has(cause):
+		return HARM_NAMES[cause]
+	if not Animals.spec(cause).is_empty():
+		var animal := Animals.name_of({"species": cause}).to_lower()
+		return ("an " if animal.left(1) in "aeiou" else "a ") + animal
 	return {"hypothermia": "the cold (hypothermia)", "thirst": "thirst", "starvation": "starvation",
-		"illness": "illness", "drowning": "drowning", "burns": "burns (you stood in a fire)", "fall": "a fall", "heatstroke": "heatstroke"}.get(cause, cause)
+		"illness": "illness", "drowning": "drowning", "burns": "burns (you stood in a fire)", "fall": "a fall", "heatstroke": "heatstroke",
+		"bandit": "the ash-marked (bandits)", "person": "a band's people (you fought them)"}.get(cause, cause)
 
 
 static func hotbar_addrs(inv: Dictionary) -> Array:
@@ -474,6 +494,8 @@ static func drink(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 		return a._fail(pid, "")
 	if a.world.get_micro(mc.x, mc.y, mc.z) != VoxelDefs.WATER:
 		return a._fail(pid, "There's no water there.")
+	if not Sea.water_left(a.world, mc.x, mc.y, mc.z):
+		return a._fail(pid, "The tide has gone out there.")
 	if not a._in_reach(pid, GameAuthority.micro_center(mc)):
 		return a._fail(pid, "Too far away to drink.")
 	var iced := Ice.fill_refuse(a, pid, mc)
@@ -550,7 +572,8 @@ static func use_remedy(a: GameAuthority, pid: int, addr: String, st: Dictionary)
 	var why := Remedies.refusal(v, item)
 	if why != "":
 		return a._fail(pid, why)
-	var msg := Remedies.use(v, item, float(st.get("quality", 50.0)))
+	var q := float(st.get("q", Quality.NONE))
+	var msg := Remedies.use(v, item, q if q >= 0.0 else 50.0, PoorBatch.worth(st))
 	Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
 	a.feedback.emit(pid, msg)
@@ -572,6 +595,9 @@ static func sleep(a: GameAuthority, pid: int, bed := Vector3i(0, -1, 0)) -> Dict
 		return a._fail(pid, "Too cold to sleep. Warm up first: sit by a fire.")
 	if water_depth(a, pid) > 0.0:
 		return a._fail(pid, "You can't sleep in the water.")
+	var theirs := CampWelcome.lie_down(a, pid, Vector3(bed) + Vector3(0.5, 0.5, 0.5) if bed.y >= 0 else a.players[pid]["pos"])
+	if theirs != "":
+		return a._fail(pid, theirs)   # a camp's bed is for its friends
 	var res := {"ok": true, "action": "sleep"}
 	if bed.y >= 0:
 		# E on bedding (asked for by Kyle, 2026-12-20): lie down on it, in its

@@ -161,22 +161,15 @@ static func _forge(t, a: GameAuthority, site: Vector3i) -> void:
 	tgt["lay"] = true
 	var wid := int(a.request_place(1, "", tgt).get("id", -1))
 	t.check(a.request_craft_choose(1, wid, "forge_copper_bar").get("ok", false), "an ingot on the anvil stone can be forged into a bar")
-	t._hold_last(ToolDefs.HAND)
+	t._hold_last("copper_hammer")
 	t.tick(5000)
-	var r0: Dictionary = a.request_swing(1, t._fire_at(wid))
-	t.check(not r0.get("ok", false) and str(r0.get("reason", "")).contains("fire"), "forging needs a fire beside the anvil (%s)" % r0.get("reason", ""))
-	# With a fire, a hammerstone is refused at the drawing stage.
-	var fid := COLD._fire(t, site)
-	var r1 := {}
-	for i in 6:
-		t._hold_last(ToolDefs.HAND)
-		t.tick(5000)
-		r1 = a.request_swing(1, t._fire_at(wid))
-		if r1.get("stage_done", false):
-			break
+	var r0: Dictionary = a.request_craft_strike(1, wid, 1)
+	t.check(not r0.get("ok", false) and str(r0.get("reason", "")).contains("fire"), "a cold ingot is sent to a fire's coals (%s)" % r0.get("reason", ""))
+	# Hot, a hammerstone still can't move it.
+	Smithing.set_heat(a, a.entities.get_entity(wid), 750.0)
 	t._hold_last("hammerstone")
 	t.tick(5000)
-	var r2: Dictionary = a.request_swing(1, t._fire_at(wid))
+	var r2: Dictionary = a.request_craft_strike(1, wid, 1)
 	t.check(not r2.get("ok", false) and str(r2.get("reason", "")).contains("metal hammer"), "a hammerstone can't draw hot metal (%s)" % r2.get("reason", ""))
 	var r: Dictionary = t._work_with(wid, {"forge": "copper_hammer", "": ToolDefs.HAND})
 	var bar: Dictionary = r.get("output", {})
@@ -196,4 +189,3 @@ static func _forge(t, a: GameAuthority, site: Vector3i) -> void:
 		t.check(r.get("completed", false) and str(out.get("item", "")) == m[1] and int(out.get("count", 0)) == int(m[2])
 			and ColdWork.metal_part(out).get("condition", "") == "annealed", "a bar forged hot makes %d %s, not brittle (%s)" % [int(m[2]), str(m[1]).replace("_", " "), r.get("reason", "")])
 		_clear_site(t, a, site, wid)
-	t.entities.remove(fid)
