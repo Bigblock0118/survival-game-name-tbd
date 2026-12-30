@@ -39,6 +39,7 @@ Tilling, watering, feeding and eggs are as they were.
   The host times the squeeze, so a client can't claim a good one.
 - Let go within `window_s` of `mark_s`: an eighth of a full udder, two or three with practice.
   Off the mark: nothing comes, nothing is lost, the animal frets.
+- `MilkViews` stands the vessel under the udder while someone milks and draws the squirt, read from the animal's milk going down, so every player sees it (another player's vessel is always drawn as a bark pot).
 
 ## Wool (`WoolPluck`, `WoolTufts`)
 

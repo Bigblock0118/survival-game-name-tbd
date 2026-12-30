@@ -211,6 +211,20 @@ static func _milking(t, a: GameAuthority, s: Vector3i) -> void:
 	r = a.request_farm_work(1, "let_go", at)
 	t.check(not r.get("ok", false), "letting go with nothing in the hand brings nothing")
 	t.check(HandMilking.window(100.0) > HandMilking.window(0.0), "a practised hand has more leeway at the mark")
+	# The vessel under the animal and the squirt into it, read from the animal.
+	var views := MilkViews.new()
+	views.setup(a, null)
+	goat["milk_l"] = 1.0
+	views.look(goat["pos"])
+	t.check(views.get_child_count() == 0, "nothing stands under a goat nobody milks")
+	goat["milk_l"] = 0.75
+	views.look(goat["pos"])
+	views._move(MilkViews.SQUIRT_S * 0.3)
+	var seen: Dictionary = views._set.get(id, {"drops": []})
+	t.check(views.get_child_count() == 1 and (seen["drops"] as Array).any(func(d: Node3D) -> bool: return d.visible), "when its milk goes down, a vessel stands there and milk squirts in")
+	views._move(MilkViews.KEEP_S + 0.1)
+	t.check(views._set.is_empty(), "the vessel is gone soon after the last squeeze")
+	views.free()
 	# The bar.
 	var cue := MilkCue.new()
 	goat["milk_l"] = 1.0
