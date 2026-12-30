@@ -410,38 +410,38 @@ plant crop | meat_raw	2735254098
 plant crop | bark_torch	515296486
 plant crop | tongs	515296486
 plant crop | ochre_powder	515296486
-workpiece blank | 	1104883838
-workpiece blank | wooden_spade	1104883838
-workpiece blank | hammerstone	1104883838
-workpiece blank | stone_hand_axe	1104883838
-workpiece blank | stone_knife	1104883838
-workpiece blank | chert_flake	1104883838
-workpiece blank | fire_drill	1104883838
-workpiece blank | pyrite	1104883838
-workpiece blank | tinder_bundle	4106625655
-workpiece blank | stick	1104883838
-workpiece blank | billet	1104883838
-workpiece blank | bark_bucket:water	4162170587
-workpiece blank | meat_raw	33393386
-workpiece blank | bark_torch	1104883838
-workpiece blank | tongs	1104883838
-workpiece blank | ochre_powder	1104883838
-workpiece fire drill | 	1971868436
-workpiece fire drill | wooden_spade	1971868436
-workpiece fire drill | hammerstone	1971868436
-workpiece fire drill | stone_hand_axe	700419768
-workpiece fire drill | stone_knife	700419768
-workpiece fire drill | chert_flake	700419768
-workpiece fire drill | fire_drill	1971868436
-workpiece fire drill | pyrite	1971868436
-workpiece fire drill | tinder_bundle	803464205
-workpiece fire drill | stick	1971868436
-workpiece fire drill | billet	1971868436
-workpiece fire drill | bark_bucket:water	1500354865
-workpiece fire drill | meat_raw	3495982784
-workpiece fire drill | bark_torch	1971868436
-workpiece fire drill | tongs	1971868436
-workpiece fire drill | ochre_powder	1971868436
+workpiece blank | 	677374274
+workpiece blank | wooden_spade	677374274
+workpiece blank | hammerstone	677374274
+workpiece blank | stone_hand_axe	677374274
+workpiece blank | stone_knife	677374274
+workpiece blank | chert_flake	677374274
+workpiece blank | fire_drill	677374274
+workpiece blank | pyrite	677374274
+workpiece blank | tinder_bundle	3883971899
+workpiece blank | stick	677374274
+workpiece blank | billet	677374274
+workpiece blank | bark_bucket:water	3136003615
+workpiece blank | meat_raw	463229742
+workpiece blank | bark_torch	677374274
+workpiece blank | tongs	677374274
+workpiece blank | ochre_powder	677374274
+workpiece fire drill | 	1564471036
+workpiece fire drill | wooden_spade	1564471036
+workpiece fire drill | hammerstone	1564471036
+workpiece fire drill | stone_hand_axe	2213954400
+workpiece fire drill | stone_knife	2213954400
+workpiece fire drill | chert_flake	2213954400
+workpiece fire drill | fire_drill	1564471036
+workpiece fire drill | pyrite	1564471036
+workpiece fire drill | tinder_bundle	1808770037
+workpiece fire drill | stick	1564471036
+workpiece fire drill | billet	1564471036
+workpiece fire drill | bark_bucket:water	3113467417
+workpiece fire drill | meat_raw	1922213288
+workpiece fire drill | bark_torch	1564471036
+workpiece fire drill | tongs	1564471036
+workpiece fire drill | ochre_powder	1564471036
 fire out | 	4268100219
 fire out | digging_stick_basic	3508509084
 fire out | wooden_spade	2706288572

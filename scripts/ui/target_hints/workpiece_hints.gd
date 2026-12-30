@@ -4,7 +4,15 @@ extends RefCounted
 ## stack down to craft with it (CraftChoices names the likely craft).
 
 
+## Every key at a piece on the ground is a craft key: the strip shows them.
 static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
+	_fill(c, e, b)
+	CraftKeys.tag(b.acts)
+	if not b.early.is_empty():
+		CraftKeys.tag(b.early[2])
+
+
+static func _fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var tool := c.tool
 	var t := c.target
 	var wl := Crafting.describe(e)

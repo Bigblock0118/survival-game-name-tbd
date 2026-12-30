@@ -309,7 +309,7 @@ func _run() -> void:
 		main.authority.request_select(1, 0)   # refined digging stick: can't carve
 		await _frames(2)
 		print("in-world target: ", main._target_text())
-		_expect(main._target_text().contains("If finished now") and main._target_text().contains("[R] Turn the outline"),
+		_expect(main._target_text().contains("If finished now") and main._target_text().contains("[R] Turn") and main._target_text().contains("[RMB] Move outline"),
 			"the crosshair box shows the quality if finished now and how to place the outline")
 		var sr := _key(KEY_R)
 		sr.shift_pressed = true
@@ -480,7 +480,7 @@ func _run() -> void:
 func _test_guide_and_prompts(main: Node, player: Node) -> void:
 	await _frames(2)
 	print("target prompts: ", main._target_text())
-	_expect(main.hud._actions.get_child_count() > 0 and main._target_text().contains("[E]"), "the HUD lists what you can do with the workpiece")
+	_expect(not main.hud.craft_keys().is_empty() and main._target_text().contains("[E]"), "the HUD lists what you can do with the workpiece")
 	print("held item line: ", main.hud._held_use.text)
 	_expect(main.hud._held_use.text != "", "the HUD says what the held item is for")
 	var keep_target: Dictionary = player.target

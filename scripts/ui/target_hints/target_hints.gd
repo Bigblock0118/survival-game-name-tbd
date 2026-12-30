@@ -67,7 +67,7 @@ static func _open_air(c: HintCtx, t: Dictionary) -> Array:
 static func _add_again(c: HintCtx, b: HintBox) -> void:
 	var rid := CraftAgain.offer(c.authority, c.pid, c.target)
 	if rid != "":
-		b.acts.push_front(["R", CraftAgain.words(rid), true])
+		b.acts.push_front(CraftKeys.row("R", CraftAgain.words(rid), true))
 
 
 ## Holding right click eats the food in hand wherever it is aimed (EatHold),

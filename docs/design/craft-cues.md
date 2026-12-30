@@ -7,7 +7,7 @@ This is an early draft that may change; a branch that changes it updates this fi
 
 - **Join cue:** with one part of a two-handed join in hand, the off-hand free and the other part carried, the crosshair says "Hold R: Join with ...".
   With an unfinished piece in hand it names the next join instead ("Bind the head tight with cordage").
-  It is a quiet line under the crosshair when nothing else is there, and a line in the crosshair box when one is up.
+  It shows in the [craft key strip](craft-key-strip.md) (Block, 2026-12-28).
   It follows Options, "Next-step hints".
 - **R takes the part:** pressing R moves the carried part into the off-hand, and the held R joins the two (question 114401).
   When the join can't be made yet (no tool to carve the socket), nothing moves and the reason is said.
@@ -32,7 +32,7 @@ Every other recipe can also be laid down and picked from a list, and a cue for e
 - `JoinPartner` (`scripts/gameplay/join_partner.gd`): the carried part that would join, and the move into the off-hand.
   It runs inside `request_hand_work`.
   Dragging goes through `request_join_parts`, which co-op forwards to the host; the inventory asks `JoinPartner.pair` and `why_not` first, which move nothing.
-- `JoinCue` (`scripts/ui/join_cue.gd`): the quiet line; `InteractionHints` puts the same words in the box.
+- `JoinCue` (`scripts/ui/join_cue.gd`): hands the strip the words while no box is up; `InteractionHints` puts the same words among the box's craft keys.
 - `GhostPart` (`scripts/entities/ghost_part.gd`): the faint part, from the item's ground model with one shared material.
 - `RockMark` (`scripts/ui/rock_mark.gd`): the gold square, drawn with the aim highlight.
 

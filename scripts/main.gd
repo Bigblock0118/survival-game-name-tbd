@@ -1452,6 +1452,7 @@ func _update_hud(slow := true, hinting := true) -> void:
 	if not hud.target_low and player.target.get("kind", "") == "entity":
 		hud.target_low = Fighters.box_low(entities.get_entity(int(player.target["id"])), WorldOrigin.world_of(player))
 	hud.target_bottom = player.target.has("spot") or player.target.has("clay") or player.hand_join.working() or (awp >= 0 and Smithing.on_show(entities.get_entity(awp)))
+	hud.craft_box = awp >= 0 or player.hand_join.working()
 	if player.hand_join.working():
 		info = HandMoveHints.hands(player.hand_join.piece)
 	var spinning := _spinning()
@@ -1479,8 +1480,14 @@ func _update_hud(slow := true, hinting := true) -> void:
 	elif fish_cue.progress >= 0.0:
 		hud.set_progress(fish_cue.progress, fish_cue.mark, false, fish_cue.danger)
 	else:
-		hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), maxf(player.take_up_progress(), HandAssembly.progress(authority, local_pid))),
-			authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
+		var hands := HandAssembly.progress(authority, local_pid)
+		var work := authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0
+		# Work on a piece fills the bar under its own key in the strip.
+		if hud.set_craft_progress(hands, "Hold R"):
+			hands = 0.0
+		if hud.set_craft_progress(work if awp >= 0 else 0.0, "Hold LMB") and awp >= 0:
+			work = 0.0
+		hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), player.take_up_progress()), maxf(hands, work)))
 	hud.set_minimap(Maps.minimap_view(authority, local_pid))
 	hud.set_coords(authority.players[local_pid]["pos"], bool(GameSettings.get_value("gameplay", "coordinates")))
 	if hud.perf_visible():
