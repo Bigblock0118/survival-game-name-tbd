@@ -234,6 +234,14 @@ static func _walks_in(t, a: GameAuthority, s: Vector3i, cfg: Dictionary) -> void
 	e["state"] = "walk"
 	e["pos"] = at + Vector3(CropRaiders.reach(e) - 0.05, 0, 0)
 	t.check(WalkIns.step(a, e) and FeedPose.eating(e) and not p.has("browsed"), "at the crop's edge it stops and lowers its head")
+	# Watched from across the field it walks and eats with its own legs and neck (Block, 2026-12-29).
+	var seen := Node3D.new()
+	var grazing := Node3D.new()
+	t.check(AnimalFar.parts_m(seen, e, false) >= float(CropRaiders.cfg()["seen_m"]) and AnimalFar.parts_m(grazing, {"id": 9}, false) == AnimalFar.FAR_M,
+		"a raider keeps its moving parts as far off as raids are walked in, other animals to 30 m")
+	t.check(AnimalFar.parts_m(seen, {"id": 9}, false) == AnimalFar.WATCHED_M, "and on its way back to the trees")
+	seen.free()
+	grazing.free()
 	var secs := GameClock.REAL_SECONDS_PER_DAY / 24.0
 	a.clock.hours += 2.0 / secs
 	e["pos"] = at + Vector3(6, 0, 0)
