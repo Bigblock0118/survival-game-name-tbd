@@ -55,3 +55,23 @@ Valve's relay is for games on Steam, so those copies cannot use it ([Valve's pag
 
 For the first outside playtest, before any of this exists, Tailscale is the way round a router that will not open.
 
+## Steam invite trial on Valve's test game (partly built, not to be merged yet)
+
+Built early, before the Steamworks account, to find out whether an invite works with our co-op.
+Block queued it on 2026-12-29 (on a card: the trial goes on the waiting list after the crafting redesigns), from a short spec; it stays on its own branch until Block says otherwise.
+
+**Status:** partly built on branch `claude/project-thread-f68eyu`.
+The game side is written and its checks pass with a stand-in for Steam (`tests/smoke_steam_invite.gd`); nothing has run against Steam or the add-on yet.
+**Next step:** add the add-on to a test build, check it loads on Godot 4.8, and try it on two PCs with two Steam accounts.
+
+- **Where Steam is on.** Only where `steam_appid.txt` (holding `480`, Valve's test game Spacewar) sits beside the game and the GodotSteam add-on is there; otherwise nothing changes.
+- **The add-on** (GodotSteam GDExtension 4.24, from codeberg.org/godotsteam/godotsteam, unpacked to `addons/godotsteam/`) carries Valve's own library, so both it and `steam_appid.txt` are ignored by git until there is an account.
+- **A hosted session is by Steam or by address, not both:** the game has one network link at a time.
+  The Co-op panel's "Host through Steam" box picks, on by default where Steam is on, and hosting through Steam shows **Invite Steam friend** in place of Copy invite.
+- **Inviting** opens Steam's invite window, or, where its overlay isn't in the game, lists friends online in the panel.
+- **Joining** is by accepting the invite in Steam with the game already open; the player's own world is saved first, then they join with their name and password as typed.
+- **Under the test game** Steam shows "Spacewar", and Join Game in the friends list starts Spacewar when our game is closed.
+- **Big messages** go in pieces over Steam (`NetSession._h_part`, `PROTOCOL` 14): Steam sends at most 512 KB at once and, unlike ENet, splits nothing.
+- **Long frames:** Steam's own 10 s link timeout is raised to the waits co-op already uses (`SteamLink.set_link_wait`).
+- **The code:** `SteamLink` (the only code that names Steam), `SteamFriends` (the friends list), and `NetSession.host(..., through_steam)` and `join_steam`.
+

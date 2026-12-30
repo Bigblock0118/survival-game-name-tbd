@@ -29,3 +29,9 @@ CLAUDE.local.md
 
 # Movie Maker video size for the trailer capture tool (docs/design/capture-tool.md)
 override.cfg
+
+# The Steam invite trial (docs/roadmap/coop-full.md): the add-on carries
+# Valve's own library, so it stays out of the public repository until there
+# is a Steamworks account; steam_appid.txt turns Steam on in a test copy.
+addons/godotsteam/
+steam_appid.txt

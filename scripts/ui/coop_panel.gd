@@ -23,6 +23,11 @@ extends PanelContainer
 ## and by a joiner before Join; blank lets anyone join (JoinGuard). It is
 ## never saved, and the invite only says the game has one.
 ##
+## Steam (trial on Valve's test game; only where SteamLink is on): "Host
+## through Steam" picks a session friends are invited into, in place of one
+## they join by address, and Invite Steam friend opens Steam's invite window
+## or, where its overlay isn't in the game, lists friends here (SteamFriends).
+##
 ## PvP (Kyle, 2026-12-28): "Players can hurt each other (PvP)" is the host's
 ## switch for this world (Pvp), off by default and saved with the world; a
 ## joined player sees the host's choice greyed.
@@ -45,6 +50,9 @@ var _host_btn: Button
 var _join_btn: Button
 var _leave_btn: Button
 var _invite_btn: Button
+var _steam_box: CheckBox
+var _friend_btn: Button
+var _friends: SteamFriends
 var _invite_note := ""   # what the last Copy invite used, shown while hosting
 ## The last invite copied (tests read it; the clipboard has none headless).
 var invite_text := ""
@@ -98,6 +106,16 @@ func setup(n: NetSession, launch: Dictionary) -> void:
 	_upnp.button_pressed = bool(launch.get("upnp", CoopPrefs.upnp()))
 	_upnp.toggled.connect(func(on: bool): CoopPrefs.set_upnp(on, persist))
 	box.add_child(_upnp)
+	_steam_box = CheckBox.new()
+	_steam_box.name = "SteamHost"
+	_steam_box.text = "Host through Steam (invite friends; no address)"
+	_steam_box.tooltip_text = "Friends you invite in Steam join over Steam, with no address and no router setting. Off: they join by address, as without Steam."
+	_steam_box.button_pressed = CoopPrefs.steam_host()
+	_steam_box.visible = net.steam != null
+	_steam_box.toggled.connect(func(on: bool):
+		CoopPrefs.set_steam_host(on, persist)
+		refresh())
+	box.add_child(_steam_box)
 	_pvp = CheckBox.new()
 	_pvp.name = "Pvp"
 	_pvp.text = "Players can hurt each other (PvP)"
@@ -120,9 +138,18 @@ func setup(n: NetSession, launch: Dictionary) -> void:
 	_invite_btn.tooltip_text = "Copy a message with your address and how to join, to paste to your friends."
 	_invite_btn.pressed.connect(_copy_invite)
 	brow.add_child(_invite_btn)
+	_friend_btn = Button.new()
+	_friend_btn.name = "InviteSteam"
+	_friend_btn.text = "Invite Steam friend"
+	_friend_btn.pressed.connect(_invite_friend)
+	brow.add_child(_friend_btn)
 	_leave_btn = Button.new()
 	_leave_btn.pressed.connect(func(): leave_requested.emit())
 	brow.add_child(_leave_btn)
+	_friends = SteamFriends.new()
+	_friends.name = "SteamFriends"
+	_friends.visible = false
+	box.add_child(_friends)
 	_state = Label.new()
 	_state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_state.add_theme_font_size_override("font_size", 13)
@@ -151,6 +178,23 @@ func _row(box: VBoxContainer, label: String, value: String) -> LineEdit:
 	e.custom_minimum_size = Vector2(260, 0)
 	row.add_child(e)
 	return e
+
+
+## Hosting now would go through Steam.
+func through_steam() -> bool:
+	return net != null and net.steam != null and _steam_box.button_pressed
+
+
+func player_name() -> String:
+	return _clean_name()
+
+
+func _invite_friend() -> void:
+	if net.mode != "host" or not net.via_steam:
+		return
+	if not net.steam.open_overlay_invite():
+		_friends.show_for(net.steam)
+	refresh()
 
 
 ## The password typed in the panel ("" for none).
@@ -249,7 +293,12 @@ func refresh() -> void:
 	if net.authority != null:
 		_pvp.set_pressed_no_signal(Pvp.is_on(net.authority))
 	_pvp.disabled = net.is_client()
-	_invite_btn.visible = net.mode == "host"
+	_invite_btn.visible = net.mode == "host" and not net.via_steam
+	_friend_btn.visible = net.mode == "host" and net.via_steam
+	if not _friend_btn.visible:
+		_friends.visible = false
+	_steam_box.disabled = online
+	_upnp.visible = not (net.via_steam if online else through_steam())
 	if not _invite_btn.visible:
 		_invite_note = ""
 	_leave_btn.text = "Leave" if net.is_client() else "Stop hosting"
@@ -259,6 +308,8 @@ func refresh() -> void:
 			_state.text = "Playing solo."
 	elif net.is_client():
 		_state.text = "Joined as player %d." % net.local_pid
+	elif net.via_steam:
+		_state.text = "Hosting through Steam: %d connected (up to %d). Steam friends can be invited; no router setting needed." % [net.client_count(), NetSession.MAX_CLIENTS]
 	else:
 		_state.text = "Hosting on UDP port %d: %d connected (up to %d)." % [net.net_port, net.client_count(), NetSession.MAX_CLIENTS]
 		if not net.lan_addresses.is_empty():

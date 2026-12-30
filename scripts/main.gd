@@ -277,6 +277,7 @@ func _start_net(launch: Dictionary) -> void:
 	net.name = "Net"
 	net.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(net)
+	SteamLink.ensure(get_tree())   # before setup, which reads it
 	net.setup(world, entities, authority, clock)
 	net.spawn_point = _spawn_point
 	remote_players = RemotePlayers.new()
@@ -288,7 +289,7 @@ func _start_net(launch: Dictionary) -> void:
 	coop_panel.host_requested.connect(func(port, nm, open_port):
 		if OneLife.is_over(authority):   # an ended one-life world is only looked around (question 1391)
 			hud.message("This one-life world has ended: it can't be hosted.")
-		elif net.host(port, nm, open_port, coop_panel.password()) == OK:
+		elif net.host(port, nm, open_port, coop_panel.password(), coop_panel.through_steam()) == OK:
 			NetSession.remember_name(nm))   # "Your name" starts with it next time (question 2431)
 	coop_panel.join_requested.connect(func(addr, port, nm):
 		# Joining leaves this world for the host's: save it first (Block, 2026-12-28).
@@ -321,25 +322,49 @@ func _start_net(launch: Dictionary) -> void:
 		hud.message(str(launch["notice"]), 12.0)
 	match launch["mode"]:
 		"host":
-			if net.host(int(launch["port"]), str(launch["name"]), bool(launch.get("upnp", CoopPrefs.upnp())), str(launch.get("password", ""))) == OK:
+			if net.host(int(launch["port"]), str(launch["name"]), bool(launch.get("upnp", CoopPrefs.upnp())), str(launch.get("password", "")), CoopPrefs.steam_host()) == OK:
 				NetSession.remember_name(str(launch["name"]))   # question 2431
 		"join":
 			player.input_enabled = false
-			loading.title = "Joining %s" % launch["address"]
+			var invited := int(launch.get("lobby", 0))   # by a Steam invite
+			loading.title = "Joining %s" % (launch.get("from", "a friend") if invited != 0 else launch["address"])
 			loading.wait_for("Looking for the host")
 			loading.cancelled.connect(func(): _leave_game(false))
 			net.status.connect(func(t):
 				if is_instance_valid(loading) and loading.can_cancel:
 					loading.note = t.trim_suffix("...").trim_suffix("."))
 			net.connected.connect(func():
-				CoopPrefs.remember_join(str(launch["address"]), int(launch["port"]))   # the box starts with it next time (question 2081)
+				if invited == 0:
+					CoopPrefs.remember_join(str(launch["address"]), int(launch["port"]))   # the box starts with it next time (question 2081)
 				if is_instance_valid(loading):
 					loading.follow(["host", "ground", "views"])
 					LoadProgress.stage("host"))
 			# The name only once the host has taken the join (question 2431): a
 			# refused join (another build, the name in use) leaves it as it was.
 			net.joined.connect(func(_pid: int): NetSession.remember_name(str(launch["name"])))
-			net.join(str(launch["address"]), int(launch["port"]), str(launch["name"]), str(launch.get("password", "")))
+			if invited != 0:
+				net.join_steam(invited, str(launch["name"]), str(launch.get("password", "")))
+			else:
+				net.join(str(launch["address"]), int(launch["port"]), str(launch["name"]), str(launch.get("password", "")))
+	if net.steam != null:   # an invite accepted while playing, or while this scene loaded
+		net.steam.invited.connect(_on_steam_invite)
+		_on_steam_invite.call_deferred()
+
+
+## A Steam invite was accepted: leave this game for the friend's, saving this
+## world first as Join does.
+func _on_steam_invite() -> void:
+	var invite := net.steam.take_invite()
+	if invite.is_empty():
+		return
+	while LoadProgress.active():   # not in the middle of loading
+		await get_tree().process_frame
+	if world_id != "" and not net.is_client() and not _save(SaveSlots.save_path(world_id), "Saved before joining"):
+		return
+	net.stop()
+	NetSession.set_launch(SteamLink.join_launch(invite, coop_panel.player_name(), coop_panel.password()))
+	get_tree().paused = false
+	get_tree().reload_current_scene()
 
 
 ## Joined a host: this machine now plays the id the host gave it.
