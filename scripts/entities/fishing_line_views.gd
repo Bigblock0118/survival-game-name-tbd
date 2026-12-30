@@ -8,6 +8,7 @@ extends Node3D
 
 const FLY_S := 0.55      # the float's flight out
 const LINE_M := 0.012
+const FIGHT_BEND := 0.55 # how far a pole is bowed by any fish on it; the strain adds the rest
 const BARK := Color(0.45, 0.3, 0.19)
 const PALE := Color(0.93, 0.88, 0.74)
 const RING := Color(0.86, 0.93, 0.95, 0.55)
@@ -148,13 +149,25 @@ func _one(pid: int, f: Dictionary, dt: float) -> void:
 	WorldOrigin.place(fl, at)
 	fl.rotation = Vector3(sin(t * 1.7) * 0.12, 0.4, cos(t * 1.9) * 0.12) if t >= FLY_S else Vector3(t * 9.0, 0.4, 0)
 	if tip != null:
-		var pull := clampf(0.15 + strain, 0.0, 1.0) if ph == LineFishing.FIGHT else (0.3 if ph == LineFishing.UNDER else 0.05)
+		var pull := clampf(FIGHT_BEND + strain, 0.0, 0.95) if ph == LineFishing.FIGHT else (0.35 if ph == LineFishing.UNDER else 0.03)
 		o["bend"] = move_toward(float(o["bend"]), pull, dt * 2.0)
-		FishingPole.bend(tip, float(o["bend"]))
+		_bow(tip, float(o["bend"]), at)
 		from = _start(pid, hand, tip)
 	var slack := 0.0 if ph == LineFishing.FIGHT and (strain > 0.25 or f.get("run", false)) else 0.35
 	_cord(o["root"], HarpoonLineViews.points(from, at + Vector3(0, 0.05, 0), from.distance_to(at) + slack))
 	_rings(o, dt)
+
+
+## Bows the pole that ends at `tip` toward the float at world place `at`.
+func _bow(tip: Node3D, k: float, at: Vector3) -> void:
+	var pole: Node = tip
+	while pole != null and (pole == tip or str(pole.name).begins_with(FishingPole.JOINT)):
+		pole = pole.get_parent()
+	var held := (pole.get_parent() as Node3D) if pole != null else null
+	if held == null or not held.is_inside_tree():
+		FishingPole.bend(tip, k)
+		return
+	FishingPole.bend(tip, k, held.global_transform.affine_inverse() * WorldOrigin.drawn(at))
 
 
 ## Where the cord leaves the player: the pole's tip, else the hand.

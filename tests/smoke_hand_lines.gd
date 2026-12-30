@@ -174,9 +174,25 @@ static func _pole(t, a: GameAuthority, _site: Vector3i) -> void:
 	var model := HeldModels.build("fishing_pole", PlayerModel.material)
 	var tip := FishingPole.tip_of(model)
 	var up := _tip_at(model, tip)
-	FishingPole.bend(tip, 1.0)
+	model.rotation_degrees.x = FishingPole.TILT + 34.0   # held up against a fish
+	FishingPole.bend(tip, 0.75, Vector3(0, -1.5, -6))
 	var down := _tip_at(model, tip)
-	t.check(up.y > 1.9 and down.y < up.y - 0.1, "the held pole bends at its thin end (%.2f to %.2f m)" % [up.y, down.y])
+	t.check(up.y > 1.9 and down.y < up.y - 0.25 and -down.z > 0.7, "a fish on bows the pole right over (its tip %.2f m down and %.2f m forward)" % [up.y - down.y, -down.z])
+	model.rotation_degrees.x = FishingPole.TILT
+	var far := Vector3(3, -1, -6)
+	FishingPole.bend(tip, 0.7, model.transform * far)
+	t.check(_tip_at(model, tip).x > 0.2, "the pole bows to the side the fish is on")
+	model.rotation_degrees.x = FishingPole.TILT + 34.0
+	FishingPole.bend(tip, 0.7, Vector3(0, -1.5, -6))
+	var back := _tip_at(model, tip).length()
+	model.rotation_degrees.x = FishingPole.TILT
+	FishingPole.bend(tip, 0.7, Vector3(0, -1.5, -6))
+	t.check(back < _tip_at(model, tip).length() - 0.03, "pulled back against the fish it bows more than pointed at it")
+	var lay := FpHands.layout("fishing_pole")
+	var along := model.basis.y.normalized()
+	for side: String in ["left", "right"]:
+		var at: Vector3 = lay[side]
+		t.check((at - along * at.dot(along)).length() < 0.02, "the %s hand is on the pole" % side)
 	model.free()
 
 
