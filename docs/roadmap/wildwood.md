@@ -39,7 +39,8 @@ Kyle saw the previews, played it in the test copy on his PC and had the leaf lit
   First draft on main (pull request 766); `docs/design/wildwood.md`.
 - **Beech nut oil (decided by Block, question 3305 (a), 2026-12-24):** beech nuts stay good raw, and three of them press into lamp oil in the screw press, with no cake.
   First draft on main (pull request 904); `docs/design/juicing.md`.
-- **Aurochs horns:** the raw horn is on main (pull request 839); the drinking-horn prototype is on branch `codex/t-0227-drinking-horn`, pending review (Block approved the prototype, 2026-12-29, following answer 3443).
+- **Aurochs horns:** the raw horn is on main (pull request 839); the drinking-horn prototype is a first draft on main (pull request 1339; Block approved the prototype, 2026-12-29, following answer 3443).
+  The long-term choice of horn uses stays open in [issue 1340](https://github.com/Bigblock0118/survival-game-name-tbd/issues/1340).
 - **Not built yet:** the wild cat and raised boar and red deer stocks (question 3302) and a spring carpet (3304).
 
 ## Clashes to line up
