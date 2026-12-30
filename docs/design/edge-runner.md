@@ -7,7 +7,7 @@ Code: `EdgeRunners` (`scripts/gameplay/edge_runners.gd`), as a `Machines` kind (
 ## The machine
 
 - Item `edge_runner` (a copper edge to hew its spindle, question 101906): an upright granite runner stone rolling round a round stone bed on a four-post frame, its arm on an upright spindle turned from a level drive shaft by a crown wheel and lantern under the bed; a two-sided hopper (clay one side, grog the other), a sweep, and a spout with a catch pot standing under it.
-- Put up piece by piece where it will stand (`data/hand_moves/edge_runner.json`, Block, question 109104): the runner pecked round first, then the frame, the bed, the spindle, shaft and crown wheel, and the hopper, sweep and catch pot.
+- Put up piece by piece where it will stand (its group in `data/hand_moves/machines.json`, Block, question 109104; in the finished model's own space: foot at the origin, shaft along x, spout toward +z, hopper toward -x): the runner pecked round first, then the frame, the bed, the spindle, shaft and crown wheel, and the hopper, sweep and catch pot.
 - It is one block, its level shaft along its axis like any machine (`DriveJoins.machine_axis`), and draws `min_w` to `max_w` (40 to 600 W) only while it has a go it can do, so it runs on a wooden run (question 133403).
 
 ## What it does

@@ -8,12 +8,8 @@ extends RefCounted
 ## while the pot is full and scooped out with a pot; clay waiting for grog, then
 ## mixed with it into fireclay at the hand recipe's measure; a chute's grog
 ## going into its own side; not taken up while oil is in its pot; and its drawn
-## parts; and put up piece by piece from its first piece to standing, as the
-## other machines are (smoke_build_machines). Found by itself.
-
-const M := preload("res://tests/smoke_build_machines.gd")
-const B := preload("res://tests/smoke_build_sites.gd")
-const F := preload("res://tests/smoke_no_free_items.gd")
+## parts. smoke_build_machines puts it up piece by piece with the other
+## machines. Found by itself.
 
 
 static func run(t) -> void:
@@ -27,16 +23,6 @@ static func run(t) -> void:
 	if site != Vector3i(-1, -1, -1):
 		_works(t, a, site)
 	_views(t)
-	var bsite: Vector3i = t._find_flat_site(420, 390)
-	if bsite != Vector3i(-1, -1, -1):
-		var skills: Dictionary = a.players[1].get("skills", {}).duplicate(true)
-		a.players[1]["skills"] = {}
-		F._kept = {}
-		for id in a.entities.entities:
-			F._kept[id] = true
-		M._standing(t, a, bsite, "edge_runner")
-		B._clear(t, a, bsite)
-		a.players[1]["skills"] = skills
 	t._clear_inv()
 	t._stand(saved_pos)
 

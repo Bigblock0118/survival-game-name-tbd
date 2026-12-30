@@ -20,6 +20,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
 133605. **How much it holds:** `hopper`, `grog_slot` and `pan_l` in `machines.edge_runner`.
       Built at 64 on the bed, 32 grog in its own side, and a 2 litre catch pot (a clay pot's worth) before it stops pressing.
       **As built until a playtest (Block's rule, 2026-12-24).**
-133606. **How much work putting it up takes:** the marks in `data/hand_moves/edge_runner.json`.
+133606. **How much work putting it up takes:** the marks of its group in `data/hand_moves/machines.json`.
       Built at 43 marks over 5 stages (runner stone, frame, bed, spindle and shaft, hopper and catch pot), between the grindstone and the stamp mill.
       **As built until a playtest (Block's rule, 2026-12-24).**
