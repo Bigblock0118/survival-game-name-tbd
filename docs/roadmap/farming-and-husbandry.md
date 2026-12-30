@@ -75,7 +75,7 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
   Red and roe deer browse a crop back a stage; wild boar root it up and leave turned earth.
   A closed fence of hurdles, walls or ditches stops both, a brush fence only cuts the odds; someone awake, a fed dog or a lit fire helps, and hunting the deer and boar about lowers it.
   How it works: [deer and boar in the fields](../design/crop-raiders.md); answers to questions 129301 to 129306 in [q129300-crop-raiders.md](../questions/q129300-crop-raiders.md).
-  Partly built (pull request RPRNUM): the raids, what they leave, hints, tip and guide page are in with their checks; the video and test build for Block come next.
+  First draft on main (pull request 1337); questions 133701 to 133704 as built until a playtest (`docs/questions/q133700-crop-raid-numbers.md`).
   Left for later: a scarecrow, hares on young greens, animals getting used to a guard.
   Farm and herd work by hand (sowing, binding sheaves, milking, plucking wool) follows it (Block, 2026-12-29; [hand-work.md](hand-work.md)).
 - **Threshing and winnowing (decided by Block, question 1480, 2026-12-21: beat, then winnow):** ears are beaten on a threshing floor (packed earth, rock, or a hide or mat lying on the ground) with a stick, club or mallet into husked grain and straw, and the husked grain is tossed in a winnowing basket, best in a breeze, into clean grain and chaff; ears no longer grind in the mortar.
