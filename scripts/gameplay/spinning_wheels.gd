@@ -9,7 +9,7 @@ extends RefCounted
 ## (`request_wheel_spin`) draws out the first fibre on its distaff, or the
 ## first fibre you carry, and every `strokes` turns finishes a thread, as the
 ## drop spindle does (Spinning) but with fewer, quicker turns and a better,
-## more even thread (`q_mult`). With no fibre to spin and two spun threads on
+## more even thread (`q_mult`), let go for a moment part way (SpinRhythm). With no fibre to spin and two spun threads on
 ## the distaff (or carried), the wheel plies them into twine (`ply_strokes`
 ## turns, Twisting's twine without the clicking). You have to stand at it
 ## (within `reach_m`), with both hands free. Progress is the player's
@@ -106,19 +106,22 @@ static func turn(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	var gap := int(float(c.get("stroke_s", 0.45)) * 1000.0 * float(p.get("rate_slack", 0.9)))
 	if now - int(p.get("wheel_ms", -100000)) < gap:
 		return {"ok": false, "reason": "rate"}
+	var rested := now - int(p.get("wheel_ms", now))
 	p["wheel_ms"] = now
 	var w: Dictionary = p.get("wheel_work", {})
 	if w.is_empty() or int(w.get("id", -1)) != id or str(w.get("item", "")) != str(src["item"]) or bool(w.get("ply", false)) != bool(src["ply"]):
 		w = {"id": id, "item": src["item"], "ply": src["ply"], "n": 0}
+	var need := strokes_needed(e, bool(src["ply"]))
+	if not bool(src["ply"]):
+		SpinRhythm.turn(w, need, a.skill_level(pid, KIND), rested, float(c.get("stroke_s", 0.45)))
 	w["n"] = int(w["n"]) + 1
 	p["wheel_work"] = w
 	e["turns"] = int(e.get("turns", 0)) + 1   # the wheel goes round for everyone
 	a.entities.changed(id)
-	var need := strokes_needed(e, bool(src["ply"]))
 	if int(w["n"]) < need:
 		return {"ok": true, "action": "wheel_spin", "progress": float(w["n"]) / float(need)}
 	p.erase("wheel_work")
-	return _finish(a, pid, id, e, src)
+	return _finish(a, pid, id, e, src, w)
 
 
 static func _take(a: GameAuthority, pid: int, id: int, e: Dictionary, src: Dictionary, n: int) -> Dictionary:
@@ -138,7 +141,7 @@ static func _take(a: GameAuthority, pid: int, id: int, e: Dictionary, src: Dicti
 	return st2
 
 
-static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, src: Dictionary) -> Dictionary:
+static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, src: Dictionary, w: Dictionary) -> Dictionary:
 	var c := cfg(e)
 	var lv := a.skill_level(pid, KIND)
 	var mods := [Skills.quality_mod(lv), float(c.get("q_mult", 1.08))]
@@ -152,15 +155,16 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, src: Dic
 		var d := Spinning.spin_def(str(src["item"]))
 		_take(a, pid, id, e, src, int(d.get("per", 1)))
 		out = Quality.make_stack("thread", 1, [{"material": str(d["material"]), "condition": str(d.get("condition", "retted"))}], mods)
+	SpinRhythm.finish(out, w)
 	Workpieces._practice(a, pid, KIND, float(Skills.cfg()["xp_per_finish"]))
 	Workpieces._give_or_drop(a, pid, out, a.players[pid]["pos"])
 	var fibre_name := str(GameData.material(Cords.fibre(out)).get("name", Cords.fibre(out))).to_lower()
 	var wheel_name := "The treadle wheel" if is_treadle(e) else "The wheel"
-	a.feedback.emit(pid, "%s %s a %s %s of %s." % [wheel_name, "twists" if bool(src["ply"]) else "spins", Quality.tier(float(out["q"])).to_lower(),
-		"twine" if bool(src["ply"]) else "thread", fibre_name])
+	a.feedback.emit(pid, "%s %s a %s %s of %s.%s" % [wheel_name, "twists" if bool(src["ply"]) else "spins", Quality.tier(float(out["q"])).to_lower(),
+		"twine" if bool(src["ply"]) else "thread", fibre_name, SpinRhythm.said(w)])
 	Journal.made(a, pid, str(out["item"]))
 	a.inventory_changed.emit(pid)
-	return {"ok": true, "action": "wheel_spun", "item": out["item"], "material": Cords.fibre(out), "q": float(out["q"])}
+	return {"ok": true, "action": "wheel_spun", "item": out["item"], "material": Cords.fibre(out), "q": float(out["q"]), "even": SpinRhythm.quality(w) >= 1.0}
 
 
 ## 0-1 through the thread being spun at a wheel, or -1.

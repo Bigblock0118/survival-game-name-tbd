@@ -13,6 +13,7 @@ const DUST := Color(0.93, 0.91, 0.85)
 const STEAM := Color(0.95, 0.96, 0.97)
 const SMOKE_THIN := Color(0.62, 0.6, 0.58)
 const SMOKE_DARK := Color(0.13, 0.12, 0.11)
+const CHAFF := Color(0.93, 0.84, 0.58)
 const SPARK := Color(1.0, 0.72, 0.3)
 
 ## Words in a block's or a stone's name that make it soft or hard to strike.

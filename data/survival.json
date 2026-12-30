@@ -629,7 +629,7 @@
 					"nothing": "There are no ears left to thresh here."},
 				"toss": {"key": "winnows_into", "label": "Tossed", "action": "winnow", "swing_s": 1.2, "done": "Tossed",
 					"tools": {"winnowing_basket": 1.0},
-					"wind": {"_about": "Wind speed in m/s where the floor is (Wind.at): still air gives 'still' (tossing and fanning by hand), rising to 'best' at best_ms, falling back toward still at gale_ms as the grain blows off with the chaff.", "still": 0.4, "best": 1.5, "best_ms": 4.0, "gale_ms": 14.0},
+					"wind": {"_about": "Wind speed in m/s where the floor is (Wind.at): still air gives 'still' (tossing and fanning by hand), rising to 'best' at best_ms, falling back toward still at gale_ms as the grain blows off with the chaff. Timing (WindToss; Block, 2026-12-29): from breeze_ms the wind gusts, and a toss while the gust is over gust_from counts gust, one in between lull; resting the basket heaps more for the next toss, up to heap_s seconds' worth.", "breeze_ms": 1.0, "gust_from": 0.04, "gust": 1.5, "lull": 0.5, "heap_s": 4.8, "still": 0.4, "best": 1.5, "best_ms": 4.0, "gale_ms": 14.0},
 					"nothing": "There's no threshed grain here to toss."}}},
 		"crushing_stone": {"name": "Crushing stone", "item": "crushing_stone",
 			"max_load": 12,
