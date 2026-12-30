@@ -102,7 +102,9 @@ static func _leaves(t, a: GameAuthority, s: Vector3i) -> void:
 	var e: Dictionary = _field(a, s, 1, "emmer", 0.98)[0]
 	var before := PlantGrowth.stage(e, a.clock.hours)
 	CropDamage.eat(a, e, "red_deer", a.clock.hours - 8.0)
-	t.check(before == "ripe" and PlantGrowth.stage(e, a.clock.hours) == "mature" and is_equal_approx(Farming.mean_fit(e), 1.0) and float(e["fit_sum"]) < 0.7, "a browsed crop drops a step (%.2f grown)" % float(e["g"]))
+	t.check(before == "ripe" and PlantGrowth.stage(e, a.clock.hours) == "mature" and absf(Farming.mean_fit(e) - 0.7) < 0.02, "a browsed crop drops a step (%.2f grown)" % float(e["g"]))
+	var regrown := {"g": 1.0, "fit_sum": float(e["fit_sum"]) + 1.0 - float(e["g"])}
+	t.check(Farming.mean_fit(regrown) < 0.9 and Farming.mean_fit(regrown) > 0.75, "grown back in the same good soil it still gives less than one left alone (%.2f)" % Farming.mean_fit(regrown))
 	t.check(CropDamage.crop_note(a, e).contains("red deer bit it back in the night"), "the box says what bit it: %s" % CropDamage.crop_note(a, e))
 	t.check(CropDamage.raided(a, {"kind": "entity", "id": int(e["id"])}), "a bitten crop brings up the tip")
 	e["browsed"]["h"] = a.clock.hours - 100.0
@@ -206,6 +208,10 @@ static func _nights(t, a: GameAuthority, s: Vector3i, cfg: Dictionary) -> void:
 	for n in 30:   # the plots an earlier night rooted up are nothing to eat
 		CropRaiders._night(a, plots, a.clock.hours - 24.0 * (n + 40))
 	t.check(CropDamage.turned(a, spot).is_empty() and not plots.slice(1).any(func(e: Dictionary) -> bool: return e.has("browsed")), "a later night doesn't go for crops that are already gone")
+
+	_sown_since(t, a, s)
+	_big_field(t, a, s, cfg)
+	_other_side(t, a, s)
 
 	plots = _field(a, s, 2, "pea", 0.6)
 	_ring(a, s, 4, "pen_hurdle")
@@ -338,6 +344,9 @@ static func _dares(t, a: GameAuthority, s: Vector3i, cfg: Dictionary) -> void:
 	var e := Animals.make("roe_deer", Vector3(s) + Vector3(5.5, 1, 0.5))
 	var roll := float(cfg["walk_chance"]) * 0.6
 	t.check(not CropRaiders.pick(a, e, roll).is_empty(), "a deer near by turns to an open field")
+	_field(a, s, 3, "pea", 0.6)
+	var to: Vector3 = CropRaiders.pick(a, e, roll).get("pos", Vector3.ZERO)
+	t.check(floori(to.x) == s.x + 2 and floori(to.z) == s.z, "it goes for the nearest crop, not the oldest")
 	var fire := Fires.make_fire(Vector3(s) + Vector3(-3.5, 1, 0.5))
 	fire["stage"] = "fuel"
 	var id := a.entities.add(fire)
@@ -347,3 +356,61 @@ static func _dares(t, a: GameAuthority, s: Vector3i, cfg: Dictionary) -> void:
 	cfg["cover_trees"] = 100000
 	t.check(CropRaiders.pick(a, e, 0.0).is_empty(), "far from any trees none dares")
 	cfg["cover_trees"] = keep
+
+
+## Nights before a crop was sown are not its nights, and those from then on are.
+static func _sown_since(t, a: GameAuthority, s: Vector3i) -> void:
+	var plots := _field(a, s, 1, "wild_einkorn", 0.0)
+	a.clock.hours += 24.0 * 9
+	var b := Vector3i(s.x + 1, s.y, s.z)
+	a.world.set_block(b.x, b.y, b.z, Farming.tilled_id())
+	a.world.set_block_data(b, Farming.KEY, Farming.plot(a, b), a.clock.hours)
+	t._clear_inv()
+	a.inventory(1)["hotbar"][0] = Quality.make_stack("ramps", 20)
+	var res := Farming.sow(a, 1, "hotbar:0", b)
+	t.check(res.get("ok", false), "wild leeks are sown beside an old field")
+	if not res.get("ok", false):
+		return
+	var e := a.entities.get_entity(int(res["id"]))
+	t.check(is_equal_approx(float(e.get("raid_h", -1.0)), a.clock.hours), "a crop just sown counts from now, also when its sower leaves at once")
+	for n in 12:   # whatever the nights bring, no night before the sowing takes it
+		plots[0]["raid_h"] = a.clock.hours - 24.0 * (9 + n)
+		e["raid_h"] = a.clock.hours - 0.5
+		CropRaiders.step(a, plots[0])
+	t.check(not a.entities.get_entity(int(res["id"])).is_empty(), "boar of nights before it was sown leave it")
+	t._clear_inv()
+
+
+## A field past field_max is taken in parts, and no plot answers twice for an absence.
+static func _big_field(t, a: GameAuthority, s: Vector3i, cfg: Dictionary) -> void:
+	var plots := _field(a, s, 4, "pea", 0.6)
+	var keep: int = cfg["field_max"]
+	cfg["field_max"] = 6
+	a.clock.hours += 24.0 * 9
+	var asked := 0
+	for e: Dictionary in plots:
+		if float(e["raid_h"]) != a.clock.hours:
+			asked += CropRaiders.field(a, e, a.clock.hours).size()
+			CropRaiders.step(a, e)
+	t.check(asked == plots.size(), "each plot of a big field is asked for once (%d of %d)" % [asked, plots.size()])
+	cfg["field_max"] = keep
+
+
+## The second plot of a night lies on the same side of a fence as the first.
+static func _other_side(t, a: GameAuthority, s: Vector3i) -> void:
+	var plots := _field(a, s, 1, "pea", 0.6)
+	_ring(a, s, 1, "pen_hurdle")
+	var b := Vector3i(s.x + 2, s.y, s.z)
+	a.world.set_block(b.x, b.y, b.z, Farming.tilled_id())
+	var out := Gathering.make_plant("pea", Vector3(b.x + 0.5, b.y + 1.0, b.z + 0.5))
+	out.merge({"crop": true, "g": 0.6, "g_h": a.clock.hours, "sown_h": a.clock.hours - 24.0, "fit_sum": 0.6, "raid_h": a.clock.hours}, true)
+	a.entities.add(out)
+	plots.append(out)
+	t.check(CropRaiders.field(a, out).size() == 2, "a field reaches over a fence")
+	for n in 30:
+		out["g"] = 0.6
+		if a.entities.get_entity(int(out["id"])).is_empty():
+			break
+		CropRaiders._night(a, plots, a.clock.hours - 24.0 * (n + 40))
+	t.check((out.has("browsed") or a.entities.get_entity(int(out["id"])).is_empty()) and _hurt(a, [plots[0]]) == 0, "the plot outside is eaten, the one shut in beside it isn't")
+	_ring(a, s, 1, "")

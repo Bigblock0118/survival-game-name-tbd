@@ -124,6 +124,12 @@ static func _sowing(t, a: GameAuthority, s: Vector3i) -> void:
 	e2["g"] = 0.2
 	v.refresh(Vector3(b))
 	t.check(v.multimesh.instance_count == 0 and not SeedCast.unsprouted(e), "once the shoots are up the seed is gone")
+	var grown := float(e["g"])
+	e["g"] = 0.02
+	e["browsed"] = {"by": "red_deer", "h": a.clock.hours}
+	t.check(not SeedCast.unsprouted(e), "a crop deer bit back to the ground isn't seed again")
+	e["g"] = grown
+	e.erase("browsed")
 	v.free()
 	var st := SeedCast.stand({"cast": [0, 1]})
 	t.check((st[0] as Vector3).is_equal_approx(Vector3(0, 0, -0.25)) and float(st[1]) < 0.8, "a crop with gaps stands over the patches that were sown")

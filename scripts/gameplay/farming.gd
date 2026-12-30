@@ -320,6 +320,7 @@ static func sow(a: GameAuthority, pid: int, addr: String, b: Vector3i, say := tr
 	e["sown_h"] = a.clock.hours
 	e["g"] = 0.0
 	e["g_h"] = a.clock.hours
+	e["raid_h"] = a.clock.hours   # deer and boar may come from now on (CropRaiders)
 	e["fit_sum"] = 0.0
 	Domestication.set_line(e, sown_line)
 	# Nutrients come back more slowly under a crop; the plot's weeds go onto it.

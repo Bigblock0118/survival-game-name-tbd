@@ -7,7 +7,7 @@ From pull request 1337 ([deer and boar in the fields](../design/crop-raiders.md)
       **As built until a playtest (Block's rule, 2026-12-24).**
 
 133702. **How much does a deer take?**
-      Built: 40% of the plant's growth, so about one stage.
+      Built: 40% of the plant's growth, so about one stage, and what is left counts as grown a third worse, so a ripe crop bitten once gives about an eighth less when it has grown back.
       **As built until a playtest (Block's rule, 2026-12-24).**
 
 133703. **How much do a fire and a brush fence help?**

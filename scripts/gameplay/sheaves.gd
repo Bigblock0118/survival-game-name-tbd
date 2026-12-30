@@ -45,8 +45,8 @@ static func words(st: Dictionary) -> String:
 	return "%d%% dry (about %d dry hours left, stood on the ground out of the rain)" % [roundi(100.0 * done / float(r["hours"])), ceili(float(r["hours"]) - done)]
 
 
-## The seed line a sheaf bound from `went_in` keeps: the least improved of them,
-## as sowing takes it.
+## The seed line a sheaf bound from `went_in` keeps: the mean of the ears that
+## went in, rounded down.
 static func keep_line(out: Dictionary, went_in: Array) -> void:
 	if rule(str(out["item"])).is_empty() or went_in.is_empty():
 		return
