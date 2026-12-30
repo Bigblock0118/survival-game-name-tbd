@@ -64,8 +64,8 @@ None of the mechanics below is decided or built yet; each choice stays open for 
 
 ### Order of steps and what each unlocks
 
-1. **Step 3 — Forge welding** (builds directly on the blown forge and `IronHeat`): scarfing and fusing iron pieces at welding heat, with flux, seam-setting and failure states still open.
-   Lets a player weld proper iron smith's tongs (or stronger welded tongs alongside the riveted bronze/iron pair in `data/recipes.json`), join short bars into longer or heavier stock, consolidate blooms more deliberately (replacing the placeholder six-bloom `iron_anvil` stage once decided), and eventually build linked iron chain and bigger iron fittings.
+1. **Step 3 — Forge welding** (builds directly on the blown forge and forging by hand, `Smithing`): scarfing and fusing iron pieces at welding heat with aimed blows, with flux, seam-setting and failure states still open.
+   Lets a player weld proper iron smith's tongs (or stronger welded tongs alongside the riveted bronze/iron pair in `data/recipes/tools.json`), join short bars into longer or heavier stock, consolidate blooms more deliberately (giving the six-bloom `iron_anvil` a real weld once decided), and eventually build linked iron chain and bigger iron fittings.
 2. **Step 4 — Steeled edges** (needs forge welding if bits are welded onto iron bodies): introducing a steel tier above wrought iron (`wrought_iron` sits just above `bronze` today), via bloom sorting/piling, clay-packed carburising, or direct case hardening of finished tool heads.
    Lets a player make steeled axes, picks, knives, chisels, saws, adzes and spade shoes with markedly higher hardness and edge retention while keeping tough wrought-iron bodies.
 3. **Step 5 — Quenching and tempering** (needs steel edges to matter, since wrought iron barely hardens): hardening heat, quench media choice (water, brine, oil/fat), optional edge-only quench, and colour-band tempering.
@@ -73,26 +73,32 @@ None of the mechanics below is decided or built yet; each choice stays open for 
 
 ### Existing systems this reuses
 
-- **Heat and blast (`Forge`, `Smelting`, `Machines`):** `Forge.blown_near` already requires a complete, burning, blown forge within `work_m` (2.2 m).
+- **Forging by hand (`Smithing`, `SmithShape`, `data/smithing.json`):** this is how iron is worked now ("Forging by hand at the anvil" below), so the new steps build on it, not on click-through stages.
+  A piece is a row of parts, each with a width and a thickness, worked to its recipe's goal shape by aimed blows (draw out, spread, thicken, upset, bend, punch, cut).
+  `consolidate_bloom`, `forge_iron_*`, `iron_hinge_straps`, `iron_saw`, `smith_tongs` and `iron_anvil` all have shapes there; a bloom's `loose` parts, closed up by striking them, are the nearest thing to a weld so far.
+- **Heat and blast (`Forge`, `Smelting`, `Machines`):** iron laid in the coals reaches its working heat only in a complete, burning, blown forge (`Smithing.fire_c`); once hot it can be hammered with the blower stopped.
   `Smelting.target_c` already gives natural heat bands for these steps: charcoal (`1150 °C`) + plain blast (`220 °C`) = `1370 °C`, pot bellows or wooden fan (`+100 °C`) = `1470 °C`, iron fan (`+80 °C`) = `1550 °C`.
-- **Piece heat and glow (`IronHeat`, `IronGlow`, `FireHeat`):** `IronHeat` already stores `heat`, `heat_at`, `cold_flaws` and `burnt` on hot iron workpieces (`share` 0.45, `blow_c` 40 °C, `cool_tau_h` 0.5 h, `work_c` 850 °C, `burn_c` 1350 °C, `flaw_q` 2, `burn_q` 4).
-  `IronGlow` already renders five shared additive glow steps from 550 °C to 1300 °C, and `FireHeat.colour_words` reads `data/metal.json` `smelting.glow` (cool up to yellow-white).
-- **Anvils and staged forging (`Anvils`, `Workpieces`):** `stone_anvil` (quality 1.0) and `iron_anvil` (1.1, `+1` hit per blow via `iron_anvil_blows`) already carry staged hot recipes (`fire: true`), including `consolidate_bloom`, `forge_iron_*`, `iron_hinge_straps`, `smith_tongs`, `iron_anvil` and `iron_fan`.
+- **Piece heat, glow and gauge (`Smithing`, `IronHeat`, `HotPiece`, `HeatLook`, `HeatGauge`):** the piece itself carries `heat`, `heat_at`, `cold_flaws` and `burnt`; it warms in the coals over `fire_tau_h` and cools out of them (`data/smithing.json` "heat"; `data/metal.json` "iron_heat": `blow_c` 40 °C, `cool_tau_h` 0.5 h, `work_c` 850 °C, `burn_c` 1350 °C, `flaw_q` 2, `burn_q` 4).
+  `HotPiece` draws it glowing smoothly by its temperature from 500 °C up (`HeatLook.STOPS`), and the target box shows that temperature and the stretch it can be hammered in (`Smithing.gauge_for`, `HeatGauge`).
+  The older heating turns (`IronHeat.heat_turn`, `IronGlow`) are kept only for an iron recipe with hot stages and no shape.
+- **Anvils (`Anvils`):** `stone_anvil` (quality 1.0) and `iron_anvil` (1.1, one blow fewer a move, never below one) carry the pieces being shaped.
+  A recipe's stages after its shape is right, such as setting the anvil in its stump, are still worked as `Workpieces` stages.
 - **Trip hammer (`Machines` kind `trip_hammer`):** already beats `iron_bloom` into `copper_bar` (`wrought_iron`) and draws bar into sheet while a blown forge is within `trip_m` (2.2 m), so it can also consolidate piled bars or rough-draw longer stock if desired.
 - **Items and liquids already in `data/`:** `sand`, `salt`, `charcoal`, `charcoal_powder`, `clay`, `brine` (`Salt` / `SaltSprings`), `linseed_oil` (`WoodFinish`), `tallow` / `animal_fat` (`FoodLiquids`), and containers (`dugout_trough`, `log_trough`, `bark_tub`, `water_jar`, `soaking_jar`, `storage_jar`).
-- **Existing placeholder:** the `iron_anvil` recipe already asks to "beat the other blooms onto it one by one at a white heat, into one block" with no separate welding rule yet.
+- **Existing placeholder:** `iron_anvil` is shaped by hand from a block standing for all six blooms, and the other five are taken when its shape is right, with no separate welding rule yet.
 
 ### What does not exist yet
 
-- **Forge welding rules:** no flux check (`sand`), no scarfing or light-tap "set the weld" stage, no welding-heat window distinct from `work_c`/`burn_c`, no cold-shut or trapped-slag flaw state, and no `steel`-lower-burn-heat offset.
+- **Forge welding rules:** no flux check (`sand`), no way to join two shaped pieces on the anvil, no scarf or light "set the weld" blow among the moves, no welding-heat window distinct from `work_c`/`burn_c`, no cold-shut or trapped-slag flaw state, and no `steel`-lower-burn-heat offset.
 - **Steel and carburising:** no `steel` material in `data/materials.json`, no steely-iron bloom output in `Bloomery`, no bloom-sorting or piling/faggoting mechanic, no clay-pack carburising vessel/timer/seal check, and no per-edge "steeled bit" or `parts` override on iron tools.
 - **Quenching:** no quench trough entity/action (reusing `dugout_trough`/`log_trough`/`bark_tub` or adding a dedicated tub), no hardening state on finished or in-progress workpieces, no quench crack/warp check or ping feedback, and no water vs. brine vs. oil/fat curve.
-- **Tempering:** no oxide temper-colour readout below 550 °C (`IronGlow` and `smelting.glow` both start at dull red / 550 °C; straw, brown, purple and blue sit at ~200–320 °C), no scrubbing-bright step, no reheat-and-dip temper state, and no over-temper softening or brittle-chipping penalty.
+- **Tempering:** no oxide temper colours (the heat gauge already gives the temperature at ~200–320 °C, but the metal is drawn dark below 500 °C and no words name straw, brown, purple or blue), no scrubbing-bright step, no reheat-and-dip temper state, and no over-temper softening or brittle-chipping penalty.
 - **New items and recipes:** no welded tongs variant, long/heavy iron bars, iron chain or chain links, steel bits/bars, carburising pack, or steeled tool heads.
 
 ### Open items
 
 - Open mechanics and starting-number questions for steps 3–5 are in `docs/questions/q107300-forge-welding.md` (questions 107301 to 107318, pull request 1073).
+- Questions 107301 to 107315 still need their issue labelled `decision:needed`, where Block or Kyle answers them.
 
 ## Forging by hand at the anvil (asked for by Block, 2026-12-28)
 
