@@ -19,7 +19,8 @@ static func action(c: HintCtx, t: Dictionary) -> Array:
 	if not snow.is_empty():
 		return snow
 	if st == null:
-		return FireHints.rmb_empty(c, t)
+		var left := SeedCast.seed_for(c.authority, c.pid, t)   # the last of the seed, for the plot it was taken for
+		return Farming.hint(c.authority, left, t) if left != "" else FireHints.rmb_empty(c, t)
 	return CKeyHints.add_to(_action(c, t, st), str(st["item"]), c.c_settings)   # ends with what C is set to (question 2104)
 
 

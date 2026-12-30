@@ -99,6 +99,19 @@ static func _sowing(t, a: GameAuthority, s: Vector3i) -> void:
 	var e2 := SeedCast.crop_at(a, b2)
 	t.check(int(r.get("patches", 0)) == HandMoves.pace(a.skill_level(1, SeedCast.SKILL)) and int(r["patches"]) > 1, "a practised hand covers %d patches with one cast" % int(r.get("patches", 0)))
 	a.players[1]["skills"].erase(SeedCast.SKILL)
+	# The last of the seed: the emptied hand still sows the plot it was taken for, and no other.
+	t._clear_inv()
+	var b3 := b + Vector3i(0, 0, 1)
+	a.world.set_block(b3.x, b3.y, b3.z, Farming.tilled_id())
+	a.world.set_block(b3.x, b3.y + 1, b3.z, VoxelDefs.AIR)
+	a.give(1, "einkorn_grain", 2)
+	t._select("einkorn_grain")
+	var casts := range(4).map(func(k: int) -> bool: return _cast(a, b3, k).get("ok", false))
+	var e3 := SeedCast.crop_at(a, b3)
+	t.check(casts == [true, true, true, true] and SeedCast.yield_mult(e3) == 1.0 and a.count_item(1, "einkorn_grain") == 0,
+		"the last two grains still sow their whole plot from an empty hand (%s)" % [casts])
+	t.check(not a.players[1].has(SeedCast.LEFT) and not _cast(a, b2, 3).get("ok", false), "an empty hand fills no other plot")
+	a.entities.remove(int(e3["id"]))
 	# Seen by everyone from the crop itself.
 	var v := SeedViews.new()
 	v.authority = a

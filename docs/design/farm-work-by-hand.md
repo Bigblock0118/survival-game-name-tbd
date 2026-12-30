@@ -19,6 +19,7 @@ Tilling, watering, feeding and eggs are as they were.
 
 - A plot has four patches.
   The first cast takes the plot's seed out of the stack and sets the crop growing (`Farming.sow`); the rest of the plot costs nothing more.
+  When that was the last of the seed, the empty hand still sows the rest of that plot and no other (`SeedCast.seed_for`).
 - The crop keeps the patches cast in `cast` and when in `cast_h`; a crop without them (an older save, a wild stand) counts as even.
 - A bare patch can be filled for 24 hours with the same seed.
   At harvest the yield is multiplied by `lerp(thin, 1, share sown)`: four fifths with one patch of four.

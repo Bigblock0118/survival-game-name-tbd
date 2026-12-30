@@ -6,13 +6,15 @@ extends RefCounted
 ## out of the stack and sets the crop growing (Farming.sow); each cast covers the
 ## patch aimed at, a practised one two or three (HandMoves.pace). A patch missed
 ## can be filled for fill_h hours, with that seed in hand and at no cost, since
-## the plot's seed was already taken. What is still bare at harvest makes the
+## the plot's seed was already taken: when that was the last of it, the empty hand
+## goes on with that plot ("cast_hand" on the player, seed_for). What is still bare at harvest makes the
 ## yield up to a fifth less.
 ##
 ## The crop keeps the patches cast in "cast" (missing: sown whole, as on older
 ## saves). Numbers in data/soil.json "farming" "cast".
 
 const KEY := "cast"
+const LEFT := "cast_hand"   # {"id", "item"}: the crop an emptied hand still has seed for
 const SKILL := "farm"
 const N := 4
 
@@ -37,6 +39,20 @@ static func wants(a: GameAuthority, item: String, target: Dictionary) -> bool:
 		return false
 	var b := Farming.aimed_block(a, target)
 	return b.y >= 0 and Farming.is_tilled(a.world.get_block(b.x, b.y, b.z))
+
+
+## The seed player `pid` can cast at `target`, or "": what is held, or with an
+## empty hand what is left of the last seed, for the plot it was taken for.
+static func seed_for(a: GameAuthority, pid: int, target: Dictionary) -> String:
+	var st = Inventory.held(a.inventory(pid))
+	if st != null:
+		return str(st["item"]) if wants(a, str(st["item"]), target) else ""
+	var left: Dictionary = (a.players[pid] as Dictionary).get(LEFT, {})
+	if left.is_empty():
+		return ""
+	var b := Farming.aimed_block(a, target)
+	var e := crop_at(a, b) if b.y >= 0 else {}
+	return str(left["item"]) if int(e.get("id", -1)) == int(left["id"]) and fills(a, e, str(left["item"])) else ""
 
 
 static func crop_at(a: GameAuthority, b: Vector3i) -> Dictionary:
@@ -68,10 +84,9 @@ static func open(a: GameAuthority, b: Vector3i, item: String) -> Array:
 ## Right click held over plot after plot: cast the held seed at the patch aimed at.
 static func stroke(a: GameAuthority, pid: int, target: Dictionary, held := true) -> Dictionary:
 	var inv := a.inventory(pid)
-	var st = Inventory.held(inv)
-	if st == null or not wants(a, str(st["item"]), target):
+	var item := seed_for(a, pid, target)
+	if item == "":
 		return a._fail(pid, "")
-	var item := str(st["item"])
 	var b := Farming.aimed_block(a, target)
 	if not a._in_reach(pid, Vector3(b) + Vector3(0.5, 1.0, 0.5)):
 		return a._fail(pid, "Too far away.")
@@ -95,6 +110,9 @@ static func stroke(a: GameAuthority, pid: int, target: Dictionary, held := true)
 		e = a.entities.get_entity(int(out["id"]))
 		e[KEY] = []
 		e["cast_h"] = a.clock.hours
+		(a.players[pid] as Dictionary).erase(LEFT)
+		if Inventory.held(inv) == null:
+			a.players[pid][LEFT] = {"id": int(e["id"]), "item": item}
 	out["id"] = int(e["id"])
 	var n := 0
 	for i in HandMoves.pace(a.skill_level(pid, SKILL)):
@@ -106,6 +124,8 @@ static func stroke(a: GameAuthority, pid: int, target: Dictionary, held := true)
 		free.erase(k)
 		n += 1
 	out["patches"] = n
+	if free.is_empty():
+		(a.players[pid] as Dictionary).erase(LEFT)
 	out["position"] = spot(b, k)
 	a.entities.changed(int(e["id"]))
 	Workpieces._practice(a, pid, SKILL, float(cfg()["xp"]) * n)

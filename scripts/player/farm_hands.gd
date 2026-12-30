@@ -21,7 +21,7 @@ var _tug := 0.0
 ## The seed, vessel or sheep this press is for: held work, nothing else.
 func takes_right_click(p: Player) -> bool:
 	var st = Inventory.held(p.authority.inventory(p.player_id))
-	return st != null and (SeedCast.wants(p.authority, str(st["item"]), p.target) or Husbandry.wants_milk(p.authority, str(st["item"]), p.target))
+	return SeedCast.seed_for(p.authority, p.player_id, p.target) != "" or (st != null and Husbandry.wants_milk(p.authority, str(st["item"]), p.target))
 
 
 func takes_e(p: Player) -> bool:
@@ -32,8 +32,7 @@ func takes_e(p: Player) -> bool:
 ## A sweep that slips off the sheep for a moment while E is held stays on it.
 func aim(p: Player, t: Dictionary, origin: Vector3, dir: Vector3) -> Dictionary:
 	var a := p.authority
-	var st = Inventory.held(a.inventory(p.player_id))
-	if st != null and SeedCast.wants(a, str(st["item"]), t):
+	if SeedCast.seed_for(a, p.player_id, t) != "":
 		var b := Farming.aimed_block(a, t)
 		var hit = Plane(Vector3.UP, float(b.y + 1)).intersects_ray(origin, dir)   # the soil itself, not the shoots over it
 		if hit is Vector3:
@@ -84,8 +83,8 @@ func draw(p: Player, im: ImmediateMesh, t: Dictionary) -> bool:
 	if not t.has(PATCH):
 		return false
 	var b := Farming.aimed_block(p.authority, t)
-	var st = Inventory.held(p.authority.inventory(p.player_id))
-	var free := [] if st == null else SeedCast.open(p.authority, b, str(st["item"]))
+	var item := SeedCast.seed_for(p.authority, p.player_id, t)
+	var free := [] if item == "" else SeedCast.open(p.authority, b, item)
 	if free.is_empty():
 		return false
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -107,8 +106,9 @@ func step(p: Player, held: Variant, delta: float) -> bool:
 		return false
 	if squeezed >= 0.0 or (pressed and held != null and Husbandry.wants_milk(p.authority, str(held["item"]), p.target)):
 		return _milk(p, down, pressed, delta)
-	if down and held != null and SeedCast.wants(p.authority, str(held["item"]), p.target):
-		_sow(p, str(held["item"]))
+	var item := SeedCast.seed_for(p.authority, p.player_id, p.target) if down else ""
+	if item != "":
+		_sow(p, item)
 		return true
 	if p._use_down() and p.target.has(TUFT):
 		_pluck(p, delta)
