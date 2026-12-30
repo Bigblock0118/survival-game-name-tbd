@@ -7,10 +7,11 @@ extends RefCounted
 ## trap that would catch its kind may draw it in, and a raider species may
 ## head for placed storage holding food, or food left lying on the ground
 ## (which comes first, "raid_ground"; question 971), and a hive raider
-## (HiveRaiders: the badger and the bear) for a beehive or wild nest. Reaching
+## (HiveRaiders: the badger and the bear) for a beehive or wild nest, and a
+## deer or boar at night for a crop (CropRaiders). Reaching
 ## it, it is caught (the trap holds it as its catch), takes a few portions and
 ## runs off, or raids the hive. The target is kept in the animal's "walk_in"
-## ({"id", "kind": "trap"/"raid"/"raid_ground"/"hive", "h"}).
+## ({"id", "kind": "trap"/"raid"/"raid_ground"/"hive"/"crop", "h"}).
 ## Numbers in data/animals.json "walk_ins".
 
 const SALT := 7751
@@ -39,11 +40,11 @@ static func pick(a: GameAuthority, e: Dictionary) -> Variant:
 		k += 1
 		var odds := trap_odds(a, t, sp, hour)
 		if odds > 0.0 and _roll(a, e, k) < odds * float(c.get("trap_mult", 0.5)):
-			return _go(a, e, t, "trap")
+			return go(a, e, t, "trap")
 	if HiveRaiders.is_raider(sp) and Animals.active(sp, hour):
 		var hv := HiveRaiders.pick(a, e, look, func(n: int) -> float: return _roll(a, e, n))
 		if not hv.is_empty():
-			return _go(a, e, hv, "hive")   # a badger or bear after honey (HiveRaiders)
+			return go(a, e, hv, "hive")   # a badger or bear after honey (HiveRaiders)
 	var weight := float((Raiders.cfg().get("species", {}) as Dictionary).get(sp, 0.0))
 	if weight > 0.0 and Raiders._about(sp, hour) and not Husbandry.dog_near(a, pos):
 		# Food left on the ground comes first (Block, question 971).
@@ -53,12 +54,15 @@ static func pick(a: GameAuthority, e: Dictionary) -> Variant:
 			k += 1
 			var gbase := Raiders.ground_chance(a, f) / maxf(0.0001, float(Raiders.cfg()["base_chance"]))
 			if gbase > 0.0 and _roll(a, e, k) < float(c.get("raid_chance", 0.05)) * weight * gbase:
-				return _go(a, e, f, "raid_ground")
+				return go(a, e, f, "raid_ground")
 		for st in a.entities.near(pos, look, "storage"):
 			k += 1
 			var base := Raiders.hour_chance(a, st) / maxf(0.0001, float(Raiders.cfg()["base_chance"]))
 			if base > 0.0 and _roll(a, e, k) < float(c.get("raid_chance", 0.05)) * weight * base:
-				return _go(a, e, st, "raid")
+				return go(a, e, st, "raid")
+	var crop := CropRaiders.pick(a, e, _roll(a, e, k + 1))
+	if not crop.is_empty():
+		return go(a, e, crop, "crop")   # a deer or boar after the field (CropRaiders)
 	return null
 
 
@@ -76,7 +80,7 @@ static func trap_odds(a: GameAuthority, t: Dictionary, species: String, hour: fl
 	return float(odds[species])
 
 
-static func _go(a: GameAuthority, e: Dictionary, target: Dictionary, kind: String) -> Vector3:
+static func go(a: GameAuthority, e: Dictionary, target: Dictionary, kind: String) -> Vector3:
 	e["walk_in"] = {"id": int(target["id"]), "kind": kind, "h": a.clock.hours}
 	var tp: Vector3 = target["pos"]
 	return Vector3(tp.x, (e["pos"] as Vector3).y, tp.z)
@@ -110,6 +114,9 @@ static func step(a: GameAuthority, e: Dictionary) -> bool:
 	if str(w["kind"]) == "hive":
 		HiveRaiders.reached(a, e, t)
 		a.entities.changed(int(t["id"]))
+		return false
+	if str(w["kind"]) == "crop":
+		CropRaiders.reached(a, e, t)
 		return false
 	raid(a, e, t)
 	return false

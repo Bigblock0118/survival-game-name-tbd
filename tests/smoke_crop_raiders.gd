@@ -1,0 +1,250 @@
+extends RefCounted
+## Smoke checks for deer and boar raiding open fields at night (Block,
+## 2026-12-28 and 2026-12-29; CropRaiders, CropDamage; docs/design/
+## crop-raiders.md). Found by tests/step_finder.gd.
+
+const R := 7   # the patch levelled for the field, blocks each way
+
+static func run(t) -> void:
+	print("-- Deer and boar in the fields at night")
+	var a: GameAuthority = t.authority
+	var site: Vector3i = t._find_flat_site(300, 330)
+	t.check(site != Vector3i(-1, -1, -1), "found a flat site for the field")
+	if site == Vector3i(-1, -1, -1):
+		return
+	var cfg := GameData.animals_cfg("crop_raiders")
+	var saved := cfg.duplicate(true)
+	var was := {"pos": a.players[1]["pos"], "h": a.clock.hours, "frozen": a.survival_frozen, "wild": a.wildlife, "blocks": _level(a, site)}
+	a.survival_frozen = true
+	a.wildlife = false
+	a.clock.hours = floorf(a.clock.hours / 24.0) * 24.0 + 36.0   # noon
+	t._put_player(Vector3(site.x + 60.5, site.y + 1, site.z + 0.5))
+	var trees := []
+	for i in 5:
+		trees.append(a.entities.add({"type": "tree", "species": "birch", "pos": Vector3(site.x + 20.5 + i, site.y + 1, site.z + 14.5), "height": 9.0, "radius": 0.2, "yaw": 0.0, "hits": 0, "stage": 1.0}))
+	_wants(t, a, site)
+	_leaves(t, a, site)
+	_fences(t, a, site)
+	_guards(t, a, site)
+	_nights(t, a, site, cfg)
+	_walks_in(t, a, site, cfg)
+	_clear(a, site)
+	for id: int in trees:
+		a.entities.remove(id)
+	for k in saved:
+		cfg[k] = saved[k]
+	for b: Vector3i in was["blocks"]:
+		a.world.set_block(b.x, b.y, b.z, was["blocks"][b])
+	a.clock.hours = was["h"]
+	a.survival_frozen = was["frozen"]
+	a.wildlife = was["wild"]
+	t._clear_inv()
+	a.update_player_position(1, was["pos"])
+
+
+static func _level(a: GameAuthority, s: Vector3i) -> Dictionary:
+	var out := {}
+	for x in range(-R, R + 1):
+		for z in range(-R, R + 1):
+			for y in range(-1, 5):
+				var b := Vector3i(s.x + x, s.y + y, s.z + z)
+				out[b] = a.world.get_block_raw(b.x, b.y, b.z)
+				a.world.set_block(b.x, b.y, b.z, VoxelDefs.GRASS if y == 0 else (BlockRegistry.id("dirt") if y < 0 else VoxelDefs.AIR))
+	for e: Dictionary in a.entities.within_xz(Vector3(s) + Vector3(0.5, 1, 0.5), R + 1.0, ["plant", "item", "log", "tree"]):
+		a.entities.remove(int(e["id"]))
+	return out
+
+
+static func _clear(a: GameAuthority, s: Vector3i) -> void:
+	for e: Dictionary in a.entities.within_xz(Vector3(s) + Vector3(0.5, 1, 0.5), R + 1.0, ["plant", "animal"]):
+		a.entities.remove(int(e["id"]))
+
+
+## A square of plots, `n` each way, sown with species and grown to g.
+static func _field(a: GameAuthority, s: Vector3i, n: int, species: String, g: float) -> Array:
+	_clear(a, s)
+	var out := []
+	for x in n:
+		for z in n:
+			var b := Vector3i(s.x + x, s.y, s.z + z)
+			a.world.set_block(b.x, b.y, b.z, Farming.tilled_id())
+			a.world.set_block_data(b, Farming.KEY, Farming.plot(a, b), a.clock.hours)
+			var e := Gathering.make_plant(species, Vector3(b.x + 0.5, b.y + 1.0, b.z + 0.5))
+			e.merge({"crop": true, "g": g, "g_h": a.clock.hours, "sown_h": a.clock.hours - 24.0, "fit_sum": g, "raid_h": a.clock.hours}, true)
+			a.entities.add(e)
+			out.append(e)
+	return out
+
+
+static func _ring(a: GameAuthority, s: Vector3i, r: int, block: String, gap := false) -> void:
+	for x in range(-r, r + 1):
+		for z in range(-r, r + 1):
+			if maxi(absi(x), absi(z)) == r and not (gap and x == 0 and z == -r):
+				a.world.set_block(s.x + x, s.y + 1, s.z + z, BlockRegistry.state_of(block, {"facing": "north"}) if block != "" else VoxelDefs.AIR)
+
+
+static func _wants(t, a: GameAuthority, s: Vector3i) -> void:
+	var grain: Dictionary = _field(a, s, 1, "wild_einkorn", 0.5)[0]
+	t.check(CropRaiders.eats("red_deer", grain) and CropRaiders.eats("roe_deer", grain) and not CropRaiders.eats("boar", grain), "deer eat green grain, boar don't")
+	grain["g"] = 1.0
+	t.check(CropRaiders.eats("boar", grain), "boar eat ripe grain")
+	var leek: Dictionary = _field(a, s, 1, "ramps", 0.3)[0]
+	t.check(CropRaiders.eats("boar", leek) and not CropRaiders.eats("red_deer", leek), "boar root up wild leeks, deer leave them")
+	leek["crop"] = false
+	t.check(not CropRaiders.eats("boar", leek) and not CropRaiders.eats("fox", grain), "wild plants and other animals don't count")
+	for sp: String in GameData.plants_cfg("species"):
+		if not Farming.crop_cfg(sp).is_empty():
+			var c := GameData.animals_cfg("crop_raiders")
+			t.check((c["browse"] as Dictionary).has(sp) or (c["root"] as Dictionary).has(sp), "%s is food for something" % sp)
+
+
+static func _leaves(t, a: GameAuthority, s: Vector3i) -> void:
+	var e: Dictionary = _field(a, s, 1, "emmer", 0.98)[0]
+	var before := PlantGrowth.stage(e, a.clock.hours)
+	CropDamage.eat(a, e, "red_deer", a.clock.hours - 8.0)
+	t.check(before == "ripe" and PlantGrowth.stage(e, a.clock.hours) == "mature" and is_equal_approx(Farming.mean_fit(e), 1.0) and float(e["fit_sum"]) < 0.7, "a browsed crop drops a step (%.2f grown)" % float(e["g"]))
+	t.check(CropDamage.crop_note(a, e).contains("red deer bit it back in the night"), "the box says what bit it: %s" % CropDamage.crop_note(a, e))
+	t.check(CropDamage.raided(a, {"kind": "entity", "id": int(e["id"])}), "a bitten crop brings up the tip")
+	e["browsed"]["h"] = a.clock.hours - 100.0
+	t.check(CropDamage.crop_note(a, e) == "", "days later it no longer does")
+	var b := Farming.plot_under(e)
+	var p := Farming.plot(a, b)
+	p["n"] = 0.21
+	a.world.set_block_data(b, Farming.KEY, p, a.clock.hours)
+	CropDamage.eat(a, e, "boar", a.clock.hours - 2.0)
+	t.check(a.entities.get_entity(int(e["id"])).is_empty() and BlockRegistry.type_name(a.world.get_block(b.x, b.y, b.z)) == "dirt", "a boar leaves bare turned earth")
+	t.check(CropDamage.turned_note(a, b).contains("wild boar rooted up the emmer"), "the box says so: %s" % CropDamage.turned_note(a, b))
+	t._stand(Vector3(b.x + 0.5, b.y + 1, b.z + 2.0))
+	a.inventory(1)["hotbar"][0] = Quality.make_stack("wooden_hoe")
+	a.inventory(1)["sel"] = 0
+	for i in 12:
+		if Farming.is_tilled(a.world.get_block(b.x, b.y, b.z)):
+			break
+		Farming.till(a, 1, "wooden_hoe", b)
+	t.check(Farming.is_tilled(a.world.get_block(b.x, b.y, b.z)) and absf(float(Farming.plot(a, b)["n"]) - 0.21) < 0.02 and CropDamage.turned(a, b).is_empty(), "tilled again, the plot has the strengths it had")
+	t._put_player(Vector3(s.x + 60.5, s.y + 1, s.z + 0.5))
+
+
+static func _fences(t, a: GameAuthority, s: Vector3i) -> void:
+	var pos := Vector3(s) + Vector3(0.5, 1, 0.5)
+	t.check(not CropRaiders.fenced(a, pos, true), "an open field isn't fenced")
+	_ring(a, s, 4, "pen_hurdle")
+	t.check(CropRaiders.fenced(a, pos, false), "hurdles all the way round close it")
+	_ring(a, s, 4, "")
+	_ring(a, s, 4, "pen_hurdle", true)
+	t.check(not CropRaiders.fenced(a, pos, true), "one gap leaves it open")
+	_ring(a, s, 4, "")
+	_ring(a, s, 4, "drive_fence")
+	t.check(CropRaiders.fenced(a, pos, true) and not CropRaiders.fenced(a, pos, false), "a brush fence counts as brush only")
+	_ring(a, s, 4, "")
+
+
+static func _guards(t, a: GameAuthority, s: Vector3i) -> void:
+	var pos := Vector3(s) + Vector3(0.5, 1, 0.5)
+	var now := a.clock.hours
+	t.check(not CropRaiders.guarded(a, pos, now), "nobody guards an empty field")
+	t._put_player(pos + Vector3(4, 0, 0))
+	t.check(CropRaiders.guarded(a, pos, now) and not CropRaiders.guarded(a, pos, now - 5.0), "someone awake guards it now, not for hours that went by at once")
+	a.vitals(1)["asleep"] = true
+	t.check(not CropRaiders.guarded(a, pos, now), "someone asleep beside it doesn't")
+	a.vitals(1)["asleep"] = false
+	t._put_player(pos + Vector3(60, 0, 0))
+	var dog := Animals.make("wolf", pos + Vector3(2, 0, 0))
+	dog.merge({"kept": true, "tame": 1.0, "fed": 1.0, "owner": 1, "health": 100.0}, true)
+	var id := a.entities.add(dog)
+	t.check(CropRaiders.guarded(a, pos, now - 5.0), "a fed dog beside it guards it all night")
+	a.entities.remove(id)
+	t.check(is_equal_approx(float(CropRaiders.cover(a, pos)["mult"]), 1.0), "trees close by draw them in")
+	var none: Dictionary = GameData.animals_cfg("crop_raiders")
+	var keep: int = none["cover_trees"]
+	none["cover_trees"] = 100000
+	t.check(float(CropRaiders.cover(a, pos)["mult"]) == 0.0, "with no woods about nothing comes")
+	none["cover_trees"] = keep
+
+
+static func _hurt(a: GameAuthority, plots: Array) -> int:
+	return plots.filter(func(e: Dictionary) -> bool: return a.entities.get_entity(int(e["id"])).is_empty() or e.has("browsed")).size()
+
+
+static func _nights(t, a: GameAuthority, s: Vector3i, cfg: Dictionary) -> void:
+	var plots := _field(a, s, 3, "pea", 0.6)
+	t.check(CropRaiders.field(a, plots[4]).size() == 9, "nine plots side by side are one field")
+	var hits := 0
+	for n in 400:
+		hits += CropRaiders.nights(plots, 24.0 * n + 12.0, 24.0 * n + 36.0).size()
+	t.check(absf(hits / 400.0 - float(cfg["night_chance"])) < 0.07, "a field's luck runs out about one night in four (%d of 400)" % hits)
+	t.check(CropRaiders.nights(plots, 0.0, 24.0 * 50).size() == int(cfg["away_max"]), "fifty nights away leave two raids at the most")
+
+	cfg["night_chance"] = 1.0
+	cfg["second_plot"] = 1.0
+	a.clock.hours += 24.0
+	CropRaiders.step(a, plots[0])
+	var one := _hurt(a, plots)
+	t.check(one == 2, "one night costs two plots of nine here (%d)" % one)
+	var edge := 0
+	for e: Dictionary in plots:
+		edge += int(plots.find(e) == 4 and (e.has("browsed") or a.entities.get_entity(int(e["id"])).is_empty()))
+	t.check(edge == 0, "they take the field's edge, not its middle")
+	var prints := 0
+	for k: Vector2i in Footprints.all(a):
+		if absi(k.x - s.x) < 14 and absi(k.y - s.z) < 14 and str(Footprints.all(a)[k][0]) in ["red_deer", "roe_deer", "boar"]:
+			prints += 1
+	t.check(prints > 0, "tracks lead over the plots (%d)" % prints)
+	CropRaiders.step(a, plots.filter(func(e: Dictionary) -> bool: return not a.entities.get_entity(int(e["id"])).is_empty())[0])
+	t.check(_hurt(a, plots) == one, "the same night isn't rolled again")
+
+	plots = _field(a, s, 3, "pea", 0.6)
+	a.clock.hours += 24.0 * 9
+	CropRaiders.step(a, plots[0])
+	t.check(_hurt(a, plots) in range(2, 5), "nine nights away cost no more than two raids (%d plots)" % _hurt(a, plots))
+
+	plots = _field(a, s, 2, "pea", 0.6)
+	_ring(a, s, 4, "pen_hurdle")
+	a.clock.hours += 24.0 * 4
+	CropRaiders.step(a, plots[0])
+	t.check(_hurt(a, plots) == 0, "a closed fence keeps the field whole")
+	_ring(a, s, 4, "")
+
+	plots = _field(a, s, 2, "pea", 0.6)
+	var key := WildStocks.cell_key(plots[0]["pos"])
+	var had: Variant = a.stocks.get(key)
+	a.clock.hours += 24.0
+	a.stocks[key] = {"deer": [0.0, a.clock.hours], "boar": [0.0, a.clock.hours]}
+	CropRaiders.step(a, plots[0])
+	t.check(_hurt(a, plots) == 0, "with the deer and boar hunted out nothing comes")
+	if had == null:
+		a.stocks.erase(key)
+	else:
+		a.stocks[key] = had
+
+
+static func _walks_in(t, a: GameAuthority, s: Vector3i, cfg: Dictionary) -> void:
+	var plots := _field(a, s, 2, "pea", 0.6)
+	var e := Animals.make("roe_deer", Vector3(s) + Vector3(5.5, 1, 0.5))
+	a.entities.add(e)
+	a.clock.hours = floorf(a.clock.hours / 24.0) * 24.0 + 12.0
+	t.check(CropRaiders.pick(a, e, 0.0).is_empty(), "by day a deer near by leaves the field alone")
+	a.clock.hours += 11.0
+	var p := CropRaiders.pick(a, e, 0.0)
+	t.check(not p.is_empty() and CropRaiders.pick(a, e, 0.99).is_empty(), "at night it may walk in")
+	if p.is_empty():
+		return
+	CropRaiders.reached(a, e, p)
+	t.check(p.has("browsed") and CropRaiders.visits(plots, CropRaiders.night_of(a.clock.hours)) == 1, "it eats when it gets there, and that counts for the night")
+	_ring(a, s, 4, "drive_fence")
+	t.check(CropRaiders.pick(a, e, 0.0).is_empty(), "it doesn't set out for a field with a fence round it")
+	_ring(a, s, 4, "")
+	a.wildlife = true
+	a.clock.hours = floorf(a.clock.hours / 24.0) * 24.0 + 43.0
+	plots = _field(a, s, 2, "pea", 0.6)
+	t._put_player(Vector3(s) + Vector3(-22.5, 1, 0.5))
+	cfg["night_chance"] = 1.0
+	for h in 11:   # through one night, awake a way off
+		a.clock.hours += 1.0
+		CropRaiders.step(a, plots[0])
+	t.check(_hurt(a, plots) == 0, "with someone awake in sight nothing is eaten unseen")
+	var came: Array = a.entities.typed_shared("animal").filter(func(x: Dictionary) -> bool: return str((x.get("walk_in", {}) as Dictionary).get("kind", "")) == "crop")
+	t.check(came.size() == 1 and (came[0]["pos"] as Vector3).distance_to(plots[0]["pos"]) > 8.0, "it comes out of the trees and walks in instead (%d)" % came.size())
+	for x: Dictionary in came:
+		a.entities.remove(int(x["id"]))
+	a.wildlife = false

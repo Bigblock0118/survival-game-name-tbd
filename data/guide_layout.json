@@ -287,6 +287,7 @@
 			"takes": [],
 			"pages": [
 				"farming",
+				"crop_raiders",
 				"domestication",
 				"pulses",
 				"composting",
@@ -703,6 +704,7 @@
 		"river_mouths": "Muddy deltas where big rivers meet the sea: reeds, birds and fish.",
 		"sea": "Following rivers to the sea, salt water, the shore and waves.",
 		"beachcombing": "Driftwood, seaweed, bones and logs washed up after a gale, plus shell fishhooks and trade beads.",
+		"crop_raiders": "Deer and wild boar in open fields at night, what they leave, and how fences, dogs and hunting stop them.",
 		"farming": "Tilling a plot, sowing, the three soil strengths, rotation and weeds.",
 		"domestication": "Saving wild grain seed over generations to breed emmer wheat and domestic barley.",
 		"pulses": "Peas and lentils that give leaf strength back to a plot, and farm flax.",

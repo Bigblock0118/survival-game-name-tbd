@@ -167,6 +167,7 @@ static func till(a: GameAuthority, pid: int, tool_id: String, b: Vector3i) -> Di
 	a.work.erase(key)
 	# Ground a pen stood on is richer (Q138): its dung goes into the nutrients.
 	var dung := Husbandry.dung_at(a, b)
+	var was: Dictionary = CropDamage.turned(a, b).get("plot", {})   # a plot boar rooted up keeps what it had
 	w.set_block(b.x, b.y, b.z, tilled_id())
 	var ash := FireSpread.ash_fert(a, b.x, b.z)   # recently burned ground is richer (Kyle, question 522)
 	var p := SoilNutrients.start(w, b, dung, a.clock.hours, under)
@@ -177,6 +178,7 @@ static func till(a: GameAuthority, pid: int, tool_id: String, b: Vector3i) -> Di
 	p["weed"] = 0.0
 	p["weed_h"] = a.clock.hours
 	p["weed_p"] = Weeds.pressure(w, b)   # an unsown plot weeds over too (question 2245)
+	p.merge(was, true)
 	tend(p, a.clock.hours)
 	w.set_block_data(b, KEY, p, a.clock.hours)
 	PlantSpread.watch(a, b)
@@ -568,7 +570,7 @@ static func crop_info(a: GameAuthority, e: Dictionary) -> String:
 	var t := "Sown in a plot, %d%% grown. %s" % [roundi(100.0 * minf(1.0, float(e.get("g", 0.0)))), reading(a, plot_under(e), e["species"])]
 	if bool(e.get("wintering", false)) and float(e.get("g", 0.0)) < 1.0:
 		t += " A green tuft: it waits out the winter and ripens early next summer."
-	t += Domestication.crop_note(e)
+	t += Domestication.crop_note(e) + CropDamage.crop_note(a, e)
 	return t
 
 

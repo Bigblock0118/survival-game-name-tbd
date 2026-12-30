@@ -189,8 +189,8 @@ static func lay(a: GameAuthority, walker: String, from: Vector3, to: Vector3, ho
 	return true
 
 
-## What the ground under feet at `pos` takes prints as: "snow", "sand", "mud"
-## or "" (dry soil, grass, rock, a floor).
+## What the ground under feet at `pos` takes prints as: "snow", "sand", "mud",
+## "soil" (a tilled plot) or "" (dry soil, grass, rock, a floor).
 static func ground_at(a: GameAuthority, pos: Vector3, hour := INF) -> String:
 	var w := a.world
 	if Snow.lying_cm(w, pos, a.clock.hours if hour == INF else hour) >= float(Snow.cfg()["show_cm"]):
@@ -202,6 +202,8 @@ static func ground_at(a: GameAuthority, pos: Vector3, hour := INF) -> String:
 	var gname := BlockRegistry.type_name(m)
 	if gname == "mud" or gname == "loose_mud" or gname == "mud_half":
 		return "mud"   # mud always takes a print (question 98802)
+	if (c["soft_on"] as Array).has(gname):
+		return "soil"   # a tilled plot is loose enough at any time (crop raiders, 2026-12-29)
 	if not (c["mud_on"] as Array).has(gname):
 		return ""
 	if w.wdist(floori(pos.x), floori(pos.z)) <= float(c["mud_water_m"]):
@@ -502,7 +504,7 @@ static func validate(db: Dictionary, errors: Array[String]) -> void:
 		errors.append("animals.json footprints: hunter_group_m must be at least 1")
 	if float(c.get("hunter_group_h", 0.0)) <= 0.0:
 		errors.append("animals.json footprints: hunter_group_h must be above 0")
-	for g in ["snow", "mud", "sand"]:
+	for g in ["snow", "mud", "sand", "soil"]:
 		if float((c.get("life_h", {}) as Dictionary).get(g, 0.0)) <= 0.0:
 			errors.append("animals.json footprints: life_h needs %s above 0" % g)
 	var walkers: Dictionary = c.get("walkers", {})
