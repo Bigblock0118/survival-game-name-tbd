@@ -41,7 +41,7 @@ Code: `PoleLathes` (`scripts/gameplay/pole_lathes.gd`, a placed system in the re
 ## Not built
 
 - The spec's down-stroke cue on the progress bar: the stroke shows as the treadle and pole moving, but nothing on the HUD (that needs HUD work in `main.gd`).
-- No drive pulley on the pole lathe, and no iron lathe.
+- No drive pulley on the pole lathe; metalworking lathes come later in the iron age (Block, 2026-12-30; [`docs/roadmap/later-ages.md`](../roadmap/later-ages.md)).
 
 ## Co-op
 

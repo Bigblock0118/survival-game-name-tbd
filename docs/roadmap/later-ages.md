@@ -64,6 +64,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   - **The hand-cranked wooden fan blower** comes here, then belt-driven (Block, question 3970, 2026-12-24: moved from the Bronze Age, where pot bellows take its place).
   - Powered blowers (metal bearings, better power transfer).
   - Then larger furnaces, with tighter airflow and heat balance.
+  - **Metalworking lathes, later in the iron age (asked for by Block, 2026-12-30: "Add metal working lathes to later iron age on the roadmap."):** lathes that turn metal as the pole and powered lathes turn wood (automation slice 5, `docs/design/lathes.md`).
+    Not designed yet: what they make, what drives them and what cuts the metal come back to Block or Kyle before it is built.
   - Farming: an ard or plough (with draft animals), fertilizing at scale, irrigation, larger-scale farming.
   - Straw-tempered bloomery linings (decided by Block; see "Tall grass" under M4).
   - **Treadle spinning wheel (decided by Block, question 1562, 2026-12-21: yes, in the iron age):** a foot-driven wheel that spins faster than the hand-turned great wheel and leaves both hands free to draft the fibre.
