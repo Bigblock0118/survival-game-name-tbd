@@ -1,0 +1,21 @@
+{
+	"_about": "Field guide page for the great cavern (GreatCavern; Block, 2026-12-30).",
+	"chapters": [
+		{
+			"id": "start",
+			"entries": [
+				{
+					"id": "great_cavern",
+					"title": "The great cavern",
+					"text": [
+						"One huge cave lies in each world, {m:1600} to {m:2000} from where you started, with far more copper in its walls than any hill near home.",
+						"[b]Finding it.[/b] A pale limestone crag about {m:15} tall stands over the mouth, and on cold mornings mist breathes out of it. The elder at the {entry:autumn_gathering|autumn gathering} will draw it on your bark {entry:maps|map}. Walking up to it marks it too.",
+						"[b]Inside.[/b] A wide way runs gently down, {m:6} across, so the {entry:haulers|ox cart} can go in. It opens into a great hall about {m:40} long with a still pool. It is as dark as any {entry:caves|cave}, so bring light.",
+						"[b]The vein.[/b] A band of copper ore runs round the walls of the hall. About a third is grey ore, which makes a harder {entry:arsenical_copper|copper}.",
+						"[b]Mining it.[/b] The roof falls if you open a long stretch of it without {entry:mining|timber frames}. Mine short runs, or frame as you go."
+					]
+				}
+			]
+		}
+	]
+}

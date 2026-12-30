@@ -17,6 +17,10 @@ const PAGE := "great_cavern"
 const FOUND := "great_cavern:found"
 ## Rows of limestone laid under the hall's floor and over its roof.
 const SHELL_UP := 2
+## A column's kind in `_plan`.
+const CRAG := 1
+const ROCK := 2
+const VEIN := 3
 
 
 static func cfg() -> Dictionary:
@@ -349,33 +353,45 @@ static func keeps_clear(w: VoxelWorld, p: Vector3) -> bool:
 	return crag_rise(s, x, z) > 0
 
 
+## What the cavern does with block column (x, z): [kind, lowest y, highest y,
+## the vein's lowest y], kind 0 nothing, CRAG, ROCK (limestone) or VEIN.
+static func _plan(s: Dictionary, x: int, z: int) -> PackedInt32Array:
+	if s.is_empty() or not (s["bbox"] as Rect2i).has_point(Vector2i(x, z)):
+		return PackedInt32Array([0, 0, -1, 0])
+	if crag_rise(s, x, z) > 0:
+		return PackedInt32Array([CRAG, int(s["f0"]) - 3, 1 << 20, 0])
+	var c := cfg()
+	var uv := _uv(s, x, z)
+	var f: int = s["f"]
+	var lo := f - SHELL_UP
+	var hi := f + int(c["hall_height"]) - 1 + SHELL_UP
+	if _oval(s, x, z, uv) <= 1.0:
+		return PackedInt32Array([ROCK, lo, hi, 0])   # the floor under the hall and the rock over it
+	if _oval(s, x, z, uv, float(c["vein_width"])) > 1.0:
+		return PackedInt32Array([0, 0, -1, 0])
+	# The vein: a band round the wall that rises and falls a block.
+	var wave := roundi(sin(atan2(uv.y, uv.x - _hall_u(s)) * 3.0))
+	return PackedInt32Array([VEIN, lo, hi, f + int(c["vein_from"]) + wave])
+
+
+## The block of a planned column at height y, or -1.
+static func _planned(s: Dictionary, plan: PackedInt32Array, x: int, y: int, z: int, ids: PackedInt32Array, weathered: int) -> int:
+	if y < plan[1] or y > plan[2]:
+		return -1
+	if plan[0] == CRAG:
+		var worn := WorldGenerator.hash3(x, y >> 1, z, int(s["seed"]) + SALT + 7) < 0.45
+		return weathered if worn else VoxelDefs.LIMESTONE
+	if plan[0] == VEIN and y >= plan[3] and y < plan[3] + int(cfg()["vein_rows"]):
+		var grey := WorldGenerator.hash3(x >> 1, y >> 1, z >> 1, int(s["seed"]) + SALT + 5) < float(cfg()["grey_share"])
+		return ids[11] if grey else ids[2]
+	return VoxelDefs.LIMESTONE
+
+
 ## What the cavern puts at (x, y, z) where the generator has solid ground: its
 ## limestone, its ore, or -1 to leave the ground as it is.
 static func block(s: Dictionary, x: int, y: int, z: int, ids: PackedInt32Array, weathered: int) -> int:
-	if s.is_empty() or not (s["bbox"] as Rect2i).has_point(Vector2i(x, z)):
-		return -1
-	var c := cfg()
-	var f: int = s["f"]
-	if crag_rise(s, x, z) > 0:
-		if y < int(s["f0"]) - 3:
-			return -1
-		var worn := WorldGenerator.hash3(x, y >> 1, z, int(s["seed"]) + SALT + 7) < 0.45
-		return weathered if worn else VoxelDefs.LIMESTONE
-	var top := f + int(c["hall_height"]) - 1
-	if y < f - SHELL_UP or y > top + SHELL_UP:
-		return -1
-	var uv := _uv(s, x, z)
-	if _oval(s, x, z, uv) <= 1.0:
-		return VoxelDefs.LIMESTONE   # the floor under the hall and the rock over it
-	if _oval(s, x, z, uv, float(c["vein_width"])) > 1.0:
-		return -1
-	# The vein: a band round the wall that rises and falls a block.
-	var wave := roundi(sin(atan2(uv.y, uv.x - _hall_u(s)) * 3.0))
-	var low := f + int(c["vein_from"]) + wave
-	if y >= low and y < low + int(c["vein_rows"]):
-		var grey := WorldGenerator.hash3(x >> 1, y >> 1, z >> 1, int(s["seed"]) + SALT + 5) < float(c["grey_share"])
-		return ids[11] if grey else ids[2]
-	return VoxelDefs.LIMESTONE
+	var plan := _plan(s, x, z)
+	return _planned(s, plan, x, y, z, ids, weathered) if plan[0] != 0 else -1
 
 
 # --- making it with its region -------------------------------------------------------
@@ -477,10 +493,7 @@ static func stamp(w: VoxelWorld, cc: Vector2i) -> void:
 	var here := Rect2i(cc * 16, Vector2i(16, 16)).intersection(s["bbox"])
 	if not here.has_area():
 		return
-	var c := cfg()
 	var ids := w.gen._geo_ids
-	var low := int(s["f"]) - SHELL_UP
-	var high := int(s["f"]) + int(c["hall_height"]) + SHELL_UP
 	var col = w.column(cc)
 	if col == null:
 		return
@@ -489,30 +502,39 @@ static func stamp(w: VoxelWorld, cc: Vector2i) -> void:
 	w.quiet_edits = true
 	for z in range(here.position.y, here.end.y):
 		for x in range(here.position.x, here.end.x):
-			var ci := (x & 15) + (z & 15) * 16
-			var spans = carves.get(ci)
+			var plan := _plan(s, x, z)
+			var road := in_way(s, x, z) or in_the_road(s, x, floor_at(s, _uv(s, x, z).x), z)
+			if plan[0] == 0 and not road:
+				continue
+			var spans = carves.get((x & 15) + (z & 15) * 16)
 			var h := w.gen_height(x, z)
-			var ys := [low, high]
-			if crag_rise(s, x, z) > 0:
-				ys = [int(s["f0"]) - 3, h]
-			for y in range(int(ys[0]), int(ys[1]) + 1):
+			if road:
+				_clear_road(w, s, x, z)
+			for y in range(plan[1], mini(plan[2], h) + 1):
+				var want := _planned(s, plan, x, y, z, ids, w.gen._weathered)
 				var now := w.get_block(x, y, z)
-				var want := block(s, x, y, z, ids, w.gen._weathered)
-				if now >= BlockRegistry.IDENTITY_MAX and in_the_road(s, x, y, z):
-					want = VoxelDefs.AIR
-				elif want < 0 or now == VoxelDefs.AIR or now == VoxelDefs.WATER or w.is_half_block(x, y, z):
+				if now == want or now == VoxelDefs.AIR or now == VoxelDefs.WATER or now >= BlockRegistry.IDENTITY_MAX \
+						or w.is_half_block(x, y, z):
 					continue
 				# The cave's own floor and open blocks stay as the carve made them.
-				elif spans != null and Caves.cave_block(x, y, z, w.gen.seed, spans, h, w.gen._cave_ids, w.gen._cave_ch) >= 0:
+				if spans != null and Caves.cave_block(x, y, z, w.gen.seed, spans, h, w.gen._cave_ids, w.gen._cave_ch) >= 0:
 					continue
-				if now == want:
-					continue
-				var chunk := w.chunk_at(Vector3i(x >> 4, y >> 4, z >> 4))
-				if chunk.modified:
-					continue
-				w.set_block(x, y, z, want)
-				chunk.modified = false
+				_lay(w, x, y, z, want)
 	w.quiet_edits = quiet
+
+
+static func _clear_road(w: VoxelWorld, s: Dictionary, x: int, z: int) -> void:
+	var y := floor_at(s, _uv(s, x, z).x)
+	if in_the_road(s, x, y, z) and w.get_block(x, y, z) >= BlockRegistry.IDENTITY_MAX:
+		_lay(w, x, y, z, VoxelDefs.AIR)
+
+
+## Generator output: the chunk stays unmodified, and a player's chunk is left.
+static func _lay(w: VoxelWorld, x: int, y: int, z: int, block_id: int) -> void:
+	var chunk := w.chunk_at(Vector3i(x >> 4, y >> 4, z >> 4))
+	if not chunk.modified:
+		w.set_block(x, y, z, block_id)
+		chunk.modified = false
 
 
 # --- finding it ----------------------------------------------------------------
@@ -532,6 +554,18 @@ static func step(a: GameAuthority, pid: int) -> void:
 	var marked := Maps.mark_place(a, pid, PAGE, at, str(c["map_sign"]), str(c["map_name"]))
 	if not marked.is_empty():
 		a.feedback.emit(pid, "You mark the %s on your %s." % [str(c["map_name"]).to_lower(), " and ".join(marked)])
+
+
+## The gathering's elder draws it on the maps a player carries, far off as it
+## is (AutumnGathering). True when a map took the sign.
+static func tell(a: GameAuthority, pid: int) -> bool:
+	var s := of(a.world)
+	if s.is_empty():
+		return false
+	var at: Vector3 = s["pos"]
+	for st in Maps.carried(a.inventory(pid)):
+		Maps.lay_page_over(st, at)
+	return not Maps.mark_place(a, pid, PAGE, at, str(cfg()["map_sign"]), str(cfg()["map_name"])).is_empty()
 
 
 static func journal_text(id: String) -> String:

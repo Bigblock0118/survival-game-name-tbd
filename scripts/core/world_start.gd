@@ -101,9 +101,9 @@ static func world(m: Node, launch: Dictionary) -> void:
 	if not joining:
 		ready_regions(w, spawn)
 		GatheringSite.of(w)   # where the autumn gathering meets, found behind the loading screen
-		GreatCavern.of(w)   # the one great cavern's place too, before any region that holds it
 		if load_path == "":   # a new world: hard cobbles by rock near the start (Block, 2026-12-28)
 			StartCobbles.lay(authority, spawn)
+	GreatCavern.of(w)   # the one great cavern's place, found behind the loading screen (joiners too)
 	var player := Player.new()
 	m.player = player
 	player.setup(authority, w, ents)

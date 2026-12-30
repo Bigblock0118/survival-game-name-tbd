@@ -36,3 +36,4 @@ When a branch changes this system, it updates this file in the same pull request
 - Cave sounds (asked for by Block, 2026-12-18): `Ambience` hears how deep in a cave the ear is from the same daylight share (`Ambience.cave_share`, from `Caves.eye_sky`, which `main` hands it); see `docs/design/options-and-sound.md`.
 - Digging in a natural cave uses the mining cave-in rule (question 600; question 667 asks whether it should).
 - Checks in `tests/smoke_caves.gd`.
+- The great cavern (Block, 2026-12-30): one hand-shaped hall per world with a copper vein, carved after its region's caves; [the first winter](first-winter.md) has it.

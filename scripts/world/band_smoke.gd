@@ -16,6 +16,9 @@ extends Node3D
 ## The autumn gathering's fire (AutumnGathering) sends up one more: dark, much
 ## taller, seen from about 2 km and through the haze, from two days before it
 ## opens until it ends. Numbers in data/trade.json "autumn_gathering" "smoke".
+##
+## And the great cavern's breath (GreatCavern): low white mist at its mouth on
+## cold mornings, numbers in data/caves.json "great_cavern" "mist".
 
 const CHECK_EVERY_S := 1.0
 ## How many puffs make one column and how long each lives (seconds): they
@@ -31,6 +34,8 @@ var _cols := {}      # band site id -> CPUParticles3D
 var _mesh: QuadMesh  # one puff mesh and material for every column
 var _tall: CPUParticles3D   # the gathering's
 var _tall_mesh: QuadMesh
+var _mist: CPUParticles3D   # the great cavern's
+var _mist_mesh: QuadMesh
 var _timer := 0.0
 
 
@@ -74,6 +79,7 @@ func _process(delta: float) -> void:
 			_cols.erase(id)
 	var g := _drift()
 	_gathering_column(g)
+	_cavern_mist(g)
 	var bands_d: Dictionary = authority.settlements.get("bands", {})
 	for id in want:
 		var col: Dictionary = want[id]
@@ -94,7 +100,7 @@ func _process(delta: float) -> void:
 		n.gravity = g
 	if lighting != null and not lighting.last.is_empty():
 		var shade := tint(FallMist.daylight(lighting.last))
-		for mesh: QuadMesh in [_mesh, _tall_mesh]:
+		for mesh: QuadMesh in [_mesh, _tall_mesh, _mist_mesh]:
 			if mesh != null:
 				(mesh.material as StandardMaterial3D).albedo_color = shade
 
@@ -132,6 +138,37 @@ func _gathering_column(drift: Vector3) -> void:
 		WorldOrigin.place(_tall, (col["pos"] as Vector3) + Vector3(0, 2.0, 0))
 	_tall.emitting = not bool(col["near"])
 	_tall.gravity = drift * 0.6
+
+
+func _cavern_mist(drift: Vector3) -> void:
+	var hours := authority.clock.hours if authority.clock != null else 0.0
+	var at: Variant = GreatCavern.mist_at(authority.world, WorldOrigin.world_of(focus_node), hours)
+	if at == null:
+		if _mist != null:
+			_mist.emitting = false
+		return
+	if _mist == null:
+		_mist_mesh = puff_mesh(6.0)
+		_mist = mist_column(_mist_mesh)
+		add_child(_mist)
+		WorldOrigin.place(_mist, (at as Vector3) + Vector3(0, 0.5, 0))
+	_mist.emitting = true
+	_mist.gravity = drift * 0.5
+
+
+## The cavern's breath: a camp's column, lower, wider and white.
+static func mist_column(mesh: Mesh) -> CPUParticles3D:
+	var p := column(GreatCavern.SALT, mesh, 16.0)
+	p.amount = PUFFS * 2
+	p.emission_sphere_radius = 2.0
+	p.spread = 14.0
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.92, 0.93, 0.95, 0.0))
+	ramp.set_color(1, Color(0.95, 0.96, 0.97, 0.0))
+	ramp.add_point(0.1, Color(0.9, 0.92, 0.94, 0.5))
+	ramp.add_point(0.6, Color(0.93, 0.94, 0.96, 0.28))
+	p.color_ramp = ramp
+	return p
 
 
 ## The gathering's column: a band camp's, taller, fuller and dark.
