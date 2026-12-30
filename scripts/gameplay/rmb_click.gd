@@ -15,18 +15,18 @@ var e: Dictionary = {}      # the aimed entity, {} when none
 var type := ""              # its type, "" when none
 
 
-static func make(a_: GameAuthority, pid_: int, addr_: String, st_: Variant, item_: String, target_: Dictionary) -> RmbClick:
+static func make(authority: GameAuthority, player: int, slot: String, stack: Variant, held: String, aimed: Dictionary) -> RmbClick:
 	var c := RmbClick.new()
-	c.a = a_
-	c.pid = pid_
-	c.addr = addr_
-	c.st = st_
-	c.item = item_
-	c.target = target_
-	c.kind = str(target_.get("kind", ""))
+	c.a = authority
+	c.pid = player
+	c.addr = slot
+	c.st = stack
+	c.item = held
+	c.target = aimed
+	c.kind = str(aimed.get("kind", ""))
 	if c.kind == "entity":
-		c.id = int(target_["id"])
-		c.e = a_.entities.get_entity(c.id)
+		c.id = int(aimed["id"])
+		c.e = authority.entities.get_entity(c.id)
 		c.type = str(c.e.get("type", ""))
 	return c
 

@@ -13,11 +13,11 @@ var use: Callable           # (c: RmbClick) -> Dictionary
 var sends: Callable         # (c: RmbClick) -> bool: does the player send a click for it? Unset: not on its own.
 
 
-static func make(id_: String, wants_: Callable, use_: Callable) -> RmbRow:
+static func make(name: String, when: Callable, run: Callable) -> RmbRow:
 	var r := RmbRow.new()
-	r.id = id_
-	r.wants = wants_
-	r.use = use_
+	r.id = name
+	r.wants = when
+	r.use = run
 	return r
 
 
