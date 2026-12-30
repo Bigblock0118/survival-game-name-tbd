@@ -306,7 +306,7 @@ static func _wool(t, a: GameAuthority, s: Vector3i) -> void:
 	t.check(not Husbandry.wool_ready(a, sheep) and not sheep.has("tufts") and AnimalModels.look_key(sheep) == plain, "then it has no loose wool left this year")
 	var body := Node3D.new()
 	WoolTufts.dress(body, {"moult": true, "tufts": [0, 1, 2]})
-	t.check(body.get_child_count() == 3 + 3 * (WoolTufts.count() - 3), "loose tufts hang off the coat, the short coat shows where they are gone")
+	t.check(body.get_child_count() == 2 + 3 + 3 * (WoolTufts.count() - 3), "loose tufts hang off the coat, the winter coat lies on each flank and the short coat shows where tufts are gone")
 	body.free()
 	a.entities.remove(id)
 	a.clock.hours = h
