@@ -18,14 +18,14 @@ First draft on main (pull request 1310; the switchable house side, pull request 
   Each refusal says why in the crosshair box and on the red outline.
 - **Its entity:** `pos` is the wheelhouse's far end, where the drive shaft leaves (the drive's cell); `at` is the wheel's foot, `hub` its centre, `col` the spill column it takes water from, `f` the step toward the dam, `out` the step toward the house, `flume` and `legs` the flume's run, `yaw` its turn.
 - **Power:** while the dam spills, its pool's stream (`q`, through the seasons as `WaterPower.flow_mult`) times `share` falls the wheel's own height (4 m) into its buckets at `overshot_eff`.
-  It has no millstones: its power goes into a bronze or stronger [drive](drive-tiers.md) through the wheelhouse's far wall (`OvershotWheels.ports`).
+  It has no millstones: all its power goes down the drive, out of the wheelhouse's far wall only (`OvershotWheels.ports`).
   It stands still when the pool stops spilling.
 - **Drawn:** `OvershotViews` inside `MillViews`, parts from `tools/items/water_mill_art.py` (`assets/models/mill_models_overshot.json`): the house part (pit, last flume length, wheelhouse and gearing), the wheel turned by `SpinParts` (slower than a small wheel at the same power), and a flume length on its trestle for each block further to the dam, ending at the spill gate.
 
 ## The powered winch
 
 - `powered_winch` is a powered machine (`Machines` kind `winch`); `Winches` (`scripts/gameplay/winches.gd`) is its helper.
-- It is set down beside a hoist's pulley at the top (within `reach_m` across, the pulley at most `above_m` over its feet) and joined to a bronze or stronger drive like any machine.
+- It is set down beside a hoist's pulley at the top (within `reach_m` across, the pulley at most `above_m` over its feet) and joined to the drive like any machine.
 - E throws its lever at the top; a pull on the hoist's rope at the bottom tugs its cord instead of hauling.
   The hook goes the other way: wound up on the drive's power (`min_w` to `max_w`, at most `up_mps`, up to `lift_kg` with the hook counted, `eff` of the power reaching the rope) or let down on its brake at `down_mps`.
   It asks nothing of the drive while it holds the hook; a load past `lift_kg` is refused.

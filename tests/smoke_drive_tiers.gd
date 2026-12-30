@@ -4,6 +4,7 @@ const Joins = preload("res://tests/smoke_drive_joins.gd")
 
 
 static func run(t) -> void:
+	run_minimums(t)
 	var a: GameAuthority = t.authority
 	var last := 0.0
 	for metal: String in ["copper", "bronze", "iron"]:
@@ -69,3 +70,13 @@ static func _check_run(t, a: GameAuthority, made: Array) -> void:
 	for i: int in [2, 1]:
 		TakeUp.route(a, 1, {"kind": "entity", "id": made[i]})
 	t.check(a.count_item(1, "bronze_shaft") == 2 and a.count_item(1, "tallow") == 1, "only original shafts come back")
+
+
+## Block, question 118603: only a machine too strong for wood needs a
+## better drive, and wooden-only parts don't hold a metal run's tier back.
+static func run_minimums(t) -> void:
+	t.check(DriveTrain.minimum({"type": Machines.TYPE, "kind": "winch"}) == 0, "a winch turns on a wooden drive")
+	t.check(DriveTrain.minimum({"type": Mills.TYPE, "kind": OvershotWheels.KIND}) == 0, "an overshot wheel feeds a wooden drive")
+	t.check(DriveTrain.minimum({"type": Machines.TYPE, "kind": "winch", "min_tier": "iron"}) == 3, "a min_tier on the machine still wins")
+	t.check(not DriveTrain.sets_tier({"kind": "crown", "stack": Quality.make_stack("crown_gear")}), "a crown gear doesn't set the run's tier")
+	t.check(DriveTrain.sets_tier({"kind": "shaft", "stack": Quality.make_stack("bronze_shaft")}), "a bronze shaft sets the run's tier")

@@ -8,7 +8,7 @@ extends RefCounted
 static func fill_drive(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var ml := DriveTrain.describe(c.authority, e)
 	if e.has("greased_until"):
-		ml.append("Greased ? half friction")
+		ml.append("Greased: half friction")
 	b.title = ml[0]
 	b.info = "  ·  ".join(ml.slice(1))
 	if str(e.get("kind", "")) == "clutch":
@@ -26,7 +26,7 @@ static func fill_machine(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	else:
 		ml = Machines.describe(e)
 	if e.has("greased_until"):
-		ml.append("Greased ? half friction")
+		ml.append("Greased: half friction")
 	if float(e.get("w", 0.0)) <= 0.0 and c.authority != null and e.has("id"):
 		var net := DriveTrain.net_for(c.authority, int(e["id"]))
 		if int(net.get("tier", 3)) < DriveTrain.minimum(e):

@@ -89,6 +89,14 @@ static func piece_tier(e: Dictionary) -> int:
 	return tier(str(e.get("stack", {}).get("item", "")))
 
 
+## Whether piece `e` sets a run's tier. Upright shafts, crown gears,
+## flywheels and bin trips come only in wood, so they cap the run's power
+## by their own carries_w but don't hold a bronze or iron run back (Block,
+## question 118603).
+static func sets_tier(e: Dictionary) -> bool:
+	return not DriveParts.is_part_item(str(e.get("stack", {}).get("item", "")))
+
+
 static func is_drive_item(item_id: String) -> bool:
 	return tier(item_id) > 0 or item_id in [SHAFT_ITEM, GEAR_ITEM, PULLEY_ITEM, CLUTCH_ITEM] or DriveParts.is_part_item(item_id)
 
@@ -312,7 +320,8 @@ static func _net_of_members(ents: EntityManager, cell: Dictionary, members: Arra
 				consumers.append(id)
 			TYPE:
 				pieces += 1
-				weakest = mini(weakest, piece_tier(e))
+				if sets_tier(e):
+					weakest = mini(weakest, piece_tier(e))
 				cap = minf(cap, carries_w(e))
 				if str(e.get("kind", "")) == "flywheel":
 					flys.append(id)
@@ -320,7 +329,6 @@ static func _net_of_members(ents: EntityManager, cell: Dictionary, members: Arra
 					belts += 1   # counted once, at the pulley holding the rope
 	if pieces == 0:
 		weakest = 0
-	sources = sources.filter(func(sid: int) -> bool: return minimum(ents.get_entity(sid)) <= weakest)
 	sources.sort()
 	consumers.sort()
 	# What reaches each piece from the nearest mill: relax the joins until
@@ -365,10 +373,20 @@ static func _net_of_members(ents: EntityManager, cell: Dictionary, members: Arra
 	return {"members": members, "tier": weakest, "sources": sources, "consumers": consumers, "eta": ceta, "pieces": pieces, "belts": belts, "clutched": clutched, "cap_w": cap, "flys": flys}
 
 
+## The weakest tier machine `e` turns on: the first whose capacity covers
+## its kind's greatest draw, so only a machine too strong for wood needs
+## bronze or iron (Block, question 118603). A min_tier on the entity wins.
 static func minimum(e: Dictionary) -> int:
-	var kind := str(e.get("kind", ""))
-	var required := str(e.get("min_tier", cfg()["minimum_tier"].get(kind, "wood")))
-	return maxi(0, TIERS.find(required))
+	if e.has("min_tier"):
+		return maxi(0, TIERS.find(str(e["min_tier"])))
+	if str(e.get("type", "")) != Machines.TYPE:
+		return 0
+	var draw := float(Machines.cfg(str(e.get("kind", ""))).get("max_w", 0.0))
+	var tiers: Dictionary = cfg()["tiers"]
+	for i: int in TIERS.size():
+		if draw <= float(tiers[TIERS[i]]["watts"]):
+			return i
+	return TIERS.size() - 1
 
 
 static func lubricant(st: Dictionary) -> bool:

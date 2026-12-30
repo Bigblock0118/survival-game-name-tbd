@@ -123,8 +123,8 @@ static func _mill(t, a: GameAuthority, site: Vector3i) -> void:
 	var p: Vector3 = e["pos"]
 	var sc := Vector3i(floori(p.x) + out.x, site.y, floori(p.z) + out.y)
 	t._clear_inv()
-	a.give(1, "bronze_shaft", 1)
-	t._select("bronze_shaft")
+	a.give(1, "line_shaft", 1)
+	t._select("line_shaft")
 	t._stand(Vector3(sc.x + 1.5, g, sc.z + 0.5))
 	var rs := a.request_place(1, "", t._top_target(sc))
 	t.check(bool(rs.get("ok", false)), "a shaft is laid on from the wheelhouse's far wall (%s)" % rs.get("reason", ""))
@@ -147,16 +147,6 @@ static func _mill(t, a: GameAuthority, site: Vector3i) -> void:
 	made.append(wid)
 	var we := a.entities.get_entity(wid)
 	t.check(int(we.get("hoist", 0)) == hid and Winches.winch_for(a, h) == wid, "it works that hoist")
-	var shaft := a.entities.get_entity(int(rs.get("id", 0)))
-	if not shaft.is_empty():
-		var stack: Dictionary = shaft["stack"]
-		stack["item"] = "line_shaft"
-		a.drive_nets.clear()
-		var wood_net := DriveTrain.net_for(a, wid)
-		t.check(not (wood_net.get("sources", []) as Array).has(id), "the overshot wheel does not feed a wooden shaft")
-		t.check(is_zero_approx(float(wood_net.get("eta", {}).get(wid, -1.0))), "the winch refuses a wooden drive")
-		stack["item"] = "bronze_shaft"
-		a.drive_nets.clear()
 	var net := DriveTrain.net_for(a, wid)
 	t.check(not net.is_empty() and (net["sources"] as Array).has(id) and (net["consumers"] as Array).has(wid), "the wheel drives the winch down the shaft")
 	t.check(Machines.demand(we) == [0.0, 0.0], "it asks nothing of the drive while it holds the hook")

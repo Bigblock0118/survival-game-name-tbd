@@ -7,11 +7,7 @@ extends RefCounted
 static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var out := DriveTrain.clutched(c.authority, int(e["id"]))
 	var ml := Mills.describe(e, out)
-	if OvershotWheels.is_overshot(e):
-		var net := DriveTrain.net_for(c.authority, int(e["id"]))
-		if int(net.get("tier", 0)) < DriveTrain.minimum(e):
-			ml.append("Needs a bronze drive or better")
-	elif not out and Mills.loaded(e) > 0 and Mills.blocked_stock(e) == "":
+	if not out and Mills.loaded(e) > 0 and Mills.blocked_stock(e) == "":
 		var net := DriveTrain.net_for(c.authority, int(e["id"]))
 		if not net.is_empty() and int(net.get("pieces", 0)) > 0:
 			ml.append("grinding takes all its power: throw a clutch in beside it to drive the shafts")
