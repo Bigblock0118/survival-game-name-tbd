@@ -81,6 +81,18 @@ static func place_at(a: GameAuthority, pid: int, target: Dictionary) -> Array:
 	return [pos, yaw]
 
 
+## Where a lathe set down at `target` would stand, or why it can't
+## (Systems.plan_item: where its pieces go up, BuildSites). Read only.
+static func plan_at(a: GameAuthority, pid: int, _item: String, target: Dictionary) -> Dictionary:
+	var at := place_at(a, pid, target)
+	if at.is_empty():
+		return Systems.no("Set the lathe down on top of the ground.")
+	var why := room_refusal(a, at[0], float(at[1]))
+	if why != "":
+		return Systems.no(why)
+	return {"why": "", "e": {"type": TYPE, "pos": at[0], "yaw": float(at[1])}, "turn": float(at[1])}
+
+
 ## Right-click the lathe onto the top of the ground.
 static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
 	var st = Inventory.get_slot(a.inventory(pid), addr)
@@ -187,6 +199,7 @@ static func system_hooks() -> Dictionary:
 			"redraw": true,
 		}},
 		"place_item": [is_kit, set_down],
+		"plan_item": plan_at,
 		"rmb_hint": PoleLatheHints.rmb_lay,
 		"rmb_set_down": PoleLatheHints.rmb_set_down,
 		"views": [PoleLatheViews],

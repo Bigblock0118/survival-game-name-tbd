@@ -104,7 +104,7 @@ static func _finished(t, a: GameAuthority, rid: String, id: int) -> void:
 	t.check(not stood.is_empty() and str(stood.get("type", "")) != "item", "%s stands where it was put up (%s)" % [rid, str(stood.get("type"))])
 	if stood.is_empty() or not Systems.plans(item):
 		return
-	var way := float(stood["yaw"]) if str(stood["type"]) == Mills.TYPE or Chutes.is_piece(stood) else DriveViews.turn_of(stood)
+	var way := float(stood["yaw"]) if str(stood["type"]) in [Mills.TYPE, PoleLathes.TYPE] or Chutes.is_piece(stood) else DriveViews.turn_of(stood)
 	t.check(absf(angle_difference(way, yaw)) < 0.01, "%s faces the way it was put up (%.2f, %.2f)" % [rid, way, yaw])
 
 

@@ -111,6 +111,9 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
    **Decided:** it crushes oak bark into a new crushed bark item that makes tan liquor in a soaking jar in a fraction of the time whole bark takes (Block, 2026-12-28, on a card: "Crushed bark steeps faster").
    Its art and build agreed by Block ("those are good", "looks good", 2026-12-30). First draft on main (pull request 1336; `docs/design/edge-runner.md`, smoke step `smoke_edge_runner`): put up piece by piece, worn as Block chose for made things; tuning numbers are questions 133601 to 133606, as built until a playtest.
 5. **Lathe:** the pole lathe (copper) and the powered lathe (bronze).
+   **Decided:** built as the spec and picture show: a copper pole lathe worked by hand, and a bronze powered lathe that runs alone from its rack, as its own machine rather than a pulley on the pole lathe (Block, 2026-12-30, on a card: "Build it as planned").
+   First draft on main (pull request 1346; `docs/design/lathes.md`, smoke step `smoke_lathes`): both put up piece by piece; the seven turned recipes make the hand recipes' items in about 60% of the strokes, only on a lathe; tuning numbers are questions 134601 to 134606, as built until a playtest.
+   Not built from the spec: a down-stroke cue on the progress bar (the treadle and pole show the stroke instead), and copper chisels are re-edged with a hammer, not at the grindstone (question 3466).
 6. **Fulling mill:** fulled wool cloth and the warmer clothes made from it.
 7. **Water lifter (noria):** real water lifted in pulses, no perpetual loops.
 8. **Deep mines flood:** groundwater seeps into deep mine workings (decided by Block, 2026-12-28: "yes deep mines"); how deep a working must be, how fast it fills, keeping it off the frame (event-driven, not ticking every cell) and what happens to mines already dug in old saves are worked out in this slice.
