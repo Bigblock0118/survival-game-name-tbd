@@ -104,5 +104,5 @@ static func raided(a: GameAuthority, target: Dictionary) -> bool:
 		"entity":
 			return crop_note(a, a.entities.get_entity(int(target.get("id", -1)))) != ""
 		"voxel":
-			return not turned(a, GameAuthority.block_of(target["micro"])).is_empty()
+			return target.has("micro") and not turned(a, GameAuthority.block_of(target["micro"])).is_empty()
 	return false
