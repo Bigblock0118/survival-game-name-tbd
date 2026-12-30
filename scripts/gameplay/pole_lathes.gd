@@ -110,7 +110,7 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 	var piece := Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
 	var id := a.entities.add({"type": TYPE, "pos": pos, "yaw": float(at[1]), "stack": piece, "by": pid, "strokes": 0}, true)
-	a.feedback.emit(pid, "You set the pole lathe down. Right-click a billet, stick, pole or plank onto it to turn it with a copper chisel.")
+	a.feedback.emit(pid, "You set the pole lathe down. Right-click raw timber, a stick, pole or plank onto it to turn it with a copper chisel.")
 	return {"ok": true, "action": "set_pole_lathe", "id": id, "position": pos}
 
 
@@ -141,7 +141,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 ## Right-click with stock held: it is laid between the centres to turn.
 static func use_on(a: GameAuthority, pid: int, id: int, _e: Dictionary, addr: String, st: Dictionary, _target: Dictionary) -> Dictionary:
 	if not turned(str(st["item"])):
-		return a._fail(pid, "Only billets, sticks, poles and planks are turned on the lathe.")
+		return a._fail(pid, "Only raw timber, sticks, poles and planks are turned on the lathe.")
 	return Workpieces.place(a, pid, addr, {"kind": "entity", "id": id, "lay": true})
 
 
@@ -181,7 +181,7 @@ static func aabb(e: Dictionary) -> AABB:
 
 ## A line for the target box and E.
 static func describe(_e: Dictionary) -> String:
-	return "A pole lathe: right-click a billet, stick, pole or plank onto it, then turn it with a copper chisel. The treadle spins the work and the pole pulls it back."
+	return "A pole lathe: right-click raw timber, a stick, pole or plank onto it, then turn it with a copper chisel. The treadle spins the work and the pole pulls it back."
 
 
 static func system_hooks() -> Dictionary:

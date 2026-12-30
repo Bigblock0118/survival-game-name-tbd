@@ -32,7 +32,7 @@ static func rmb_lay(c: HintCtx, t: Dictionary, _st: Dictionary, item: String, na
 	if c.entity_type(t) != PoleLathes.TYPE:
 		return null
 	if not PoleLathes.turned(item):
-		return ["RMB", "Only billets, sticks, poles and planks are turned on the lathe", false]
+		return ["RMB", "Only raw timber, sticks, poles and planks are turned on the lathe", false]
 	if not PoleLathes.work_on(c.authority, int(t["id"])).is_empty():
 		return ["RMB", "There's already work on this lathe", false]
 	return ["RMB", "Lay the %s between the centres" % name, true]
