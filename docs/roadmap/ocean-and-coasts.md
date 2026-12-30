@@ -135,7 +135,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Built in four pull requests, each from main unless it says otherwise:
    - **Beachcombing and salt:** first draft on main (pull request 781): what a gale throws up along the tide line (`Flotsam`, `docs/design/beachcombing.md`), shell fishhooks and shell beads, and the salt pan (`SaltPans`, `docs/design/salt.md`); open questions 4958 (wearing beads) and 4959 (the numbers).
    - **Sea fog and the tide cutting you off** (questions 4953, 4954): first draft on main (pull request 789); Kyle hasn't looked at it on his graphics card yet.
-   - **Fishing from the canoe** (question 4955): first draft on main (pull request 793), a hand line let down from the canoe (`HandLines`), the shell hook line too; the strike and fight come with [fishing with a line](../design/line-fishing.md) (pull request FPRNUM).
+   - **Fishing from the canoe** (question 4955): first draft on main (pull request 793), a hand line let down from the canoe (`HandLines`), the shell hook line too; the strike and fight come with [fishing with a line](../design/line-fishing.md) (pull request 1335).
    - **Rocky shores: tide pools, low sea cliffs and sea caves** (question 4957): first draft on main (pull request 810).
    - **Bird cliffs** (question 4956): first draft on main (pull request 1135): nest ledges with gull nests part way down some high sea cliffs, reached by a rope ladder.
 7. **Bigger boats and finding the way at sea (asked for by Kyle, 2026-12-24): first draft on main (pull request 786, built on pull request 643).**

@@ -29,7 +29,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       A hook and line from the canoe out in deep water, for cod and flounder; fish spears already strike through the water; nets can be set from the canoe.
       Block chose the same for the canoe (question 3565 (b)).
       First draft on main (pull request 793) (`HandLines`); the shell hook line is a hand line too.
-      The strike and the fight, and the same line from the bank: first draft on main (pull request FPRNUM, `docs/design/line-fishing.md`; Block, 2026-12-29).
+      The strike and the fight, and the same line from the bank: first draft on main (pull request 1335, `docs/design/line-fishing.md`; Block, 2026-12-29).
 4956. **What are bird cliffs?** Answered by Kyle, 2026-12-24 (recommended).
       Nest ledges on sea cliffs and sea stacks, reached by rope ladder, with the normal fall damage if you slip.
       First draft on main (pull request 1135): nest ledges with gull nests part way down some high sea cliffs, reached by a rope ladder from the top (`TidePools.ledge`); sea stacks keep their nests on top; the numbers are questions 113500 to 113502.

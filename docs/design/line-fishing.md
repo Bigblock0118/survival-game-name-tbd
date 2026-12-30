@@ -1,6 +1,6 @@
 # Fishing with a line
 
-First draft on main (pull request FPRNUM), the third of the systems in [hand work beyond crafting](../roadmap/hand-work.md).
+First draft on main (pull request 1335), the third of the systems in [hand work beyond crafting](../roadmap/hand-work.md).
 Block asked for it on a card (2026-12-29: "Bait, throw, time the strike, then give and pull line or the cord snaps. This widens your canoe-only choice.") and picked "Build it as planned" for the short spec the same day.
 It replaces the hand line of question 3565 (b) and 4955, which was let down from a canoe and hauled in with one click.
 
@@ -38,5 +38,5 @@ Not included: reels, flies, and new fish or baits.
 - **The pole bows over toward the fish** (Block, 2026-12-29: "the pole should flex mor when pulled back with a fish on it"): its thin end turns toward the cord's line, more with the strain, so held up against a fish it bows far more than pointed at it (`FishingPole.bend`, `FIGHT_BEND`).
   Both hands are on it: it leans further forward than other tools, so the left hand has its own place (`data/motions.json` "fp_hands" "left" "tools").
 - `FishCue` has the crosshair box and bar while a line is out, `FishingHints` the box before that.
-- Numbers: `data/animals.json` "hand_lines" (question numbers FPRNUM01 to FPRNUM05 in `docs/questions/qFPRNUM00-line-fishing.md`).
+- Numbers: `data/animals.json` "hand_lines" (question numbers 133501 to 133505 in `docs/questions/q133500-line-fishing.md`).
 - Checks: `tests/smoke_hand_lines.gd` (bank, pole, boxes, canoe), `tests/smoke_line_fight.gd`.
