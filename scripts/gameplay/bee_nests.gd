@@ -108,7 +108,7 @@ static func colony_since(a: GameAuthority, e: Dictionary) -> float:
 	if e.get("type", "") == "beehive":
 		return float(e.get("arrived_h", -1.0e9))
 	# A wild colony came back after it left, or swarmed in this bee year.
-	var y := BeeForecast.hours_of(BeeForecast.bee_year(a.clock.hours), float(BeeForecast.cfg().get("swarm_day", 22.0)))
+	var y := BeeForecast.hours_of(BeeForecast.bee_year(a.clock.hours), BeeForecast.swarm_day())
 	return maxf(float(e.get("gone_until", -1.0e9)), y)
 
 

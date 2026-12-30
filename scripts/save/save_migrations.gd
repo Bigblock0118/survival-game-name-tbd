@@ -24,9 +24,16 @@ const TEST_STEPS := "save_migration_test_steps"
 ## `out[117] = _from_117`.
 static func steps() -> Dictionary:
 	var out := {}
+	out[124] = _from_124
 	if Engine.has_meta(TEST_STEPS):
-		out.merge(Engine.get_meta(TEST_STEPS))
+		out.merge(Engine.get_meta(TEST_STEPS), true)
 	return out
+
+
+## Seasons of a chosen length (question 116501): worlds made before have the
+## usual one.
+static func _from_124(d: Dictionary) -> void:
+	d["season_days"] = SeasonLength.usual()
 
 
 static func can_migrate(version: int) -> bool:

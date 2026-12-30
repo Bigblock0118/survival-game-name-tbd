@@ -81,6 +81,7 @@ static func snapshot(world: VoxelWorld, entities: EntityManager, authority: Game
 		"seed": world.world_seed,
 		"span": [world.min_chunks.x, world.min_chunks.z, world.size_chunks.x, world.size_chunks.z],
 		"hours": clock.hours,
+		"season_days": SeasonLength.current(),
 		"chunks": chunks,
 		"entities": GeneratedEntities.to_save(world, entities, authority if quick else null),
 		"authority": authority.to_save(),
@@ -209,6 +210,7 @@ static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
 	if why != "":
 		return {"ok": false, "error": why}
 	var saved: Dictionary = data["chunks"]
+	SeasonLength.apply(int(data.get("season_days", 0)))   # the world's calendar, before its land and dates
 	# The pools standing now give their water back before the world is
 	# rebuilt: on F9 a pool made since the save left its water surface
 	# (and spill) in the column data, though its water blocks were gone.

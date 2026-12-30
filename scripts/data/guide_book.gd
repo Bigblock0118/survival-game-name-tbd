@@ -620,7 +620,7 @@ static func index_ready() -> bool:
 
 
 static func _index_key() -> String:
-	return "imperial" if Units.imperial() else "metric"
+	return "%s, %d-day seasons" % ["imperial" if Units.imperial() else "metric", int(Calendar.season_days())]
 
 
 ## Build the search index a little at a time: pages until `budget_us` has
