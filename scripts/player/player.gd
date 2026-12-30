@@ -19,7 +19,6 @@ const WALK := 4.3
 const SPRINT := 6.8
 const FLY := 14.0
 const JUMP := 6.2          # apex ~1.2 m: clears a full 1 m block
-const OVER_S := 0.8         # s a scraper stays on a patch that is done before it counts as a stroke (HandMoves.wear)
 const GRAVITY := 16.0
 const EYE := 1.62
 const MOUSE_SENS := 0.0022
@@ -66,10 +65,7 @@ var _mark := "hand"     # paint: which mark a right-click daubs (C cycles, Paint
 var _beam_why := ""
 var _ghost := {}   # where a right-click would place the held building piece (PlaceGhost)
 var _held_key := ""
-var _sweep_id := -1      # the piece worked by hand moves that left click is held on, or -1
-var _over_at := -1
-var _over_t := 0.0       # seconds it has stayed on a patch that is done and wears thin
-var _no_spot_t := 0.0    # seconds a held left click has been on none of its marks
+var spots := SpotAim.new(self)   # sweeping over the marked places of a piece or a carcass
 ## The outline of the recipe highlighted in the pick list, drawn on the stone
 ## while the list is open (CraftPicker.preview; question 780).
 var outline_preview := {}
@@ -416,7 +412,7 @@ func forget() -> void:
 	_e_hold_id = -1
 	_e_hold_bed = false
 	_e_pump_id = -1
-	_sweep_id = -1
+	spots.let_go()
 	held_stop = HeldStop.new()
 	eat_hold = EatHold.new()
 	_last_hl_key = ""
@@ -1130,7 +1126,7 @@ func _process_step(delta: float) -> void:
 	if pigment != "" and tid == ToolDefs.HAND:
 		tid = str(held["item"])
 	var off = Inventory.get_slot(inv, "offhand:0")
-	if tid == ToolDefs.HAND and held != null and (off != null or HandAssembly.is_piece(held)):
+	if tid == ToolDefs.HAND and held != null and (off != null or HandAssembly.is_piece(held) or str(held["item"]) in HeldModels.IN_HAND):
 		tid = ItemDefs.look_id(held)   # a part held to join in the hands shows in the hand (Block, 2026-12-27)
 	var stone := StoneStriking.held_look(authority, player_id)
 	if stone != "":
@@ -1278,13 +1274,12 @@ func _process_step(delta: float) -> void:
 	elif active and (_applies_on() or (_lmb_down() and not held_stop.blocks(HeldStop.LMB) \
 			and not held_stop.moved(HeldStop.LMB, target, in_hand))):   # aim moved to another thing: a fresh press for it (2026-12-24 playtest)
 		if int(target.get("spot", 0)) < 0:
-			_between_spots(delta)   # sweeping between the marked places: no swing, and the hold goes on
+			spots.between(delta)   # sweeping between the marked places: no swing, and the hold goes on
 			return
-		_no_spot_t = 0.0
-		_over_at = -1
+		spots.on_place()
 		var wait := authority.swing_seconds(player_id, target)
 		var t := target
-		var move := CraftStance.move_of(entities.get_entity(int(t["id"]))) if t.get("kind", "") == "entity" else ""
+		var move := spots.move_of(t)
 		var res := authority.request_swing(player_id, t)
 		holds.answered(HoldToggle.RMB if _applying.x >= 0 else HoldToggle.LMB, res)
 		held_stop.note(HeldStop.LMB, res, in_hand)   # already burning, nothing to do: say it once and stop (T-0137)
@@ -1296,67 +1291,6 @@ func _process_step(delta: float) -> void:
 			feedback.on_swing(res, t, _cooldown)
 		swing_result.emit(res, t)
 		_last_hl_key = ""   # redraw highlight with new damage
-
-
-## Holding left click on a piece worked by hand moves with the aim on none of
-## its marks: after a second say what to do, once a hold.
-func _between_spots(delta: float) -> void:
-	if target.has("over"):   # a scraper held on clean skin (question 109103)
-		_no_spot_t = 0.0
-		if int(target["over"]) != _over_at:
-			_over_at = int(target["over"])
-			_over_t = 0.0
-		_over_t += delta
-		if _over_t >= OVER_S:
-			_over_t = 0.0
-			var t := {"kind": "entity", "id": int(target["id"]), "spot": _over_at, "over": true, "position": target["position"], "normal": Vector3i.UP}
-			var move := CraftStance.move_of(entities.get_entity(int(t["id"])))
-			var res := authority.request_swing(player_id, t)
-			if res.get("ok", false):
-				if not feedback.craft_swing(move, res, t, 0.4):
-					feedback.on_swing(res, t, 0.4)
-				_last_hl_key = ""
-		return
-	_over_at = -1
-	var was := _no_spot_t
-	_no_spot_t += delta
-	if was < 1.0 and _no_spot_t >= 1.0:
-		authority.feedback.emit(player_id, "Aim at the gold mark on the piece and sweep along from there.")
-
-
-## A piece worked by hand moves: put the marked place under the look line in
-## the target ("spot", -1 for none). A sweep that slips off the piece for a
-## moment while left click is held stays on it (question 109101).
-func _aim_spot(t: Dictionary, origin: Vector3, dir: Vector3) -> Dictionary:
-	var held := _lmb_down() or _applying.x >= 0
-	if not held:
-		_sweep_id = -1
-		_no_spot_t = 0.0
-	var id := int(t["id"]) if t.get("kind", "") == "entity" else -1
-	var e := entities.get_entity(id) if id >= 0 else {}
-	if e.get("type", "") == "workpiece" and Workpieces.asks(authority, player_id, e):
-		_sweep_id = -1
-		return t   # an optional step to say yes or no to first: no marks yet
-	if ClayForm.applies(e):
-		return t   # one click a piece, not a sweep
-	if e.get("type", "") != "workpiece" or not HandMoves.applies(e):
-		if _sweep_id < 0:
-			return t
-		id = _sweep_id
-		e = entities.get_entity(id)
-		if e.is_empty() or not HandMoves.applies(e) or not HandMoveModels.near(e, origin, dir):
-			_sweep_id = -1
-			return t
-		t = {"kind": "entity", "id": id, "distance": origin.distance_to(e["pos"]), "position": e["pos"], "normal": Vector3i.UP}
-	_sweep_id = id if held else -1
-	if held:
-		feedback.stance.keep(0.15)   # the hands stay at the work between strokes
-	var got := HandMoveModels.aim(e, HandMoveModels.place(e), origin, dir)
-	t["spot"] = int(got.get("spot", -1))
-	if got.has("over"):
-		t["over"] = int(got["over"])
-	t["position"] = got.get("pos", t["position"])
-	return t
 
 
 ## Left click with a spear, leister or harpoon thrusts (Thrust) when an
@@ -1451,10 +1385,10 @@ func _update_target() -> void:
 	elif vt.get("hit", false):
 		t = {"kind": "voxel", "micro": vt["micro"], "normal": vt["normal"], "distance": vt["distance"],
 			"material": vt["material"], "position": vt["position"]}
-	t = _aim_spot(t, origin, dir)
-	var key := str(t.get("kind", "")) + str(t.get("micro", "")) + str(t.get("id", "")) + str(t.get("normal", "")) + str(t.get("cell", "")) + (":s%d:%d" % [int(t["spot"]), _spot_state(int(t["id"]))] if t.has("spot") else "")
+	t = spots.aim(t, origin, dir)
+	var key := str(t.get("kind", "")) + str(t.get("micro", "")) + str(t.get("id", "")) + str(t.get("normal", "")) + str(t.get("cell", "")) + (":s%d:%d" % [int(t["spot"]), spots.state(int(t["id"]))] if t.has("spot") else "")
 	if t.has("cell") and ClayForm.applies(entities.get_entity(int(t["id"]))):
-		key += ":f%d" % _spot_state(int(t["id"]))
+		key += ":f%d" % spots.state(int(t["id"]))
 	if _coil_in_view(t):
 		key += ":%d" % roundi(atan2(dir.x, dir.z) * 12.0)   # the pot's outline turns to face you
 	if t.get("kind", "") == "voxel" and Tamping.wants(authority, player_id, t["micro"]):
@@ -1477,13 +1411,6 @@ func _update_target() -> void:
 		_draw_highlight()
 		if moved:
 			target_changed.emit(t)
-
-
-## How far a piece worked by hand moves is, so its marks are drawn again when
-## a stroke lands (a co-op client's a moment later, a friend's too).
-func _spot_state(id: int) -> int:
-	var e := entities.get_entity(id)
-	return int(e.get("stage", 0)) * 1000 + int(e.get("hits", 0)) * 10 + int(e.get("lay", 0))
 
 
 ## True when the aim goes through the water's surface to a thing in the water
@@ -1566,7 +1493,7 @@ func _draw_highlight() -> void:
 			_hl_mesh.surface_add_vertex(e["pos"])
 			_hl_mesh.surface_add_vertex(e["pos"])
 			_hl_mesh.surface_end()
-			HandMoveModels.draw_marks(_hl_mesh, e, HandMoveModels.place(e), int(target["spot"]))
+			spots.draw(_hl_mesh, e, int(target["spot"]))
 			return
 		if target.has("cell") and ClayForm.applies(e):
 			_hl_mesh.surface_add_vertex(e["pos"])

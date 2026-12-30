@@ -1403,6 +1403,7 @@ func _update_lighting(delta: float) -> void:
 ## pass, 2026-12-19). The rest of the HUD follows every frame.
 const HUD_SLOW_S := 0.2
 var _hud_slow_t := 0.0
+var spin_cue := SpinCue.new()
 ## The hints and the step card are worked out on the frame after the meters,
 ## so the two don't add up on one frame.
 var _hints_due := false
@@ -1449,19 +1450,19 @@ func _update_hud(slow := true, hinting := true) -> void:
 	hud.target_bottom = player.target.has("spot") or player.target.has("clay") or player.hand_join.working() or (awp >= 0 and Smithing.on_show(entities.get_entity(awp)))
 	if player.hand_join.working():
 		info = HandMoveHints.hands(player.hand_join.piece)
+	var spinning := _spinning()
 	if craft_picker.visible:
 		info = ["", "", []]   # the pick list stands in for the crosshair box
 	elif bool(v.get("asleep", false)):
 		info = ["", "", []]   # asleep: the box would cover the sleeping text (Stone Age playtest, 2026-12-24)
+	elif spinning:
+		info = spin_cue.box()
 	hud.set_target(info[0], info[1], info[2])
 	hud.set_heat(Smithing.gauge_for(authority, local_pid, awp) if str(info[0]) != "" else {})
 	if hinting:
 		_update_hints(inv, v)
-	var spin := -1.0
-	if player.input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not v.get("asleep", false):
-		spin = Spinning.held_progress(authority, local_pid, player.target)
-	if spin >= 0.0:
-		hud.set_progress(spin)
+	if spin_cue.progress >= 0.0:
+		hud.set_progress(spin_cue.progress, spin_cue.mark, spin_cue.ready)
 	else:
 		hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), maxf(player.take_up_progress(), HandAssembly.progress(authority, local_pid))),
 			authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
@@ -1469,6 +1470,16 @@ func _update_hud(slow := true, hinting := true) -> void:
 	hud.set_coords(authority.players[local_pid]["pos"], bool(GameSettings.get_value("gameplay", "coordinates")))
 	if hud.perf_visible():
 		hud.set_perf(_perf_text())
+
+
+## A thread is being spun (SpinCue): the crosshair box is about it.
+func _spinning() -> bool:
+	var playing := player.input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED
+	spin_cue.step(authority, local_pid, player.target if playing else {}, playing and player._rmb_down(), get_process_delta_time())
+	player.feedback.sink_spindle(spin_cue)
+	if playing and spin_cue.progress >= 0.0:
+		player.feedback.keep_motion()   # the spindle hangs in view and turns while the twist runs in
+	return playing and spin_cue.progress >= 0.0
 
 
 ## The next-step hint, the start step's card, goals and unlock lines. They

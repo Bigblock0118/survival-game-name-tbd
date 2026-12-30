@@ -121,7 +121,7 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
     Built in pull request 1129: figure top left, bigger slots in the middle, a "Drop item" square, and dragging off the screen drops.
     Larger packs are planned for later in the game (Block, 2026-12-28: "This looks good, as long as it will still work with larger packs, as we intend more later game additions"), so the screen takes a pack of any size.
   - **No scrolling (Block, 2026-12-28: "inventory menu should never require scrolling").**
-    A screen bigger than the window is drawn smaller until all of it shows, and long item details shrink inside their column (first draft on main, pull request PRNUM).
+    A screen bigger than the window is drawn smaller until all of it shows, and long item details shrink inside their column (first draft on main, pull request 1333).
   - **Exact figures on the inventory screen (Block, 2026-12-28: "more precise data can be on an inventory screen", and "hunger should be percentage and not calories on the hud, calories and nutrition should be in a menu").**
     The inventory screen lists them (pull request 1129); the HUD's side of this is pull request 1130.
     The tech tree and the main HUD parts of that direction are being done separately.

@@ -86,7 +86,7 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
   Iron: iron drive pieces, the deep-mine chain pump, and feeders for furnaces and kilns.
   Step 2's parts (upright shafts, crown gears, flywheel, full-bin trip, treadwheel) are wooden, made with stone tools.
 - **Decided:** each tier of drive piece (wood, copper, bronze, iron) carries more power and loses less to friction per piece, and the heavier late machines need bronze or iron drives (Block, question 101919).
-  Today copper pieces carry more (15 kW against 3 kW) but lose the same as wood; the tier slice changes that.
+  The [drive tier draft](../design/drive-tiers.md) sets the caps and losses for playtesting.
 - **Decided:** shafts, gears, belts and machines need no upkeep; greasing is optional (Block, question 101918): right-click tallow or linseed oil onto a drive piece to grease its whole joined run (or a machine) for a few game days, halving its friction loss until it dries back (Block, question 101920).
 - **Decided:** automation reaches into fires, kilns, bloomeries and furnaces only to load and unload them: hoppers and chutes can feed fuel and charge into kilns, bloomeries, shaft furnaces and forges and take cold finished goods out; lighting, the bellows, tending the heat and hot iron stay in the player's hands (Block, questions 101921 and 101916).
 - **Decided:** no new sorting pieces now: the step 1 sorting gate stays as it is, and machines with more than one input (the edge runner) and kilns and furnaces take only matching items into their own fuel and charge slots, so one shared hopper or chute line routes them; a 50/50 splitter chute only if playtests want it (Block, question 101910).
@@ -100,13 +100,13 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
    First draft on main (pull request 1115; `docs/design/grindstones.md`, smoke step `smoke_grindstone`); tuning numbers are questions 111501 to 111506, as built until a playtest.
 2. **Big water mill (the bronze age's big build):** a dam feeds a large overshot wheel that runs the saw, the powered winch and the grindstone (asked for by Block, 2026-12-28, as one of five landmark builds across the ages; moved up to right after the grindstone).
    It takes the overshot wheel, on the bronze tier and fed from a dam's spill (question 1474 (b)), and the powered winch, the hoist's drum with its top lever and pull cord (question 101914), into one slice, since the mill needs both; the saw and the grindstone are already built.
-   It runs on the drive pieces already on main; bronze shafts come in the drive tiers slice.
+   It runs on wooden shafts or better: no machine built so far draws more than a wooden run carries (Block, question 133403).
    **Decided: it waits for part-by-part building** (Block, 2026-12-28, on a card: "Wait for part-by-part building"), the shared way big things such as racks, boats and mills are put up part by part on the spot (`hands-on-crafting.md`, step 5, pull request 1091); the slices below don't wait for it.
    Its art agreed by Block ("looks good", 2026-12-28).
    First draft on main (pull request 1310; `docs/design/water-mill.md`, smoke step `smoke_water_mill`): the overshot wheel with its wheelhouse, flume and spill gate, and the powered winch, both put up piece by piece; tuning numbers are questions 131001 to 131006, as built until a playtest.
    The wheel stands exactly three blocks out from the spill (question 131001), so its flume always fits the outline, and its wheelhouse on its right or left as you face the dam, switched with C while the outline follows the aim.
    **Decided:** the house side "should be switchable" (Block, 2026-12-29, on question #1311); built as a mirrored layout of the same parts (pull request 1320).
-3. **Drive tiers and greasing:** lower friction for copper pieces, bronze and iron shafts, gear boxes, clutches and pulleys, the heavy machines' tier needs, and tallow or linseed greasing of a run.
+3. **Drive tiers and greasing:** first draft on main (Codex's pull request 1186, carried as pull request 1334), with lower friction for copper pieces, bronze and iron shafts, gear boxes, clutches and pulleys, a machine needing bronze or iron only when its draw is more than a wooden run carries (Block, question 133403), and tallow or linseed greasing of a run.
 4. **Edge runner mill:** bark to tan liquor, linseed oil into a catch pot, clay and grog into fireclay from its own slots (the first multi-input machine and its slot filtering).
 5. **Lathe:** the pole lathe (copper) and the powered lathe (bronze).
 6. **Fulling mill:** fulled wool cloth and the warmer clothes made from it.
@@ -120,7 +120,7 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
 
 - **Grindstone and whetting:** Block's question 3466 lets only bronze be whetted, and copper is re-edged with a hammer; so the grindstone regrinds ground stone axes and adzes and whets bronze and iron, faster and with less quality lost than a whetstone, and copper stays on the hammer.
 - **Overshot wheel:** Block's question 1474 (b) said overshot wheels "now", fed only from a dam's spill, and it was never built; the newer answer (question 101906) puts it on the bronze tier, so it is built there, still fed from a dam's spill.
-- **Drive tiers:** copper pieces today carry more power than wood but lose the same to friction; question 101919 changes that mechanic on main, in slice 2.
+- **Drive tiers:** question 101919 gives each stronger tier more capacity and less friction, first draft on main in slice 3 (Codex's pull request 1186, carried as pull request 1334).
 - **Water lifter and flooded mines:** mines do not flood today, so the noria lifts from streams, ponds and channels; Block then decided that deep mines flood (slice 8), and the iron chain pump drains them.
 - **Chute-fed fires:** the feeders for kilns, bloomeries, shaft furnaces and forges come in the iron slice, as question 101906 lists them; Block then decided no feeding of kilns before iron (question 101923).
 - **Fulling:** woven cloth whose yarn is wool already exists, and the fulling mill takes it.

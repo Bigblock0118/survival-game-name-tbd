@@ -4,6 +4,17 @@ extends RefCounted
 ## item on the target, E interacts with what is there. No actions are changed.
 ## Kept separate from the per-system hints so their dispatch order stays intact.
 
+const DROP_PORTIONS := {
+	"stick": "stick",
+	"billet": "piece of raw timber",
+	"kindling": "piece of kindling",
+	"birch_bark": "piece of birch bark",
+	"nettle_stalks": "nettle stalk",
+	"clay": "lump of clay",
+	"storage_basket": "basket",
+	"firewood": "piece of firewood",
+}
+
 
 static func with_context(c: HintCtx, box: Array, dir: Vector3) -> Array:
 	var st: Variant = c.held()
@@ -71,11 +82,15 @@ static func with_context(c: HintCtx, box: Array, dir: Vector3) -> Array:
 		return box
 	var at := Player.set_down_at(t, c.pos, dir)
 	var why := GroundSpots.refusal(c.authority, c.pid, st, at)
-	var label := "Set down one loose" if on_ground else "Set down one loose in front of you"
-	if storage:
-		label += " (not openable storage)"
-	elif craftable:
-		label += " (not a workpiece)"
+	var portion: String = DROP_PORTIONS.get(item, "")
+	var label := "Set down one %s loose" % portion if portion != "" else "Set down one loose"
+	if not on_ground:
+		label += " in front of you"
+	if portion == "":
+		if storage:
+			label += " (not openable storage)"
+		elif craftable:
+			label += " (not a workpiece)"
 	acts.append(["Q", label if why == "" else why, why == ""])
 	return box
 

@@ -507,7 +507,7 @@ func _swing_seconds_base(pid: int, target: Dictionary, hand: bool) -> float:
 			"animal":
 				return Hunting.swing_seconds(tool_id, ht[1])
 			"carcass":
-				return Butchery.swing_seconds(tool_id, ht[1], float(ht[2]) if ht.size() > 2 else 1.0) if Butchery.can_butcher(tool_id) else 0.0
+				return Butchery.place_seconds(e, tool_id, ht[1], float(ht[2]) if ht.size() > 2 else 1.0) if Butchery.can_butcher(tool_id) else 0.0
 			"item":
 				var act := Firewood.action_for(tool_id, e.get("item", ""))
 				return Firewood.swing_seconds(tool_id, act, ht[1]) if act != "" else 0.0
@@ -570,7 +570,7 @@ func work_progress(pid: int, target: Dictionary) -> float:
 					var act := Firewood.action_for(tool_id, e.get("item", ""))
 					return float(e.get("split_work", 0)) / Firewood.swings_needed(tool_id, act) if act != "" else 0.0
 				"carcass":
-					return float(e["work"]) / Butchery.swings_needed(e, tool_id, float(held_tool(pid)[2])) if Butchery.can_butcher(tool_id) else 0.0
+					return ButcheryCuts.done(e).size() / maxf(1.0, ButcheryCuts.total(e)) if Butchery.can_butcher(tool_id) else 0.0
 	return 0.0
 
 
@@ -773,6 +773,7 @@ func tick(delta: float) -> void:
 	if people:
 		Settlements.step(self, delta)   # the bands' people near players (settlements, first test version)
 		Fighters.step(self, delta)   # people in a fight, and the ash-marked bandits (Kyle, 2026-12-28)
+		t = FrameTimes.lap("tick: people", t)   # their own F10 line, not the curing one's
 	_cure_accum += delta
 	if _cure_accum >= Gathering.CURE_INTERVAL:
 		_cure_accum = 0.0
@@ -888,15 +889,17 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int, spot := -1, ove
 			return HotStones.tongs_vessel(self, pid, id, e, tool_id, q)
 		return _fail(pid, "Move hot stones into the tub with tongs.")
 	if e["type"] == "mortar":
-		return Mortars.grind(self, pid, id, e, tool_id, q)
+		return Mortars.grind(self, pid, id, e, tool_id, q, spot)
 	if TorchLighting.can_try(e, tool_id):
 		return TorchLighting.drill(self, pid, id, e, tool_id, q)   # a torch set in the ground, lit with a fire starter
+	if e["type"] == Pounding.TYPE:
+		return Pounding.swing(self, pid, id, e, tool_id, q, spot)
 	if Systems.hook(e["type"], "work").is_valid():
 		return Systems.work(self, pid, id, e, tool_id, q)   # a registered system's left-click work (the press's crank)
 	if e["type"] == "animal":
 		return Hunting.strike(self, pid, id, e, tool_id, q)
 	if e["type"] == "carcass":
-		return Butchery.swing(self, pid, id, e, tool_id, q, float(held_tool(pid)[2]))
+		return Butchery.swing(self, pid, id, e, tool_id, q, float(held_tool(pid)[2]), spot, over)
 	if e["type"] == "plant" and Uprooting.wants(e, tool_id):
 		return Uprooting.pull(self, pid, id, e, tool_id, q)
 	if e["type"] == "plant" and Gathering.plant_dug(e) and Gathering.plant_picked(e) and not e.has("left") and Uprooting.can_uproot(e):

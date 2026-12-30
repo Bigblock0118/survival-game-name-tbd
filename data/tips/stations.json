@@ -1,0 +1,6 @@
+{
+	"_about": "First-time tips for stations worked place by place (StationWork; form in data/tips.json). They bring up the guide page in data/guide/stations.json.",
+	"tips": {
+		"station_work": {"page": "station_work", "when": {"have": ["mortar_stone", "crushing_stone"], "aim_entity": ["mortar"]}, "text": "Aim at the lumps that are still whole and hold left click. Pounding what is already fine does nothing."}
+	}
+}

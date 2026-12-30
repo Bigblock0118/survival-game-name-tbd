@@ -1,7 +1,7 @@
 # Hand work beyond crafting: systems that need more to them (plan)
 
 Part of the plan in `ROADMAP.md`.
-Nothing here is built.
+Butchery and the work stations are built as first drafts; nothing else here is.
 
 ## Direction
 
@@ -16,11 +16,10 @@ The order is Claude's suggestion, the small ones that reuse the crafting hand mo
 Lines marked (Block) are what the card said; the ideas under them are Claude's, to be settled in each spec.
 
 1. **Butchery follows cut lines (Block):** you follow lines on the carcass and the hide peels back; clean cuts give a better hide, ragged ones a worse one.
-   - Today the left button is held anywhere on the carcass until each step's strokes run out (36 for a red deer, 190 for a minke whale; `Butchery`).
-   - Ideas: lines down the belly, round the legs and along the joints; two players working a big animal from different sides.
+   - **Built:** a first draft on main (pull request 1326), to the short spec Block OK'd on a card (2026-12-29): [design](../design/butchery.md), numbers in questions 132601 to 132603.
 2. **Work at stations by hand (Block):** you aim where to pound, grind or beat, and keep a steady rhythm at the spindle.
-   - The card named the mortar, quern, threshing floor and spindle; the crushing stone works the same way today, a held button (`Pounding`, `Spinning`), and goes with them (Claude's reading).
-   - Ideas: the heap changes where it is worked; grain is tossed with the wind; uneven turning makes weaker thread.
+   - **Built:** a first draft on main (pull request 1333), to the short spec Block OK'd on a card (2026-12-29, "Build it as planned"): [design](../design/stations-by-hand.md), numbers in questions 133301 to 133304.
+   - The card named the mortar, quern, threshing floor and spindle; the crushing stone and both spinning wheels went with them (Claude's reading).
 3. **Line fishing from the bank and the canoe, with a fight (Block):** bait, throw, time the strike, then give and pull line or the cord snaps.
    - This widens question 3565 (b), where Block had the hand line used only from a canoe (`HandLines`).
    - Ideas: a hand line first, then a pole; a float to watch; the fish that bite still depend on water, depth, hour and season.

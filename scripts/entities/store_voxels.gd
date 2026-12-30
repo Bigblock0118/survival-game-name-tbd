@@ -30,7 +30,8 @@ const SNOW_BANK := 0.11   # how far the packed snow reaches out from the store
 
 
 ## The mortar: a squat tapered stone, a darker worn hollow in its top, and a
-## heap of meal in it ("" none, "coarse" while loaded, "fine" once ground).
+## heap of meal in it ("" none, "coarse" while loaded, "fine" once ground,
+## "low" for a little under lumps).
 static func mortar(meal: String) -> Mesh:
 	return VoxelShapes.cached("store.mortar." + meal, _mortar.bind(meal))
 
@@ -41,7 +42,9 @@ static func _mortar(meal: String) -> Mesh:
 	g.clear_box(Vector3(-0.16, 0.15, -0.16), Vector3(0.16, 0.25, 0.16))
 	# The worn floor of the hollow.
 	g.tube(Vector3(0, 0.125, 0), Vector3(0, 0.15, 0), 0.155, 0.155, STONE_DARK)
-	if meal != "":
+	if meal == "low":   # ground already, with lumps still to pound on it (StationMarks)
+		g.ball(Vector3(0, 0.145, 0), 0.14, MEAL_FINE, Vector3(1.0, 0.2, 1.0))
+	elif meal != "":
 		g.ball(Vector3(0, 0.15, 0), 0.11, MEAL_FINE if meal == "fine" else MEAL_COARSE, Vector3(1.0, 0.45, 1.0))
 	return g.mesh()
 

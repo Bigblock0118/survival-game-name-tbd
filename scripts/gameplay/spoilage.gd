@@ -113,7 +113,7 @@ static func advance(st: Dictionary, hours: float, mult: float) -> bool:
 
 ## What can have been done to food or a hide, apart from work under way
 ## (StackState.PROGRESS): none of it matters once it has rotted.
-const DONE_TO_FOOD := ["pickled", "salted", "meal", "fish", "species", "split", "smoke_q", "mix", "parts", "oak_tanned"]
+const DONE_TO_FOOD := ["pickled", "salted", "meal", "fish", "species", "split", "smoke_q", "mix", "parts", "oak_tanned", "cut"]
 
 
 ## Completely spoiled: the stack becomes rotten food (decided by Block), or

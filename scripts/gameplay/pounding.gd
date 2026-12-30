@@ -318,7 +318,8 @@ static func wind_mult_at(ms: float, w: Dictionary) -> float:
 
 
 ## Hold LMB with a beater, winnowing basket or maul on a place: one swing.
-static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
+## `spot`: the place on the heap it was aimed at, -1 for the next (StationWork).
+static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float, spot := -1) -> Dictionary:
 	var kind := str(e["kind"])
 	var held := held_item(a, pid)
 	var step := step_of_tool(kind, held)
@@ -332,19 +333,27 @@ static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	var takes := maxi(1, int(hw.get("takes", 1)))
 	if int(st["count"]) < takes:
 		return a._fail(pid, "%d %s are worked together: put %d more on." % [takes, ItemDefs.item_name(str(st["item"])).to_lower(), takes - int(st["count"])])
+	var by_place := StationWork.step(e) == step
+	if by_place and StationWork.refused(e, spot):
+		return {"ok": false, "reason": "spot"}   # that place is done already
 	if not a._rate_ok(pid, float(sc.get("swing_s", 1.0)) * Classes.mult(a, pid, "pound_speed")):
 		return {"ok": false, "reason": "rate"}
 	var amount := float((sc["tools"] as Dictionary)[held])
 	if q >= 0.0 and tool_id != ToolDefs.HAND:
 		amount *= Quality.tool_speed(q)
 	if sc.has("wind"):
-		amount *= wind_mult(a, e["pos"], sc["wind"])
-	var res := work_step(a, id, e, step, amount)
+		amount *= wind_mult(a, e["pos"], sc["wind"]) * WindToss.mult(a, pid, e["pos"], sc)
+	var res := StationWork.stroke(a, pid, e, spot, work_step.bind(a, id, e, step, amount)) if by_place else WindToss.pour(a, id, e, step, amount)
+	if sc.has("wind"):
+		res["drift"] = WindToss.drift(a, e["pos"])
+	var share := float(res.get("places", 1))   # each place wears the tool as a swing did
+	if by_place:
+		a.entities.changed(id)
 	if res.get("completed", false):
 		a.feedback.emit(pid, str(res["text"]))
-	a._wear_held(pid, tool_id, -1, res)
+	a._wear_held(pid, tool_id, -1, res, share)
 	if res.get("ok", false) and kind == STONE:
-		wear_stone(a, pid, id, e)
+		wear_stone(a, pid, id, e, share)
 	return res
 
 
@@ -362,13 +371,13 @@ static func stone_material(base: Dictionary) -> String:
 ## One crushing swing wears the stone by its rock's rate (Block, question
 ## 1486: granite and basalt wear slower than sandstone). A worn-out stone
 ## crumbles into rubble and what lay on it falls to the ground.
-static func wear_stone(a: GameAuthority, pid: int, id: int, e: Dictionary) -> void:
+static func wear_stone(a: GameAuthority, pid: int, id: int, e: Dictionary, share := 1.0) -> void:
 	var base: Dictionary = e["stack"]
 	if base.is_empty() or not base.has("dur"):
 		return
 	var w: Dictionary = kind_cfg(STONE).get("wear", {})
 	var mat := stone_material(base)
-	if not Durability.wear(base, float(w.get(mat, 1.0))):
+	if not Durability.wear(base, float(w.get(mat, 1.0)) * share):
 		return
 	var rubble := mat + "_rubble"
 	var at: Vector3 = e["pos"] + Vector3(0, 0.15, 0)
@@ -448,6 +457,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 			heap.remove_at(pick)
 		if works(kind, str(st["item"])):
 			e["work"] = {}
+		StationWork.settle(e)
 		a.entities.changed(id)
 		_drop_if_bare(a, id, e)
 		return {"ok": true, "action": "take_pounded", "item": st["item"], "count": n}

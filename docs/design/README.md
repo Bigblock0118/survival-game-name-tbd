@@ -50,6 +50,7 @@ Systems, one file each:
 - [Craft cues](craft-cues.md): the join cue, R taking the carried part and dragging one part onto another in the inventory (`JoinPartner`, `JoinCue`), the faint part on a ground piece (`GhostPart`) and the spot on rock for a hammerstone (`RockMark`), first draft on main (pull request 1144).
 - [Dreary days](dreary-days.md): greyer, hazier clear days, and overcast days that lose half their colour while fire, blood, ripe food and fresh metal keep theirs (`DrearyDays`).
 - [Drive parts: crown gears, upright shafts, flywheel, full-bin trip, treadwheel](drive-parts.md): upright shafts and crown gears carrying a drive between floors, the flywheel's smoothing, the full-bin trip that throws itself, leather drive belts, and the treadwheel a player walks for power (`DriveParts`, `Treadwheels`).
+- [Drive tiers and greasing](drive-tiers.md): the power caps and friction of wood, copper, bronze and iron, minimum drive tiers for machines, and optional tallow or linseed greasing.
 - [Drying, retting, seasoning and smoking](drying-and-curing.md): woodpiles, retting, drying racks, smoking.
 - [Deltas at river mouths](deltas.md): the mudflats, side channels, reeds, birds and fish where a big river meets the sea (`Deltas`).
 - [Dug channels with a current](dug-channels.md): water running along a channel dug off a stream, pond or dam pool to lower ground, its falls, and the wheel or sluice beside it (`WaterRaces`, `RaceTrace`, `RaceFlow`, `RaceCopies`, `DamMouths`).
@@ -185,6 +186,8 @@ Systems, one file each:
 - [Winter dangers](winter-dangers.md): blizzards (`Blizzards`), frostbite (`Frostbite`), hungry winter wolves (`Animals.at_season`), thin ice that cracks (`ThinIce`).
 - [Wind, storms and weather effects](wind-and-weather-effects.md): the `Wind` system, storms, lightning, rain and snow visuals, shader globals, wet look.
 - [Wood and tools by hand](wood-by-hand.md): beams, planks, walls, doors, shields and wooden tools hewn, split, carved, pegged and lashed place by place, and five mendings (`data/hand_moves/wood.json`, `PieceMoveModels`), first draft (pull request 1319).
+- [Butchery by hand](butchery.md): a carcass skinned, opened and jointed along marks on the animal, the hide peeling back, nicks and clean cuts in its quality (`ButcheryCuts`, `CarcassShape`, `CarcassSpots`, `CarcassMarks`), first draft.
+- [Work stations by hand](stations-by-hand.md): the mortar, crushing stone, quern and threshing floor worked mark by mark, grain tossed in the gusts, and the rest that makes a spun thread even (`StationWork`, `StationMarks`, `WindToss`, `SpinRhythm`, `SpinCue`), first draft.
 - [World details](world-details.md): springs, fords, marsh plants, cold water, unsafe pond water, generated entities.
 - [World layout and generation](world.md): map size, regions, rivers, streams, outcrops, mountain ranges and their tree line (`Mountains`), the endless map, latitude.
 - [World lighting](world-lighting.md): sky, sun and moon, eye adaptation, held-light shadows.
