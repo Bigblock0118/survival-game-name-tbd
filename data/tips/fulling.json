@@ -1,0 +1,6 @@
+{
+	"_about": "First-time tip for the fulling mill (FirstTips; form in data/tips.json). It brings up the guide page in data/guide/fulling.json.",
+	"tips": {
+		"fulling_mill": {"page": "fulling_mill", "when": {"have": ["fulling_mill", "fulled_cloth"]}, "text": "A fulling mill by water felts woven wool cloth into fulled cloth for warm clothes that stay warm wet."}
+	}
+}

@@ -1,0 +1,10 @@
+{
+	"_about": "Icons of the fulling mill, fulled wool cloth and the clothes sewn from it, drawn by tools/items/fulling_art.py (preview previews/automation/fulling_v1.png).",
+	"items": {
+		"fulling_mill": "fulling_mill",
+		"fulled_cloth": "fulled_cloth",
+		"fulled_coat": "fulled_coat",
+		"fulled_hood": "fulled_hood",
+		"fulled_mittens": "fulled_mittens"
+	}
+}

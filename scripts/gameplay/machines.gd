@@ -59,7 +59,7 @@ extends RefCounted
 ## Host only; clients draw the replicated entity.
 
 const TYPE := "machine"
-const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk", "saw_mill": "saw", "mill_bellows": "bellows", "trip_hammer": "trip_hammer", "fan_blower": "fan", "iron_fan": "fan", "belt_conveyor": "conveyor", "bucket_elevator": "elevator", "powered_winch": "winch", "edge_runner": "edge_runner", "power_lathe": "lathe"}
+const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk", "saw_mill": "saw", "mill_bellows": "bellows", "trip_hammer": "trip_hammer", "fan_blower": "fan", "iron_fan": "fan", "belt_conveyor": "conveyor", "bucket_elevator": "elevator", "powered_winch": "winch", "edge_runner": "edge_runner", "power_lathe": "lathe", "fulling_mill": "fulling"}
 const BLOWERS := ["bellows", "fan"]   # kinds that blow into the fire in front of them
 const CARRIERS := ["conveyor", "elevator"]   # kinds that move what they hold on (Chutes.carry; automation, Block, 2026-12-28)
 const CRANK_COAST_S := 1.5   # real seconds a hand cranked fan is seen turning after its last turn
@@ -79,7 +79,7 @@ static func is_machine(e: Dictionary) -> bool:
 
 
 static func kind_name(kind: String) -> String:
-	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope-making frame", "saw": "Saw mill", "bellows": "Mill bellows", "trip_hammer": "Trip hammer", "fan": "Wooden fan", "conveyor": "Belt conveyor", "elevator": "Bucket elevator", "winch": "Powered winch", "edge_runner": "Edge runner", "lathe": "Powered lathe"}.get(kind, "Machine")
+	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope-making frame", "saw": "Saw mill", "bellows": "Mill bellows", "trip_hammer": "Trip hammer", "fan": "Wooden fan", "conveyor": "Belt conveyor", "elevator": "Bucket elevator", "winch": "Powered winch", "edge_runner": "Edge runner", "lathe": "Powered lathe", "fulling": "Fulling mill"}.get(kind, "Machine")
 
 
 static func loaded(e: Dictionary) -> int:
@@ -145,6 +145,8 @@ static func entry(kind: String, item_id: String) -> Dictionary:
 			return d.get("saws_into", {})
 		EdgeRunners.KIND:
 			return EdgeRunners.entry(item_id)
+		FullingMills.KIND:
+			return FullingMills.entry(item_id)
 		"trip_hammer":
 			if d.has("crushes_into"):
 				return d["crushes_into"]
@@ -268,6 +270,8 @@ static func batch(e: Dictionary) -> Dictionary:
 		return {}   # no grog for the clay yet, or its catch pot is full
 	if kind == Lathes.KIND and not Lathes.can_do(e, en):
 		return {}   # no sharp chisel in its slide rest, or not enough of what the craft adds
+	if kind == FullingMills.KIND and not FullingMills.can_do(e):
+		return {}   # too little water in its trough
 	var kg := float(GameData.item(str(load["item"])).get("weight", 0.05)) * takes * sets
 	var share := 1.0
 	if kind == "thresher" and not GameData.item(str(load["item"])).has("threshes_into"):
@@ -281,6 +285,8 @@ static func batch(e: Dictionary) -> Dictionary:
 		j = EdgeRunners.joules(en, kg)
 	elif kind == Lathes.KIND:
 		j = Lathes.joules(en)
+	elif kind == FullingMills.KIND:
+		j = FullingMills.joules()
 	return {"takes": takes * sets, "sets": sets, "joules": maxf(1.0, j), "entry": en}
 
 
@@ -307,6 +313,8 @@ static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool
 	Mortars.step_food(a, e, hours, a.clock.hours)   # grain waiting keeps spoiling
 	if str(e.get("kind", "")) == EdgeRunners.KIND and EdgeRunners.pour(a, e):
 		a.entities.changed(id)   # oil ran on from its catch pot into the vessel at its spout
+	if str(e.get("kind", "")) == FullingMills.KIND and FullingMills.fill(a, e):
+		a.entities.changed(id)   # water beside it ran into its trough, or it was moved away from it
 	if batch(e).is_empty():
 		if float(e.get("w", 0.0)) != 0.0:
 			e["w"] = 0.0
@@ -449,6 +457,9 @@ static func _do_batch(e: Dictionary, b: Dictionary) -> void:
 		return
 	if kind == Lathes.KIND:
 		Lathes.made(e, one, en)
+		return
+	if kind == FullingMills.KIND:
+		FullingMills.made(e, one, en)
 		return
 	var n := int(en.get("count", 1)) * int(b["sets"])
 	var out := {}
@@ -692,6 +703,8 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		return EdgeRunners.add_grog(a, pid, id, e, addr)
 	if not accepts(kind, item):
 		return a._fail(pid, takes_line(kind))
+	if kind == FullingMills.KIND and FullingMills.refuse(st) != "":
+		return a._fail(pid, FullingMills.refuse(st))
 	if kind == "trip_hammer" and Bloomery.is_iron(st) and Forge.blown_near(a, e["pos"], float(Forge.cfg()["trip_m"])).is_empty():
 		return a._fail(pid, "Iron goes under the trip hammer only hot: keep a forge hearth burning with a blower going right beside it.")   # question 99807
 	var load: Dictionary = e["load"]
@@ -792,6 +805,8 @@ static func describe(e: Dictionary) -> PackedStringArray:
 		out.append_array(EdgeRunners.describe(e))
 	if kind == Lathes.KIND:
 		out.append_array(Lathes.describe(e))
+	if kind == FullingMills.KIND:
+		out.append_array(FullingMills.describe(e))
 	return out
 
 
@@ -887,4 +902,6 @@ static func _use_on(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: St
 		return EdgeRunners.draw(a, pid, id, e, addr)   # says why it can't scoop
 	if str(e.get("kind", "")) == Lathes.KIND:
 		return Lathes.add(a, pid, id, e, addr)   # its pattern peg, slide rest, blanks and extra
+	if str(e.get("kind", "")) == FullingMills.KIND and FullingMills.pours(_st):
+		return FullingMills.pour_in(a, pid, id, e, addr)   # water into its trough
 	return add(a, pid, id, e, addr)

@@ -232,6 +232,12 @@
 		{"sheet": "cloth", "stages": ["lay", "sew", "pin"],
 			"recipes": ["cloth_cloak"]},
 		{"sheet": "cloth", "stages": ["lay", "sew"],
-			"recipes": ["cloth_blanket"]}
+			"recipes": ["cloth_blanket"]},
+		{"sheet": "tunic", "stages": ["cut_out", "sew"],
+			"recipes": ["fulled_coat"]},
+		{"sheet": "hat", "stages": ["cut_out", "sew"],
+			"recipes": ["fulled_hood"]},
+		{"sheet": "mitts", "stages": ["cut_out", "sew"],
+			"recipes": ["fulled_mittens"]}
 	]
 }

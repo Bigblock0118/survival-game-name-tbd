@@ -116,6 +116,9 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
    Not built from the spec: a down-stroke cue on the progress bar (the treadle and pole show the stroke instead), and copper chisels are re-edged with a hammer, not at the grindstone (question 3466).
    Metalworking lathes come later in the iron age (asked for by Block, 2026-12-30; `later-ages.md`).
 6. **Fulling mill:** fulled wool cloth and the warmer clothes made from it.
+   **Decided:** built as the spec and picture show, with water only: no lump of clay as fuller's earth, just wool cloth, water and power (Block, 2026-12-30, on a card: "Build it, water only").
+   Partly built on branch `claude/project-thread-vi83i7` (pull request PRNUM; `docs/design/fulling-mill.md`, smoke step `smoke_fulling`): put up piece by piece; four woven wool cloth felt into three fulled cloth, its trough filled by water beside it or poured in; the fulled wool coat, hood and mittens; tuning numbers are questions PRNUM01 to PRNUM06, as built until a playtest.
+   Next: Block's look at the video and test build, then merge.
 7. **Water lifter (noria):** real water lifted in pulses, no perpetual loops.
 8. **Deep mines flood:** groundwater seeps into deep mine workings (decided by Block, 2026-12-28: "yes deep mines"); how deep a working must be, how fast it fills, keeping it off the frame (event-driven, not ticking every cell) and what happens to mines already dug in old saves are worked out in this slice.
 9. **Wells and mine air (iron age):** a dug, stone-lined well with a bucket and windlass, and air shafts so deep tunnels stay workable.
@@ -129,7 +132,7 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
 - **Drive tiers:** question 101919 gives each stronger tier more capacity and less friction, first draft on main in slice 3 (Codex's pull request 1186, carried as pull request 1334).
 - **Water lifter and flooded mines:** mines do not flood today, so the noria lifts from streams, ponds and channels; Block then decided that deep mines flood (slice 8), and the iron chain pump drains them.
 - **Chute-fed fires:** the feeders for kilns, bloomeries, shaft furnaces and forges come in the iron slice, as question 101906 lists them; Block then decided no feeding of kilns before iron (question 101923).
-- **Fulling:** woven cloth whose yarn is wool already exists, and the fulling mill takes it.
+- **Fulling:** woven cloth whose yarn is wool already exists, and the fulling mill takes it; nettle and willow bark cloth don't felt, so it refuses them.
 - **Treadwheel:** not in Block's list of ages; it stays a stone-age piece, as built in pull request 1019.
 
 ## Status

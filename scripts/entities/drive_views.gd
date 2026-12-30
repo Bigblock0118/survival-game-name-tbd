@@ -17,9 +17,9 @@ extends RefCounted
 
 const FILE := "res://assets/models/power_models.json"
 ## Automation's parts, merged in: step 2's drive parts (tools/items/drive_parts_art.py)
-## the grindstones (tools/items/grindstone_art.py), the fans (tools/items/forge_art.py), the powered winch (tools/items/water_mill_art.py)
-## and the edge runner (tools/items/edge_runner_art.py).
-const FILES_PARTS := ["res://assets/models/power_models_drive_parts.json", "res://assets/models/power_models_grindstone.json", "res://assets/models/power_models_fans.json", "res://assets/models/power_models_winch.json", "res://assets/models/power_models_edge_runner.json", "res://assets/models/power_models_lathe.json"]
+## the grindstones (tools/items/grindstone_art.py), the fans (tools/items/forge_art.py), the powered winch (tools/items/water_mill_art.py),
+## the edge runner (tools/items/edge_runner_art.py), the lathes (tools/items/lathe_art.py) and the fulling mill (tools/items/fulling_art.py).
+const FILES_PARTS := ["res://assets/models/power_models_drive_parts.json", "res://assets/models/power_models_grindstone.json", "res://assets/models/power_models_fans.json", "res://assets/models/power_models_winch.json", "res://assets/models/power_models_edge_runner.json", "res://assets/models/power_models_lathe.json", "res://assets/models/power_models_fulling.json"]
 const META := "survival_power_models"
 const RATE_S := 0.5
 ## How high a stamp is lifted before it drops, metres.
@@ -378,6 +378,9 @@ func build(e: Dictionary, root: Node3D) -> void:
 					var oil := _node("edge.oil", false)
 					oil.position = pivot("edge.oil")
 					frame.add_child(oil)
+			FullingMills.KIND:
+				# The fulling mill (automation slice 6; FullingViews).
+				FullingViews.build(frame, rec, e)
 			Lathes.KIND:
 				# The powered lathe (automation slice 5; LatheViews).
 				LatheViews.build(frame, rec, e)
@@ -639,8 +642,8 @@ func update(e: Dictionary) -> bool:
 		return true
 	if (_pieces[id] as Dictionary).has("loaded") and bool(_pieces[id]["loaded"]) != (Machines.loaded(e) > 0):
 		return false   # timber put on the saw's carriage or all sawn
-	if (_pieces[id] as Dictionary).has("look") and str(_pieces[id]["look"]) != EdgeRunners.look(e):
-		return false   # something else on the edge runner's bed, or oil in its pot
+	if (_pieces[id] as Dictionary).has("look") and str(_pieces[id]["look"]) != (FullingMills.look(e) if FullingMills.is_fulling(e) else EdgeRunners.look(e)):
+		return false   # something else on the edge runner's bed, or oil in its pot; water or cloth in a fulling mill's trough
 	if (_pieces[id] as Dictionary).has("lathe_look") and not LatheViews.update(_pieces[id], e):
 		return false   # blanks, a chisel or turned pieces put in or taken out of the lathe
 	if DriveTrain.is_drive(e):
