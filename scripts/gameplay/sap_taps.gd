@@ -108,11 +108,11 @@ static func season_mult(hours: float, lat := 0.0, cool := 0.0) -> float:
 	var day := Calendar.day_of_year(hours)
 	if day > Calendar.year_days() * 0.5:
 		day -= Calendar.year_days()   # late winter counts back from spring
-	var from := float(sc.get("from_day", 0.0))
-	var to := float(sc.get("to_day", Calendar.season_days()))
+	var from := Calendar.year_day(float(sc.get("from_day", 0.0)))
+	var to := Calendar.year_day(float(sc.get("to_day", 28.0)))
 	if day < from or day > to:
 		return 0.0
-	var ramp := maxf(0.01, float(sc.get("ramp_days", 1.0)))
+	var ramp := maxf(0.01, Calendar.year_day(float(sc.get("ramp_days", 1.0))))
 	var m := clampf(minf(day - from, to - day) / ramp, 0.0, 1.0)
 	var cc: Dictionary = cfg().get("cold", {})
 	if not cc.is_empty():
@@ -130,7 +130,7 @@ static func in_season(hours: float) -> bool:
 	var day := Calendar.day_of_year(hours)
 	if day > Calendar.year_days() * 0.5:
 		day -= Calendar.year_days()
-	return day >= float(sc.get("from_day", 0.0)) and day <= float(sc.get("to_day", Calendar.season_days()))
+	return day >= Calendar.year_day(float(sc.get("from_day", 0.0))) and day <= Calendar.year_day(float(sc.get("to_day", 28.0)))
 
 
 ## Litres of sap the hanging vessel has gained since it was last settled, at

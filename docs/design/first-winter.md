@@ -75,3 +75,14 @@ The rules are `scripts/world/great_cavern.gd` and the numbers `data/caves.json` 
   The gathering's elder draws it on a carried bark map, on a new page if none reaches it, and coming within 30 m notes it in the journal and marks carried maps.
 - The field guide page "The great cavern"; it has no first-time tip, since there is nothing new to carry or press there.
 - The checks are `tests/smoke_great_cavern.gd`.
+
+## The season length choice
+
+A new world can be made with 14-day seasons instead of 28 (Block, 2026-12-28, question 116501); `scripts/gameplay/season_length.gd`.
+
+- **Picked** on the New game page, with a line saying which day the first winter starts and about how many hours of play that is. It is fixed for the world.
+- **Kept** in `world.cfg` and in the save. A joined player gets it with the host's world. A save from before the choice opens with 28.
+- **On the calendar** before the world's land is made: `Calendar.cfg()` is then a copy of `data/climate.json` `calendar` with the season's length, the start day and the longest day scaled.
+- **Dates in the year** that data writes for 28-day seasons go through `Calendar.year_day`: the warmest day and the ground's lag, the autumn colour's shift by latitude, birch sap, the bee swarm, forecast and sealing days, winter grain's spring growth, and camp visits. A new one does too.
+- **Things counted in days** don't change (Block, 2026-12-30): growing and regrowth, spoiling, breeding, fires, traps, map wear and the moon.
+- The checks are `tests/smoke_season_length.gd`.

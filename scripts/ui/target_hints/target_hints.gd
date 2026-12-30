@@ -23,7 +23,7 @@ extends RefCounted
 static func info(c: HintCtx) -> Array:
 	var t := c.target
 	if t.is_empty():
-		return FishingHints.far(c)
+		return _open_air(c, t)
 	if t["kind"] == "water":
 		return _water(c, t)
 	var ht := c.authority.held_tool(c.pid)
@@ -51,6 +51,16 @@ static func info(c: HintCtx) -> Array:
 	_add_again(c, b)
 	_add_eating(c, b)
 	return b.result()
+
+
+## Nothing aimed at: the fishing line, or mending what you wear.
+static func _open_air(c: HintCtx, t: Dictionary) -> Array:
+	var st = c.held()
+	if st != null and Lifting.held(c.authority, c.pid).is_empty() and not Guard.wants(c.authority, c.pid, t, false):
+		var said := RowHints.rmb(c, t, st)
+		if not said.is_empty():
+			return [ItemDefs.item_name(str(st["item"])), "", [said]]
+	return FishingHints.far(c)
 
 
 ## R where a piece was just finished: the same again (CraftAgain).

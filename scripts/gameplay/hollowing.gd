@@ -194,10 +194,16 @@ static func _finish_canoe(a: GameAuthority, pid: int, id: int, e: Dictionary, re
 	return res
 
 
+## Bees still angry about a felled bee tree's log: an ember is for them, not the wood.
+static func bees_first(a: GameAuthority, item: String, e: Dictionary) -> bool:
+	return Embers.is_ember(item) and BeeNests.angry(a, e) and not Bees.smoked(a, e)
+
+
 # --- right click (RmbTable) ----------------------------------------------
 
 
 static func rmb_work() -> RmbRow:
 	return RmbRow.make("log.hollow",
-		func(c: RmbClick) -> bool: return Hollowing.wants(c.a, c.item, c.target),
+		# An ember at a bee tree's log smokes the bees first (bees.smoke, later in the table).
+		func(c: RmbClick) -> bool: return Hollowing.wants(c.a, c.item, c.target) and not Hollowing.bees_first(c.a, c.item, c.e),
 		func(c: RmbClick) -> Dictionary: return Hollowing.use(c.a, c.pid, c.addr, c.target)).sent()

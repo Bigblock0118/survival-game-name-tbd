@@ -4,6 +4,8 @@
 	"calendar": {
 		"_about": "A year is four seasons of season_days game days (Block, question 52: about 28), spring first. A season is about three months (Block, 2026-12-17), so each season has months_per_season months of season_days / months_per_season days (9 1/3), named early, mid and late. start_day is the day of the year at the game's start (00:00 on day 1), counted from the first day of spring: 8 puts the first game day in early spring, about a week before the spring equinox. Day length: mean_day_h at the equinoxes, longest_day_h at longest_day (day of the year; midsummer), shortest at the opposite point. solar_noon_h is the hour of the sun's highest point.",
 		"season_days": 28,
+		"_about_short": "A new world may take seasons of short_season_days instead (Block, 2026-12-28, question 116501). The year's dates written for season_days (start_day, longest_day, temperature warmest_day and ground lag_days, sap, bee and grain days) move with the choice; things counted in days don't.",
+		"short_season_days": 14,
 		"months_per_season": 3,
 		"seasons": ["spring", "summer", "autumn", "winter"],
 		"season_names": {"spring": "Spring", "summer": "Summer", "autumn": "Autumn", "winter": "Winter"},
