@@ -22,6 +22,20 @@ The exported build in it has no Update button link, so it doesn't update itself.
 Once it is published, the "Sign update" workflow signs the tagged commit's project files and makes them the update for copies run by the playtest launcher (Block, 2026-12-26; `docs/design/updates.md`, "Signed updates"); if that run waits for or fails on the signing key, the prerelease is still there.
 To remove one, delete the release and the tag on GitHub.
 
+## The shared test branch (between weekly playtests)
+
+Block asked for a shared test branch so that Kyle's and Block's finished work can be played together at once, without waiting for each pull request to reach `main` (2026-12-30).
+It is the branch `playtest`, and it is separate from the weekly `playtest-YYYY-MM-DD` tags above: nothing on it is published as a release or offered as an update to players.
+
+- When a piece is finished, merge its branch into `playtest` and push; no pull request is needed for that.
+- Every push runs the smoke test and the Windows export on the newest commit, as on `main`.
+  The export runs on Block's PC while the repository variable `PC_RUNNER` is `on`, so it waits while that PC is off.
+- Both people play the same tested build, from the Test builds page of BlockDevStudio or the run's `StoneAndEmbers-windows` artifact.
+- When a build works, it goes to `main` as one reviewed pull request.
+  The checks that run only on pull requests (the lint, the visual sheet, the save version, and items that nothing gives or uses) run there, not on `playtest`.
+- A bug found in a test build is fixed on the branch that caused it, then merged into `playtest` again.
+- Never force-push `playtest`, and never start a new branch from it: new work starts from `origin/main`.
+
 ## Playing it
 
 Play two people in co-op if you can, starting a new world and not coaching each other: the goal is whether a new player can act on what the game tells them.
