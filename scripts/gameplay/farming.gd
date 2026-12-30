@@ -283,7 +283,8 @@ static func season_mult(a: GameAuthority, _species: String) -> float:
 	return 1.0
 
 
-static func sow(a: GameAuthority, pid: int, addr: String, b: Vector3i) -> Dictionary:
+## `say`: tell the player how the plot suits the crop.
+static func sow(a: GameAuthority, pid: int, addr: String, b: Vector3i, say := true) -> Dictionary:
 	var inv := a.inventory(pid)
 	var st = Inventory.get_slot(inv, addr)
 	var species := sows(st["item"])
@@ -329,7 +330,8 @@ static func sow(a: GameAuthority, pid: int, addr: String, b: Vector3i) -> Dictio
 	_save(a, b, p)
 	var id := a.entities.add(e)
 	var name := str(GameData.plant(species).get("name", species)).to_lower()
-	a.feedback.emit(pid, "You sow %s. %s" % [name, reading(a, b, species)])
+	if say:
+		a.feedback.emit(pid, "You sow %s. %s" % [name, reading(a, b, species)])
 	return {"ok": true, "action": "sow", "id": id, "species": species}
 
 

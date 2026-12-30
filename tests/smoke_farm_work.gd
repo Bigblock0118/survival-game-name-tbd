@@ -90,7 +90,12 @@ static func _sowing(t, a: GameAuthority, s: Vector3i) -> void:
 	t.check(not r.get("ok", false), "a sown plot takes no more seed")
 	# A practised hand covers more with one cast.
 	a.players[1]["skills"][SeedCast.SKILL] = 100000.0
+	var said: Array[String] = []
+	var hear := func(_pid: int, text: String) -> void: said.append(text)
+	a.feedback.connect(hear)
 	r = _cast(a, b2, 0)
+	a.feedback.disconnect(hear)
+	t.check(not said.any(func(x: String) -> bool: return x.begins_with("You sow")), "sweeping on to the next plot doesn't tell of the soil again")
 	var e2 := SeedCast.crop_at(a, b2)
 	t.check(int(r.get("patches", 0)) == HandMoves.pace(a.skill_level(1, SeedCast.SKILL)) and int(r["patches"]) > 1, "a practised hand covers %d patches with one cast" % int(r.get("patches", 0)))
 	a.players[1]["skills"].erase(SeedCast.SKILL)

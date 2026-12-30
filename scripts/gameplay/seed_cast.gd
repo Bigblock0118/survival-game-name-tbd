@@ -89,7 +89,7 @@ static func stroke(a: GameAuthority, pid: int, target: Dictionary, held := true)
 		return {"ok": false, "reason": "rate"}
 	var out := {"ok": true, "action": "sow", "species": Farming.sows(item)}
 	if e.is_empty():
-		out = Farming.sow(a, pid, "hotbar:%d" % Inventory.selected(inv), b)
+		out = Farming.sow(a, pid, "hotbar:%d" % Inventory.selected(inv), b, not _just_sowed(a, b, out["species"]))
 		if not out.get("ok", false):
 			return out
 		e = a.entities.get_entity(int(out["id"]))
@@ -110,6 +110,16 @@ static func stroke(a: GameAuthority, pid: int, target: Dictionary, held := true)
 	a.entities.changed(int(e["id"]))
 	Workpieces._practice(a, pid, SKILL, float(cfg()["xp"]) * n)
 	return out
+
+
+## Was the same seed sown beside plot `b` a moment ago? Then the player has just
+## been told how the soil suits it, and sweeping on doesn't tell it plot by plot.
+static func _just_sowed(a: GameAuthority, b: Vector3i, species: String) -> bool:
+	for e: Dictionary in a.entities.near(Vector3(b.x + 0.5, b.y + 1.0, b.z + 0.5), float(cfg()["told_m"]), "plant"):
+		if str(e["species"]) == species and e.has(KEY) \
+				and a.clock.hours - float(e.get("cast_h", -INF)) <= float(cfg()["told_h"]):
+			return true
+	return false
 
 
 static func _nearest(b: Vector3i, free: Array, p: Vector3) -> int:
