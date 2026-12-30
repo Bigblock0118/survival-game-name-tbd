@@ -18,6 +18,10 @@ Block asked for the split on 2026-12-21 (bug-check ranking): same strings, same 
   It asks each system's `rmb...` function in a fixed order, and the first that answers wins (the order is the order the checks always had: more specific first).
   A `rmb...` function returns `null` for "not mine, ask the next one", or an Array (even an empty one) as the answer.
 
+## Craft keys
+
+A row with a fourth element (`CraftKeys`) works a piece and is drawn in the [craft key strip](craft-key-strip.md) instead of the box.
+
 ## Helpers, one per system
 
 | File | Target lines | Right-click lines |

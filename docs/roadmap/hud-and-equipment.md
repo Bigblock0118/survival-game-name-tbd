@@ -137,6 +137,13 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
   The M4.1 fur clothing ships with its own models in `PlayerModel` (Block's rule).
   Front, three-quarter and back previews went to Block first.
 
+## Craft key strip (first draft on branch `claude/project-thread-x5qw64`)
+
+- **One strip for craft keys (look OK'd by Block, 2026-12-28: "that looks good"; mock-ups from vault task T-0251).**
+  Every key that works a piece shows in a strip above the item boxes ([craft key strip](../design/craft-key-strip.md)).
+- Decided by Block on cards, 2026-12-28: a see-through dark pill, not leather; keys that lock after the first knapping strike are hidden at once, with a gold flash on strike; the join cue moves into the strip; every craft's status box sits just above the strip; knapping's mirror key is hidden on a gamepad until the controller work reaches custom buttons.
+- Next step: Block's look at pictures, then the merge.
+
 ## Jewellery (first draft on branch)
 
 - A copper bead necklace fits the neck slot. Shell beads remain trade goods pending an answer to question 4958.

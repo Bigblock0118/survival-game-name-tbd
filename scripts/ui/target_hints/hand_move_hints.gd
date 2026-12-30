@@ -32,7 +32,7 @@ static func _clay(e: Dictionary, cell: int) -> Array:
 
 ## For the piece held up in the hands while R is held (HandJoinView.piece).
 static func hands(piece: Dictionary) -> Array:
-	return [_title(piece), _info(piece), [["Hold R", str(Crafting.current_stage(piece)["verb"]), true]]]
+	return [_title(piece), _info(piece), [CraftKeys.row("Hold R", str(Crafting.current_stage(piece)["verb"]), true)]]
 
 
 static func _title(e: Dictionary) -> String:

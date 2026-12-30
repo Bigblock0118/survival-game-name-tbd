@@ -25,9 +25,9 @@ static func with_context(c: HintCtx, box: Array, dir: Vector3) -> Array:
 		if box[0] == "":
 			box = ["In your hands", "", []]
 		var why := HandAssembly.ask_refusal(c.authority, c.pid, sg)
-		box[2].push_front(["Hold R", "Leave it out", true])
+		box[2].push_front(CraftKeys.row("Hold R", "Leave it out", true))
 		if why != "" or c.target.get("kind", "") != "entity":
-			box[2].push_front(["RMB", Workpieces.stage_words(sg) if why == "" else why, why == ""])
+			box[2].push_front(CraftKeys.row("RMB", Workpieces.stage_words(sg) if why == "" else why, why == ""))
 		return box
 	if st == null and HandAssembly.is_piece(off):
 		hand_line = "Take the unfinished piece apart"
@@ -45,7 +45,7 @@ static func with_context(c: HintCtx, box: Array, dir: Vector3) -> Array:
 	if hand_line != "":
 		if box[0] == "":
 			box = ["In your hands", "", []]
-		box[2].push_front(["Hold R", hand_line, true])
+		box[2].push_front(CraftKeys.row("Hold R", hand_line, true))
 	if box[0] == "":
 		return box
 	if st == null or c.target.has("spot") or c.target.has("clay"):   # a piece worked by hand moves keeps a short box (HandMoveHints)

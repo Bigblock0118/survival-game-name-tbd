@@ -480,7 +480,7 @@ func _run() -> void:
 func _test_guide_and_prompts(main: Node, player: Node) -> void:
 	await _frames(2)
 	print("target prompts: ", main._target_text())
-	_expect(main.hud._actions.get_child_count() > 0 and main._target_text().contains("[E]"), "the HUD lists what you can do with the workpiece")
+	_expect(not main.hud.craft_keys().is_empty() and main._target_text().contains("[E]"), "the HUD lists what you can do with the workpiece")
 	print("held item line: ", main.hud._held_use.text)
 	_expect(main.hud._held_use.text != "", "the HUD says what the held item is for")
 	var keep_target: Dictionary = player.target

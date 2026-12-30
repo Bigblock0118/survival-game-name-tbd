@@ -11,6 +11,8 @@ extends RefCounted
 ## _orient, _strike, _weave, _take_back).
 
 const TAKE := "_take"   # the pick list's last row: pick the stock back up, or abandon the work
+const OVER_DOT := Color(0.91, 0.74, 0.39)    # the marks' gold: over, or twist
+const UNDER_DOT := Color(0.45, 0.66, 0.95)   # and their blue: under, or wrap
 const LAST := "_last"   # the goal tiles' first one: what was made from this stock last time (Block, 2026-12-28)
 const RISK_AMBER := 0.05   # chance a strike costs part of the outline: the aimed cell shows amber
 const RISK_RED := 0.20     # ... and red
@@ -325,16 +327,17 @@ static func pattern_target(a: GameAuthority, pid: int, e: Dictionary, cell: int)
 	elif cell >= 0:
 		info.append(cell_line(a, pid, e, cell))
 		var can := Crafting.refuse_strike(e, cell) == "" and Crafting.on_edge(e, cell % w, cell / w)
-		acts.append(["LMB", "Strike off this cell (%s s)" % ("%.1f" % Crafting.strike_seconds(r, ht[0], ht[1], ht[2])), can])
+		acts.append(["LMB", "Strike this cell (%s s)" % ("%.1f" % Crafting.strike_seconds(r, ht[0], ht[1], ht[2])), can])
 	else:
 		acts.append(["LMB", "Aim at a cell on the edge, outside the gold outline", false])
 	if not Crafting.started(e):
-		acts.append(["RMB", "Move the outline here", cell >= 0])
-		acts.append(["R", "Turn the outline  ·  Shift+R: mirror it", true])
-		acts.append(["E", "Choose something else to make", true])
+		acts.append(["RMB", "Move outline", cell >= 0])
+		acts.append(["R", "Turn", true])
+		acts.append(CraftKeys.row("Shift+R", "Mirror", true, {"no_pad": true}))   # a pad button later (Block, 2026-12-28)
+		acts.append(["E", "Change", true])
 	else:
 		acts.append(["E", "What to make  ·  abandon it", true])
-	acts.append(["G", "Field guide for this", true])
+	acts.append(["G", "Guide", true])
 	return [title, "\n".join(info), acts]
 
 
@@ -356,10 +359,10 @@ static func weave_target(a: GameAuthority, pid: int, e: Dictionary, cell: int) -
 		info.append(why)
 	var ht := a.held_tool(pid)
 	var secs := "%.1f s" % Crafting.strike_seconds(r, ht[0], ht[1], ht[2])
-	acts.append(["LMB", "%s (%s)" % [wd["over_act"], secs], why == ""])
-	acts.append(["RMB", str(wd["under_act"]), why == ""])
+	acts.append(CraftKeys.row("LMB", "%s (%s)" % [wd["over_act"], secs], why == "", {"dot": OVER_DOT}))
+	acts.append(CraftKeys.row("RMB", str(wd["under_act"]), why == "", {"dot": UNDER_DOT}))
 	acts.append(["E", "What to make  ·  take it apart", true])
-	acts.append(["G", "Field guide for this", true])
+	acts.append(["G", "Guide", true])
 	return ["%s: %s" % [str(r["name"]), wd["work"]], "\n".join(info), acts]
 
 
@@ -383,5 +386,5 @@ static func coil_target(a: GameAuthority, pid: int, e: Dictionary, cell: int) ->
 		acts.append(["LMB", "Lay the next coil", false])
 	acts.append(["RMB", "Smooth coil %d down into the one below" % n if smooth == "" else "Smooth the last coil in", smooth == ""])
 	acts.append(["E", "What to make  ·  take it apart", true])
-	acts.append(["G", "Field guide for this", true])
+	acts.append(["G", "Guide", true])
 	return ["%s: coiling" % str(r["name"]), "\n".join(info), acts]

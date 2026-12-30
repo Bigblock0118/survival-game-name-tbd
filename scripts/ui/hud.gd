@@ -218,6 +218,12 @@ var target_low := false
 ## Set it just above the hotbar instead: a piece worked by hand moves is as
 ## big as the view's middle (HandMoveHints).
 var target_bottom := false
+## A piece on the ground or in the hands is being looked at or worked (main
+## sets it): its box sits just above the craft key strip.
+var craft_box := false
+var _strip: CraftKeyStrip   # the craft keys, above the item boxes
+var _strip_rows: Array = [] # the target box's craft keys (CraftKeys)
+var _join_cue := ""         # "R joins these", while no box is up (JoinCue)
 var _hint_row: HBoxContainer
 var _hint_key: Label   # "H hides", gone while a start step shows
 var _step_card: StepCard        # the start step (StartTips), above the hint
@@ -296,6 +302,9 @@ func _init() -> void:
 	_build_target()
 	_build_tips()
 	_build_hotbar()
+	_strip = CraftKeyStrip.new()
+	_strip.setup(self)
+	_root.add_child(_strip)
 	_build_messages()
 	_build_minimap()
 	pin_box = HudPin.new()
@@ -672,9 +681,19 @@ func _process_step(delta: float) -> void:
 	_perf.position.x = right - 420.0
 	_held_box.visible = _bottom.visible and _held.text != ""
 	_row = _bottom_fit.place(vs, left, _bottom, _hotbar, _held_box, _clock_panel)   # the item boxes, the held message and the date box
+	if _strip.visible and _bottom.visible:
+		_strip.set_max_width(CraftKeyStrip.width_for(vs, _clock_panel.position.x + _clock_panel.size.x, TIPS_W + 14.0 + inset))
+		_strip.place(vs, _bottom_fit)
 	_target_box.size = _target_box.get_combined_minimum_size()
 	var drop := vs.y * 0.5 if target_bottom else (34.0 if not target_low else vs.y * 0.17)   # kept above the hotbar below
-	_target_box.position = Vector2(roundf((vs.x - _target_box.size.x) * 0.5), roundf(minf(vs.y * 0.5 + drop, _bottom_fit.top_at((vs.x - _target_box.size.x) * 0.5) - _target_box.size.y)))
+	var box_x := (vs.x - _target_box.size.x) * 0.5
+	var floor_y := _bottom_fit.top_at(box_x)
+	var box_y := vs.y * 0.5 + drop
+	if _strip.visible:
+		floor_y = minf(floor_y, _strip.position.y - CraftKeyStrip.GAP)
+		if craft_box:
+			box_y = vs.y   # a piece's box sits on the strip, so it never jumps between crafts (Block, 2026-12-28)
+	_target_box.position = Vector2(roundf(box_x), roundf(minf(box_y, floor_y - _target_box.size.y)))
 	# A new target waits a moment, then fades and slides in, so panning over
 	# grass and pebbles doesn't flicker (Block, 2026-12-28).
 	_target_age += delta
@@ -745,6 +764,8 @@ func _place_thought(vs: Vector2) -> void:
 	if not _thought.visible:
 		return
 	var at := Vector2(roundf((vs.x - _thought.size.x) * 0.5), _bottom_fit.top_at((vs.x - _thought.size.x) * 0.5) - _thought.size.y - 6.0)
+	if _strip.visible:
+		at.y = minf(at.y, _strip.position.y - _thought.size.y - 6.0)
 	if _target_box.visible and Rect2(at, _thought.size).intersects(Rect2(_target_box.position, _target_box.size)):
 		at.y = _target_box.position.y - _thought.size.y - 6.0
 	_thought.position = at
@@ -991,6 +1012,7 @@ func set_play_parts_visible(on: bool) -> void:
 	_held_box.visible = on
 	if not on:
 		_target_box.visible = false
+		_strip.show_rows([], "")
 
 
 func set_clock(text: String, hour := -1.0) -> void:
@@ -1060,6 +1082,10 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 		_target_box.modulate.a = 0.0
 	_target_kind = kind
 	_target_box.visible = title != ""
+	var split := CraftKeys.split(actions)   # craft keys go to the strip above the hotbar
+	_strip_rows = split[0]
+	actions = split[1]
+	_show_strip()
 	# Everything while Shift is held, and while working a piece (its lines say how).
 	var full := target_low or target_bottom or KeyBinds.held("sprint") or _heat.visible   # and at the forge
 	var first := detail.get_slice("\n", 0)
@@ -1097,6 +1123,33 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 		used += long
 		line.add_child(_action_row(str(a[0]), str(a[1]), bool(a[2])))
 	_actions.visible = not list.is_empty()
+
+
+## The strip's rows: the box's craft keys, or else the join cue.
+func _show_strip() -> void:
+	var rows := _strip_rows
+	if rows.is_empty() and _join_cue != "" and not _target_box.visible:
+		rows = [CraftKeys.row("Hold R", _join_cue, true)]
+	_strip.show_rows(rows, _target_kind)
+
+
+## The join cue while no box is up ("" for none; JoinCue).
+func set_join_cue(words: String) -> void:
+	if words == _join_cue:
+		return
+	_join_cue = words
+	_show_strip()
+
+
+## The craft keys showing, as [key, possible] each.
+func craft_keys() -> Array:
+	return _strip.shown() if _strip.visible else []
+
+
+## Fills the hold bar under `key` in the strip (0 empties it). False when the
+## strip has no such key, so the caller shows the box's own bar.
+func set_craft_progress(value: float, key: String) -> bool:
+	return _strip.set_progress(value, key)
 
 
 ## What the box shows without Shift: the first two things you can do now, or,
