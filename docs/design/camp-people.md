@@ -1,6 +1,6 @@
 # Camp people beyond trade
 
-First draft (pull request CPNUM), the last of the systems in [hand work beyond crafting](../roadmap/hand-work.md).
+First draft (pull request 1342), the last of the systems in [hand work beyond crafting](../roadmap/hand-work.md).
 Block asked for it on a card (2026-12-29: "Learn by watching them work, hear what they need, earn a place at their fire, and have them come to you. No quests.") and picked "Build it as planned" for the short spec the same day (New York time).
 The camps themselves, their goods and trade are in [settlements](settlements.md).
 

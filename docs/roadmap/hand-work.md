@@ -1,7 +1,7 @@
 # Hand work beyond crafting: systems that need more to them (plan)
 
 Part of the plan in `ROADMAP.md`.
-Butchery and the work stations are built as first drafts; nothing else here is.
+All five are built as first drafts, to be tuned in a playtest.
 
 ## Direction
 
@@ -27,7 +27,7 @@ Lines marked (Block) are what the card said; the ideas under them are Claude's, 
    - **Built:** a first draft on main (pull request 1341), to the short spec Block OK'd on a card (2026-12-29, "Build it as planned"): [design](../design/farm-work-by-hand.md), numbers in questions 134101 to 134105.
    - Left out of the first draft: tilling, watering, feeding and eggs stay as they were; ploughs, scythes and new animals.
 5. **Camp people do more than trade, without quests (Block):** learn by watching them work, hear what they need, earn a place at their fire, and have them come to you.
-   - **Built:** a first draft on main (pull request CPNUM), to the short spec Block OK'd on a card (2026-12-29, "Build it as planned"): [design](../design/camp-people.md), numbers CPNUM01 to CPNUM05.
+   - **Built:** a first draft on main (pull request 1342), to the short spec Block OK'd on a card (2026-12-29, "Build it as planned"): [design](../design/camp-people.md), numbers 134201 to 134205.
    - Learning and supply were decided in question 2262 ([settlements and trade](settlements-and-trade.md)); this puts them on the list to build.
    - Ideas: a night in their shelter or a warning about wolves for good standing; a hungry camp sends someone to ask for food in winter and remembers the answer.
 
