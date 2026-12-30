@@ -1,0 +1,8 @@
+{
+	"sources": {
+		"drinking_horn": "Lay down an {item:aurochs_horn}, choose {recipe:drinking_horn} and work it with a sharp flake. Right-click water to fill it. Right-click away from the water to drink. Hold {item:spruce_pitch} and right-click into the air to seal the tip while carrying the horn."
+	},
+	"search_words": {
+		"drinking horn": ["water"]
+	}
+}

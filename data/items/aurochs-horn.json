@@ -1,0 +1,14 @@
+{
+	"items": {
+		"drinking_horn": {
+			"name": "Drinking horn",
+			"category": "part",
+			"stage": "basic",
+			"weight": 0.32,
+			"stack": 1,
+			"holds_water_l": 0.6,
+			"leak_l_per_hour": 0.06,
+			"seal_pitch": 1
+		}
+	}
+}
