@@ -148,6 +148,14 @@ static func _lessons(t, a: GameAuthority, s: Dictionary, said: Array[String]) ->
 	_look_at(a, w, 9.0)
 	CampLessons.step(a, out)
 	t.check(after > 0.2 and after < 0.6 and CampLessons.progress(a, 1, "knap") == after, "only watching from near teaches (%.2f)" % after)
+	_look_at(a, w, 3.0)
+	var wall := Vector3i(((w["pos"] as Vector3) + Vector3(0, 0.1, 1.5)).floor())
+	var was := [a.world.get_block(wall.x, wall.y, wall.z), a.world.get_block(wall.x, wall.y + 1, wall.z)]
+	for i in 2:
+		a.world.set_block(wall.x, wall.y + i, wall.z, VoxelDefs.DIRT)
+	t.check(CampLessons.watching(a, 1, out).is_empty(), "nor through a wall")
+	for i in 2:
+		a.world.set_block(wall.x, wall.y + i, wall.z, was[i])
 	var xp := float((p.get("skills", {}) as Dictionary).get("knap", 0.0))
 	_look_at(a, w, 3.0)
 	said.clear()

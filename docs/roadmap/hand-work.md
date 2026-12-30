@@ -27,6 +27,7 @@ Lines marked (Block) are what the card said; the ideas under them are Claude's, 
    - **Built:** a first draft on main (pull request FHNUM), to the short spec Block OK'd on a card (2026-12-29, "Build it as planned"): [design](../design/farm-work-by-hand.md), numbers in questions FHNUM01 to FHNUM05.
    - Left out of the first draft: tilling, watering, feeding and eggs stay as they were; ploughs, scythes and new animals.
 5. **Camp people do more than trade, without quests (Block):** learn by watching them work, hear what they need, earn a place at their fire, and have them come to you.
+   - **Built:** a first draft on main (pull request CPNUM), to the short spec Block OK'd on a card (2026-12-29, "Build it as planned"): [design](../design/camp-people.md), numbers CPNUM01 to CPNUM05.
    - Learning and supply were decided in question 2262 ([settlements and trade](settlements-and-trade.md)); this puts them on the list to build.
    - Ideas: a night in their shelter or a warning about wolves for good standing; a hungry camp sends someone to ask for food in winter and remembers the answer.
 

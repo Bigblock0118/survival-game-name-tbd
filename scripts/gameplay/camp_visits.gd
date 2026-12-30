@@ -180,7 +180,7 @@ static func _step_one(a: GameAuthority, e: Dictionary) -> void:
 	if not bool(v["told"]):
 		v["told"] = true
 		a.entities.changed(id)
-		a.feedback.emit(int(v["pid"]), "%s stands by your fire. %s" % [str(e["name"]), asks(e)])
+		a.feedback.emit(int(v["pid"]), "%s has come to your fire. %s" % [str(e["name"]), asks(e)])
 	if h >= float(v["until_h"]):
 		_turned_down(a, e, "%s has waited long enough, and goes home with nothing." % str(e["name"]))
 

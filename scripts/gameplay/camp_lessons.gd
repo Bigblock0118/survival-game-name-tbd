@@ -88,7 +88,13 @@ static func watching(a: GameAuthority, pid: int, out: Dictionary) -> Dictionary:
 			if on >= least:
 				least = on
 				best = e
-	return best
+	return best if not best.is_empty() and _in_sight(a, eye, Settlements.pos_at(best, h) + Vector3(0, 0.8, 0)) else {}
+
+
+## Nothing built or grown of blocks between the two: no learning through a roof.
+static func _in_sight(a: GameAuthority, eye: Vector3, at: Vector3) -> bool:
+	var way := at - eye
+	return not bool(VoxelRaycast.cast(a.world, eye, way.normalized(), way.length()).get("hit", false))
 
 
 ## The way a player with this yaw and pitch looks.
