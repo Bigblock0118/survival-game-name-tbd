@@ -683,7 +683,7 @@
 		"species": {"red_deer": {"share": 0.35, "does": "browse"}, "roe_deer": {"share": 0.25, "does": "browse"}, "boar": {"share": 0.4, "does": "root"}},
 		"browse": {"wild_einkorn": 0.1, "emmer": 0.1, "wild_barley": 0.1, "barley": 0.1, "wild_pea": 0.1, "pea": 0.1, "wild_lentil": 0.1, "lentil": 0.1, "wild_flax": 0.1, "flax": 0.1, "nettle": 0.1, "dandelion": 0.1},
 		"root": {"ramps": 0.0, "wild_pea": 0.45, "pea": 0.45, "wild_lentil": 0.45, "lentil": 0.45, "wild_einkorn": 0.95, "emmer": 0.95, "wild_barley": 0.95, "barley": 0.95},
-		"setback": 0.4, "second_plot": 0.5, "most_plots": 2, "field_link_m": 3.0, "field_max": 150,
+		"setback": 0.4, "bitten_fit": 0.7, "second_plot": 0.5, "most_plots": 2, "field_link_m": 3.0, "field_max": 150,
 		"cover_m": 40.0, "cover_none_m": 120.0, "cover_trees": 4, "fence_m": 45, "fence_cells": 900, "brush_mult": 0.35,
 		"player_m": 14.0, "fire_m": 10.0, "fire_mult": 0.25, "away_max": 2, "awake_h": 1.5,
 		"seen_m": 48.0, "comes_m": 26, "walk_chance": 0.3, "eat_s": 5.0, "look_m": 30.0, "prints": 7, "note_h": 72.0}

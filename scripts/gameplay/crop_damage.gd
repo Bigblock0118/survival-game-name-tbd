@@ -16,11 +16,12 @@ static func eat(a: GameAuthority, e: Dictionary, sp: String, hour: float) -> voi
 		_root(a, e, sp, hour)
 
 
-## Bitten back a step, to grow again. What it had gained in quality goes with it.
+## Bitten back a step, to grow again. What is left has done worse for it
+## (bitten_fit), so the harvest is poorer even once it has grown back.
 static func _browse(a: GameAuthority, e: Dictionary, sp: String, hour: float) -> void:
 	var g := minf(1.0, float(e.get("g", 0.0)))
 	var left := maxf(0.02, g - float(CropRaiders.cfg()["setback"]))
-	e["fit_sum"] = float(e.get("fit_sum", 0.0)) * left / maxf(g, 0.02)
+	e["fit_sum"] = float(e.get("fit_sum", 0.0)) * left / maxf(g, 0.02) * float(CropRaiders.cfg()["bitten_fit"])
 	e["g"] = left
 	e["g_h"] = a.clock.hours
 	e["sown_h"] = a.clock.hours - left * PlantGrowth._grow_h(GameData.plant(e["species"]))

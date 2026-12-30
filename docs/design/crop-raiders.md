@@ -5,12 +5,14 @@ Code: `CropRaiders` (which nights, what stops them), `CropDamage` (what they lea
 
 - **A field** is the crops standing within `field_link_m` (3 m) of each other.
   The first crop of it to step in the curing pass answers for all of them, so a field costs one look an hour.
+  More than 150 (`field_max`) are more than one field.
 - **Once a night** its luck is rolled from its oldest crop's place and the night: about one night in four (`night_chance`), shared between red deer, roe deer and wild boar, at an hour of its own between 20:00 and 05:00.
   Less with the woods further off (full within 40 m of four trees, none beyond 120 m), with fewer deer or boar about (`WildStocks`, none once hunted out), and a quarter with a lit fire within 10 m.
-- **Deer browse:** grain, peas, lentils, flax, nettles and dandelions lose 40% of their growth, so a stage, and grow again; the harvest is poorer for it.
+- **Deer browse:** grain, peas, lentils, flax, nettles and dandelions lose 40% of their growth, so a stage, and grow again; what was left has done a third worse (`bitten_fit`), so a crop bitten once when ripe gives about an eighth less.
 - **Boar root up:** wild leeks at any size, half-grown pulses and ripe grain; the crop is gone and the plot is bare dirt.
   The plot's record waits in the block's data (`rooted`), so tilling it again gives back the strengths it had, no more and no less.
-- **One or two plots a night,** those with the fewest crops round them.
+- **One or two plots a night,** those with the fewest crops round them, the second on the same side of any fence; an animal already near by goes for the nearest it can reach.
+  A crop is safe from the nights before it was sown.
 - **A closed fence stops both:** hurdles, walls, shut doors, steep edges (`CropRaiders.fenced`, the pens' own barriers, `Husbandry.barrier`).
   Closed only with drive fences counted, raids come about a third as often (`brush_mult`), and the one that does come pushes through the brush, in and out (`pushes` on the animal).
   It looks along four lines first, so an open field answers at once, and only on a night something comes.
