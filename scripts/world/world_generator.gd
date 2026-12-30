@@ -616,6 +616,7 @@ func run(threaded: bool, all_regions := true) -> void:
 	OldSites.reset(world)
 	Ruins.reset(world)
 	TinCamps.reset(world)
+	GreatCavern.reset(world)
 	world.set_meta(SettlementSites.META, [])
 	world.set_meta(SettlementSites.LEAN_META, [])
 	_reset_network()
@@ -899,6 +900,7 @@ func _caves_done(st: Dictionary) -> void:
 	var segs := Caves.carve_end(self, _job["r"], st)
 	cave_passages[_job["r"]] = segs
 	_job["cave_rooms"] = st.get("rooms", [])   # where a cave camp could go (CaveCamps)
+	GreatCavern.carve(self, _job["r"])   # the one great cavern, in the region that holds it
 	_stats["cave_passages"] = int(_stats.get("cave_passages", 0)) + segs.size() / Caves.STRIDE
 	_place_erratics(_job["r"])
 
@@ -921,7 +923,7 @@ func _place_some(budget_ms: float) -> bool:
 		var cc: Vector2i = order[k]
 		var list: Array = []
 		for e in GenPlacement.entities_for_column(self, cc, n):
-			if not _in_erratic(e["pos"]):
+			if not _in_erratic(e["pos"]) and not GreatCavern.keeps_clear(world, e["pos"]):
 				list.append(e)
 		by_col[cc] = list
 		for e in list:
@@ -2827,11 +2829,18 @@ func gen_block(x: int, y: int, z: int) -> int:
 		var cs = (col[6] as Dictionary).get(ci)
 		if cs != null:
 			var cm := Caves.cave_block(x, y, z, seed, cs, h, _cave_ids, _cave_ch)
+			if cm >= BlockRegistry.IDENTITY_MAX and world.has_meta(GreatCavern.META) \
+					and GreatCavern.in_the_road(world.get_meta(GreatCavern.META), x, y, z):
+				return VoxelDefs.AIR
 			if cm >= 0:
 				if (cm == VoxelDefs.AIR or cm >= BlockRegistry.IDENTITY_MAX) and (col as Array).size() > 7 \
 						and y <= int((col[7] as Dictionary).get(ci, -1)):
 					return VoxelDefs.WATER
 				return cm
+	if world.has_meta(GreatCavern.META):
+		var gc := GreatCavern.block(world.get_meta(GreatCavern.META), x, y, z, _geo_ids, _weathered)
+		if gc >= 0:
+			return gc
 	var soil := int(gr[ci * 3 + 1])
 	var surface := int(gr[ci * 3])
 	if y > h - soil:

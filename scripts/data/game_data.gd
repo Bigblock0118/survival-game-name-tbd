@@ -192,6 +192,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	_validate_blocks(db, errors)
 	_validate_soil(db, errors)
 	_validate_caves(db, errors)
+	GreatCavern.validate(db.get("caves", {}), errors)
 	_validate_sound(db, errors)
 	HandMoves.validate(db["hand_moves"], db["recipes"], errors)
 	AnimalSounds.validate(db["sound"], db["animals"], errors)
