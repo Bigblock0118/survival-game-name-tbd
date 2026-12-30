@@ -58,3 +58,4 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   At `threshold` good generations, wild einkorn crosses into `emmer` (`emmer_ears` -> `emmer_threshed` -> `emmer_grain`) and wild barley crosses into `barley` (`domestic_barley_ears` -> `domestic_barley_threshed` -> `domestic_barley_grain`): farmed-only species (`where: "farmed", density: 0`), swept by sickles with zero hand-shatter loss.
   Data in `data/items/domestication.json`, art/models in `data/textures/domestication.json`, `assets/models/voxel_items_domestication.json`, and `assets/models/voxel_scenes_domestication.json` (`tools/items/domestication_art.py`).
   Tests: `tests/smoke_domestication.gd` (step `smoke_domestication`).
+- Open fields near woods are raided by deer and wild boar at night: [deer and boar in the fields](crop-raiders.md).

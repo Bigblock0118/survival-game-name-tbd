@@ -14,6 +14,9 @@ static func run(t, site: Vector3i) -> void:
 	if site.x < 0:
 		return
 	var saved_pos: Vector3 = a.players[1]["pos"]
+	var raids := GameData.animals_cfg("crop_raiders")   # growth alone here: deer and boar are in smoke_crop_raiders
+	var raid_chance: float = raids["night_chance"]
+	raids["night_chance"] = 0.0
 	a.survival_frozen = true
 	t._clear_inv()
 	t._stand(Vector3(site.x + 0.5, site.y + 1, site.z - 1.5))
@@ -124,4 +127,5 @@ static func run(t, site: Vector3i) -> void:
 	a.work.erase(GameAuthority.work_key("till", b2))
 	t._clear_inv()
 	a.players[1]["pos"] = saved_pos
+	raids["night_chance"] = raid_chance
 	a.survival_frozen = false

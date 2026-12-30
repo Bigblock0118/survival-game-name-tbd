@@ -643,6 +643,8 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 		"plant":
 			if bool(e.get("crop", false)):
 				Farming.step(a, id, e)
+				if not a.entities.get_entity(id).is_empty():
+					CropRaiders.step(a, e)   # deer and boar come to the field at night
 			else:
 				regrow(a, id, e)
 		"stump":

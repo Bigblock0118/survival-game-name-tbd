@@ -34,6 +34,10 @@ static func fill(c: HintCtx, b: HintBox) -> void:
 		var weed := Weeds.at(c.authority, pb)
 		if Weeds.shows(weed):
 			b.acts.append(["E", "Pull the weeds by hand (%d%%)" % roundi(weed * 100.0), true])
+	else:
+		var turned := CropDamage.turned_note(c.authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
+		if turned != "":
+			b.info = turned   # a plot boar rooted up (CropRaiders)
 	var grass_g := TallGrass.at_block(c.authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
 	if grass_g >= 0.0:
 		b.title = "Tall grass on %s" % ground_name(c.world, mc, m).to_lower()

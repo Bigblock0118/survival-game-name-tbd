@@ -727,6 +727,7 @@ func _process_step(delta: float) -> void:
 					LandModels.pose(ch as AnimalRig, e)   # flying, or up a trunk
 		if str(e.get("type", "")) == "animal":
 			WoundLook.apply(entities, n, e)   # flinch and limp
+			FeedPose.tell(n, e)   # head down in a crop
 		var lie := str(e.get("state", "")) == "bed"
 		var tucked := ShoreLife.hidden(e)
 		if bool(n.get_meta("lie", false)) == lie and n.has_meta("lie") and bool(n.get_meta("tucked", false)) == tucked:
@@ -2846,10 +2847,7 @@ func _animal_far(n: Node3D, e: Dictionary, at: Vector3, cam: Vector3) -> void:
 	if str(e.get("species", "")) in LandModels.FLIERS:
 		return   # watched in the air from afar: its wings have to show
 	var far := n.has_meta("far_mi") and (n.get_meta("far_mi") as MeshInstance3D).visible
-	var d2 := at.distance_squared_to(cam)
-	var go_far := d2 > AnimalFar.FAR_M * AnimalFar.FAR_M
-	if far and d2 > AnimalFar.BACK_M * AnimalFar.BACK_M:
-		go_far = true
+	var go_far := at.distance_to(cam) > AnimalFar.parts_m(n, e, far)
 	if go_far == far:
 		return
 	var rig: AnimalRig = null

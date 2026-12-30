@@ -37,6 +37,9 @@ var lie_drop := 0.0
 ## A hermit crab drawn back into its shell (ShoreLife, state "hide"):
 ## EntityViews sets it; its legs, claws and feelers slip out of sight.
 var tucked := false
+## Its head down in a crop, and how far down it is, 0 to 1 (FeedPose).
+var feeding := false
+var feed := 0.0
 var _out := 1.0              # how far out of its shell it is, 0 to 1
 var _rest_at := PackedVector3Array()   # its legs' and head's own places
 ## Drawn as one joined mesh from far off (AnimalFar): its parts are hidden, so
@@ -189,6 +192,7 @@ func _process_step(delta: float) -> void:
 					head.rotation = Vector3(dip, look * 0.6, 0.0)
 				# Thrown up by a blow; hung low when badly hurt.
 				head.rotation.x += (0.22 if limp_leg >= 0 else 0.0) - 0.45 * flinch_amount()
+				FeedPose.apply(self, delta)
 			if tail != null:
 				tail.rotation.x = -moving * 0.25 + sin(_t * 1.3 + jitter) * 0.05
 			for i in ears.size():

@@ -12,7 +12,7 @@ extends Node3D
 
 const ATLAS := "res://assets/textures/fx/footprints_4x4.png"   # tools/fx/footprint_art.py
 const PRINTS := ["foot", "hoof", "boar", "paw", "bear", "badger", "hare", "bird", "web", "beaver", "ox", "moccasin", "fur_wrap", "fibre_wrap"]   # atlas cells, row by row
-const TINT := {"snow": Color(0.50, 0.58, 0.70), "mud": Color(0.17, 0.12, 0.08), "sand": Color(0.52, 0.41, 0.26)}
+const TINT := {"snow": Color(0.50, 0.58, 0.70), "mud": Color(0.17, 0.12, 0.08), "sand": Color(0.52, 0.41, 0.26), "soil": Color(0.15, 0.1, 0.07)}
 const EVERY_S := 0.4
 const SCAN_BUDGET_US := 400
 const MAX_DRAWN := 3000
