@@ -205,6 +205,46 @@ def mitten():
     return g
 
 
+# --- lying on the ground: folded or laid flat, the size of the wool cloth and clothes ---
+
+EDGE = [(150, 140, 118)]
+
+
+def ground_bolt():
+    g = Grid(0.02)
+    for k in range(3):   # three folds, each a little narrower, felted (no weave)
+        g.box((-0.2 + k * 0.02, k * 0.04, -0.14 + k * 0.01), (0.2 - k * 0.02, k * 0.04 + 0.04, 0.14 - k * 0.01), FELT)
+    return g
+
+
+def ground_coat():
+    g = Grid(0.02)
+    g.box((-0.18, 0.0, -0.3), (0.18, 0.04, 0.3), FELT)                 # the body laid flat
+    g.box((-0.36, 0.0, -0.28), (-0.18, 0.04, -0.12), FELT)             # sleeves out to the sides
+    g.box((0.18, 0.0, -0.28), (0.36, 0.04, -0.12), FELT)
+    g.box((-0.1, 0.04, -0.32), (0.1, 0.06, -0.24), EDGE)               # collar
+    g.box((-0.02, 0.04, -0.24), (0.02, 0.06, 0.3), EDGE)               # the front edge
+    g.box((-0.18, 0.04, 0.0), (0.18, 0.06, 0.04), [(112, 72, 44)])     # belt
+    return g
+
+
+def ground_hood():
+    g = Grid(0.02)
+    g.box((-0.2, 0.0, -0.16), (0.2, 0.04, 0.16), FELT)                 # the cape
+    g.box((-0.12, 0.04, -0.12), (0.12, 0.12, 0.1), FELT)               # the hood, fallen flat on it
+    g.clear((-0.08, 0.06, 0.04), (0.08, 0.12, 0.12))
+    return g
+
+
+def ground_mittens():
+    g = Grid(0.02)
+    for x in (-0.1, 0.1):   # a pair
+        g.box((x - 0.06, 0.0, -0.1), (x + 0.06, 0.04, 0.1), FELT)
+        g.box((x + (0.06 if x > 0 else -0.1), 0.0, -0.04), (x + (0.1 if x > 0 else -0.06), 0.04, 0.04), FELT)   # thumbs out
+        g.box((x - 0.06, 0.0, 0.08), (x + 0.06, 0.04, 0.12), EDGE)     # cuffs
+    return g
+
+
 # --- preview -------------------------------------------------------------------------
 
 def preview(out_dir):
@@ -250,8 +290,11 @@ def main():
     for k, (g, _p) in parts.items():
         print("part", k, len(g.c), "cells")
     kit = centred(scaled(merge_cells(fulling_mill((0.3, 0.0), wet=False, cloth=False)), 0.5, 0.03))
-    ground = {"_about": "Cell model of the fulling mill lying on the ground, in voxelized.json's format (standing, no lie), merged by VoxelItems. Colours toned as VoxelShapes tones placed pieces. Made by tools/items/fulling_art.py; regenerate, don't hand-edit."}
+    ground = {"_about": "Cell models of the fulling mill and the fulled cloth and clothes lying on the ground, in voxelized.json's format (standing, no lie), merged by VoxelItems. Colours toned as VoxelShapes tones placed pieces. Made by tools/items/fulling_art.py; regenerate, don't hand-edit."}
     ground["fulling_mill"] = {"v": kit["v"], "o": [round(x, 4) for x in kit["o"]], "c": [c[:3] + list(toned(c[3:6])) for c in kit["c"]], "src": "tools/items/fulling_art.py"}
+    for name, g in (("fulled_cloth", ground_bolt()), ("fulled_coat", ground_coat()), ("fulled_hood", ground_hood()), ("fulled_mittens", ground_mittens())):
+        m = centred(g)   # loose on the ground, folded or laid flat like the wool cloth and clothes
+        ground[name] = {"v": m["v"], "o": [round(x, 4) for x in m["o"]], "c": [c[:3] + list(toned(c[3:6])) for c in m["c"]], "src": "tools/items/fulling_art.py"}
     write_lines("assets/models/voxel_items_fulling.json", ground)
     voxel_icons.render(kit, lay=False).save("assets/textures/items/fulling_mill.png")
     for name, g in (("fulled_cloth", bolt(FELT, True)), ("fulled_coat", coat()), ("fulled_hood", hood()), ("fulled_mittens", mitten())):
