@@ -10,7 +10,7 @@ Block asked for it on a card (2026-12-29: "Sow, bind sheaves, milk and pluck by 
 | Sowing | right click with seed, sweeping over plot after plot | the seed lies on each patch cast; what is bare shows, with a gold mark |
 | Binding a sheaf | the hand moves of any craft laid on the ground: gather, then tie | ears come together, a twist of straw goes round |
 | Milking | right click with a water container, let go at the mark, go on | the bar fills to its mark; milk squirts in |
-| Plucking wool | E, sweeping over the pale tufts | tufts come away and the short dark coat shows |
+| Plucking wool | E, sweeping over the loose tufts | tufts come away and the short dark coat shows |
 
 What they give is what they always gave when done well.
 Tilling, watering, feeding and eggs are as they were.
@@ -23,7 +23,8 @@ Tilling, watering, feeding and eggs are as they were.
 - The crop keeps the patches cast in `cast` and when in `cast_h`; a crop without them (an older save, a wild stand) counts as even.
 - A bare patch can be filled for 24 hours with the same seed.
   At harvest the yield is multiplied by `lerp(thin, 1, share sown)`: four fifths with one patch of four.
-- Until the crop is `sprout` (6%) grown it is only seed on the soil (`SeedViews`, one MultiMesh); after that a crop with gaps is drawn over the patches that were sown (`SeedCast.stand`).
+- Until the crop is `sprout` (6%) grown it is only seed on the soil (`SeedViews`, one MultiMesh); after that each patch that was sown grows a stand of its own, so a crop fills its plot to the edges and a bare patch shows (`CropStands`; Block, 2026-12-29: "crops should fill out the tilled fields more").
+  Past 14 m a crop is one stand widened to the ground that was sown, near model and far sprite alike.
 
 ## Sheaves (`Sheaves`)
 
@@ -45,6 +46,7 @@ Tilling, watering, feeding and eggs are as they were.
 ## Wool (`WoolPluck`, `WoolTufts`)
 
 - Sixteen tufts in the sheep's own frame, six a flank and four along the back.
+  They are the sheep's own red-brown, and so is raw wool (Block, 2026-12-29: "sheep wool should match the sheeps color"); the winter coat covers its pale saddle patch until it is plucked.
   Only those facing the player can be reached.
 - The sheep keeps `moult` while its wool is loose and the tufts plucked in `tufts`; both are part of its look, so everyone sees the same.
 - Every fourth tuft gives a handful, so a whole fleece gives the four it always did.

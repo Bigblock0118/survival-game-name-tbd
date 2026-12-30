@@ -14,8 +14,9 @@ const FLANK_X := 0.2
 const BACK_Y := 0.785
 ## The sheep's own red-brown, a little paler where it lifts off (Block, 2026-12-29:
 ## "sheep wool should match the sheeps color"), and darker where it is gone.
-const LOOSE := [Color(0.62, 0.41, 0.26), Color(0.55, 0.35, 0.21), Color(0.69, 0.48, 0.32)]
-const SHORT := Color(0.33, 0.21, 0.13)
+const LOOSE := [Color(0.55, 0.35, 0.21), Color(0.48, 0.3, 0.18), Color(0.61, 0.4, 0.26)]
+const SHORT := Color(0.3, 0.19, 0.12)
+const UNDER := Color(0.4, 0.25, 0.15)
 
 
 static func count() -> int:
@@ -100,12 +101,14 @@ static func dress(body: Node3D, e: Dictionary) -> void:
 	if not e.has(WoolPluck.MOULT):
 		return
 	var free := WoolPluck.open(e)
+	for s: float in [-1.0, 1.0]:   # the winter coat lies over its pale saddle patch until it is plucked
+		AnimalModels.box(body, Vector3((FLANK_X + 0.003) * s, (ROWS[0] + ROWS[1]) * 0.5, 0), Vector3(0.012, 0.3, 0.62), AnimalModels._flat(UNDER))
 	for k in count():
 		var n := out(k)
 		var p := spot(k)
 		var flat := Vector3(0.17, 0.012, 0.15) if n == Vector3.UP else Vector3(0.012, 0.14, 0.19)
 		if not free.has(k):
-			AnimalModels.box(body, p + n * 0.006, flat, AnimalModels._flat(SHORT if k % 2 == 0 else SHORT.lightened(0.06)))
+			AnimalModels.box(body, p + n * 0.012, flat, AnimalModels._flat(SHORT if k % 2 == 0 else SHORT.lightened(0.06)))
 			continue
 		for i in 3:
 			var along := (i - 1) * 0.055
