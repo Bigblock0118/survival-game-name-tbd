@@ -12,8 +12,10 @@ const COLS := [0.21, 0.0, -0.21]       # along the body, shoulder to rump
 const BACK := [0.24, 0.08, -0.08, -0.24]
 const FLANK_X := 0.2
 const BACK_Y := 0.785
-const LOOSE := [Color(0.86, 0.79, 0.67), Color(0.78, 0.7, 0.57), Color(0.92, 0.86, 0.75)]
-const SHORT := Color(0.42, 0.29, 0.19)
+## The sheep's own red-brown, a little paler where it lifts off (Block, 2026-12-29:
+## "sheep wool should match the sheeps color"), and darker where it is gone.
+const LOOSE := [Color(0.62, 0.41, 0.26), Color(0.55, 0.35, 0.21), Color(0.69, 0.48, 0.32)]
+const SHORT := Color(0.33, 0.21, 0.13)
 
 
 static func count() -> int:

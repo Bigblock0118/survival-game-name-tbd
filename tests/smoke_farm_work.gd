@@ -127,7 +127,30 @@ static func _sowing(t, a: GameAuthority, s: Vector3i) -> void:
 	v.free()
 	var st := SeedCast.stand({"cast": [0, 1]})
 	t.check((st[0] as Vector3).is_equal_approx(Vector3(0, 0, -0.25)) and float(st[1]) < 0.8, "a crop with gaps stands over the patches that were sown")
+	_fills_plot(t)
 	t._clear_inv()
+
+
+## Close up a crop has a stand on each patch sown, reaching the plot's edges
+## (Block, 2026-12-29: "crops should fill out the tilled fields more").
+static func _fills_plot(t) -> void:
+	var one := Transform3D(Basis(), Vector3(0.5, 1.0, 0.5))
+	for sp in ["emmer", "wild_barley", "pea", "lentil", "flax", "nettle"]:
+		for stage in ["young", "mature"]:
+			var paths: Array = BlockTextures.model("plant.%s_%s" % [sp, stage])["near"]
+			var e := {"type": "plant", "species": sp, "crop": true, "id": 77, "pos": Vector3(0.5, 1.0, 0.5), "g": 0.5}
+			var parts := CropStands.near_parts(e, paths, str(paths[0]), one)
+			var box := AABB()
+			for p: Array in parts.slice(0, 4):
+				var b := (p[1][0] as Transform3D) * VoxelItems.mesh(str(p[0]).trim_prefix(VoxelItems.PATH)).get_aabb()
+				box = b if box.size == Vector3.ZERO else box.merge(b)
+			t.check(parts.size() == 5 and box.size.x > 0.78 and box.size.z > 0.78 and box.size.x < 1.5 and box.size.z < 1.5,
+				"a %s %s crop fills its plot (%.2f by %.2f m)" % [stage, sp, box.size.x, box.size.z])
+	var e := {"type": "plant", "species": "emmer", "crop": true, "id": 77, "pos": Vector3(0.5, 1.0, 0.5), "g": 0.5, "cast": [0, 3]}
+	var two := CropStands.near_parts(e, ["voxel:plant.emmer_mature_1"], "voxel:plant.emmer_mature_1", one)
+	t.check(two.size() == 3 and (two[0][1][0] as Transform3D).origin.x < 0.4 and (two[1][1][0] as Transform3D).origin.x > 0.6, "patches left bare stay bare")
+	t.check(float(two[0][3]) == CropStands.NEAR_M and float(two[2][2]) < CropStands.NEAR_M and not CropStands.is_crop({"type": "plant", "species": "nettle"}),
+		"past %d m it is one wide stand, and wild stands are as they were" % roundi(CropStands.NEAR_M))
 
 
 static func _sheaves(t, a: GameAuthority, s: Vector3i) -> void:

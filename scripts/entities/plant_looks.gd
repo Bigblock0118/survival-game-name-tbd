@@ -53,7 +53,10 @@ func find_near(e: Dictionary) -> Array:
 	var parts: Array = []
 	if not pair.is_empty() and not SeedCast.unsprouted(e):   # only seed on the soil yet: SeedViews draws it
 		var xf := view._scatter_model_xf(e, pair)
-		for i in (1 if pair[0] == pair[1] else 2):
+		var crop := CropStands.is_crop(e) and pair[0] == pair[1]
+		if crop:   # a stand on each patch that was sown
+			parts = CropStands.near_parts(e, view._stage_models(e), pair[0], xf)
+		for i in (0 if crop else 1 if pair[0] == pair[1] else 2):
 			parts.append([pair[i], [xf, Color.WHITE, EntityViews.model_band(pair, pair[i]), Vector3.INF],
 				0.0 if i == 0 else EntityViews.MODEL_NEAR_M - EntityViews.MODEL_NEAR_FADE_M,
 				EntityViews.MODEL_NEAR_M if i == 0 and pair[0] != pair[1] else EntityViews.MODEL_FAR_M])
@@ -92,10 +95,9 @@ func far(e: Dictionary) -> Array:
 	var look: Array = [hour(), "", []]
 	if not Mushrooms.hidden(e, hours) and not SeedCast.unsprouted(e):   # a mushroom stand out of season shows nothing
 		look[1] = "plant" if view._model_pair(e).is_empty() else EntityViews.FADE_PREFIX + "plant"
-		var stand := SeedCast.stand(e)   # over the patches that were sown
-		look[2] = view._plant_instance(e, (e["pos"] as Vector3) + stand[0], EntityViews.scatter_yaw(id))
-		if float(stand[1]) < 1.0:
-			var xf: Transform3D = look[2][0]
-			look[2][0] = Transform3D(xf.basis * Basis.from_scale(Vector3(stand[1], 1.0, stand[1])), xf.origin)
+		look[2] = view._plant_instance(e, e["pos"], EntityViews.scatter_yaw(id))
+		if CropStands.is_crop(e):   # as wide as the ground that was sown
+			var pair := view._model_pair(e)
+			look[2][0] = CropStands.whole_xf(e, look[2][0], CropStands.widen(pair[0], CropStands.PLOT_W, CropStands.PLOT_MOST) if not pair.is_empty() else 1.6)
 	_far[id] = look
 	return look
