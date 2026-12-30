@@ -1147,8 +1147,8 @@ static func _step_spot(a: GameAuthority, e: Dictionary, pos: Vector3, v: Vector3
 			return bed_spot(a, e["species"], w)   # it follows the bed up and down
 		return w if _water_at(a, w) else null
 	var p = land_spot(a, pos.x + v.x, pos.z + v.z, pos.y)
-	if p != null and fenced_off(a, e["species"], p):
-		return null
+	if p != null and fenced_off(a, e["species"], p) and not (e.has("pushes") and fence_at(a, p)):
+		return null   # a raider through a brush fence (CropRaiders)
 	return p
 
 
