@@ -292,3 +292,19 @@ static func _ferment_and_drain(st: Dictionary, now: float) -> bool:
 	var sap := SapTaps.ferment(st, now)
 	var juice := Juicing.ferment(st, now)
 	return BeeNests.drain(st, now) or juice or sap
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_vessel() -> RmbRow:
+	return RmbRow.make("vessel.pour",
+		func(c: RmbClick) -> bool: return WaterContainers.holds_water(c.item),
+		func(c: RmbClick) -> Dictionary: return Liquids.use_on_vessel(c.a, c.pid, c.id, c.e, c.addr, c.lay())).at("vessel")
+
+
+static func rmb_pour_out() -> RmbRow:
+	# Shift+right-click pours it out.
+	return RmbRow.make("water.pour_out",
+		func(c: RmbClick) -> bool: return WaterContainers.holds_water(c.item) and c.lay() and c.kind != "water",
+		func(c: RmbClick) -> Dictionary: return Liquids.pour_out(c.a, c.pid, c.addr))

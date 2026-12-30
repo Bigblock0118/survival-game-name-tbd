@@ -614,3 +614,24 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	if bj != "":
 		out.append(bj)
 	return out
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_put() -> RmbRow:
+	return RmbRow.make("storage.put",
+		func(_c: RmbClick) -> bool: return true,
+		func(c: RmbClick) -> Dictionary: return Storage.put(c.a, c.pid, c.id, c.e, c.addr)).at("storage")
+
+
+static func rmb_line_pit() -> RmbRow:
+	return RmbRow.make("storage.line_pit",
+		func(c: RmbClick) -> bool: return Storage.wants_pit(c.a, c.pid, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Storage.line_pit(c.a, c.pid, c.addr, c.target)).sent()
+
+
+static func rmb_set_down() -> RmbRow:
+	return RmbRow.make("storage.set_down",
+		func(c: RmbClick) -> bool: return Storage.is_placeable(c.item),
+		func(c: RmbClick) -> Dictionary: return Storage.set_down(c.a, c.pid, c.addr, c.target)).sent()

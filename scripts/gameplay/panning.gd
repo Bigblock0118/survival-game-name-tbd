@@ -372,3 +372,12 @@ static func wash_crushed(a: GameAuthority, pid: int, st: Dictionary, mc: Vector3
 		what += " and a nugget of native copper"
 	a.feedback.emit(pid, "You wash a panful of crushed ore: the grey rock dust swirls away and %s stay in the pan." % what)
 	return {"ok": true, "action": "pan", "progress": 1.0, "completed": true, "grains": got.x, "nuggets": got.y, "crushed": true}
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_pan() -> RmbRow:
+	return RmbRow.make("water.pan",
+		func(c: RmbClick) -> bool: return Panning.wants(c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Panning.use(c.a, c.pid, c.addr, c.target)).sent()

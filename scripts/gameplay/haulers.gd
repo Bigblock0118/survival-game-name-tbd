@@ -354,3 +354,12 @@ static func describe(a: GameAuthority, e: Dictionary) -> String:
 		t += ", a %s log lashed on" % Units.length(float(e["log"].get("length", 1.0)))
 	var parts := Carts.describe(e)
 	return t + ", ground: " + ground_of(a, e).replace("_", " ") + ("" if parts == "" else "\n" + parts)
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_lash() -> RmbRow:
+	return RmbRow.make("hauler.lash",
+		func(c: RmbClick) -> bool: return Haulers.wants_lash(c.a, c.pid, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Haulers.lash(c.a, c.pid, c.addr, c.target)).sent()

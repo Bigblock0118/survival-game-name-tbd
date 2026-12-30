@@ -695,3 +695,18 @@ static func describe_line(st: Dictionary) -> String:
 	elif bool(st.get("fire_hard", false)):
 		bits.append("hard-fired")
 	return ", ".join(bits)
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_burnish() -> RmbRow:
+	return RmbRow.make("pottery.burnish",
+		func(c: RmbClick) -> bool: return Pottery.wants_burnish(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Pottery.burnish(c.a, c.pid, int(c.target["id"]), c.a.entities.get_entity(int(c.target["id"])))).sent()
+
+
+static func rmb_close() -> RmbRow:
+	return RmbRow.make("pottery.close",
+		func(c: RmbClick) -> bool: return Pottery.wants_close(c.a, c.pid, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Pottery.close_jar(c.a, c.pid, c.addr, c.target)).sent()

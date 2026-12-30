@@ -286,3 +286,13 @@ static func describe(e: Dictionary) -> String:
 	if sh.is_empty():
 		return ""
 	return "A fireclay shaft stands on it, %s.%s" % [FireHeat.words(float(sh["t"])), _contents(sh)]
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_use() -> RmbRow:
+	# The shaft, ore straight in (M9).
+	return RmbRow.make("shaft_furnace.use",
+		func(c: RmbClick) -> bool: return ShaftFurnace.wants(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return ShaftFurnace.use(c.a, c.pid, c.id, c.e, c.addr)).at("fire")

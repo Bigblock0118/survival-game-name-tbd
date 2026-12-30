@@ -174,3 +174,13 @@ static func ferment_all(a: GameAuthority, placed := true) -> void:
 			if any:
 				a.entities.changed(int(e["id"]))
 	JuicePress.ferment_all(a, now)
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_strain() -> RmbRow:
+	# Mash squeezed into juice (Q1495).
+	return RmbRow.make("juice.strain",
+		func(c: RmbClick) -> bool: return Juicing.wants(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return Juicing.strain(c.a, c.pid, c.id, c.e, c.addr)).at("vessel")

@@ -1198,3 +1198,19 @@ static func cooked_count(e: Dictionary) -> int:
 		if bool(x.get("cooked", false)):
 			n += 1
 	return n
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_add() -> RmbRow:
+	# Anything else goes on the fire; Shift: the whole stack (question 2303).
+	return RmbRow.make("fire.add",
+		func(_c: RmbClick) -> bool: return true,
+		func(c: RmbClick) -> Dictionary: return Fires.add(c.a, c.pid, c.id, c.e, c.addr, c.lay())).at("fire")
+
+
+static func rmb_tinder() -> RmbRow:
+	return RmbRow.make("fire.lay",
+		func(c: RmbClick) -> bool: return Fires.is_tinder(c.item),
+		func(c: RmbClick) -> Dictionary: return Fires.lay_new(c.a, c.pid, c.addr, c.target)).sent()

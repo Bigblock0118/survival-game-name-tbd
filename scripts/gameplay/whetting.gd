@@ -97,3 +97,13 @@ static func whet(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	a.inventory_changed.emit(pid)
 	a.feedback.emit(pid, msg)
 	return res
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_whet() -> RmbRow:
+	# A bronze edge whetted on the stone in the off hand (question 3466).
+	return RmbRow.make("edge.whet",
+		func(c: RmbClick) -> bool: return Whetting.wants(c.a, c.pid, c.st, c.target),
+		func(c: RmbClick) -> Dictionary: return Whetting.use(c.a, c.pid, c.addr, c.target)).sent()

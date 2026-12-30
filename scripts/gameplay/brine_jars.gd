@@ -123,3 +123,13 @@ static func describe(e: Dictionary) -> String:
 	if portions(e) > 0:
 		return line + " Not enough to cover the food (%s a portion)." % Units.volume(float(cfg()["l_per_portion"]))
 	return line + " Put raw meat or fish in it to salt."
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_pour() -> RmbRow:
+	# Brine for salting (question 2012).
+	return RmbRow.make("brine.pour",
+		func(c: RmbClick) -> bool: return BrineJars.wants_pour(c.st, c.e),
+		func(c: RmbClick) -> Dictionary: return BrineJars.pour(c.a, c.pid, c.id, c.e, c.addr)).at("storage")

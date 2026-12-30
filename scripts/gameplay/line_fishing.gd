@@ -397,3 +397,13 @@ static func _take(a: GameAuthority, pid: int, item: String) -> Dictionary:
 			a.inventory_changed.emit(pid)
 			return one
 	return {}
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_line() -> RmbRow:
+	# A line brought in, or let down from a canoe (Block, question 3565; Kyle, question 4955).
+	return RmbRow.make("fishing.line",
+		func(c: RmbClick) -> bool: return LineFishing.wants(c.a, c.pid, c.item),
+		func(c: RmbClick) -> Dictionary: return LineFishing.use(c.a, c.pid))
