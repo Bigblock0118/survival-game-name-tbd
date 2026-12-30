@@ -60,6 +60,7 @@ static func carcass(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	b.title = Butchery.describe(e)
 	var cur := Butchery.current(e)
 	if Butchery.can_butcher(tool):
-		b.acts.append(["Hold LMB", "%s it" % str(cur.get("verb", "Butcher")), true])
+		b.info = ButcheryCuts.words(e)
+		b.acts.append(["Hold LMB", str(cur.get("verb", "Butcher")), true])
 	else:
 		b.acts.append(["Hold LMB", "Butcher it with a sharp flake, stone knife, scraper or hand axe", false])

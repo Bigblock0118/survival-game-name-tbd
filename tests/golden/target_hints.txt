@@ -1733,9 +1733,9 @@ trap with catch | ochre_powder	3826706244
 carcass roe deer | 	411293151
 carcass roe deer | wooden_spade	411293151
 carcass roe deer | hammerstone	411293151
-carcass roe deer | stone_hand_axe	802357574
-carcass roe deer | stone_knife	802357574
-carcass roe deer | chert_flake	802357574
+carcass roe deer | stone_hand_axe	2845187990
+carcass roe deer | stone_knife	2845187990
+carcass roe deer | chert_flake	2845187990
 carcass roe deer | fire_drill	411293151
 carcass roe deer | pyrite	411293151
 carcass roe deer | tinder_bundle	3377296984

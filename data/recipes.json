@@ -33,7 +33,7 @@
 
 	"_skill_about": "Skill from practice, per player and per kind of work (the recipe or stage tool: knap, carve, or '' = assembly by hand). Each strike or swing gives xp_per_action, each finished piece xp_per_finish. Level 0-100 = 100 x xp / (xp + half_xp). At level L: fracture chance x(1 - fracture_cut x L/100), mistake cost x(1 - mistake_cut x L/100), quality x(1 + quality_bonus x L/100). It never lifts a stage ceiling. Kept through death.",
 	"skill": {
-		"names": {"knap": "Knapping", "carve": "Carving", "chop": "Hewing", "drive": "Splitting", "scrape": "Hide work", "brush": "Hide work", "stitch": "Hide work", "flake": "Knapping", "groove": "Carving", "hew": "Hewing", "crush": "Mining", "hammer": "Metalworking", "forge": "Metalworking", "saw": "Hewing", "weave": "Weaving", "spin": "Spinning", "pottery": "Pottery", "": "Assembly"},
+		"names": {"knap": "Knapping", "carve": "Carving", "chop": "Hewing", "drive": "Splitting", "scrape": "Hide work", "brush": "Hide work", "stitch": "Hide work", "flake": "Knapping", "groove": "Carving", "hew": "Hewing", "crush": "Mining", "hammer": "Metalworking", "forge": "Metalworking", "saw": "Hewing", "weave": "Weaving", "spin": "Spinning", "pottery": "Pottery", "butcher": "Butchery", "": "Assembly"},
 		"xp_per_action": 1,
 		"xp_per_finish": 6,
 		"half_xp": 200,
