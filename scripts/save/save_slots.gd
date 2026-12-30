@@ -168,6 +168,7 @@ static func info(id: String) -> Dictionary:
 		"version": int(cf.get_value("world", "version", -1)),
 		"one_life": bool(cf.get_value("world", "one_life", false)),
 		"cheats": bool(cf.get_value("world", "cheats", false)),   # "Allow debug / cheats" (Cheats)
+		"season_days": int(cf.get_value("world", "season_days", SeasonLength.usual())),
 		"ended": bool(cf.get_value("world", "ended", false)),
 		"ended_cause": str(cf.get_value("world", "ended_cause", "")),
 		"ended_who": str(cf.get_value("world", "ended_who", "")),
@@ -196,10 +197,12 @@ static func latest() -> Dictionary:
 static func describe(w: Dictionary) -> String:
 	var parts := PackedStringArray()
 	if float(w["hours"]) >= 0.0:
-		parts.append(date_text(float(w["hours"])))
+		parts.append(date_text(float(w["hours"]), int(w["season_days"])))
 	parts.append("played " + played_text(float(w["play_s"])))
 	if int(w["played"]) > 0:
 		parts.append("last played " + time_text(int(w["played"])))
+	if int(w["season_days"]) != SeasonLength.usual():
+		parts.insert(0, "%d-day seasons" % int(w["season_days"]))
 	if bool(w["one_life"]):
 		parts.insert(0, "one life")
 	var line := " · ".join(parts)
@@ -226,13 +229,19 @@ static func ended_text(w: Dictionary) -> String:
 	if cause != "":
 		line += " of " + PlayerSurvival.cause_text(cause)
 	if float(w.get("ended_hours", -1.0)) >= 0.0:
-		line += " on " + date_text(float(w["ended_hours"]))
+		line += " on " + date_text(float(w["ended_hours"]), int(w["season_days"]))
 	return line + ". It can't be played again, only looked around."
 
 
-## "Day 12 (early spring, year 1)": the HUD clock's day and the season.
-static func date_text(hours: float) -> String:
-	return "Day %d (%s, year %d)" % [int(hours / 24.0) + 1, Calendar.month_name(hours).to_lower(), Calendar.year(hours)]
+## "Day 12 (early spring, year 1)": the HUD clock's day and the season, by the
+## calendar of a world with seasons of `season_days` (0: the one in use).
+static func date_text(hours: float, season_days := 0) -> String:
+	var was := SeasonLength.current()
+	if season_days > 0:
+		Calendar.set_season_days(season_days)
+	var line := "Day %d (%s, year %d)" % [int(hours / 24.0) + 1, Calendar.month_name(hours).to_lower(), Calendar.year(hours)]
+	Calendar.set_season_days(was)
+	return line
 
 
 static func played_text(s: float) -> String:
@@ -249,7 +258,8 @@ static func _utc_offset_s() -> int:
 # --- changes --------------------------------------------------------------------
 
 ## A new world folder with its world.cfg; returns its info.
-static func create(world_name: String, world_seed: int, one_life := false, cheats := false) -> Dictionary:
+static func create(world_name: String, world_seed: int, one_life := false, cheats := false,
+		season_days := 0) -> Dictionary:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(root()))
 	var base := _slug(world_name)
 	var id := base
@@ -260,7 +270,8 @@ static func create(world_name: String, world_seed: int, one_life := false, cheat
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_of(id)))
 	var now := int(Time.get_unix_time_from_system())
 	_write(id, {"name": clean_name(world_name), "seed": world_seed, "created": now, "played": now,
-		"play_s": 0.0, "hours": -1.0, "version": SaveSystem.VERSION, "one_life": one_life, "cheats": cheats})
+		"play_s": 0.0, "hours": -1.0, "version": SaveSystem.VERSION, "one_life": one_life, "cheats": cheats,
+		"season_days": season_days if season_days > 0 else SeasonLength.usual()})
 	return info(id)
 
 
@@ -304,7 +315,7 @@ static func mark_ended(id: String, rec: Dictionary) -> void:
 ## doesn't lose the others).
 static func _record(w: Dictionary) -> Dictionary:
 	var d := {}
-	for k in ["name", "seed", "created", "played", "play_s", "hours", "version", "one_life", "cheats"]:
+	for k: String in ["name", "seed", "created", "played", "play_s", "hours", "version", "one_life", "cheats", "season_days"]:
 		d[k] = w[k]
 	if bool(w.get("ended", false)):
 		for k in ["ended", "ended_cause", "ended_who", "ended_hours"]:

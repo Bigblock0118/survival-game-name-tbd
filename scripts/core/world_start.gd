@@ -41,6 +41,7 @@ static func world(m: Node, launch: Dictionary) -> void:
 	# Only the regions around the start are made now; the rest are made as
 	# players come near (world generation phase 2, regions on demand).
 	m.world_id = str(SaveSlots.launch().get("world", ""))
+	SeasonLength.apply(SeasonLength.of_world(m.world_id))   # before anything reads the date
 	LoadProgress.stage("land")
 	# A game that joins a host throws this world away when the host's arrives
 	# (`SaveSystem.apply_snapshot` makes it again from the host's seed): it

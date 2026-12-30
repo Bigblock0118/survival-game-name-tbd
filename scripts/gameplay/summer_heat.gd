@@ -20,6 +20,9 @@ extends RefCounted
 static func cfg() -> Dictionary:
 	return GameData.climate("summer_heat")
 
+## Engine meta with the kept averages (`_memo`).
+const DRY_META := "summer_dry_memo"
+
 
 ## A cheap place for these lookups (no ground lookups): where the fronts are
 ## (cloud), the latitude (day length, air) and how high up it is (cooler air).
@@ -101,9 +104,9 @@ static func dry_over_at(where: Dictionary, in_sun: bool, from_h: float, to_h: fl
 
 ## The kept averages (Engine metadata, as GameData keeps shared tables).
 static func _memo() -> Dictionary:
-	if not Engine.has_meta("summer_dry_memo"):
-		Engine.set_meta("summer_dry_memo", {})
-	return Engine.get_meta("summer_dry_memo")
+	if not Engine.has_meta(DRY_META):
+		Engine.set_meta(DRY_META, {})
+	return Engine.get_meta(DRY_META)
 
 
 # --- body heat running hot ---------------------------------------------------------

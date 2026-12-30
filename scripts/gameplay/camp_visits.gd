@@ -76,7 +76,7 @@ static func short(a: GameAuthority, rec: Dictionary) -> bool:
 		return true
 	var goal := float(SettlementGrowth.cfg().get("supply_goal_h", 12.0)) * float(cfg().get("short_share", 0.5))
 	return Calendar.season(a.clock.hours) == "winter" and float(rec.get("supplied_h", 0.0)) < goal \
-		and Calendar.day_of_season(a.clock.hours) >= int(cfg().get("from_day", 5))
+		and Calendar.day_of_season(a.clock.hours) >= int(Calendar.year_day(float(cfg().get("from_day", 5))))
 
 
 ## They have eaten what they had: a camp that sends someone holds little food,

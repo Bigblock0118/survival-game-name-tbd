@@ -11,10 +11,43 @@ extends RefCounted
 ## hour 0 (00:00 on day 1) is `start_day` days into spring.
 ## `lat` arguments are degrees north of the start band (Climate.latitude_at);
 ## 0 is today's temperate climate.
+##
+## A world may have shorter seasons (SeasonLength; question 116501). Then
+## cfg() is a copy of the data with the season's length and the year's dates
+## moved to it, and other dates written for the usual length go through
+## `year_day`.
+
+## Engine meta holding this world's calendar while it isn't the data's (a
+## static var could be re-initialised).
+const META := "world_calendar"
+## The days of the year in "calendar" that move with the season's length.
+const YEAR_DATES: Array[String] = ["start_day", "longest_day"]
 
 
 static func cfg() -> Dictionary:
+	if Engine.has_meta(META):
+		return Engine.get_meta(META)
 	return GameData.climate("calendar")
+
+
+## Give the calendar seasons of `days` game days (0: the data's).
+static func set_season_days(days: int) -> void:
+	if Engine.has_meta(META):
+		Engine.remove_meta(META)
+	var base := GameData.climate("calendar")
+	if days <= 0 or days == int(base["season_days"]):
+		return
+	var c := base.duplicate()
+	c["season_days"] = days
+	for key in YEAR_DATES:
+		c[key] = float(base[key]) * float(days) / float(base["season_days"])
+	Engine.set_meta(META, c)
+
+
+## A day of the year, or a stretch of it, written in data/*.json for the
+## usual season length, moved to this world's.
+static func year_day(day: float) -> float:
+	return day * season_days() / float(GameData.climate("calendar")["season_days"])
 
 
 static func season_days() -> float:

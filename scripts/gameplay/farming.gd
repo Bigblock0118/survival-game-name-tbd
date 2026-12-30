@@ -455,7 +455,7 @@ static func overwinter_growth(a: GameAuthority, e: Dictionary, g: float, dg: flo
 			e["wintering"] = true
 		return clampf(cap - g, 0.0, dg) if bool(e.get("wintering", false)) or g + dg > cap else dg
 	if bool(e.get("wintering", false)):
-		return grow_dt / maxf(1.0, float(oc.get("spring_days", 28.0)) * 24.0) * (1.0 - cap) * fit
+		return grow_dt / maxf(1.0, Calendar.year_day(float(oc.get("spring_days", 28.0))) * 24.0) * (1.0 - cap) * fit
 	return dg
 
 

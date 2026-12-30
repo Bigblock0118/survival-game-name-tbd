@@ -23,7 +23,7 @@ static func state(hours: float, lat := 0.0) -> Vector4:
 	if Climate.is_fixed():
 		return Vector4.ZERO
 	var c := cfg()
-	var shift_h := lat * float(c["lat_days_per_deg"]) * 24.0
+	var shift_h := lat * Calendar.year_day(float(c["lat_days_per_deg"])) * 24.0
 	var autumn := _autumn(hours + shift_h)
 	var bare := _bare(hours - shift_h)
 	return Vector4(autumn, bare, _dry(hours + shift_h * 0.5), _fresh(hours - shift_h))

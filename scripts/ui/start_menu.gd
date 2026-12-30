@@ -32,6 +32,8 @@ var _older := ""           # the world whose older saves are listed
 var host_on := false
 ## "One life only" on New game (OneLife; Block, question 1062).
 var one_life_on := false
+## The season length picked on New game (SeasonLength), in game days.
+var season_days := 0
 ## "Allow debug / cheats" on New game (Cheats).
 var cheats_on := false
 var host_name := "Player"
@@ -374,6 +376,7 @@ func _new_page() -> void:
 	name_edit.max_length = SaveSlots.NAME_MAX
 	var note := _note("Day 1, early spring. You start near a stream with nothing. Each world is new and saves on its own.")
 	note.name = "Note"
+	_season_row()
 	# One life only (Block, question 1062): the first death ends the world.
 	one_life_on = false
 	var ol := CheckButton.new()
@@ -390,11 +393,34 @@ func _new_page() -> void:
 	_box.add_child(ch)
 	_host_rows()
 	var row := _row()
-	var go := _button("Start", func(): new_game(name_edit.text, one_life_on, cheats_on), row)
+	var go := _button("Start", func(): new_game(name_edit.text, one_life_on, cheats_on, season_days), row)
 	go.name = "Start"
 	name_edit.text_submitted.connect(func(_t): go.pressed.emit())
 	_button("Back", func(): show_page("main"), row)
 	_focus_later(name_edit)
+
+
+## 28-day seasons or 14, fixed for the world (SeasonLength).
+func _season_row() -> void:
+	season_days = SeasonLength.usual()
+	var row := _row()
+	row.name = "Seasons"
+	var label := Label.new()
+	label.text = "Season length"
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	var group := ButtonGroup.new()
+	var note := _note(SeasonLength.first_winter_line(season_days))
+	note.name = "SeasonNote"
+	for days in SeasonLength.choices():
+		var b := _button("%d days" % days, func():
+			season_days = days
+			note.text = SeasonLength.first_winter_line(days), row)
+		b.name = "Days%d" % days
+		b.custom_minimum_size = Vector2(130, 0)
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = days == season_days
 
 
 func _load_page() -> void:
@@ -567,8 +593,8 @@ func _join_page() -> void:
 # --- starting the game ----------------------------------------------------------
 
 ## New game: a world folder of its own, played from a new world.
-func new_game(world_name: String, one_life := false, cheats := false) -> void:
-	var w := SaveSlots.create(world_name, SaveSlots.random_seed(), one_life, cheats)
+func new_game(world_name: String, one_life := false, cheats := false, days := 0) -> void:
+	var w := SaveSlots.create(world_name, SaveSlots.random_seed(), one_life, cheats, days)
 	_start({"world": w["id"], "load": "", "seed": int(w["seed"]), "one_life": one_life})
 
 
@@ -633,7 +659,7 @@ static func loading_words(l: Dictionary) -> Array:
 		return [str(w["name"]), "A new world, early spring, day 1"]
 	var line := "played " + SaveSlots.played_text(float(w["play_s"]))
 	if float(w["hours"]) >= 0.0:
-		line = SaveSlots.date_text(float(w["hours"])) + " · " + line
+		line = SaveSlots.date_text(float(w["hours"]), int(w["season_days"])) + " · " + line
 	return [str(w["name"]), line]
 
 
