@@ -52,6 +52,7 @@ static func _list() -> Array:
 		Settlements,
 		Bandits,
 		Traders,
+		AutumnGathering,
 		ShellfishFarms,
 		Seines,
 		Remains,

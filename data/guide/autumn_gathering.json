@@ -1,0 +1,21 @@
+{
+	"_about": "Field guide page for the autumn gathering (AutumnGathering; Block, 2026-12-29).",
+	"chapters": [
+		{
+			"id": "start",
+			"entries": [
+				{
+					"id": "autumn_gathering",
+					"title": "The autumn gathering",
+					"text": [
+						"Once a year, in the middle of autumn, people from several camps meet at one place for three days. It is a long way from where you started, {m:800} or more, and a tall standing stone marks it all year.",
+						"[b]How you know.[/b] Two days before it opens a dark column of smoke rises there, taller than any camp's and seen from about {m:2000}. The {entry:people|camp people} will tell you the gathering fire is lit, and which way it lies.",
+						"[b]What they bring.[/b] Winter goods, far more of them than any one camp holds: furs and leather, dried and smoked food, salt, seed grain and peas, cordage, flint and obsidian. They ask only what a thing is worth, where a camp asks a little more. They have plenty of food and hides already, so they value most what they lack, such as {entry:pottery|pots}, tools, cloth and metal. Once copper is known the trader comes too.",
+						"[b]News.[/b] Bring a bark {entry:maps|map} and the elder will scratch the camps onto it.",
+						"[b]If you miss it[/b] nothing is lost: they meet again next autumn."
+					]
+				}
+			]
+		}
+	]
+}
