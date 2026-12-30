@@ -11,7 +11,7 @@ From pull request 1337 ([deer and boar in the fields](../design/crop-raiders.md)
       **As built until a playtest (Block's rule, 2026-12-24).**
 
 133703. **How much do a fire and a brush fence help?**
-      Built: a lit fire within 10 m leaves a quarter of the raids, a closed brush fence about a third.
+      Built: a lit fire within 10 m leaves a quarter of the raids, a closed brush fence about a third, and the one that comes pushes through brush for two game hours.
       **As built until a playtest (Block's rule, 2026-12-24).**
 
 133704. **How near does someone or a dog have to be?**

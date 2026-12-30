@@ -300,8 +300,14 @@ static func _next(a: GameAuthority, at: Vector3, d: Vector2i, brush: bool) -> Va
 
 # --- seen coming ------------------------------------------------------------------
 
+## Does this animal push through a brush fence now?
+static func pushing(a: GameAuthority, e: Dictionary) -> bool:
+	return e.has("pushes") and a.clock.hours < float(e["pushes"])
+
+
 ## The animal steps out some way toward the trees and walks to the plot. This one
-## came in spite of any brush fence, so it pushes through it, in and out again.
+## came in spite of any brush fence, so it pushes through it, in and out again,
+## for pushes_h; after that a brush fence turns it like any other.
 static func _come_out(a: GameAuthority, sp: String, plot: Dictionary, trees: Vector3) -> void:
 	if not a.wildlife:
 		return
@@ -317,7 +323,7 @@ static func _come_out(a: GameAuthority, sp: String, plot: Dictionary, trees: Vec
 	if at.distance_to(pos) < 8.0:
 		return
 	var e := Animals.make(sp, at)
-	e["pushes"] = true
+	e["pushes"] = a.clock.hours + float(cfg()["pushes_h"])
 	Animals.add_wild(a, e, way)
 	e["goal"] = WalkIns.go(a, e, plot, "crop")
 	e["state"] = "walk"
