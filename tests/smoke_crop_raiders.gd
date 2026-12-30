@@ -199,6 +199,15 @@ static func _nights(t, a: GameAuthority, s: Vector3i, cfg: Dictionary) -> void:
 	t.check(_hurt(a, plots) in range(2, 5), "nine nights away cost no more than two raids (%d plots)" % _hurt(a, plots))
 
 	plots = _field(a, s, 2, "pea", 0.6)
+	for e: Dictionary in plots.slice(1):
+		a.entities.remove(int(e["id"]))
+	var spot := Farming.plot_under(plots[1])
+	a.world.set_block(spot.x, spot.y, spot.z, BlockRegistry.id("dirt"))
+	for n in 30:   # the plots an earlier night rooted up are nothing to eat
+		CropRaiders._night(a, plots, a.clock.hours - 24.0 * (n + 40))
+	t.check(CropDamage.turned(a, spot).is_empty(), "a later night doesn't root up a crop that is already gone")
+
+	plots = _field(a, s, 2, "pea", 0.6)
 	_ring(a, s, 4, "pen_hurdle")
 	a.clock.hours += 24.0 * 4
 	CropRaiders.step(a, plots[0])
@@ -240,6 +249,7 @@ static func _walks_in(t, a: GameAuthority, s: Vector3i, cfg: Dictionary) -> void
 	t.check(AnimalFar.parts_m(seen, e, false) >= float(CropRaiders.cfg()["seen_m"]) and AnimalFar.parts_m(grazing, {"id": 9}, false) == AnimalFar.FAR_M,
 		"a raider keeps its moving parts as far off as raids are walked in, other animals to 30 m")
 	t.check(AnimalFar.parts_m(seen, {"id": 9}, false) == AnimalFar.WATCHED_M, "and on its way back to the trees")
+	t.check(AnimalFar.parts_m(seen, e, true) < AnimalFar.WATCHED_M, "with some metres between losing them and getting them back")
 	seen.free()
 	grazing.free()
 	var secs := GameClock.REAL_SECONDS_PER_DAY / 24.0
@@ -251,25 +261,14 @@ static func _walks_in(t, a: GameAuthority, s: Vector3i, cfg: Dictionary) -> void
 	WalkIns.step(a, e)
 	a.clock.hours += (float(cfg["eat_s"]) + 0.5) / secs
 	WalkIns.step(a, e)
-	var body := AnimalModels.build(e)
-	t.check(body != null, "a deer has its model")
-	var rigs := [body] if body is AnimalRig else body.find_children("*", "AnimalRig", true, false)
-	if not rigs.is_empty():
-		var rig := rigs[0] as AnimalRig
-		var high := rig.head.position.y
-		rig.feeding = true
-		for i in 20:
-			FeedPose.apply(rig, 0.05)
-		t.check(rig.head.position.y < high - 0.1, "its head goes down to eat (%.2f to %.2f m)" % [high, rig.head.position.y])
-		rig.feeding = false
-		for i in 20:
-			FeedPose.apply(rig, 0.05)
-		t.check(absf(rig.head.position.y - high) < 0.001, "and comes up again")
-	body.free()
+	_head_down(t, e)
+	_head_down(t, Animals.make("boar", at))
 	t.check(p.has("browsed") and CropRaiders.visits(plots, CropRaiders.night_of(a.clock.hours)) == 1, "it eats when it gets there, and that counts for the night")
 	_ring(a, s, 4, "drive_fence")
 	t.check(CropRaiders.pick(a, e, 0.0).is_empty(), "it doesn't set out for a field with a fence round it")
+	_through_brush(t, a, s, plots[0])
 	_ring(a, s, 4, "")
+	_dares(t, a, s, cfg)
 	a.wildlife = true
 	a.clock.hours = floorf(a.clock.hours / 24.0) * 24.0 + 43.0
 	plots = _field(a, s, 2, "pea", 0.6)
@@ -287,3 +286,64 @@ static func _walks_in(t, a: GameAuthority, s: Vector3i, cfg: Dictionary) -> void
 	for x: Dictionary in came:
 		a.entities.remove(int(x["id"]))
 	a.wildlife = false
+
+
+## Its head goes down over the crop and comes up again, with a neck or without.
+static func _head_down(t, e: Dictionary) -> void:
+	var body := AnimalModels.build(e)
+	t.check(body != null, "a %s has its model" % e["species"])
+	var rigs := [body] if body is AnimalRig else body.find_children("*", "AnimalRig", true, false)
+	if not rigs.is_empty():
+		var rig := rigs[0] as AnimalRig
+		var high := rig.head.position.y
+		rig.feeding = true
+		for i in 20:
+			FeedPose.apply(rig, 0.05)
+		t.check(rig.head.position.y < high - 0.1, "a %s lowers its head to eat (%.2f to %.2f m)" % [e["species"], high, rig.head.position.y])
+		rig.feeding = false
+		for i in 20:
+			FeedPose.apply(rig, 0.05)
+		t.check(absf(rig.head.position.y - high) < 0.001, "and comes up again")
+	body.free()
+
+
+## One that comes in spite of a brush fence pushes through it; others don't, and
+## a hurdle stops it too.
+static func _through_brush(t, a: GameAuthority, s: Vector3i, plot: Dictionary) -> void:
+	var at := Vector3(s) + Vector3(5.5, 1, 0.5)
+	var e := Animals.make("boar", at)
+	var v := Vector3(-1, 0, 0)
+	t.check(Animals._step_spot(a, e, at, v) == null, "a brush fence turns a boar")
+	e["pushes"] = true
+	t.check(Animals._step_spot(a, e, at, v) != null, "one bent on the field pushes through it")
+	var had := a.wildlife
+	a.wildlife = true
+	CropRaiders._come_out(a, "boar", plot, plot["pos"] + Vector3(-20, 0, 0))
+	a.wildlife = had
+	var came: Array = a.entities.typed_shared("animal").filter(func(x: Dictionary) -> bool: return x.has("pushes"))
+	t.check(came.size() == 1 and (came[0]["pos"] as Vector3).distance_to(plot["pos"]) >= 8.0, "with someone watching it comes out beyond the brush")
+	for x: Dictionary in came:
+		a.entities.remove(int(x["id"]))
+	_ring(a, s, 4, "")
+	_ring(a, s, 4, "pen_hurdle")
+	t.check(Animals._step_spot(a, e, at, v) == null, "a hurdle stops it")
+	_ring(a, s, 4, "")
+	_ring(a, s, 4, "drive_fence")
+
+
+## A live one near by dares as seldom as one nobody sees: by a fire, far from
+## the trees.
+static func _dares(t, a: GameAuthority, s: Vector3i, cfg: Dictionary) -> void:
+	_field(a, s, 2, "pea", 0.6)
+	var e := Animals.make("roe_deer", Vector3(s) + Vector3(5.5, 1, 0.5))
+	var roll := float(cfg["walk_chance"]) * 0.6
+	t.check(not CropRaiders.pick(a, e, roll).is_empty(), "a deer near by turns to an open field")
+	var fire := Fires.make_fire(Vector3(s) + Vector3(-3.5, 1, 0.5))
+	fire["stage"] = "fuel"
+	var id := a.entities.add(fire)
+	t.check(CropRaiders.pick(a, e, roll).is_empty(), "a lit fire keeps most away")
+	a.entities.remove(id)
+	var keep: int = cfg["cover_trees"]
+	cfg["cover_trees"] = 100000
+	t.check(CropRaiders.pick(a, e, 0.0).is_empty(), "far from any trees none dares")
+	cfg["cover_trees"] = keep

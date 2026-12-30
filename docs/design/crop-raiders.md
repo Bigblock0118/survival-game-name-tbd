@@ -12,14 +12,14 @@ Code: `CropRaiders` (which nights, what stops them), `CropDamage` (what they lea
   The plot's record waits in the block's data (`rooted`), so tilling it again gives back the strengths it had, no more and no less.
 - **One or two plots a night,** those with the fewest crops round them.
 - **A closed fence stops both:** hurdles, walls, shut doors, steep edges (`CropRaiders.fenced`, the pens' own barriers, `Husbandry.barrier`).
-  Closed only with drive fences counted, raids come about a third as often (`brush_mult`).
+  Closed only with drive fences counted, raids come about a third as often (`brush_mult`), and the one that does come pushes through the brush, in and out (`pushes` on the animal).
   It looks along four lines first, so an open field answers at once, and only on a night something comes.
   Nothing built is ever broken.
 - **Someone awake within 14 m or a dog on duty** stops them; someone asleep doesn't, and neither does having been elsewhere (`awake_h`).
 - **With a player awake within 48 m nothing is eaten unseen:** the animal steps out up to 26 m off, toward the trees, and walks in (`WalkIns`, kind "crop"), to be scared off or hunted.
   It keeps its moving legs and neck to 64 m (`AnimalFar.WATCHED_M`), where other animals are drawn stiff past 30 m, so its walk and its lowered head show from across the field.
   At the crop it stands with its head down for `eat_s` (5) seconds before anything is lost (`FeedPose`), so there is a last moment to drive it off.
-  A live deer or boar already near by may turn to the field too.
+  A live deer or boar already near by may turn to the field too, if no fence of any kind closes it, and as seldom far from the trees or by a lit fire as one nobody sees (`CropRaiders.pick`).
 - **A long absence** leaves two raids at the most (`away_max`).
 - **What you see:** the crop box and the turned earth's box say what came and when, tracks lead over the plots and to the trees (tilled soil takes prints at any time, `Footprints` "soil"), a first-time tip (`crop_raiders`) and the guide page "Deer and boar in the fields".
 - **Co-op:** the host decides; crops, blocks and prints reach the others as they always do.

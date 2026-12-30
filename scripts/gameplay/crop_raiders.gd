@@ -115,6 +115,7 @@ static func _night(a: GameAuthority, plots: Array, hour: float) -> void:
 	if visits(plots, n) > 0:
 		return
 	var luck := _roll(plots, n, 2) / float(c["night_chance"])
+	plots = plots.filter(func(p: Dictionary) -> bool: return not a.entities.get_entity(int(p["id"])).is_empty())   # not what an earlier night rooted up
 	var sum := 0.0
 	var sp := ""
 	for s: String in c["species"]:
@@ -234,6 +235,11 @@ static func near_awake(a: GameAuthority, pos: Vector3, m: float, hour: float) ->
 ## edges, or (brush) with drive fences counted too? Looks along the four compass
 ## lines first, so an open field answers at once.
 static func fenced(a: GameAuthority, pos: Vector3, brush: bool) -> bool:
+	return not shut_in(a, pos, brush).is_empty()
+
+
+## The ground columns inside the fence round here, or {} where it isn't closed.
+static func shut_in(a: GameAuthority, pos: Vector3, brush: bool) -> Dictionary:
 	var c := cfg()
 	var reach := int(c["fence_m"])
 	for d: Vector2i in PlantSpread.SIDES:
@@ -246,7 +252,7 @@ static func fenced(a: GameAuthority, pos: Vector3, brush: bool) -> bool:
 				break
 			at = q
 		if open:
-			return false
+			return {}
 	var start := Vector2i(floori(pos.x), floori(pos.z))
 	var seen := {start: true}
 	var todo: Array = [pos]
@@ -261,9 +267,9 @@ static func fenced(a: GameAuthority, pos: Vector3, brush: bool) -> bool:
 				continue
 			seen[k] = true
 			if seen.size() > int(c["fence_cells"]) or maxi(absi(k.x - start.x), absi(k.y - start.y)) >= reach:
-				return false
+				return {}
 			todo.append(q)
-	return true
+	return seen
 
 
 ## The ground a step that way, or null where a raider can't go.
@@ -276,7 +282,8 @@ static func _next(a: GameAuthority, at: Vector3, d: Vector2i, brush: bool) -> Va
 
 # --- seen coming ------------------------------------------------------------------
 
-## The animal steps out some way toward the trees and walks to the plot.
+## The animal steps out some way toward the trees and walks to the plot. This one
+## came in spite of any brush fence, so it pushes through it, in and out again.
 static func _come_out(a: GameAuthority, sp: String, plot: Dictionary, trees: Vector3) -> void:
 	if not a.wildlife:
 		return
@@ -284,27 +291,38 @@ static func _come_out(a: GameAuthority, sp: String, plot: Dictionary, trees: Vec
 	var way := Vector3(trees.x - pos.x, 0, trees.z - pos.z).normalized()
 	var at := pos
 	for i in int(cfg()["comes_m"]):
-		var q: Variant = _next(a, at, Vector2i(roundi(way.x), roundi(way.z)), true)
+		var q: Variant = _next(a, at, Vector2i(roundi(way.x), roundi(way.z)), false)
 		if q == null or (q as Vector3).distance_to(pos) > float(cfg()["comes_m"]):
 			break   # no further, also at a slant: it gives up after a while (WalkIns)
 		at = q
 	if at.distance_to(pos) < 8.0:
 		return
 	var e := Animals.make(sp, at)
+	e["pushes"] = true
 	Animals.add_wild(a, e, way)
 	e["goal"] = WalkIns.go(a, e, plot, "crop")
 	e["state"] = "walk"
 
 
-## A crop for a live deer or boar near by to walk to, or {}.
+## A crop for a live deer or boar near by to walk to, or {}. Far from the trees
+## and by a lit fire it dares as seldom as one nobody sees (_night).
 static func pick(a: GameAuthority, e: Dictionary, roll: float) -> Dictionary:
 	var c := cfg()
 	var sp := str(e["species"])
 	if not raids(sp) or not dark(a.clock.hours) or roll >= float(c["walk_chance"]):
 		return {}
+	var shut := {}   # columns behind a fence already walked round: a big field costs one look
 	for p: Dictionary in a.entities.near(e["pos"], float(c["look_m"]), "plant"):
-		if eats(sp, p) and _may(a, p) and not fenced(a, p["pos"], true):
-			return p
+		var pos: Vector3 = p["pos"]
+		if not eats(sp, p) or shut.has(Vector2i(floori(pos.x), floori(pos.z))) or not _may(a, p):
+			continue
+		var pen := shut_in(a, pos, true)
+		if pen.is_empty():
+			var odds := float(c["walk_chance"]) * float(cover(a, pos)["mult"])
+			if Fires.light_within(a.entities, pos, float(c["fire_m"])):
+				odds *= float(c["fire_mult"])
+			return p if roll < odds else {}
+		shut.merge(pen)
 	return {}
 
 
