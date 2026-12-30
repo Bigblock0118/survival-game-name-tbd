@@ -9,7 +9,7 @@ When a save's version changes, see [save versions](save-versions.md).
 - A load looks at the whole save first (`SaveCheck.refusal`, in `SaveSystem.apply_snapshot`): a missing or broken part is refused before the land, the things or the players change.
   It looks at the shape only: chunks, things with their id, kind and place, players with their place, vitals and what they carry.
   That includes each player's inventory: a list of slots that holds anything but items, or an off-hand, map or back with no slot, is refused (Block, 2026-12-28).
-- A load into the running game (F9) drops what the game remembers but never saves (`LoadReset`, from `GameAuthority.from_save`): hand lines, a wolf pack's plan, a minute of fire spread, the tide each player last saw.
+- A load into the running game (F9) drops what the game remembers but never saves (`LoadReset`, from `GameAuthority.from_save`): fishing lines that are out, a wolf pack's plan, a minute of fire spread, the tide each player last saw.
   A new authority meta that holds something about players, things or hours goes in `LoadReset.keys`, unless its own `from_save` drops it.
   `VoxelWorld.edit_count` goes up by one, so everything kept while no block changes (cellars, shelters, pens) looks again.
 - What a player carries in the computer's running time (last swing and sip, the spindle's and the wheel's last turn, a harpoon cast still drawn) starts afresh for everyone a save brings and for a player who comes back to a co-op game (`LoadReset.restart_clocks`); a new such stamp goes in there.

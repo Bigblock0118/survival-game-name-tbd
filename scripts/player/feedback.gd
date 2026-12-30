@@ -336,6 +336,11 @@ func set_work(st: Dictionary, heat_c: float) -> void:
 	SmithModels.hold(_tool_pivot, st, StoneLooks.split(_tool_id)[0], heat_c)
 
 
+## What the right hand holds hangs under this (FishingLineViews).
+func held_root() -> Node3D:
+	return _tool_pivot
+
+
 ## The drop spindle hangs lower as its thread grows (SpinCue).
 func sink_spindle(box: SpinCue) -> void:
 	box.sink(_tool_pivot, get_process_delta_time())

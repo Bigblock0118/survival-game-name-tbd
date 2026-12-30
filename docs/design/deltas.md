@@ -18,6 +18,6 @@ When a branch changes this system, it updates this file in the same pull request
 ## Birds and fish (`data/animals.json` "deltas")
 
 - Ducks, geese and otters gather `bird_mult` (2) times as many near a player there (`Deltas.gather_mult`, in `Animals._spawn_species`), and fish `fish_mult` (2) times as many.
-- Fish are `fish_mult` times as quick to a trap, a net or a hand line (`Deltas.odds`, in `WildStocks.scaled_odds`); a delta is fished out like any water.
+- Fish are `fish_mult` times as quick to a trap, a net or a line fished by hand (`Deltas.odds`, in `WildStocks.scaled_odds`); a delta is fished out like any water.
 
 Tests: `tests/smoke_deltas.gd`.

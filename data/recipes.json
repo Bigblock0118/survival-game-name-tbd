@@ -33,7 +33,7 @@
 
 	"_skill_about": "Skill from practice, per player and per kind of work (the recipe or stage tool: knap, carve, or '' = assembly by hand). Each strike or swing gives xp_per_action, each finished piece xp_per_finish. Level 0-100 = 100 x xp / (xp + half_xp). At level L: fracture chance x(1 - fracture_cut x L/100), mistake cost x(1 - mistake_cut x L/100), quality x(1 + quality_bonus x L/100). It never lifts a stage ceiling. Kept through death.",
 	"skill": {
-		"names": {"knap": "Knapping", "carve": "Carving", "chop": "Hewing", "drive": "Splitting", "scrape": "Hide work", "brush": "Hide work", "stitch": "Hide work", "flake": "Knapping", "groove": "Carving", "hew": "Hewing", "crush": "Mining", "hammer": "Metalworking", "forge": "Metalworking", "saw": "Hewing", "weave": "Weaving", "spin": "Spinning", "pottery": "Pottery", "butcher": "Butchery", "pound": "Pounding and grinding", "": "Assembly"},
+		"names": {"knap": "Knapping", "carve": "Carving", "chop": "Hewing", "drive": "Splitting", "scrape": "Hide work", "brush": "Hide work", "stitch": "Hide work", "flake": "Knapping", "groove": "Carving", "hew": "Hewing", "crush": "Mining", "hammer": "Metalworking", "forge": "Metalworking", "saw": "Hewing", "weave": "Weaving", "spin": "Spinning", "pottery": "Pottery", "butcher": "Butchery", "pound": "Pounding and grinding", "fish": "Fishing", "": "Assembly"},
 		"xp_per_action": 1,
 		"xp_per_finish": 6,
 		"half_xp": 200,
@@ -115,7 +115,7 @@
 		"improvised_digging_stick", "strike_hammerstone", "sharp_flakes", "hand_axe", "axe_head", "adze_head", "basic_digging_stick",
 		"refined_digging_stick", "club", "flail", "throwing_stick", "wooden_spear", "scraper", "snare", "box_trap", "deadfall", "fish_trap",
 		"grass_rain_cape", "grass_rain_cape_reeds", "woven_mat", "withy_pack_basket", "snare_twine", "fishing_net_twine", "beach_seine", "gorge_line_twine",
-		"fishing_net", "pit_cover", "gorge_line", "copper_hook_line", "leister", "bast_cord", "sinew_cord", "elm_bast_cord", "elm_bast_rope",
+		"fishing_net", "pit_cover", "gorge_line", "copper_hook_line", "fishing_pole", "leister", "bast_cord", "sinew_cord", "elm_bast_cord", "elm_bast_rope",
 		"linden_bast_cord", "linden_bast_rope", "scrape_hare", "scrape_wolf", "dehair_wolf", "brain_tan_hare", "brain_tan_wolf", "brain_tan_bare",
 		"scrape_beaver", "brain_tan_beaver", "thong_beaver", "scrape_otter", "brain_tan_otter", "thong_otter", "scrape_seal", "brain_tan_seal",
 		"thong_seal", "scrape_fox", "brain_tan_fox", "thong_fox", "scrape_lynx", "brain_tan_lynx", "thong_lynx", "scrape_badger", "brain_tan_badger",

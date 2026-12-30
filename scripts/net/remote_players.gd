@@ -151,7 +151,7 @@ func _body_yaw(p: Dictionary) -> float:
 ## Which motion kind each acted call is (ActionMotions.KINDS).
 const KIND_OF := {"request_swing": "swing", "request_scoop": "scoop", "request_place": "place",
 	"request_throw": "throw", "request_thrust": "swing", "request_craft_strike": "swing", "request_craft_weave": "gather", "request_take_up": "gather",
-	"request_map_stroke": "map", "request_map_touch": "map", "request_spin": "spin", "request_wheel_spin": "turn", "request_grind": "grind", "request_hold_e": "gather", "request_haul_line": "haul", "request_eat": "eat", "request_drink": "drink"}
+	"request_map_stroke": "map", "request_map_touch": "map", "request_spin": "spin", "request_wheel_spin": "turn", "request_grind": "grind", "request_hold_e": "gather", "request_fish": "gather", "request_haul_line": "haul", "request_eat": "eat", "request_drink": "drink"}
 ## How long a remote motion plays (their cooldown isn't sent): seconds,
 ## stretched to the motion's own limits.
 const REMOTE_S := 0.6
@@ -183,6 +183,12 @@ static func _layer(s: Dictionary) -> int:
 ## The right hand's holder under the elbow (PlayerModel's rig).
 static func _hand(root: Node3D) -> Node3D:
 	return root.get_node_or_null("PlayerModel/hips/torso/shoulder_r/elbow_r/held")
+
+
+## The right hand of another player's body, or null (FishingLineViews).
+func hand_of(pid: int) -> Node3D:
+	var s: Dictionary = _shown.get(pid, {})
+	return null if s.is_empty() else _hand(s["node"])
 
 
 func _set_held(root: Node3D, item_id: String, pigment: String) -> void:

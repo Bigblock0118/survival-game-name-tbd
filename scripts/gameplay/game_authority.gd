@@ -650,6 +650,15 @@ func request_haul_line(pid: int) -> Dictionary:
 	return HarpoonLines.haul(self, pid)
 
 
+## Fish with a line: "throw" along `dir` drawn back `power`, "strike", "pull",
+## "give" or "in" (LineFishing; Block, 2026-12-29).
+func request_fish(pid: int, what: String, dir: Vector3, power: float) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	var full := _hands_full(pid) if what == "throw" else {}
+	return full if not full.is_empty() else LineFishing.act(self, pid, what, dir, power)
+
+
 ## Collect a loose cell by hand, whatever is selected (hold E).
 func request_scoop(pid: int, target: Dictionary) -> Dictionary:
 	var full := _hands_full(pid)
@@ -785,12 +794,10 @@ func tick(delta: float) -> void:
 	t = FrameTimes.lap("tick: curing, fire spread, trails", t)
 	survive_now(SURVIVE_BUDGET_US)
 	t = FrameTimes.lap("tick: survival (every game minute)", t)
-	var hand_lines_down := has_meta(HandLines.META) and not (get_meta(HandLines.META) as Dictionary).is_empty()
+	LineFishing.step_all(self, delta)   # lines thrown from the bank or let down from a canoe
 	for pid in players:
 		if players[pid].has("news"):
 			Ownership.deliver(self, pid)   # co-op: what others did to their things while away (Q530)
-		if hand_lines_down:
-			HandLines.step(self, pid)   # a hand line down from a canoe (question 4955)
 	_unload_accum += delta
 	if _unload_accum >= UNLOAD_INTERVAL:
 		_unload_accum = 0.0
