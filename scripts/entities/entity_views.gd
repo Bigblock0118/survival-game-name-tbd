@@ -1183,10 +1183,11 @@ func _scatter_model_xf(e: Dictionary, pair: Array[String]) -> Transform3D:
 	if e["type"] == "plant":
 		ms = 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
 		hs = _one_look_height(e, clock.hours if clock != null else GameClock.START_HOUR)
-	var b := Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms * hs, ms))
+	var stand := SeedCast.stand(e)   # a crop with gaps stands over the patches that were sown
+	var b := Basis(Vector3.UP, yaw).scaled(Vector3(ms * float(stand[1]), ms * hs, ms * float(stand[1])))
 	if e.has("wall"):
 		b = PlantPlacement.wall_basis(e) * b
-	var at := p
+	var at := p + (stand[0] as Vector3)
 	if e["type"] == "item":
 		var md := BlockTextures.model("item." + str(e.get("item", "")))
 		var look := GroundLook.variant(ItemDefs.look_id(e), int(e.get("id", 0)))   # a flint nodule, an obsidian hand axe (StoneLooks); a cobble's egg twin

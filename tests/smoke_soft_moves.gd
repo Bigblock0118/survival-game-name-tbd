@@ -43,7 +43,7 @@ static func _listed(t) -> PackedStringArray:
 	for rid in all:
 		if HandMoves.craft(rid).is_empty():
 			missing.append(rid)
-	t.check(missing.is_empty() and all.size() == 71, "all 71 soft crafts are worked by hand (%d, missing: %s)" % [all.size(), ", ".join(missing)])
+	t.check(missing.is_empty() and all.size() == 75, "all 75 soft crafts are worked by hand (%d, missing: %s)" % [all.size(), ", ".join(missing)])
 	return all
 
 

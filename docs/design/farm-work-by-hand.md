@@ -1,0 +1,66 @@
+# Farm and herd work by hand
+
+First draft (pull request FHNUM), the fourth of the systems in [hand work beyond crafting](../roadmap/hand-work.md).
+Block asked for it on a card (2026-12-29: "Sow, bind sheaves, milk and pluck by hand", after crop raiding) and picked "Build it as planned" for the short spec the same day.
+
+## What the player does
+
+| Work | Hold | What the player sees |
+|---|---|---|
+| Sowing | right click with seed, sweeping over plot after plot | the seed lies on each patch cast; what is bare shows, with a gold mark |
+| Binding a sheaf | the hand moves of any craft laid on the ground: gather, then tie | ears come together, a twist of straw goes round |
+| Milking | right click with a water container, let go at the mark, go on | the bar fills to its mark; milk squirts in |
+| Plucking wool | E, sweeping over the pale tufts | tufts come away and the short dark coat shows |
+
+What they give is what they always gave when done well.
+Tilling, watering, feeding and eggs are as they were.
+
+## Sowing (`SeedCast`)
+
+- A plot has four patches.
+  The first cast takes the plot's seed out of the stack and sets the crop growing (`Farming.sow`); the rest of the plot costs nothing more.
+- The crop keeps the patches cast in `cast` and when in `cast_h`; a crop without them (an older save, a wild stand) counts as even.
+- A bare patch can be filled for 24 hours with the same seed.
+  At harvest the yield is multiplied by `lerp(thin, 1, share sown)`: four fifths with one patch of four.
+- Until the crop is `sprout` (6%) grown it is only seed on the soil (`SeedViews`, one MultiMesh); after that a crop with gaps is drawn over the patches that were sown (`SeedCast.stand`).
+
+## Sheaves (`Sheaves`)
+
+- Eight ears of einkorn, barley, emmer or domestic barley; the tie is a twist of their own straw, so it costs nothing (Claude's reading of the spec, so nothing is lost or gained).
+- An item's `stand_dry` block says what it dries into and after how many dry hours (48).
+  It dries lying or standing on the ground in the curing pass, by `Weather.dry_share`; an hour of rain undoes half an hour.
+  Hours done are kept on the stack in `cure`, as for fibre, so stacks average them.
+- A green sheaf is as much work to thresh as eight loose ears, a dry one a third less, and both give eight threshed ears and eight straw.
+- The least improved seed line that went in is kept (`Domestication`).
+
+## Milking (`HandMilking`)
+
+- The player's `milking` keeps the animal, when the hand closed and how much is in so far.
+  The host times the squeeze, so a client can't claim a good one.
+- Let go within `window_s` of `mark_s`: an eighth of a full udder, two or three with practice.
+  Off the mark: nothing comes, nothing is lost, the animal frets.
+
+## Wool (`WoolPluck`, `WoolTufts`)
+
+- Sixteen tufts in the sheep's own frame, six a flank and four along the back.
+  Only those facing the player can be reached.
+- The sheep keeps `moult` while its wool is loose and the tufts plucked in `tufts`; both are part of its look, so everyone sees the same.
+- Every fourth tuft gives a handful, so a whole fleece gives the four it always did.
+  What is left when the season ends falls out in the pasture.
+
+## Nervous animals (`HerdCalm`)
+
+- Hands on an animal hold it still for a moment.
+- A squeeze off the mark or a tug at bare skin adds 1 to its fret; past its patience it steps 3 m away and won't be touched for a few minutes of game time.
+- Tame, well fed animals and a practised hand allow more.
+
+## Input and co-op
+
+- `FarmHands` (one per player) turns the held buttons into `GameAuthority.request_farm_work(pid, what, target)` with "sow", "squeeze", "let_go" or "pluck"; `ReplicaAuthority` forwards it.
+- Farm work and herd work are two skills (`data/recipes.json`), practised as other skills are (`HandMoves.pace`).
+- Other players see the motions "sow", "milk" and "pluck".
+- No save format change: crops, animals and players only gain keys.
+
+Numbers: `data/soil.json` "farming" "cast"; `data/animals.json` "husbandry" "milk" "squeeze", "wool" and "calm"; `data/items/sheaves.json`; questions FHNUM01 to FHNUM05 in `docs/questions/qFHNUM00-farm-work-numbers.md`.
+Guide pages and tips: `data/guide/farm_work.json`, `data/tips/farm_work.json`.
+Checks: `tests/smoke_farm_work.gd`.

@@ -127,7 +127,7 @@ static func use(a: GameAuthority, pid: int, addr: String, target: Dictionary) ->
 		return a._fail(pid, "Too far away.")
 	if is_tilled(s):
 		if sows(item) != "":
-			return sow(a, pid, addr, b)
+			return SeedCast.stroke(a, pid, target, false)   # one patch (held, FarmHands sweeps: Block, 2026-12-29)
 		if is_fertilizer(item):
 			return fertilize(a, pid, addr, b)
 		if WaterContainers.holds_water(item):
@@ -490,7 +490,7 @@ static func harvest(a: GameAuthority, pid: int, id: int, e: Dictionary, quiet :=
 	var fit := mean_fit(e)
 	var sown_line := Domestication.line_of(e)
 	var dom := Domestication.next_harvest(sp, sown_line, fit)
-	var mult := lerpf(float(cfg().get("yield_low", 0.5)), float(cfg().get("yield_high", 1.5)), fit) * Domestication.yield_mult(sp, sown_line)
+	var mult := lerpf(float(cfg().get("yield_low", 0.5)), float(cfg().get("yield_high", 1.5)), fit) * Domestication.yield_mult(sp, sown_line) * SeedCast.yield_mult(e)
 	var got := PackedStringArray()
 	var all: Array = []
 	var keep := Reaping.keep(sp, str(a.held_tool(pid)[0]), sown_line)
@@ -554,7 +554,9 @@ static func hint(a: GameAuthority, item: String, target: Dictionary) -> Array:
 		return ["RMB", "Till the ground into a plot (%d%%)" % roundi(done * 100.0), true]
 	var crop: bool = target.get("kind", "") == "entity"
 	if sows(item) != "":
-		return ["RMB", "Sow the %s here" % name if not crop else "Something is already growing here", not crop]
+		if not SeedCast.open(a, b, item).is_empty():
+			return ["Hold RMB", "Cast the %s over the bare patches" % name if crop else "Sow the %s: sweep over the plot, and on to the next" % name, true]
+		return ["RMB", "This plot is sown" if SeedCast.unsprouted(SeedCast.crop_at(a, b)) else "Something is already growing here", false]
 	if is_fertilizer(item):
 		return ["RMB", "Work the %s into the plot" % name, true]
 	if WaterContainers.holds_water(item):
@@ -570,7 +572,7 @@ static func crop_info(a: GameAuthority, e: Dictionary) -> String:
 	var t := "Sown in a plot, %d%% grown. %s" % [roundi(100.0 * minf(1.0, float(e.get("g", 0.0)))), reading(a, plot_under(e), e["species"])]
 	if bool(e.get("wintering", false)) and float(e.get("g", 0.0)) < 1.0:
 		t += " A green tuft: it waits out the winter and ripens early next summer."
-	t += Domestication.crop_note(e) + CropDamage.crop_note(a, e)
+	t += Domestication.crop_note(e) + SeedCast.crop_note(a, e) + CropDamage.crop_note(a, e)
 	return t
 
 

@@ -992,6 +992,7 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 		st["sealed"] = true
 	for f in e.get("flags", []):
 		st[str(f)] = true
+	Sheaves.keep_line(st, [e.get("src", {})] + _taken_stacks(e))
 	if int(e.get("seams", 0)) > 0:
 		st["seams"] = int(e["seams"])   # weak seams in a coil-built pot (Coiling, Pottery)
 	PoorBatch.mark(e, st, a.skill_level(pid, kind))

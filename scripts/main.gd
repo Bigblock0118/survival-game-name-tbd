@@ -1399,6 +1399,7 @@ func _update_lighting(delta: float) -> void:
 ## pass, 2026-12-19). The rest of the HUD follows every frame.
 const HUD_SLOW_S := 0.2
 var _hud_slow_t := 0.0
+var milk_cue := MilkCue.new()
 var spin_cue := SpinCue.new()
 var fish_cue := FishCue.new()
 ## The hints and the step card are worked out on the frame after the meters,
@@ -1449,7 +1450,8 @@ func _update_hud(slow := true, hinting := true) -> void:
 		info = HandMoveHints.hands(player.hand_join.piece)
 	var spinning := _spinning()
 	fish_cue.step(authority, local_pid, player.fishing.power(), get_process_delta_time())
-	hud.target_bottom = hud.target_bottom or fish_cue.on()
+	milk_cue.step(authority, local_pid, player.target, player.farm.squeezed, get_process_delta_time())
+	hud.target_bottom = hud.target_bottom or fish_cue.on() or milk_cue.on() or player.target.has(FarmHands.TUFT)
 	if craft_picker.visible:
 		info = ["", "", []]   # the pick list stands in for the crosshair box
 	elif bool(v.get("asleep", false)):
@@ -1458,12 +1460,16 @@ func _update_hud(slow := true, hinting := true) -> void:
 		info = spin_cue.box()
 	elif fish_cue.on():
 		info = fish_cue.box()
+	elif milk_cue.on():
+		info = milk_cue.box()
 	hud.set_target(info[0], info[1], info[2])
 	hud.set_heat(Smithing.gauge_for(authority, local_pid, awp) if str(info[0]) != "" else {})
 	if hinting:
 		_update_hints(inv, v)
 	if spin_cue.progress >= 0.0:
 		hud.set_progress(spin_cue.progress, spin_cue.mark, spin_cue.ready)
+	elif milk_cue.on():
+		hud.set_progress(milk_cue.progress, milk_cue.mark, milk_cue.ready)
 	elif fish_cue.progress >= 0.0:
 		hud.set_progress(fish_cue.progress, fish_cue.mark, false, fish_cue.danger)
 	else:

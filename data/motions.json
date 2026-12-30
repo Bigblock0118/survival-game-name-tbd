@@ -292,6 +292,48 @@
 				[0.75, {"torso": [10, 0, 0], "shoulder_r": [-40, 0, 0], "elbow_r": [-80, 0, 0]}]
 			]
 		},
+		"sow": {
+			"_about": "Casting seed over the soil: the hand sweeps out low and level, palm up (FarmHands).",
+			"impact": 0.5, "min_s": 0.45, "max_s": 0.7,
+			"fp": [
+				[0.1, [-0.12, -0.02, -0.02], [-10, 24, 20]],
+				[0.5, [0.1, 0.01, -0.12], [-24, -26, -16]],
+				[0.9, [-0.12, -0.02, -0.02], [-10, 24, 20]]
+			],
+			"tp": [
+				[0.1, {"torso": [18, 16, 0], "neck": [8, 0, 0], "shoulder_r": [-38, 0, -22], "elbow_r": [-70, 0, 0], "shoulder_l": [-25, 0, 0], "elbow_l": [-75, 0, 0]}],
+				[0.5, {"torso": [18, -18, 0], "neck": [8, 0, 0], "shoulder_r": [-52, 0, 34], "elbow_r": [-14, 0, 0], "shoulder_l": [-25, 0, 0], "elbow_l": [-75, 0, 0]}],
+				[0.9, {"torso": [18, 16, 0], "neck": [8, 0, 0], "shoulder_r": [-38, 0, -22], "elbow_r": [-70, 0, 0], "shoulder_l": [-25, 0, 0], "elbow_l": [-75, 0, 0]}]
+			]
+		},
+		"milk": {
+			"_about": "One squeeze at an udder, crouched beside the animal: the hand closes and draws down (FarmHands).",
+			"impact": 0.6, "min_s": 0.6, "max_s": 1.2,
+			"fp": [
+				[0.2, [-0.06, 0.02, -0.12], [-20, 0, 4]],
+				[0.6, [-0.06, -0.05, -0.12], [-12, 0, 6]],
+				[0.8, [-0.06, -0.05, -0.12], [-12, 0, 6]]
+			],
+			"tp": [
+				[0.2, {"torso": [48, 0, 0], "neck": [-14, 0, 0], "shoulder_r": [-66, 0, -6], "elbow_r": [-30, 0, 0], "shoulder_l": [-60, 0, 6], "elbow_l": [-22, 0, 0], "hip_l": [-85, 0, -8], "hip_r": [-85, 0, 8], "knee_l": [100, 0, 0], "knee_r": [100, 0, 0], "hips_pos": [0, -0.42, 0]}],
+				[0.6, {"torso": [50, 0, 0], "neck": [-14, 0, 0], "shoulder_r": [-54, 0, -6], "elbow_r": [-34, 0, 0], "shoulder_l": [-66, 0, 6], "elbow_l": [-18, 0, 0], "hip_l": [-85, 0, -8], "hip_r": [-85, 0, 8], "knee_l": [100, 0, 0], "knee_r": [100, 0, 0], "hips_pos": [0, -0.42, 0]}],
+				[0.85, {"torso": [48, 0, 0], "neck": [-14, 0, 0], "shoulder_r": [-62, 0, -6], "elbow_r": [-30, 0, 0], "shoulder_l": [-60, 0, 6], "elbow_l": [-22, 0, 0], "hip_l": [-85, 0, -8], "hip_r": [-85, 0, 8], "knee_l": [100, 0, 0], "knee_r": [100, 0, 0], "hips_pos": [0, -0.42, 0]}]
+			]
+		},
+		"pluck": {
+			"_about": "Pulling a tuft of loose wool off a sheep: reach out, close, draw back (FarmHands).",
+			"impact": 0.45, "min_s": 0.4, "max_s": 0.9,
+			"fp": [
+				[0.35, [-0.05, 0.0, -0.26], [-26, 0, 6]],
+				[0.5, [-0.05, -0.01, -0.24], [-20, 0, 14]],
+				[0.8, [-0.01, -0.03, 0.02], [8, 0, 4]]
+			],
+			"tp": [
+				[0.35, {"torso": [38, 6, 0], "neck": [-6, 0, 0], "shoulder_r": [-74, 0, 0], "elbow_r": [-8, 0, 0], "shoulder_l": [-52, 0, 0], "elbow_l": [-24, 0, 0], "hip_r": [-20, 0, 0], "knee_r": [28, 0, 0]}],
+				[0.5, {"torso": [38, 6, 0], "neck": [-6, 0, 0], "shoulder_r": [-70, 0, 0], "elbow_r": [-20, 0, 0], "shoulder_l": [-52, 0, 0], "elbow_l": [-24, 0, 0], "hip_r": [-20, 0, 0], "knee_r": [28, 0, 0]}],
+				[0.8, {"torso": [26, -8, 0], "neck": [0, 0, 0], "shoulder_r": [-40, 0, 6], "elbow_r": [-85, 0, 0], "shoulder_l": [-52, 0, 0], "elbow_l": [-24, 0, 0], "hip_r": [-10, 0, 0], "knee_r": [16, 0, 0]}]
+			]
+		},
 		"join": {
 			"_about": "Working two parts together in the hands (HandAssembly): a small twist and press, with both hands brought up together (fp_join).",
 			"impact": 0.5, "min_s": 0.3, "max_s": 1.6,
@@ -521,10 +563,10 @@
 		"scoop": {"stop_ms": 0, "dip_deg": 0.0, "roll_deg": 0.0},
 		"hand_scoop": {"stop_ms": 0, "dip_deg": 0.0, "roll_deg": 0.0}
 	},
-	"by_action": {"loosen": "", "break": "", "scoop": "scoop", "chop": "chop", "strip": "cut", "cut": "", "gather": "gather", "harvest": "gather", "pickup": "gather", "pick_up": "gather", "take": "gather", "take_catch": "gather", "drink": "drink", "light": "", "map_stroke": "map", "map_touch_stroke": "map", "till": "till", "throw": "throw", "strike": "", "strike_stone": "knap", "thrust": "stab", "scrape": "cut", "draw": "gather", "throw_line": "cast", "hooked": "fish_strike", "too_soon": "fish_strike", "nothing": "fish_strike", "pull": "fish_pull"},
+	"by_action": {"loosen": "", "break": "", "scoop": "scoop", "chop": "chop", "strip": "cut", "cut": "", "gather": "gather", "harvest": "gather", "pickup": "gather", "pick_up": "gather", "take": "gather", "take_catch": "gather", "drink": "drink", "light": "", "map_stroke": "map", "map_touch_stroke": "map", "till": "till", "throw": "throw", "strike": "", "strike_stone": "knap", "thrust": "stab", "scrape": "cut", "draw": "gather", "throw_line": "cast", "hooked": "fish_strike", "too_soon": "fish_strike", "nothing": "fish_strike", "pull": "fish_pull", "sow": "sow", "squeeze": "milk", "milk": "", "squeeze_off": "", "pluck": "pluck", "tug": "pluck"},
 	"by_item": {"digging_stick_improvised": "dig", "digging_stick_basic": "dig", "digging_stick_refined": "dig", "wooden_spade": "scoop", "iron_shod_spade": "scoop", "wooden_hoe": "till", "hammerstone": "knap", "antler_hammer": "knap", "pressure_flaker": "knap", "pyrite": "knap", "hafted_stone_axe": "chop", "stone_hand_axe": "chop", "wooden_mallet": "chop", "club": "strike", "war_club": "strike", "copper_spear": "stab", "copper_dagger": "stab", "bronze_sword": "strike", "copper_halberd": "chop", "sling": "throw", "flail": "strike", "throwing_stick": "strike", "wooden_spear": "stab", "stone_tipped_spear": "stab", "leister": "stab", "harpoon": "stab", "harpoon_line": "stab", "fire_drill": "drill", "bow_drill": "saw", "bow": "shoot", "hands": "gather", "spear_thrower": "throw", "winnowing_basket": "toss"},
 	"by_form": {"flake": "cut", "scraper": "cut", "knife": "cut", "chisel": "cut", "awl": "cut", "burin": "cut", "needle": "cut", "flaker": "knap", "hand_axe": "chop", "axe": "chop", "axe_head": "chop", "point": "stab", "arrowhead": "cut"},
-	"loops": {"grind": [0.15, 0.85], "rub": [0.15, 0.85], "scrape": [0.15, 0.85], "turn": [0.1, 0.9], "haul": [0.15, 0.85], "fish_pull": [0.15, 0.85], "spin": [0.05, 0.95], "saw": [0.12, 0.84], "drill": [0.362, 0.69], "eat": [0.31, 0.6]},
+	"loops": {"grind": [0.15, 0.85], "rub": [0.15, 0.85], "scrape": [0.15, 0.85], "turn": [0.1, 0.9], "haul": [0.15, 0.85], "fish_pull": [0.15, 0.85], "sow": [0.1, 0.9], "spin": [0.05, 0.95], "saw": [0.12, 0.84], "drill": [0.362, 0.69], "eat": [0.31, 0.6]},
 	"by_kind": {"swing": "strike", "scoop": "hand_scoop", "place": "place", "throw": "throw", "shoot": "shoot", "eat": "eat", "drink": "drink", "map": "map", "spin": "spin", "gather": "gather", "join": "join", "grind": "grind", "turn": "turn", "haul": "haul"},
 	"default": "strike",
 	"_about_emotes": "emotes: gestures for co-op (Emotes; asked for by Block, 2026-12-18). Hold B for the emote wheel, point at one and let go (or press its number). Each has an id, the name on the wheel, what others read under your name while it plays (says, after your name: 'Kyle waves') and its motion (an emote_* motion above, played for its max_s seconds). Listed clockwise from the top of the wheel.",

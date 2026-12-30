@@ -175,7 +175,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	if is_dog(e):
 		return Dogs.command(a, pid, id, e)   # follow or stay (Block, question 95508)
 	if wool_ready(a, e) and int(e.get("led", -1)) != pid:
-		return pluck(a, pid, id, e)
+		return WoolPluck.stroke(a, pid, {"kind": "entity", "id": id})   # the next tuft; held, E sweeps over them (FarmHands)
 	if Leading.has_halter(e):
 		return Leading.command(a, pid, id, e)   # lead it or tie it up
 	var item := live_item(e["species"], is_young(e))
@@ -447,6 +447,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 		a.feedback.emit(int(e.get("owner", 1)), "Your %s died of %s." % [nm, "hunger and thirst" if fed <= 0.0 and not watered else ("hunger" if fed <= 0.0 else "thirst")])
 		return true
 	_make_milk(a, e, h)
+	WoolPluck.step(a, e)
 	# Growing up.
 	if is_young(e):
 		var gd := float(young_cfg(e["species"]).get("grow_days", 6.0))
@@ -519,6 +520,9 @@ static func step_move(a: GameAuthority, e: Dictionary, dt: float) -> bool:
 	var walk := float(s["walk"]) * (0.6 if is_young(e) else 1.0)
 	if is_dog(e) and Dogs.step_move(a, e, dt):
 		return true   # follows, stays, growls or fights (Dogs)
+	if HerdCalm.standing(a, e):
+		e["state"] = "idle"
+		return true   # hands on it: being milked or plucked
 	if Leading.step_move(a, e, dt):
 		return true   # led on its halter, or back to where it is tied
 	match str(e.get("state", "idle")):
@@ -650,7 +654,7 @@ static func _make_milk(a: GameAuthority, e: Dictionary, h: float) -> void:
 	if float(e.get("fed", 0.0)) < float(mc.get("min_fed", 0.5)):
 		return
 	var per_h := float((mc["l_per_day"] as Dictionary)[e["species"]]) / 24.0
-	e["milk_l"] = minf(float((mc.get("max_l_of", {}) as Dictionary).get(e["species"], mc.get("max_l", 2.0))), float(e.get("milk_l", 0.0)) + per_h * h)
+	e["milk_l"] = minf(max_milk(e), float(e.get("milk_l", 0.0)) + per_h * h)
 
 
 ## Does right-clicking this item at the target mean milking a kept animal?
@@ -662,35 +666,23 @@ static func wants_milk(a: GameAuthority, item: String, target: Dictionary) -> bo
 		and not is_young(e)
 
 
-## Right-click a container onto a kept goat, sheep or tame enough aurochs: milk it.
-static func milk(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
-	var inv := a.inventory(pid)
-	var st = Inventory.get_slot(inv, addr)
-	var nm := name_of(e).to_lower()
-	if st == null:
-		return a._fail(pid, "")
-	if not a._in_reach(pid, e["pos"]):
-		return a._fail(pid, "Too far away.")
-	if not in_milk(a.clock.hours, e):
-		return a._fail(pid, "The %s has no milk: only one that has had young in your pen gives milk." % nm)
-	if not Cattle.stands_for_milking(e):
-		return a._fail(pid, "The %s won't stand to be milked: it's only %d%% tame. Feed it by hand, and breed from the tamest." % [nm, Cattle.percent(e)])
-	var k := Liquids.kind(st)
-	if k != "" and k != "milk":
-		return a._fail(pid, "Empty the %s first: it holds %s." % [ItemDefs.item_name(st["item"]).to_lower(), Liquids.name_of(st)])
+## Milk up to `litres` of `e` into the vessel `st` (HandMilking). What went in.
+static func take_milk(a: GameAuthority, pid: int, id: int, e: Dictionary, st: Dictionary, litres: float) -> float:
 	var have := float(e.get("milk_l", 0.0))
-	if have < 0.05:
-		return a._fail(pid, "The %s has been milked dry. It makes more while it's well fed." % nm)
 	var had := Liquids.amount(st)
-	var got := Liquids.add(st, "milk", have)
+	var want := have if have - litres < 0.05 else minf(have, litres)   # the last drops come with the last squeeze
+	var got := Liquids.add(st, "milk", want)
 	Dairy.on_milked(st, had, got)   # fresh milk shares out the old milk's age (question 420)
-	if got <= 0.0:
-		return a._fail(pid, "The %s is full." % ItemDefs.item_name(st["item"]).to_lower())
 	e["milk_l"] = have - got
 	a.inventory_changed.emit(pid)
 	a.entities.changed(id)
-	a.feedback.emit(pid, "You milk the %s: %s of milk." % [nm, Units.volume(got)])
-	return {"ok": true, "action": "milk", "litres": got}
+	return got
+
+
+## The most milk it carries.
+static func max_milk(e: Dictionary) -> float:
+	var mc := milk_cfg()
+	return float((mc.get("max_l_of", {}) as Dictionary).get(e["species"], mc.get("max_l", 2.0)))
 
 
 static func wool_cfg(species: String) -> Dictionary:
@@ -705,19 +697,6 @@ static func wool_ready(a: GameAuthority, e: Dictionary) -> bool:
 	if not (wc.get("seasons", []) as Array).has(Calendar.season(a.clock.hours)):
 		return false
 	return a.clock.hours - float(e.get("wool_h", e.get("born_h", a.clock.hours))) >= float(wc.get("regrow_days", 60.0)) * 24.0
-
-
-## E on a moulting kept sheep: pluck its loose wool by hand.
-static func pluck(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
-	var wc := wool_cfg(e["species"])
-	var item := str(wc.get("item", "raw_wool"))
-	var n := a.give(pid, item, int(wc.get("count", 4)))
-	if n <= 0:
-		return a._fail(pid, a._room_for(pid, item))
-	e["wool_h"] = a.clock.hours
-	a.entities.changed(id)
-	a.feedback.emit(pid, "The %s is moulting: you pluck %d handfuls of loose wool." % [name_of(e).to_lower(), n])
-	return {"ok": true, "action": "pluck", "item": item, "count": n}
 
 
 # --- live animals carried or stored (Q139) ---------------------------------------

@@ -1,0 +1,4 @@
+{
+	"_about": "Sheaf icons, drawn by tools/items/sheaf_art.py.",
+	"items": {"einkorn_sheaf": "einkorn_sheaf", "einkorn_sheaf_dry": "einkorn_sheaf_dry", "barley_sheaf": "barley_sheaf", "barley_sheaf_dry": "barley_sheaf_dry", "emmer_sheaf": "emmer_sheaf", "emmer_sheaf_dry": "emmer_sheaf_dry", "domestic_barley_sheaf": "domestic_barley_sheaf", "domestic_barley_sheaf_dry": "domestic_barley_sheaf_dry"}
+}

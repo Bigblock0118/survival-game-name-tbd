@@ -594,7 +594,7 @@ static func item_may_change(a: GameAuthority, e: Dictionary) -> bool:
 		key += "|sealed"
 	if memo.has(key):
 		return bool(memo[key])
-	var may := not Curing.rule_for(e).is_empty() or Embers.is_ember(item_id) \
+	var may := not Curing.rule_for(e).is_empty() or not Sheaves.rule(item_id).is_empty() or Embers.is_ember(item_id) \
 		or Pottery.is_greenware(item_id) or Survival.is_food(item_id) or Spoilage.perishable(item_id) \
 		or Husbandry.is_live_item(item_id) or (not sealed and Sealing.leak_rate(item_id) > 0.0)
 	memo[key] = may
@@ -619,7 +619,8 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 			# Cut grass dries lying out, but not while rain falls on it (Q24).
 			var gh := hours * Weather.dry_share(a.world, e["pos"], a.clock.hours - hours, a.clock.hours) \
 				if bool(GameData.item(str(e.get("item", ""))).get("rain_delays", false)) else hours
-			var cured := Curing.advance(e, gh, Curing.GROUND) or Pottery.dry_item(a, e, hours) or Liming.step_paste(e, hours)
+			var cured := Curing.advance(e, gh, Curing.GROUND) or Pottery.dry_item(a, e, hours) or Liming.step_paste(e, hours) \
+				or Sheaves.step(a, e, hours)
 			var spoiled := Spoilage.step_item(a, e, hours, a.clock.hours)
 			var liquid_spoiled := FoodLiquids.cool(a, e, e["pos"], hours) or Dairy.ages(e) and Dairy.step_at(a, [e], e["pos"], hours, a.clock.hours)
 			if Sealing.leak(e, hours) or cured or spoiled or liquid_spoiled:

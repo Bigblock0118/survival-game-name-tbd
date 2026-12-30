@@ -51,7 +51,7 @@ func near(id: int) -> Array:
 func find_near(e: Dictionary) -> Array:
 	var pair := view._model_pair(e)
 	var parts: Array = []
-	if not pair.is_empty():
+	if not pair.is_empty() and not SeedCast.unsprouted(e):   # only seed on the soil yet: SeedViews draws it
 		var xf := view._scatter_model_xf(e, pair)
 		for i in (1 if pair[0] == pair[1] else 2):
 			parts.append([pair[i], [xf, Color.WHITE, EntityViews.model_band(pair, pair[i]), Vector3.INF],
@@ -90,8 +90,12 @@ func far(e: Dictionary) -> Array:
 		return _far[id]
 	var hours := view.clock.hours if view.clock != null else GameClock.START_HOUR
 	var look: Array = [hour(), "", []]
-	if not Mushrooms.hidden(e, hours):   # a mushroom stand out of season shows nothing
+	if not Mushrooms.hidden(e, hours) and not SeedCast.unsprouted(e):   # a mushroom stand out of season shows nothing
 		look[1] = "plant" if view._model_pair(e).is_empty() else EntityViews.FADE_PREFIX + "plant"
-		look[2] = view._plant_instance(e, e["pos"], EntityViews.scatter_yaw(id))
+		var stand := SeedCast.stand(e)   # over the patches that were sown
+		look[2] = view._plant_instance(e, (e["pos"] as Vector3) + stand[0], EntityViews.scatter_yaw(id))
+		if float(stand[1]) < 1.0:
+			var xf: Transform3D = look[2][0]
+			look[2][0] = Transform3D(xf.basis * Basis.from_scale(Vector3(stand[1], 1.0, stand[1])), xf.origin)
 	_far[id] = look
 	return look
