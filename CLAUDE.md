@@ -124,6 +124,8 @@ Skill `start-work` has the commands.
 
 - One system or theme per pull request, with its art, guide page, tests and plan lines; fewer, larger ones.
 - Merge only through reviewed pull requests; never push to `main`.
+  The one exception is the shared test branch `playtest` (Block, 2026-12-30): finished pieces may be merged into it without a pull request, and what works goes to `main` as one reviewed pull request.
+  Never force-push `playtest` or start a branch from it (`docs/playtest/README.md`, "The shared test branch").
 - **When Block says a picture or video looks good, that pull request may merge once its checks pass, unless Block adds more (Block, 2026-12-28).**
   Still ask separately about anything risky or anything that changes one of Kyle's decisions.
 - The description says what changed, why and how it was tested; it and the git history are the build log, so write no per-change report file.
