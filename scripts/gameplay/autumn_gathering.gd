@@ -17,6 +17,7 @@ extends RefCounted
 const TYPE := "gathering_person"
 const ID := "autumn_gathering"
 const SALT := 9263
+const CATCH_UP_H := 0.1   # game hours the fires may lag the clock in play; more is a time skip
 
 
 static func cfg() -> Dictionary:
@@ -143,7 +144,10 @@ static func step(a: GameAuthority) -> void:
 		out = a.entities.typed(TYPE)
 	for e in out:
 		Settlements._walk_on(a, {"pos": pos, "fwd": at["fwd"]}, e)
-	if not out.is_empty():
+	# Not while a time skip is still being caught up: a fire lit now would burn
+	# through the skipped hours too, and then lie cold for an hour (relight_h).
+	var behind := a.survived_until >= 0.0 and a.clock.hours - a.survived_until > CATCH_UP_H
+	if not out.is_empty() and not behind:
 		Settlements._feed(a, GatheringSite.fire(a, pos))
 
 

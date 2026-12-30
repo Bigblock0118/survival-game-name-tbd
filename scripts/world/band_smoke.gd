@@ -22,6 +22,7 @@ const CHECK_EVERY_S := 1.0
 ## rise height_m over LIFE_S.
 const PUFFS := 22
 const LIFE_S := 36.0
+const TALL_PUFF_M := 14.0   # one puff of the gathering's column, metres across
 
 var authority: GameAuthority
 var focus_node: Node3D
@@ -124,7 +125,7 @@ func _gathering_column(drift: Vector3) -> void:
 		return
 	if _tall == null:
 		if _tall_mesh == null:
-			_tall_mesh = puff_mesh(10.0)
+			_tall_mesh = puff_mesh(TALL_PUFF_M)
 			(_tall_mesh.material as StandardMaterial3D).disable_fog = true
 		_tall = tall_column(_tall_mesh)
 		add_child(_tall)
@@ -138,17 +139,17 @@ static func tall_column(mesh: Mesh) -> CPUParticles3D:
 	var c: Dictionary = AutumnGathering.cfg().get("smoke", {})
 	var h := float(c.get("height_m", 90.0))
 	var p := column(AutumnGathering.SALT, mesh, h)
-	p.amount = PUFFS * 2
+	p.amount = PUFFS * 6   # packed close, so it reads as one dark column from far off
 	p.lifetime = LIFE_S * 2.0
 	p.preprocess = p.lifetime
 	p.initial_velocity_min = h / p.lifetime * 0.85
 	p.initial_velocity_max = h / p.lifetime * 1.15
 	p.spread = 3.0
 	var ramp := Gradient.new()
-	ramp.set_color(0, Color(0.16, 0.15, 0.14, 0.0))
-	ramp.set_color(1, Color(0.4, 0.39, 0.38, 0.0))
-	ramp.add_point(0.05, Color(0.17, 0.16, 0.15, 0.85))
-	ramp.add_point(0.6, Color(0.27, 0.26, 0.25, 0.6))
+	ramp.set_color(0, Color(0.1, 0.09, 0.085, 0.0))
+	ramp.set_color(1, Color(0.34, 0.33, 0.32, 0.0))
+	ramp.add_point(0.05, Color(0.11, 0.1, 0.095, 0.9))
+	ramp.add_point(0.6, Color(0.21, 0.2, 0.19, 0.65))
 	p.color_ramp = ramp
 	return p
 
@@ -180,7 +181,7 @@ static func column(seed_v: int, mesh: Mesh, height := 0.0) -> CPUParticles3D:
 	p.preprocess = LIFE_S
 	p.randomness = 0.4
 	p.seed = seed_v
-	p.local_coords = false
+	p.local_coords = true   # puffs move with the column when the drawn world is shifted back to the camera (WorldOrigin)
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = 0.4
 	p.direction = Vector3.UP

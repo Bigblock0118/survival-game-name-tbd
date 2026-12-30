@@ -135,6 +135,32 @@ static func _people(t, a: GameAuthority, at: Dictionary, said: Array[String]) ->
 	t.check(a.entities.typed(AutumnGathering.TYPE).is_empty() and str(GatheringSite.fire(a, pos).get("stage", "")) == "out", "left far behind, they are not drawn and the fire is let out")
 	_go(a, pos + Vector3(6, 0, 0))
 	AutumnGathering.step(a)
+	_fire_kept(t, a, pos, said)
+
+
+static func _fire_kept(t, a: GameAuthority, pos: Vector3, said: Array[String]) -> void:
+	var start := a.clock.hours
+	var fire := GatheringSite.fire(a, pos)
+	fire["stage"] = "out"
+	fire.erase("band_lit_h")
+	a.survived_until = start - 5.0
+	AutumnGathering.step(a)
+	t.check(str(fire["stage"]) == "out", "while a time skip is still being caught up the fire is not lit")
+	a.survived_until = start
+	AutumnGathering.step(a)
+	t.check(str(fire["stage"]) == "fuel", "and is lit once it has")
+	Climate.set_weather_override("clear")
+	said.clear()
+	for i in 360:   # six game hours, a minute at a time
+		a.clock.hours += 1.0 / 60.0
+		Fires.step_all(a, 1.0 / 60.0)
+		a.survived_until = a.clock.hours
+		AutumnGathering.step(a)
+	t.check(str(fire["stage"]) == "fuel" and not said.any(func(s): return s.contains("burning low")),
+		"and they keep it burning for six hours (%s, %.1f h of wood)" % [fire["stage"], float(fire["burn_h"])])
+	Climate.set_weather_override("")
+	a.survived_until = -1.0
+	a.clock.hours = start
 
 
 static func _trade(t, a: GameAuthority, at: Dictionary, said: Array[String]) -> void:
@@ -239,8 +265,9 @@ static func _theft_and_save(t, a: GameAuthority, at: Dictionary) -> void:
 	t.check(not c.is_empty() and not bool(c["near"]), "its dark smoke shows 1.5 km off before it opens")
 	t.check(BandSmoke.gathering_column(a.world, pos + Vector3(2500, 0, 0), _hour(2, 12)).is_empty()
 		and BandSmoke.gathering_column(a.world, pos + Vector3(500, 0, 0), _hour(1, 12)).is_empty(), "not from 2.5 km, nor in summer")
-	var col := BandSmoke.tall_column(BandSmoke.puff_mesh(10.0))
+	var col := BandSmoke.tall_column(BandSmoke.puff_mesh(BandSmoke.TALL_PUFF_M))
 	t.check(col.visibility_aabb.size.y > 90.0 and col.lifetime > BandSmoke.LIFE_S, "a column taller than a camp's")
+	t.check(col.local_coords, "its puffs stay with it when the drawn world is shifted back to the camera")
 	col.free()
 	a.clock.hours = _hour(2, 16)
 	AutumnGathering.step(a)
