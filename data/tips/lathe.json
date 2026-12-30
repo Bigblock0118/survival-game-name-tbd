@@ -1,0 +1,6 @@
+{
+	"_about": "First-time tip for the lathes (FirstTips; form in data/tips.json). It brings up the guide page in data/guide/lathe.json.",
+	"tips": {
+		"lathes": {"page": "lathes", "when": {"have": ["pole_lathe", "power_lathe"]}, "text": "Lay a billet, stick or pole on a pole lathe and turn it with a copper chisel, quicker than by hand."}
+	}
+}

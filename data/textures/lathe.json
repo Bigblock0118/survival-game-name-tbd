@@ -1,0 +1,7 @@
+{
+	"_about": "Icons of the pole lathe and the powered lathe, drawn by tools/items/lathe_art.py (preview previews/automation/lathe_v2.png).",
+	"items": {
+		"pole_lathe": "pole_lathe",
+		"power_lathe": "power_lathe"
+	}
+}

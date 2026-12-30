@@ -48,6 +48,7 @@ static func _list() -> Array:
 		Hoists,
 		PotBellows,
 		Anvils,
+		PoleLathes,
 		TrailMarkers,
 		Settlements,
 		Bandits,

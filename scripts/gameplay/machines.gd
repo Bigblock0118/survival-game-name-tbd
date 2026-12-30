@@ -59,7 +59,7 @@ extends RefCounted
 ## Host only; clients draw the replicated entity.
 
 const TYPE := "machine"
-const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk", "saw_mill": "saw", "mill_bellows": "bellows", "trip_hammer": "trip_hammer", "fan_blower": "fan", "iron_fan": "fan", "belt_conveyor": "conveyor", "bucket_elevator": "elevator", "powered_winch": "winch", "edge_runner": "edge_runner"}
+const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk", "saw_mill": "saw", "mill_bellows": "bellows", "trip_hammer": "trip_hammer", "fan_blower": "fan", "iron_fan": "fan", "belt_conveyor": "conveyor", "bucket_elevator": "elevator", "powered_winch": "winch", "edge_runner": "edge_runner", "power_lathe": "lathe"}
 const BLOWERS := ["bellows", "fan"]   # kinds that blow into the fire in front of them
 const CARRIERS := ["conveyor", "elevator"]   # kinds that move what they hold on (Chutes.carry; automation, Block, 2026-12-28)
 const CRANK_COAST_S := 1.5   # real seconds a hand cranked fan is seen turning after its last turn
@@ -79,7 +79,7 @@ static func is_machine(e: Dictionary) -> bool:
 
 
 static func kind_name(kind: String) -> String:
-	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope-making frame", "saw": "Saw mill", "bellows": "Mill bellows", "trip_hammer": "Trip hammer", "fan": "Wooden fan", "conveyor": "Belt conveyor", "elevator": "Bucket elevator", "winch": "Powered winch", "edge_runner": "Edge runner"}.get(kind, "Machine")
+	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope-making frame", "saw": "Saw mill", "bellows": "Mill bellows", "trip_hammer": "Trip hammer", "fan": "Wooden fan", "conveyor": "Belt conveyor", "elevator": "Bucket elevator", "winch": "Powered winch", "edge_runner": "Edge runner", "lathe": "Powered lathe"}.get(kind, "Machine")
 
 
 static func loaded(e: Dictionary) -> int:
@@ -254,7 +254,7 @@ static func batch(e: Dictionary) -> Dictionary:
 	if load.is_empty():
 		return {}
 	var kind := str(e.get("kind", ""))
-	var en := entry(kind, str(load["item"]))
+	var en := Lathes.entry(e, str(load["item"])) if kind == Lathes.KIND else entry(kind, str(load["item"]))
 	if en.is_empty():
 		return {}
 	var c := cfg(kind)
@@ -266,6 +266,8 @@ static func batch(e: Dictionary) -> Dictionary:
 		return {}
 	if kind == EdgeRunners.KIND and not EdgeRunners.can_do(e, en):
 		return {}   # no grog for the clay yet, or its catch pot is full
+	if kind == Lathes.KIND and not Lathes.can_do(e, en):
+		return {}   # no sharp chisel in its slide rest, or not enough of what the craft adds
 	var kg := float(GameData.item(str(load["item"])).get("weight", 0.05)) * takes * sets
 	var share := 1.0
 	if kind == "thresher" and not GameData.item(str(load["item"])).has("threshes_into"):
@@ -277,6 +279,8 @@ static func batch(e: Dictionary) -> Dictionary:
 		j = float(c.get("draw_kj", 40.0)) * 1000.0 * sets
 	elif kind == EdgeRunners.KIND:
 		j = EdgeRunners.joules(en, kg)
+	elif kind == Lathes.KIND:
+		j = Lathes.joules(en)
 	return {"takes": takes * sets, "sets": sets, "joules": maxf(1.0, j), "entry": en}
 
 
@@ -442,6 +446,9 @@ static func _do_batch(e: Dictionary, b: Dictionary) -> void:
 	var kind := str(e.get("kind", ""))
 	if kind == EdgeRunners.KIND:
 		EdgeRunners.made(e, en, int(b["sets"]))
+		return
+	if kind == Lathes.KIND:
+		Lathes.made(e, one, en)
 		return
 	var n := int(en.get("count", 1)) * int(b["sets"])
 	var out := {}
@@ -725,7 +732,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 			done.remove_at(done.size() - 1)
 		a.entities.changed(id)
 		return {"ok": true, "action": "take_made", "item": st["item"], "count": n}
-	for key in ["mid", "load", "grog"]:   # grog: an edge runner's other side
+	for key in ["mid", "load", "grog", "extra", "chisel"]:   # grog: an edge runner's other side; extra, chisel: a lathe's (Lathes)
 		var held: Dictionary = e.get(key, {})
 		if held.is_empty():
 			continue
@@ -783,6 +790,8 @@ static func describe(e: Dictionary) -> PackedStringArray:
 		out.append("made: %s" % Inventory.label(d).to_lower())
 	if kind == EdgeRunners.KIND:
 		out.append_array(EdgeRunners.describe(e))
+	if kind == Lathes.KIND:
+		out.append_array(Lathes.describe(e))
 	return out
 
 
@@ -876,4 +885,6 @@ static func _use_on(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: St
 		return DriveTrain.grease(a, pid, id, addr, _st)
 	if runner and WaterContainers.holds_water(str(_st["item"])) and not EdgeRunners.accepts(str(_st["item"])):
 		return EdgeRunners.draw(a, pid, id, e, addr)   # says why it can't scoop
+	if str(e.get("kind", "")) == Lathes.KIND:
+		return Lathes.add(a, pid, id, e, addr)   # its pattern peg, slide rest, blanks and extra
 	return add(a, pid, id, e, addr)

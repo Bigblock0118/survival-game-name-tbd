@@ -1,0 +1,22 @@
+{
+ "_about": "Field guide page for the lathes (automation slice 5; Block, questions 100807, 101906 and 101912, and the card of 2026-12-30 \"Build it as planned\"). Keep it in step with PoleLathes, Lathes, data/recipes/lathe.json and data/survival.json machines lathe.",
+ "chapters": [
+  {
+   "id": "land",
+   "entries": [
+    {
+     "id": "lathes",
+     "title": "Lathes",
+     "text": [
+      "A lathe spins a piece of wood while a chisel held against it cuts it round. Bowls, hafts, mallet handles, spindles and shafts come off it quicker and truer than when they are carved by hand.",
+      "[b]The pole lathe.[/b] With copper, put a {item:pole_lathe|pole lathe} ({recipe:pole_lathe}) up piece by piece where it will stand. It is two blocks long: a bench with a head and a tail poppet, a springy pole over it, and a cord that runs from the pole's tip once round the work and down to a foot treadle. Each push on the treadle spins the work towards you, and the pole pulls it back.",
+      "[b]Turning.[/b] Right-click a billet, stick, pole or plank onto the lathe and it goes between the centres. Choose what to turn as you would on the ground: only the turned crafts are made there. Then hold left click with a copper chisel and work along the gold marks. It takes about six strokes in ten of what the same thing takes by hand, and comes out a little better. A place worked out of turn stays rough and costs a little quality, never the piece.",
+      "[b]The powered lathe.[/b] With bronze, a {item:power_lathe|powered lathe} ({recipe:power_lathe}) turns by itself from a drive shaft at its end. Right-click a finished bowl, haft, mallet, spindle or drive shaft onto it to set its pattern, then a copper or bronze chisel into its slide rest. Blanks for that pattern go into its rack, by hand or from a chute, and so does what the craft adds (stakes for a shaft's bearings, a whorl for a spindle). It turns them one by one into its tray, and a chute at its outlet can take them away.",
+      "[b]Its chisel.[/b] Every piece wears the chisel in the slide rest. When it is too blunt the lathe stops and says so: take it out with E, grind a bronze edge keen on a grindstone or re-edge copper with a hammer, and put it back.",
+      "Press E on the powered lathe to take out what it made, then what waits in it, then its chisel. It is taken up once it is empty."
+     ]
+    }
+   ]
+  }
+ ]
+}

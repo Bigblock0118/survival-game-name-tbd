@@ -1,0 +1,55 @@
+{
+	"_about": "Automation slice 5's lathes (Block, questions 100807, 101906 and 101912; the card of 2026-12-30 \"Build it as planned\"; docs/design/lathes.md).",
+	"items": {
+		"pole_lathe": {
+			"name": "Pole lathe",
+			"category": "part",
+			"stage": "refined",
+			"weight": 45.0,
+			"stack": 1,
+			"_about": "A bench of two rails on four legs with a head and a tail poppet; a cord from a springy pole overhead wraps once round the work and runs down to a foot treadle (Block, question 101912; with copper, question 101906). Work laid between its centres is turned with a copper chisel in fewer strokes and a little better than by hand (PoleLathes; the lathe surface). Put up piece by piece where it will stand.",
+			"parts": [
+				{
+					"role": "vessel_wall",
+					"label": "Frame",
+					"weight": 1.0,
+					"default": "oak",
+					"default_condition": "seasoned"
+				}
+			],
+			"look": {
+				"shape": "box",
+				"color": [
+					0.5,
+					0.38,
+					0.26
+				]
+			}
+		},
+		"power_lathe": {
+			"name": "Powered lathe",
+			"category": "part",
+			"stage": "refined",
+			"weight": 140.0,
+			"stack": 1,
+			"_about": "A heavy lathe belted up from a level drive shaft (Block, question 101912; with bronze, question 101906). A turned piece on its pattern peg says what it makes; blanks from its rack or a chute are turned one by one by the chisel in its slide rest (Machines kind lathe, Lathes). Put up piece by piece where it will stand.",
+			"parts": [
+				{
+					"role": "vessel_wall",
+					"label": "Frame",
+					"weight": 1.0,
+					"default": "oak",
+					"default_condition": "seasoned"
+				}
+			],
+			"look": {
+				"shape": "box",
+				"color": [
+					0.46,
+					0.36,
+					0.25
+				]
+			}
+		}
+	}
+}
