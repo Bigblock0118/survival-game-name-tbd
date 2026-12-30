@@ -1,7 +1,7 @@
 # The first winter as the big goal, and landmarks (plan)
 
 Part of the plan in `ROADMAP.md`.
-Partly built: the three winter steps. The autumn gathering and great cavern, and the season length choice, are not built.
+Partly built: the three winter steps and the autumn gathering. The great cavern and the season length choice are not built.
 
 ## Direction
 
@@ -10,6 +10,7 @@ Partly built: the three winter steps. The autumn gathering and great cavern, and
 
 - **Decided (Block, 2026-12-28, question 116501):** a new world can pick its season length, 14 days or 28, with 28 the default.
 - **Decided (Block, 2026-12-28, question 116502):** build the three winter steps first, then the autumn gathering and the great cavern.
+- **Decided (Block, 2026-12-29):** the autumn gathering as in its short spec: one meeting ground about 1 km from the start with a standing stone, a tall dark smoke two days before, about eight people for three days in mid autumn, winter goods at their worth, an elder who marks camps on a bark map, and nothing lost by missing it; no quests, rewards, new things to carry or bandits there.
 
 The waterfall and the coast cairn are still proposals.
 
@@ -37,7 +38,7 @@ Migrating herds are left out of these steps.
 Old work sites (and the worksites of the changes of age) show how a station works, and [ruins](../design/ruins.md) give knowledge.
 A landmark is rare, seen from far off, and gives something that can't be had at home.
 
-1. A yearly autumn gathering of camps and walking traders under one tall smoke column: winter goods, and word of where the other landmarks are.
+1. A yearly autumn gathering of camps and walking traders under one tall smoke column: winter goods, and word of where the other landmarks are (built: [design](../design/first-winter.md); the word of other landmarks waits until there are some).
 2. A great cavern with a rich vein (touches ore rarity).
 3. A great waterfall with a ledge for a wheel (waits for Kyle's river work, pull requests 1081 and 1083).
 4. A cairn ruin on the coast (waits for Kyle's coast work, pull request 1083).

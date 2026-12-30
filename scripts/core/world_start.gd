@@ -100,6 +100,7 @@ static func world(m: Node, launch: Dictionary) -> void:
 	LoadProgress.stage("around")
 	if not joining:
 		ready_regions(w, spawn)
+		GatheringSite.of(w)   # where the autumn gathering meets, found behind the loading screen
 		if load_path == "":   # a new world: hard cobbles by rock near the start (Block, 2026-12-28)
 			StartCobbles.lay(authority, spawn)
 	var player := Player.new()
