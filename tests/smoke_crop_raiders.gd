@@ -323,14 +323,18 @@ static func _through_brush(t, a: GameAuthority, s: Vector3i, plot: Dictionary) -
 	var e := Animals.make("boar", at)
 	var v := Vector3(-1, 0, 0)
 	t.check(Animals._step_spot(a, e, at, v) == null, "a brush fence turns a boar")
-	e["pushes"] = true
+	e["pushes"] = a.clock.hours + 1.0
 	t.check(Animals._step_spot(a, e, at, v) != null, "one bent on the field pushes through it")
+	e["pushes"] = a.clock.hours - 0.1
+	t.check(Animals._step_spot(a, e, at, v) == null, "later on brush turns that one too")
+	e["pushes"] = a.clock.hours + 1.0
 	var had := a.wildlife
 	a.wildlife = true
 	CropRaiders._come_out(a, "boar", plot, plot["pos"] + Vector3(-20, 0, 0))
 	a.wildlife = had
 	var came: Array = a.entities.typed_shared("animal").filter(func(x: Dictionary) -> bool: return x.has("pushes"))
 	t.check(came.size() == 1 and (came[0]["pos"] as Vector3).distance_to(plot["pos"]) >= 8.0, "with someone watching it comes out beyond the brush")
+	t.check(came.size() == 1 and CropRaiders.pushing(a, came[0]) and float(came[0]["pushes"]) - a.clock.hours <= 2.01, "and pushes through brush only for its visit")
 	for x: Dictionary in came:
 		a.entities.remove(int(x["id"]))
 	_ring(a, s, 4, "")

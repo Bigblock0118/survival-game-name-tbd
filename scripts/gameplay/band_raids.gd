@@ -53,7 +53,7 @@ static func hungry(a: GameAuthority, rec: Dictionary) -> bool:
 static func cause(a: GameAuthority, rec: Dictionary, pid: int, store: Dictionary) -> String:
 	if Settlements.goodwill(rec, pid) <= float(cfg().get("standing_below_h", -10.0)):
 		return "standing"
-	if hungry(a, rec) and not store.is_empty() and Raiders.food_portions(store) >= int(cfg().get("plenty_food", 12)):
+	if hungry(a, rec) and not CampVisits.holds_off(a, rec) and not store.is_empty() and Raiders.food_portions(store) >= int(cfg().get("plenty_food", 12)):
 		return "hunger"
 	return ""
 
@@ -137,7 +137,7 @@ static func launch(a: GameAuthority, s: Dictionary, rec: Dictionary, store: Dict
 	var home_now := {}   # out at the camp, calm: they leave their work and come
 	for e in a.entities.typed(Settlements.TYPE):
 		if str(e.get("sid", "")) == str(s["id"]):
-			if e.has("raid") or Fighters.in_fight(e):
+			if e.has("raid") or CampVisits.is_visitor(e) or Fighters.in_fight(e):
 				busy[int(e.get("n", -1))] = true
 			else:
 				home_now[int(e.get("n", -1))] = int(e["id"])
