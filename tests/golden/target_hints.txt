@@ -200,7 +200,7 @@ voxel tilled | dirt_block	412918203
 voxel tilled | limestone_rubble	2042401259
 voxel tilled | limestone_rubble (fitted)	1794323591
 voxel tilled | daub	3128352592
-voxel tilled | einkorn_grain	2005819699
+voxel tilled | einkorn_grain	3899834863
 voxel tilled | withies	3311318498
 voxel tilled | birch_bark	542957289
 voxel tilled | chert_nodule	1389602701

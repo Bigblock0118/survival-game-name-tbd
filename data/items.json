@@ -2565,7 +2565,7 @@
 		"raw_wool": {"name": "Raw wool", "category": "material", "weight": 0.05, "stack": 64,
 			"spin": {"per": 1, "material": "wool", "condition": "retted"},
 			"_about": "Plucked by hand from a kept wild sheep while it moults in spring and early summer (Husbandry), or pulled from a sheepskin. Stuffs fur clothing and keeps warm when wet.",
-			"look": {"shape": "pile", "color": [0.78, 0.7, 0.58]}},
+			"look": {"shape": "pile", "color": [0.67, 0.45, 0.29]}},
 		"rotten_hide": {"name": "Rotten hide", "category": "waste", "weight": 0.3, "stack": 4,
 			"look": {"shape": "flake", "color": [0.4, 0.38, 0.3]}},
 		"brains": {"name": "Brains", "category": "food", "weight": 0.05, "stack": 4,

@@ -1119,6 +1119,7 @@ static func _complete(a: GameAuthority, pid: int, r: Dictionary, rid: String, wp
 	ColdWork.after_finish(a, pid, wp, made)
 	for f in wp.get("flags", []):
 		made[str(f)] = true
+	Sheaves.keep_line(made, [wp.get("src", {})] + Workpieces._taken_stacks(wp))
 	a.players[pid].erase(JOB)
 	Workpieces._practice(a, pid, kind, float(Skills.cfg()["xp_per_finish"]))
 	CraftChoices.remember(a, pid, str(r["input"]), rid)

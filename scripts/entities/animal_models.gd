@@ -199,6 +199,7 @@ static func look_key(e: Dictionary) -> String:
 	var key := "%s|%s" % [sp, Husbandry.is_young(e)]
 	if Leading.is_flock(e) and Leading.has_halter(e):
 		key += "|halter"
+	key += WoolTufts.look(e)
 	if Cattle.is_line(e):
 		var g := Cattle.gear_of(e)
 		key += "|%d|%s%s%s" % [Cattle.coat_of(e) if Cattle.is_cattle(e) else -1, g["halter"], g["yoke"], g["pulling"]]
@@ -347,6 +348,7 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 			_sturgeon(body, ctx, rig)
 		"sand_eel", "stickleback", "sand_goby", "hermit_crab":
 			ShoreLifeModels.fill(body, sp, int(e.get("id", 0)), rig)   # beaches and tide pools (Kyle, 2026-12-28)
+	WoolTufts.dress(body, e)
 	if dead:
 		_lay_down(body, sp, ctx)
 		root.scale = Vector3.ONE * Husbandry.scale_of(e)   # as the live one was drawn

@@ -225,7 +225,7 @@ static func _hints(t, a: GameAuthority, at: Vector3) -> void:
 	t.check(_keys(a, id).has("RMB Put the halter on it"), "the box offers the halter in hand (%s)" % str(_keys(a, id)))
 	e["halter"] = Quality.make_stack("rope_halter")
 	e["milk_l"] = 2.0
-	t.check(_keys(a, id).has("E Lead it") and _keys(a, id).has("RMB Milk it into an empty vessel"), "leading and milking are named")
+	t.check(_keys(a, id).has("E Lead it") and _keys(a, id).has("Hold RMB Milk it into a vessel: squeeze, let go at the mark, go on"), "leading and milking are named")
 	e["led"] = 1
 	t.check(_keys(a, id).has("E Tie it up here"), "so is tying it up")
 	t.check(TakeUp.label(e) != "", "and what holding E takes off (%s)" % TakeUp.label(e))

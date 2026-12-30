@@ -14,6 +14,9 @@ static func run(t, site: Vector3i) -> void:
 	if site.x < 0:
 		return
 	var saved_pos: Vector3 = a.players[1]["pos"]
+	var raids := GameData.animals_cfg("crop_raiders")   # growth alone here: deer and boar are in smoke_crop_raiders
+	var raid_chance: float = raids["night_chance"]
+	raids["night_chance"] = 0.0
 	a.survival_frozen = true
 	t._clear_inv()
 	t._stand(Vector3(site.x + 0.5, site.y + 1, site.z - 1.5))
@@ -47,8 +50,10 @@ static func run(t, site: Vector3i) -> void:
 	var crop := a.entities.get_entity(cid)
 	t.check(res.get("ok", false) and bool(crop.get("crop", false)) and crop.get("species", "") == "wild_einkorn" and a.count_item(1, "einkorn_grain") == 1,
 		"2 einkorn wheat grains sow a crop of einkorn wheat in the plot (%s, %d grain left)" % [str(crop), a.count_item(1, "einkorn_grain")])
+	for i in SeedCast.N - 1:   # the rest of the plot (smoke_farm_work)
+		a.request_place(1, "", {"kind": "entity", "id": cid})
 	res = a.request_place(1, "", {"kind": "entity", "id": cid})
-	t.check(not res.get("ok", false), "a sown plot can't be sown again")
+	t.check(not res.get("ok", false) and a.count_item(1, "einkorn_grain") == 1, "a sown plot can't be sown again")
 	# Watering and ash.
 	var cont := Quality.make_stack("bark_container")
 	cont["water_l"] = 1.0
@@ -124,4 +129,5 @@ static func run(t, site: Vector3i) -> void:
 	a.work.erase(GameAuthority.work_key("till", b2))
 	t._clear_inv()
 	a.players[1]["pos"] = saved_pos
+	raids["night_chance"] = raid_chance
 	a.survival_frozen = false

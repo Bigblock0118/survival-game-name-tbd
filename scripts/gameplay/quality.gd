@@ -230,6 +230,9 @@ static func describe(st: Dictionary) -> PackedStringArray:
 	var cure := Curing.describe_line(st)
 	if cure != "":
 		lines.append(cure)
+	var sheaf := Sheaves.words(st)
+	if sheaf != "":
+		lines.append(sheaf)
 	var pot := Pottery.describe_line(st)
 	if pot != "":
 		lines.append(pot)

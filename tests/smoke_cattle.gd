@@ -126,10 +126,10 @@ static func _milk(t, a: GameAuthority, at: Vector3) -> void:
 	if pot != "clay_pot":
 		a.give(1, pot, 1)
 	t._select(pot)
-	var r := a.request_place(1, "", {"kind": "entity", "id": id})
+	var r := a.request_farm_work(1, "squeeze", {"kind": "entity", "id": id})
 	t.check(not r.get("ok", false) and str(r.get("reason", "")).contains("tame"), "a barely tame aurochs won't stand to be milked (%s)" % str(r))
 	cow["tame"] = 0.6
-	r = a.request_place(1, "", {"kind": "entity", "id": id})
+	r = load("res://tests/smoke_husbandry_answers.gd").milk_dry(a, {"kind": "entity", "id": id})
 	t.check(r.get("action", "") == "milk" and float(r.get("litres", 0.0)) > 0.0, "a tamer one is milked into a container (%s)" % str(r))
 	cow["milk_l"] = 0.0
 	cow["fed"] = 0.9

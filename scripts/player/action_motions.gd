@@ -41,7 +41,7 @@ static func names() -> Array:
 ## action, when known (a co-op client's pending result has none).
 static func pick(item_id: String, kind: String, action := "") -> String:
 	var d := _data()
-	if kind in ["swing", "scoop"] and action != "":
+	if kind in ["swing", "scoop", "gather"] and action != "":
 		var by_a: String = str((d.get("by_action", {}) as Dictionary).get(action, ""))
 		if by_a != "":
 			return by_a

@@ -70,7 +70,7 @@ PROCESS_FIELDS = {
     "boils_into", "dries_into", "cooks_into", "grinds_into", "smokes_into", "bakes_into",
     "leaches_into", "eat_leaves", "spoil/rots_into", "spoil/ripens_into", "greenware", "crushes_into",
     "breaks_leave", "strains_into", "rubs_into", "draws_into", "threshes_into", "winnows_into",
-    "saws_into", "mould/casts", "water_paint/makes", "tool/split",
+    "saws_into", "stand_dry", "mould/casts", "water_paint/makes", "tool/split",
 }
 
 # Words in a data path that mean "this is what you get".

@@ -87,6 +87,7 @@ var held_stop := HeldStop.new()
 var holds := HoldToggle.new()   # "Toggle hold actions": presses that stay down until pressed again
 var _applying := Vector2i(-1, -1)   # the workpiece and stage right click is held on (_apply_optional)
 var throw_windup := ThrowWindup.new()   # the spear drawn back while right click is held
+var farm := FarmHands.new()   # sowing, milking and plucking wool with a held button
 var fishing := FishingHands.new()   # what left click does with a hook line or fishing pole
 var eat_hold := EatHold.new()   # food eaten while right click is held, or a tap that lays it down (Block, 2026-12-28)
 var climbing := false   # holding on to a rope ladder (Climbing; Block, question 1560)
@@ -250,6 +251,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_e_shift = event.shift_pressed   # Shift+E: a stack's worth off a pile (question 1160)
 			if _e_shift and _shift_drag():
 				pass   # Shift+E hitched up or let go of a hauler or boat (Kyle, 2026-12-26)
+			elif farm.takes_e(self):
+				holds.latch(HoldToggle.USE, _slot(), HoldToggle.thing_of(target))   # held E sweeps over the loose wool (FarmHands)
 			elif target.get("kind", "") == "entity" and TakeUp.holds(entities.get_entity(int(target["id"]))):
 				# Hold E picks it up whole (TakeUp): a tap acts when E comes up.
 				_e_hold_id = int(target["id"])
@@ -416,6 +419,7 @@ func forget() -> void:
 	spots.let_go()
 	held_stop = HeldStop.new()
 	eat_hold = EatHold.new()
+	farm = FarmHands.new()
 	_last_hl_key = ""
 
 
@@ -1224,6 +1228,8 @@ func _process_step(delta: float) -> void:
 					ProcessSounds.play(feedback, hw, eye_position() + look_dir() * 0.5)
 				acted.emit("request_hand_work", hw, {})
 			return
+	if farm.step(self, held, delta):
+		return   # sowing, milking or plucking wool
 	if HeldWork.rmb(self, held):
 		return   # held right click: wheel, grindstone, harpoon line, spindle
 	if angling:
@@ -1389,8 +1395,9 @@ func _update_target() -> void:
 	elif vt.get("hit", false):
 		t = {"kind": "voxel", "micro": vt["micro"], "normal": vt["normal"], "distance": vt["distance"],
 			"material": vt["material"], "position": vt["position"]}
-	t = spots.aim(t, origin, dir)
+	t = farm.aim(self, spots.aim(t, origin, dir), origin, dir)
 	var key := str(t.get("kind", "")) + str(t.get("micro", "")) + str(t.get("id", "")) + str(t.get("normal", "")) + str(t.get("cell", "")) + (":s%d:%d" % [int(t["spot"]), spots.state(int(t["id"]))] if t.has("spot") else "")
+	key += farm.state(self, t)
 	if t.has("cell") and ClayForm.applies(entities.get_entity(int(t["id"]))):
 		key += ":f%d" % spots.state(int(t["id"]))
 	if _coil_in_view(t):
@@ -1454,6 +1461,8 @@ func _draw_highlight() -> void:
 	_highlight.position = -WorldOrigin.at()
 	if target.is_empty() and _beam_start.is_empty() and outline_preview.is_empty():
 		return
+	if _beam_start.is_empty() and outline_preview.is_empty() and farm.draw(self, _hl_mesh, target):
+		return   # only the marks of the patches or tufts
 	_hl_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
 	if not _beam_start.is_empty():
 		_draw_run_preview()
@@ -1759,7 +1768,7 @@ func _place() -> void:
 			acted.emit("request_place", rd, target)
 			_last_hl_key = ""
 		return
-	if eat_hold.start(self):
+	if not farm.takes_right_click(self) and eat_hold.start(self):
 		return   # held, it is eaten; let go sooner, it was a tap (EatHold; Block, 2026-12-28)
 	tap_right_click()
 
@@ -1792,6 +1801,9 @@ func tap_right_click() -> void:
 			acted.emit("request_place", rs, target)
 			_last_hl_key = ""
 		return
+	if farm.takes_right_click(self):
+		holds.latch(HoldToggle.RMB, _slot())
+		return   # held right click sows or milks (_process; FarmHands)
 	var into := RightClick.target_takes(authority, target)   # fed, hung or put in, not thrown
 	if st != null and Spinning.is_spindle(str(st["item"])) and not RightClick.target_type(authority, target) in ["fire", "woodpile", "storage"]:
 		holds.latch(HoldToggle.RMB, _slot())

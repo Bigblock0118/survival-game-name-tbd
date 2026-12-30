@@ -541,7 +541,7 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 		"sheltered": SHELTERED.has(str(structure.get("class", ""))), "solid": str(structure.get("class", "")) == "solid_shelter",
 		"timber_house": bool((structure.get("timber", {}) as Dictionary).get("done", false)),
 		"dressed": dressed_warm(inv),
-		"aim_entity": aim_entity, "aim_blocks": aim_blocks, "channel": channel,
+		"aim_entity": aim_entity, "aim_blocks": aim_blocks, "channel": channel, "raided": CropDamage.raided(authority, target), "herd": HerdCalm.tip_of(authority, target),
 		"frost": str(target.get("kind", "")) == "voxel" and authority.clock != null and WinterSigns.frost(authority.clock.hours, Climate.latitude_at(authority.world, pos), Climate.cool_at(authority.world, pos)) > 0.4,
 		"hand_craft": HandAssembly.hint_text(authority, pid) if HandAssembly.is_piece(Inventory.get_slot(inv, Hands.OFFHAND)) or (held != null and (Inventory.get_slot(inv, Hands.OFFHAND) != null or HandAssembly.is_piece(held))) else ""}
 

@@ -10,7 +10,7 @@
 					"text": [
 						"[b]Crops that give back.[/b] Grain takes leaf strength out of a plot. Peas and lentils put it back when you harvest them, so sow them where grain grew last instead of leaving the ground bare.",
 						"[b]Finding seed.[/b] Wild peas and wild lentils grow in thin patches on open meadows: press E to take them. The band camps also trade ready field peas and lentils, which yield more from the start.",
-						"[b]Sowing.[/b] Right-click a tilled plot with 3 {item:wild_peas} or {item:wild_lentils}. Lentils stand dry soil better than peas. Frost kills both, so sow in spring or summer.",
+						"[b]Sowing.[/b] {entry:sowing|Sow} a tilled plot with 3 {item:wild_peas} or {item:wild_lentils}. Lentils stand dry soil better than peas. Frost kills both, so sow in spring or summer.",
 						"[b]Eating.[/b] Dried peas and lentils keep for months, but boil them before eating. They add to a stew like any other food.",
 						"[b]Taming them.[/b] A well-grown harvest raises the seed line, just as with grain (see {entry:domestication|saving seed}). After five, wild peas become {item:peas|field peas} and wild lentils become {item:lentils}.",
 						"[b]Farm flax.[/b] Flax is tamed the same way: save the seed from well-grown flax plots and after five good harvests you get {item:farm_flax_seed}. It grows taller, with more stalks to spin and more seed to press."
