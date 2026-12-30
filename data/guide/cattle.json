@@ -13,7 +13,7 @@
 						"[b]Feeding.[/b] They eat {item:cut_grass}, {item:straw}, greens, {item:weeds}, {item:leaf_litter}, grain and {item:linseed_cake}. Such a big animal eats about twice what a goat does, and needs more room in the pen before it breeds.",
 						"[b]Taming.[/b] Each time you feed one by hand it gets more used to you, a calf quicker than a grown one. The box under the crosshair shows how tame it is. One caught in the wild only ever gets part of the way.",
 						"[b]Breeding tamer ones.[/b] A calf born in your pen starts out as tame as its parents had become, and hand feeding takes it further than them. So feed them all by hand, and keep the tamest to breed from. After two generations or so the calves are cattle, not aurochs, and theirs will be as tame as can be. A herd nobody feeds by hand stays wild.",
-						"[b]Milk.[/b] A cow that has had a calf in your pen gives far more milk than a goat, but she must be at least half tame before she stands still for it. Right-click a water container onto her. See {entry:dairy|milk and cheese}."
+						"[b]Milk.[/b] A cow that has had a calf in your pen gives far more milk than a goat, but she must be at least half tame before she stands still for it. Hold right click with a water container in hand and let go at the mark (see {entry:milking|milking}). See {entry:dairy|milk and cheese}."
 					]
 				},
 				{

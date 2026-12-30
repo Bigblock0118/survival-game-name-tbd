@@ -18,7 +18,7 @@ const ACTIONS := {
 	# plants by hand
 	"gather": ["rustle", -8.0], "gather_grass": ["rustle", -6.0], "harvest": ["rustle", -6.0], "weed": ["rustle", -8.0],
 	"gather_fungus": ["rustle", -10.0], "gather_honey": ["rustle", -12.0], "gather_brood": ["rustle", -12.0],
-	"sow": ["rustle", -16.0], "weave": ["rustle", -12.0],
+	"sow": ["rustle", -16.0], "tug": ["rustle", -14.0], "weave": ["rustle", -12.0],
 	# earth
 	"dig_plant": ["dig", -6.0], "uproot": ["dig", -4.0], "gather_grubs": ["dig", -10.0], "till": ["dig", -4.0],
 	"compost": ["dig", -10.0], "clear_trough": ["dig", -12.0], "cover_clamp": ["dig", -8.0], "seal_kiln": ["dig", -8.0],

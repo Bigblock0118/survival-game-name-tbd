@@ -192,6 +192,9 @@ static func _nights(t, a: GameAuthority, s: Vector3i, cfg: Dictionary) -> void:
 		if absi(k.x - s.x) < 14 and absi(k.y - s.z) < 14 and str(Footprints.all(a)[k][0]) in ["red_deer", "roe_deer", "boar"]:
 			prints += 1
 	t.check(prints > 0, "tracks lead over the plots (%d)" % prints)
+	var laid := str(Footprints.all(a))
+	CropDamage.tracks(a, "boar", plots[0]["pos"], (plots[0]["pos"] as Vector3) + Vector3(9, 0, 0), Snow.anchor_hour(a.clock.hours) - 1.0)
+	t.check(str(Footprints.all(a)) == laid, "a raid of last winter leaves no tracks to look back for")
 	CropRaiders.step(a, plots.filter(func(e: Dictionary) -> bool: return not a.entities.get_entity(int(e["id"])).is_empty())[0])
 	t.check(_hurt(a, plots) == one, "the same night isn't rolled again")
 

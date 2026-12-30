@@ -1357,6 +1357,11 @@ func _model_pair(e: Dictionary) -> Array[String]:
 	return pair
 
 
+## The close-up models of plant `e`'s growth stage now.
+func _stage_models(e: Dictionary) -> Array:
+	return BlockTextures.model("plant.%s_%s" % [e["species"], PlantGrowth.stage(e, clock.hours if clock != null else GameClock.START_HOUR)])["near"]
+
+
 ## The heading of boat `e` (id `id`) as the local player steering it has it
 ## this frame, or null when they aren't its steerer (Canoes; Kyle, 2026-12-26).
 func _own_boat_heading(e: Dictionary, id: int) -> Variant:

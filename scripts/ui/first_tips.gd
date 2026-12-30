@@ -87,7 +87,7 @@ func _find(f: Dictionary, gone: Dictionary, tips: Dictionary) -> String:
 	var here := {
 		"aim_entity": [str(f.get("aim_entity", ""))],
 		"aim_block": f.get("aim_blocks", []),
-		"aim": [str(f.get("aim", ""))] + (["channel"] if f.get("channel", false) else []) + (["frost"] if f.get("frost", false) else []) + (["raided"] if f.get("raided", false) else []),
+		"aim": [str(f.get("aim", ""))] + (["channel"] if f.get("channel", false) else []) + (["frost"] if f.get("frost", false) else []) + (["raided"] if f.get("raided", false) else []) + [str(f.get("herd", ""))],
 		"status": f.get("status", []),
 		"have": (f.get("have", {}) as Dictionary).keys(),
 	}

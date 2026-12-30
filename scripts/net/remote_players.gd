@@ -151,7 +151,7 @@ func _body_yaw(p: Dictionary) -> float:
 ## Which motion kind each acted call is (ActionMotions.KINDS).
 const KIND_OF := {"request_swing": "swing", "request_scoop": "scoop", "request_place": "place",
 	"request_throw": "throw", "request_thrust": "swing", "request_craft_strike": "swing", "request_craft_weave": "gather", "request_take_up": "gather",
-	"request_map_stroke": "map", "request_map_touch": "map", "request_spin": "spin", "request_wheel_spin": "turn", "request_grind": "grind", "request_hold_e": "gather", "request_fish": "gather", "request_haul_line": "haul", "request_eat": "eat", "request_drink": "drink"}
+	"request_map_stroke": "map", "request_map_touch": "map", "request_spin": "spin", "request_wheel_spin": "turn", "request_grind": "grind", "request_hold_e": "gather", "request_fish": "gather", "request_farm_work": "gather", "request_haul_line": "haul", "request_eat": "eat", "request_drink": "drink"}
 ## How long a remote motion plays (their cooldown isn't sent): seconds,
 ## stretched to the motion's own limits.
 const REMOTE_S := 0.6
@@ -263,6 +263,8 @@ func act(pid: int, method: String, res: Dictionary = {}) -> float:
 	if method == "request_throw" and s.has("raised") and str(res.get("action", "")) == "shoot":
 		s.erase("raised")   # their drawn launcher looses: on from where it waits
 		return 0.0
+	if method == "request_farm_work" and (not res.get("ok", false) or str(res.get("action", "")) in ["milk", "squeeze_off", "squeeze_stop"]):
+		return 0.0   # a hand that opens goes on with its squeeze: no new motion (HandMilking)
 	var kind: String = KIND_OF.get(method, "swing")
 	var held := str(s.get("held", ""))
 	if kind == "throw":

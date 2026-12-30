@@ -82,7 +82,7 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		if Leading.wants(a, item, target):
 			return Leading.put_on(a, pid, int(target["id"]), fe, addr)   # a halter or a yoke
 		if Husbandry.wants_milk(a, item, target):
-			return Husbandry.milk(a, pid, int(target["id"]), fe, addr)
+			return a._fail(pid, "Hold right click to squeeze, let go at the mark, then go on.")   # HandMilking goes by request_farm_work
 		if fe.get("type", "") == "fire":
 			if FireSpread.wants_douse(fe, st):
 				return FireSpread.douse(a, pid, fe, addr)

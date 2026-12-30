@@ -25,7 +25,7 @@ const FAR := 99   # an item no chain reaches (a loop in the data)
 ## check reads them, tools/progression/progression_check.py).
 const PROCESS_FIELDS := ["boils_into", "dries_into", "cooks_into", "grinds_into", "smokes_into", "bakes_into",
 	"leaches_into", "crushes_into", "strains_into", "rubs_into", "draws_into", "threshes_into", "winnows_into",
-	"saws_into", "greenware", "mould", "spoil"]
+	"saws_into", "greenware", "mould", "spoil", "stand_dry"]
 const TARGET_KEYS := ["item", "fires_into", "casts", "ripens_into", "into"]
 const PASSES := 40
 

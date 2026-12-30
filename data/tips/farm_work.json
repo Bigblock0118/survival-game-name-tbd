@@ -1,0 +1,9 @@
+{
+	"_about": "First-time tips for farm and herd work by hand (form in data/tips.json). They bring up the pages in data/guide/farm_work.json. \"milkable\" and \"moulting\" are the kept animal aimed at (HerdCalm.tip_of).",
+	"tips": {
+		"sow_by_hand": {"page": "sowing", "when": {"have": ["einkorn_grain", "barley_grain", "emmer_grain", "domestic_barley_grain", "flax_seed", "wild_peas", "wild_lentils"]}, "text": "Hold right click with seed and sweep over tilled plots. Fill the bare patches, or they give less."},
+		"sheaves": {"page": "sheaves", "when": {"have": ["einkorn_ears", "barley_ears", "emmer_ears", "domestic_barley_ears"]}, "text": "Lay 8 ears down and bind a sheaf. Stood out of the rain it dries, and threshes in fewer beats."},
+		"milking": {"page": "milking", "when": {"aim": ["milkable"]}, "text": "Hold right click with a vessel to squeeze, and let go at the mark. A steady hand keeps it calm."},
+		"wool_plucking": {"page": "wool_plucking", "when": {"aim": ["moulting"]}, "text": "Its wool is loose. Hold E and sweep over the loose tufts, on both flanks and along the back."}
+	}
+}

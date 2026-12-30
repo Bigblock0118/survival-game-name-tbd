@@ -1,0 +1,80 @@
+{
+	"_about": "Field guide pages for farm and herd work by hand. Keep them in step with docs/design/farm-work-by-hand.md, SeedCast, Sheaves, HandMilking, WoolPluck and HerdCalm.",
+	"chapters": [
+		{
+			"id": "hunting_chapter",
+			"entries": [
+				{
+					"id": "sowing",
+					"title": "Sowing by hand",
+					"text": [
+						"Hold the right mouse button with seed in hand and sweep over {entry:farming|tilled plots}: each cast covers a quarter of a plot, and you can carry on from one plot to the next. The first cast takes all the seed a plot needs, so the rest of it costs no more.",
+						"[b]Gaps.[/b] The seed lies on the soil until the shoots come up, so you can see what is still bare. Gold squares mark it while you hold the seed. A plot with one bare patch gives a little less, one with three about a fifth less. Fill a gap the same day with the same seed; after a day it is too late.",
+						"[b]Practice.[/b] A practised hand covers two or three patches with one cast (your farm work skill)."
+					]
+				},
+				{
+					"id": "sheaves",
+					"title": "Sheaves",
+					"text": [
+						"Reaped grain can be bound to dry before you {entry:threshing|thresh} it. Lay {item:einkorn_ears}, {item:barley_ears} or the ears of your own {entry:domestication|farm grain} on the ground, choose the sheaf ({recipe:einkorn_sheaf}), gather eight ears with the heads level and tie them with a twist of their own straw.",
+						"[b]Drying.[/b] Set sheaves down on the ground in the field or under a roof. A green one turns gold in about two dry days, faster in wind and warm air. Rain stops the drying and sets it back, so a wet week is spent under a roof. Look at one to read how dry it is.",
+						"[b]Why bother.[/b] A dry sheaf takes a third fewer beats on the threshing floor than the same ears loose, and weighs less to carry. It gives the same grain and straw. Fresh ears can still be threshed as they are."
+					]
+				},
+				{
+					"id": "milking",
+					"title": "Milking",
+					"text": [
+						"A goat, ewe or tame cow that has had young in your pen is in milk (see {entry:husbandry|keeping animals} and {entry:cattle|cattle}). Stand by her with an empty water container in hand, or one that already holds milk.",
+						"[b]The squeeze.[/b] Hold the right mouse button to squeeze and watch the bar: let go at the mark and milk squirts in, then squeeze again. A full udder takes about eight good squeezes. Let go too soon or too late and nothing comes, but no milk is lost.",
+						"[b]A restless animal.[/b] Each clumsy squeeze makes her more nervous, and after a few she steps away and won't be touched for a moment. Her milk stays where it is: go back once she has calmed down. A tame, well fed animal puts up with more, and so does any animal with a practised hand (your herd work skill), which also draws more with each squeeze."
+					]
+				},
+				{
+					"id": "wool_plucking",
+					"title": "Plucking wool",
+					"text": [
+						"Sheep of the old kind aren't shorn. In spring and summer the wool of a kept sheep comes loose by itself and hangs in tufts. Hold E and sweep over them, from flank to back: each tuft comes away in your hand, and the short dark coat shows under it. Walk round for the other flank.",
+						"A whole sheep gives 4 handfuls of {item:raw_wool}. Pulling where the wool is already gone makes the sheep restless, and after a few tugs it steps away for a moment; what is left on it stays loose. A practised hand takes two or three tufts at once.",
+						"Wool left on the sheep until autumn falls out in the pasture, and it grows a new coat by the next spring."
+					]
+				}
+			]
+		}
+	],
+	"sources": {
+		"einkorn_sheaf": "Bind 8 {item:einkorn_ears} by hand ({recipe:einkorn_sheaf}). Stood on the ground out of the rain it dries: see {entry:sheaves|sheaves}.",
+		"einkorn_sheaf_dry": "A {item:einkorn_sheaf} left standing for about two dry days. It threshes in a third fewer beats: see {entry:sheaves|sheaves}.",
+		"barley_sheaf": "Bind 8 {item:barley_ears} by hand ({recipe:barley_sheaf}). Stood on the ground out of the rain it dries: see {entry:sheaves|sheaves}.",
+		"barley_sheaf_dry": "A {item:barley_sheaf} left standing for about two dry days. It threshes in a third fewer beats: see {entry:sheaves|sheaves}.",
+		"emmer_sheaf": "Bind 8 {item:emmer_ears} by hand ({recipe:emmer_sheaf}). Stood on the ground out of the rain it dries: see {entry:sheaves|sheaves}.",
+		"emmer_sheaf_dry": "A {item:emmer_sheaf} left standing for about two dry days. It threshes in a third fewer beats: see {entry:sheaves|sheaves}.",
+		"domestic_barley_sheaf": "Bind 8 {item:domestic_barley_ears} by hand ({recipe:domestic_barley_sheaf}). Stood on the ground out of the rain it dries: see {entry:sheaves|sheaves}.",
+		"domestic_barley_sheaf_dry": "A {item:domestic_barley_sheaf} left standing for about two dry days. It threshes in a third fewer beats: see {entry:sheaves|sheaves}."
+	},
+	"search_words": {
+		"sow": [
+			"seed",
+			"cast",
+			"sowing",
+			"plot"
+		],
+		"sheaf": [
+			"sheaves",
+			"ears",
+			"dry grain"
+		],
+		"shear": [
+			"wool",
+			"sheep",
+			"pluck"
+		],
+		"milk": [
+			"milking",
+			"goat",
+			"cow",
+			"udder"
+		]
+	}
+}

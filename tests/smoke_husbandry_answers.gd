@@ -263,14 +263,14 @@ static func _goats_sheep(t, a: GameAuthority, inside: Vector3) -> void:
 	t._select("bark_container")
 	var at := {"kind": "entity", "id": gid}
 	t.check(Husbandry.wants_milk(a, "bark_container", at) and RightClick.sends(a, 1, "bark_container", at), "an empty container aimed at a kept goat means milking it")
-	var res := a.request_place(1, "", at)
+	var res := milk_dry(a, at)
 	var cont = Inventory.get_slot(a.inventory(1), t._addr_of("bark_container"))
 	t.check(res.get("action", "") == "milk" and cont != null and Liquids.kind(cont) == "milk" and Liquids.amount(cont) > 0.5,
-		"right-clicking it onto the goat milks it into the container (%s)" % res.get("reason", ""))
+		"squeezed with it in hand, the goat is milked into the container (%s)" % res.get("reason", ""))
 	t.check(Liquids.drinkable(cont), "milk can be drunk")
 	goat.erase("birth_h")
 	goat["milk_l"] = 0.0
-	res = a.request_place(1, "", at)
+	res = a.request_farm_work(1, "squeeze", at)
 	t.check(not res.get("ok", false), "a goat that hasn't had young gives no milk")
 	# A kept sheep moults: E plucks wool in spring and summer.
 	var sheep := Animals.make("sheep", inside + Vector3(-1, 0, 0))
@@ -279,9 +279,13 @@ static func _goats_sheep(t, a: GameAuthority, inside: Vector3) -> void:
 	var sid := a.entities.add(sheep)
 	sheep = a.entities.get_entity(sid)
 	var moulting := ["spring", "summer"].has(Calendar.season(a.clock.hours))
+	a.players[1]["last_swing"] = int(a.now_ms.call()) - 60000
 	res = a.request_interact(1, {"kind": "entity", "id": sid})
 	if moulting:
-		t.check(res.get("action", "") == "pluck" and a.count_item(1, "raw_wool") == 4, "E on a moulting kept sheep plucks raw wool")
+		for i in WoolTufts.count():
+			a.players[1]["last_swing"] = int(a.now_ms.call()) - 60000
+			a.request_interact(1, {"kind": "entity", "id": sid})
+		t.check(res.get("action", "") == "pluck" and a.count_item(1, "raw_wool") == 4, "E on a moulting kept sheep plucks raw wool, tuft by tuft")
 		res = a.request_interact(1, {"kind": "entity", "id": sid})
 		t.check(res.get("action", "") != "pluck", "plucked once, it has no loose wool left this year")
 	else:
@@ -289,6 +293,20 @@ static func _goats_sheep(t, a: GameAuthority, inside: Vector3) -> void:
 	t.check(Husbandry.eats("sheep").has("cut_grass") and Husbandry.eats("goat").has("leaf_litter"), "sheep graze cut grass; goats browse leaf litter too")
 	a.entities.remove(gid)
 	a.entities.remove(sid)
+
+
+## Squeezed at the mark (HandMilking) until it is dry or the vessel is full.
+static func milk_dry(a: GameAuthority, at: Dictionary) -> Dictionary:
+	var r := {}
+	for i in 30:
+		r = a.request_farm_work(1, "squeeze", at)
+		if not r.get("ok", false):
+			return r
+		a.players[1][HandMilking.KEY]["at"] = int(a.now_ms.call()) - roundi(float(HandMilking.cfg()["mark_s"]) * 1000.0)
+		r = a.request_farm_work(1, "let_go", at)
+		if r.get("done", false):
+			break
+	return r
 
 
 static func _wild(a: GameAuthority, species: String) -> int:
