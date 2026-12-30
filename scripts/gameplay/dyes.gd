@@ -202,3 +202,13 @@ static func dip(a: GameAuthority, pid: int, id: int, v: Dictionary, addr: String
 	a.feedback.emit(pid, "You soak the %s in the %s: it comes out dyed %s." % [
 		ItemDefs.item_name(item).to_lower(), Liquids.name_of(vs), dye.replace("_", " ")])
 	return {"ok": true, "action": "dye", "id": id, "dye": dye, "position": v["pos"]}
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_dip() -> RmbRow:
+	# Cloth dipped in berry juice (Q1497).
+	return RmbRow.make("dye.dip",
+		func(c: RmbClick) -> bool: return Dyes.wants(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return Dyes.dip(c.a, c.pid, c.id, c.e, c.addr)).at("vessel")

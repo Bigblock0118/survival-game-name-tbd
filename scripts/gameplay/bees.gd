@@ -426,3 +426,30 @@ static func clear_brew(st: Dictionary) -> void:
 	st.erase("brew_kcal")
 	st.erase("brew_combs")
 	st.erase(Souring.AIR_KEY)
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_mead() -> RmbRow:
+	return RmbRow.make("bees.mead",
+		func(c: RmbClick) -> bool: return c.item == "honeycomb" and Bees.wants_mead(c.a, c.pid, c.target),
+		func(c: RmbClick) -> Dictionary: return Bees.start_mead(c.a, c.pid, c.addr)).sent()
+
+
+static func rmb_smoke() -> RmbRow:
+	return RmbRow.make("bees.smoke",
+		func(c: RmbClick) -> bool: return Embers.is_ember(c.item) and Bees.is_home(c.e),
+		func(c: RmbClick) -> Dictionary: return Bees.smoke(c.a, c.pid, c.id, c.e)).at(RmbRow.ANY_ENTITY)
+
+
+static func rmb_bait() -> RmbRow:
+	return RmbRow.make("hive.wax",
+		func(c: RmbClick) -> bool: return c.item == "beeswax",
+		func(c: RmbClick) -> Dictionary: return Bees.bait(c.a, c.pid, c.id, c.e, c.addr)).at("beehive").sent_when(func(c: RmbClick) -> bool: return c.type == "beehive" and c.item == "beeswax")
+
+
+static func rmb_set_down() -> RmbRow:
+	return RmbRow.make("hive.set_down",
+		func(c: RmbClick) -> bool: return Bees.is_hive_item(c.item),
+		func(c: RmbClick) -> Dictionary: return Bees.set_down(c.a, c.pid, c.addr, c.target)).sent()

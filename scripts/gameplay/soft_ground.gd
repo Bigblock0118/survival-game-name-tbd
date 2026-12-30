@@ -58,3 +58,13 @@ static func placing_blocked(a: GameAuthority, item: String, target: Dictionary) 
 	if m <= 0:
 		m = a.world.get_micro(g.x * 2, g.y * 2, g.z * 2)   # a half-height block
 	return m > 0 and BlockRegistry.type_name(m) in blocks
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_blocked() -> RmbRow:
+	# Block, question 2504.
+	return RmbRow.make("ground.too_soft",
+		func(c: RmbClick) -> bool: return SoftGround.placing_blocked(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return c.a._fail(c.pid, "The ground is too soft to build on (bog or mud)."))

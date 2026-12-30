@@ -309,3 +309,27 @@ static func liquid_colour(st: Dictionary) -> Color:
 		Liming.LIQUID:
 			return Color(0.89, 0.89, 0.84)
 	return Color(0.16, 0.38, 0.48)
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_lidded() -> RmbRow:
+	# The lid is on (question 3534 (b)).
+	return RmbRow.make("jar.lidded",
+		func(c: RmbClick) -> bool: return SoakingJars.lidded(c.e),
+		func(c: RmbClick) -> Dictionary: return c.a._fail(c.pid, SoakingJars.refuse_lidded(c.e))).at("vessel")
+
+
+static func rmb_bark() -> RmbRow:
+	# Oak bark steeped into tan liquor.
+	return RmbRow.make("jar.bark",
+		func(c: RmbClick) -> bool: return SoakingJars.wants_bark(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return SoakingJars.add_bark(c.a, c.pid, c.id, c.e, c.addr)).at("vessel")
+
+
+static func rmb_soak() -> RmbRow:
+	# A hide put in to tan.
+	return RmbRow.make("jar.tan",
+		func(c: RmbClick) -> bool: return SoakingJars.wants_soak(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return SoakingJars.soak(c.a, c.pid, c.id, c.e, c.addr)).at("vessel")

@@ -274,3 +274,12 @@ static func treat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	a.inventory_changed.emit(pid)
 	a.feedback.emit(pid, "You warm the %s and rub it into the %s: it sheds water now, and keeps you warmer when wet." % [with, ItemDefs.item_name(st["item"]).to_lower()])
 	return {"ok": true, "action": "treat", "item": st["item"]}
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_treat() -> RmbRow:
+	return RmbRow.make("clothing.treat",
+		func(c: RmbClick) -> bool: return Clothing.wants_treat(c.a.inventory(c.pid), c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Clothing.treat(c.a, c.pid, c.addr)).sent()

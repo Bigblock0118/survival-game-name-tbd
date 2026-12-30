@@ -1029,3 +1029,20 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 	a.feedback.emit(pid, "%s: %s.%s" % [verb, Inventory.label(st), no_room])
 	Ownership.tell_owner(a, e, pid, "finished the %s you started and kept it." % ItemDefs.item_name(str(st["item"])).to_lower())
 	return out
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_lay_onto() -> RmbRow:
+	# Onto a stump, a log or an anvil.
+	return RmbRow.make("craft.lay_onto",
+		func(c: RmbClick) -> bool: return Workpieces.lays(c.st, c.target),
+		func(c: RmbClick) -> Dictionary: return Workpieces.place(c.a, c.pid, c.addr, c.target))
+
+
+static func rmb_lay_down() -> RmbRow:
+	# Food too: a tap lays it down, held it is eaten (EatHold; Block, 2026-12-28).
+	return RmbRow.make("craft.lay_down",
+		func(c: RmbClick) -> bool: return Workpieces.wants(c.item, c.target) and (not EatHold.edible(c.a, c.pid, c.st) or not Workpieces.surface_at(c.a, c.target).has("error")),
+		func(c: RmbClick) -> Dictionary: return Workpieces.place(c.a, c.pid, c.addr, c.target))

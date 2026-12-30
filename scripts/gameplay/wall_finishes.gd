@@ -116,3 +116,13 @@ static func hint(a: GameAuthority, item: String, target: Dictionary) -> Array:
 	elif str(f["makes"]) != "daubed_wall":
 		verb = "Pack the gaps in the log wall"
 	return ["RMB", "%s (%d × %s)" % [verb, int(f.get("per_block", 1)), ItemDefs.item_name(item).to_lower()], true]
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_apply() -> RmbRow:
+	# Daub or chink on a wall (Block, 2026-12-20).
+	return RmbRow.make("wall.finish",
+		func(c: RmbClick) -> bool: return WallFinishes.wants(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return WallFinishes.apply(c.a, c.pid, c.addr, c.item, c.target)).sent()

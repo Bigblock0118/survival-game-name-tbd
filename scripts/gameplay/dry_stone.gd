@@ -90,3 +90,13 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 	a.inventory_changed.emit(pid)
 	a.disturb(c)
 	return {"ok": true, "action": "place", "cell": c, "position": center}
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_place() -> RmbRow:
+	# Rubble fitted as dry stone (Block, 2026-12-20), bricks laid in mortar (question 2031).
+	return RmbRow.make("wall.dry_stone",
+		func(c: RmbClick) -> bool: return DryStone.wants(c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return DryStone.place(c.a, c.pid, c.addr, c.item, c.target))

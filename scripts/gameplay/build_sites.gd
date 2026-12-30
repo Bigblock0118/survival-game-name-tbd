@@ -382,3 +382,19 @@ static func stand(a: GameAuthority, pid: int, e: Dictionary, st: Dictionary) -> 
 		a.entities.changed(int(got["id"]))
 		return got
 	return {"ok": false, "item_entity": a._spawn_item(st, pos)}
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_start() -> RmbRow:
+	# A big thing put up piece by piece (Block, question 109104).
+	return RmbRow.make("build.start",
+		func(c: RmbClick) -> bool: return BuildSites.starts(c.a, c.pid, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return BuildSites.start(c.a, c.pid, c.addr, c.target)).sent()
+
+
+static func rmb_part() -> RmbRow:
+	return RmbRow.make("build.part",
+		func(c: RmbClick) -> bool: return BuildSites.wants(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return BuildSites.set_part(c.a, c.pid, c.item, c.target)).sent()

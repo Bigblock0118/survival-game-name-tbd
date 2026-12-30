@@ -116,3 +116,12 @@ func _end(p: Player) -> void:
 	_on = false
 	if _cued and p.feedback.current_motion() == "eat":
 		p.feedback.stop_motion()
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_how() -> RmbRow:
+	return RmbRow.make("food.hold_to_eat",
+		func(c: RmbClick) -> bool: return EatHold.edible(c.a, c.pid, c.st),
+		func(c: RmbClick) -> Dictionary: return c.a._fail(c.pid, EatHold.how(c.item)))

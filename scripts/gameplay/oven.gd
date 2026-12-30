@@ -537,3 +537,13 @@ static func describe(e: Dictionary) -> String:
 	if _flames(e) and not list.is_empty():
 		parts.append("The flames are burning what's in it!")
 	return " ".join(parts)
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_use() -> RmbRow:
+	# Clay oven: cob, then risen dough on its floor (question 2213).
+	return RmbRow.make("oven.use",
+		func(c: RmbClick) -> bool: return Oven.wants(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return Oven.use(c.a, c.pid, c.id, c.e, c.addr)).at("fire")

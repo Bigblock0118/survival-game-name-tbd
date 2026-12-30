@@ -716,3 +716,13 @@ static func _give(a: GameAuthority, pid: int, st: Dictionary, pos: Vector3) -> v
 		var rest := st.duplicate(true)
 		rest["count"] = n - got
 		a._spawn_item(rest, pos)
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_use() -> RmbRow:
+	# Crucible, charge, mould or bellows (M9).
+	return RmbRow.make("smelting.use",
+		func(c: RmbClick) -> bool: return Smelting.wants(c.item, c.e, c.st),
+		func(c: RmbClick) -> Dictionary: return Smelting.use(c.a, c.pid, c.id, c.e, c.addr)).at("fire")

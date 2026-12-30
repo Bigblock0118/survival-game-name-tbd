@@ -316,3 +316,12 @@ static func burn_out(a: GameAuthority) -> void:
 		else:
 			_light_off(a, st)
 			a.entities.changed(int(e["id"]))
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_use() -> RmbRow:
+	return RmbRow.make("light.use",
+		func(c: RmbClick) -> bool: return Lights.wants(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Lights.use(c.a, c.pid, c.addr, c.target)).sent()
