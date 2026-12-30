@@ -51,6 +51,8 @@ static func fill_machine(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 ## Right-click onto a piece or machine, or a held piece or machine set down.
 static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
 	var tt := c.entity_type(t)
+	if tt == Machines.TYPE and EdgeRunners.scoops(c.entities.get_entity(t["id"]), st):
+		return ["RMB", "Scoop the oil out of the catch pot", true]
 	if tt in [DriveTrain.TYPE, Machines.TYPE] and DriveTrain.lubricant(st):
 		return ["RMB", "Grease the joined run" if tt == DriveTrain.TYPE else "Grease the machine", true]
 	if tt == DriveTrain.TYPE:

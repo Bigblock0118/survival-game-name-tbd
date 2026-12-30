@@ -43,7 +43,7 @@ static func is_grog(item_id: String) -> bool:
 
 ## What it does to `item_id`: {"item", "count", "takes"} and, for clay,
 ## "grog" (how many grog each mixing takes), for oil seeds "oil" (the
-## liquid) and "l" (litres a pressing), "kj" (work a go, when not by weight).
+## liquid) and "l" (litres a pressing: the screw press's times oil_share), "kj" (work a go, when not by weight).
 ## {} for what it can't work.
 static func entry(item_id: String) -> Dictionary:
 	var c := cfg()
@@ -56,7 +56,7 @@ static func entry(item_id: String) -> Dictionary:
 	var si: Dictionary = GameData.item(item_id).get("strains_into", {})
 	if bool(si.get("press_only", false)) and si.has("liquid"):
 		return {"item": str(si.get("pulp", "")), "count": 1 if si.has("pulp") else 0, "takes": maxi(1, int(si.get("takes", 1))),
-			"oil": str(si["liquid"]), "l": float(si.get("litres", 0.03)) * float(c.get("oil_share", 1.3)), "kj": float(c.get("press_kj", 3.0))}
+			"oil": str(si["liquid"]), "l": JuicePress.litres_of(item_id) * float(c.get("oil_share", 1.3)), "kj": float(c.get("press_kj", 3.0))}
 	return {}
 
 
@@ -182,6 +182,16 @@ static func refuse_draw(e: Dictionary, st: Dictionary) -> String:
 	if not Liquids.can_mix(p, st):
 		return "Yours holds %s: empty it first (Shift+right-click)." % Liquids.name_of(st)
 	return ""
+
+
+## True when right-clicking `st` on it scoops its catch pot: a container that
+## holds liquids and can take this oil, while there is oil in the pot. Comes
+## before greasing, so a pot already holding some oil tops up instead of
+## greasing the machine.
+static func scoops(e: Dictionary, st: Dictionary) -> bool:
+	if st.is_empty() or not WaterContainers.holds_water(str(st.get("item", ""))) or accepts(str(st["item"])):
+		return false
+	return Liquids.amount(e.get("pan", {})) > 0.0001 and refuse_draw(e, st) == ""
 
 
 ## Right-click a container on the edge runner: scoop the oil out of its catch pot.

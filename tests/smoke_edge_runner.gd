@@ -43,7 +43,8 @@ static func _data(t) -> void:
 		"it mixes 2 clay with 1 grog into fireclay, as the hand recipe does")
 	var seed := EdgeRunners.entry("flax_seed")
 	var si: Dictionary = GameData.item("flax_seed")["strains_into"]
-	t.check(str(seed.get("oil", "")) == str(si["liquid"]) and str(seed.get("item", "")) == str(si["pulp"]) and float(seed["l"]) > float(si["litres"]),
+	t.check(str(seed.get("oil", "")) == str(si["liquid"]) and str(seed.get("item", "")) == str(si["pulp"])
+		and absf(float(seed["l"]) - JuicePress.litres_of("flax_seed") * float(Machines.cfg(EdgeRunners.KIND)["oil_share"])) < 0.00001,
 		"it presses flax seed into more linseed oil than the screw press, leaving the cake")
 	t.check(EdgeRunners.accepts("grog") and not EdgeRunners.accepts("einkorn_grain") and not EdgeRunners.accepts("clay_pot"),
 		"it takes grog in its other side, and nothing it can't work")
@@ -173,6 +174,25 @@ static func _works(t, a: GameAuthority, site: Vector3i) -> void:
 	t.check(str(r.get("action", "")) == "draw_edge_runner" and held != null and Liquids.kind(held) == str(en["oil"]) and absf(Liquids.amount(held) - before) < 0.0001,
 		"a clay pot scoops the oil out of the catch pot (%s)" % r.get("reason", ""))
 	t._clear_inv()
+	# A pot that already holds some of the oil tops up from the catch pot
+	# instead of greasing the machine with it.
+	a.give(1, "flax_seed", int(en["takes"]) * 2)
+	t._select("flax_seed")
+	a.request_place(1, t._addr_of("flax_seed"), target)
+	_run(a, wid, we, rid, re, 400)
+	t._clear_inv()
+	var part := Quality.make_stack("clay_pot")
+	part["water_l"] = 0.5
+	part["liquid"] = str(en["oil"])
+	a.give_stack(1, part)
+	t._select("clay_pot")
+	var in_pot := Liquids.amount(re["pan"])
+	t.check(EdgeRunners.scoops(re, Inventory.held(a.inventory(1))) and in_pot > 0.0, "a pot already holding linseed oil would scoop the catch pot")
+	r = a.request_place(1, t._addr_of("clay_pot"), target)
+	held = Inventory.held(a.inventory(1))
+	t.check(str(r.get("action", "")) == "draw_edge_runner" and absf(Liquids.amount(held) - 0.5 - in_pot) < 0.0001 and float(re.get("greased_until", -1.0)) < 0.0,
+		"it tops up with the catch pot's oil instead of greasing the machine (%s)" % r.get("action", r.get("reason", "")))
+	_take_all(t, a, rid, re)
 	# More seed, a jar at the spout: the oil runs on into it.
 	var d := EdgeRunners.spout_dir(re)
 	var rp: Vector3 = re["pos"]

@@ -869,8 +869,11 @@ static func crank(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Diction
 
 ## Something right-clicked onto a machine: work into it.
 static func _use_on(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String, _st: Dictionary, _target: Dictionary) -> Dictionary:
+	var runner := str(e.get("kind", "")) == EdgeRunners.KIND
+	if runner and EdgeRunners.scoops(e, _st):
+		return EdgeRunners.draw(a, pid, id, e, addr)   # scoop its catch pot, before greasing with oil already held
 	if DriveTrain.lubricant(_st):
 		return DriveTrain.grease(a, pid, id, addr, _st)
-	if str(e.get("kind", "")) == EdgeRunners.KIND and WaterContainers.holds_water(str(_st["item"])) and not EdgeRunners.accepts(str(_st["item"])):
-		return EdgeRunners.draw(a, pid, id, e, addr)   # scoop its catch pot
+	if runner and WaterContainers.holds_water(str(_st["item"])) and not EdgeRunners.accepts(str(_st["item"])):
+		return EdgeRunners.draw(a, pid, id, e, addr)   # says why it can't scoop
 	return add(a, pid, id, e, addr)
