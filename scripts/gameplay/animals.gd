@@ -714,6 +714,8 @@ static func _nearest_player(a: GameAuthority, p: Vector3) -> Array:
 	for pid in a.players:
 		if OneLife.is_out(a, pid):
 			continue   # animals don't see a player who is out (one life)
+		if CampWelcome.safe(a, pid):
+			continue   # asleep in a camp's bed, with its people on watch
 		var d := (a.players[pid]["pos"] as Vector3).distance_to(p)
 		if d < bd:
 			bd = d

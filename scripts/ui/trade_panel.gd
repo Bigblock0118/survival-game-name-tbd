@@ -26,6 +26,7 @@ var _take := {}   # their store index -> [count asked, row snapshot]
 var _work := {}   # the smith's work chosen: one of Smithies.offers, or empty
 var _notice := ""
 var _title: Label
+var _away_btn: Button   # a visitor's (CampVisits)
 var _standing: Label
 var _mine: VBoxContainer
 var _theirs: VBoxContainer
@@ -103,6 +104,11 @@ func setup(a: GameAuthority) -> void:
 		_clear_offer()
 		refresh())
 	btns.add_child(clear)
+	_away_btn = Button.new()
+	_away_btn.text = "Send them away"
+	_away_btn.focus_mode = Control.FOCUS_NONE
+	_away_btn.pressed.connect(func() -> void: authority.request_camp(pid, "send_away", person_id))
+	btns.add_child(_away_btn)
 	var hint := Label.new()
 	KeyBinds.label(hint, "Things are worth the work in them, by quality, wear, freshness and how much they need that kind now. Giving more than you take earns their goodwill, which counts in later trades.  ·  E / Esc closes")
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -183,16 +189,22 @@ func _record() -> Dictionary:
 func refresh() -> void:
 	var e := authority.entities.get_entity(person_id)
 	var rec := _record()
-	if not Settlements.trades(e) or rec.is_empty() or not authority.players.has(pid) \
+	var visitor := CampVisits.is_visitor(e)
+	if not Settlements.trades(e) or rec.is_empty() or (visitor and (e["visit"] as Dictionary).has("leaving")) or not authority.players.has(pid) \
 			or (authority.players[pid]["pos"] as Vector3).distance_to(Settlements.pos_at(e, authority.clock.hours)) > float(Settlements.cfg("people").get("reach_m", 3.5)) + 2.5:
 		finished.emit()
 		return
 	var inv := authority.inventory(pid)
-	var stores: Array = rec.get("stores", [])
+	var stores: Array = rec.get("stores", []) if not visitor else []   # nothing with them
 	if not _choices_current(inv, stores):
 		_clear_offer("The trade goods changed. Choose your offer again.")
 	_title.text = "%s, %s  ·  %s" % [str(e.get("name", "")), str(e.get("role", "")), str(rec.get("name", ""))]
 	_standing.text = Settlements.standing_words(rec, pid)
+	_away_btn.visible = visitor
+	if visitor:
+		_standing.text = CampVisits.asks(e)
+	elif CampNeeds.kind(rec) != "":
+		_standing.text += "  " + CampNeeds.words(rec)
 	if Smithies.is_smith(e):
 		_standing.text = (_standing.text + "  " + Smithies.order_words(rec, pid, authority.clock.hours)).strip_edges()
 	var key := JSON.stringify([Inventory.stacks(inv).size(), _inv_key(inv), stores, _give, _take, _work, Smithies.order_of(rec, pid).is_empty()], "", true, true)
@@ -301,7 +313,7 @@ func _rebuild(inv: Dictionary, stores: Array, rec: Dictionary) -> void:
 	if _mine.get_child_count() == 0:
 		_note(_mine, "Nothing you carry is of use to them.")
 	if _theirs.get_child_count() == 0:
-		_note(_theirs, "They have nothing left to trade this season.")
+		_note(_theirs, "They have nothing with them. What you give is a gift." if CampVisits.is_visitor(authority.entities.get_entity(person_id)) else "They have nothing left to trade this season.")
 	for addr in _give:
 		var st = Inventory.get_slot(inv, addr)
 		if st != null:

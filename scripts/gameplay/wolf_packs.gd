@@ -136,7 +136,7 @@ static func _target(a: GameAuthority, pack: Array, had: int) -> int:
 		mid += o["pos"]
 	mid /= float(pack.size())
 	var np := Animals._nearest_player(a, mid)
-	if had >= 0 and a.players.has(had) and not OneLife.is_out(a, had) \
+	if had >= 0 and a.players.has(had) and not OneLife.is_out(a, had) and not CampWelcome.safe(a, had) \
 			and (a.players[had]["pos"] as Vector3).distance_to(mid) < float(np[1]) + _n("switch_m"):
 		return had
 	return int(np[0])

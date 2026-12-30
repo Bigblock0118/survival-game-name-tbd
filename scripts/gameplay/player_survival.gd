@@ -595,6 +595,9 @@ static func sleep(a: GameAuthority, pid: int, bed := Vector3i(0, -1, 0)) -> Dict
 		return a._fail(pid, "Too cold to sleep. Warm up first: sit by a fire.")
 	if water_depth(a, pid) > 0.0:
 		return a._fail(pid, "You can't sleep in the water.")
+	var theirs := CampWelcome.lie_down(a, pid, Vector3(bed) + Vector3(0.5, 0.5, 0.5) if bed.y >= 0 else a.players[pid]["pos"])
+	if theirs != "":
+		return a._fail(pid, theirs)   # a camp's bed is for its friends
 	var res := {"ok": true, "action": "sleep"}
 	if bed.y >= 0:
 		# E on bedding (asked for by Kyle, 2026-12-20): lie down on it, in its

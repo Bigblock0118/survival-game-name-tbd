@@ -130,6 +130,8 @@ static func line(en: Dictionary) -> String:
 			what = TinCamps.journal_text(id)
 		TinWord.KEY:
 			what = TinWord.journal_text(id)
+		CampLessons.KEY:
+			what = CampLessons.journal_text(id)
 		_:
 			what = str(texts.get(key, key))
 	return "%s, day %d" % [what, int(float(en["h"]) / 24.0) + 1]

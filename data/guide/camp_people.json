@@ -1,0 +1,23 @@
+{
+	"_about": "Field guide page for camp people doing more than trade (Block, 2026-12-29): learning by watching, what they lack, their fire and beds, and visits in winter (CampLife).",
+	"chapters": [
+		{
+			"id": "start",
+			"entries": [
+				{
+					"id": "camp_people",
+					"title": "Living beside a camp",
+					"text": [
+						"A camp is more than its trade window. Come by day and you see its people at their own work, and those who like you make room for you.",
+						"[b]Learning by watching.[/b] Stand or sit within {m:6} of someone at work and keep your eyes on them. After about a minute in all, over as many looks as it takes, you see how it is done: a line in your journal, some practice in that skill and the name of the page that tells you more. The box under the crosshair shows how far you have got. A toolmaker knaps, a hunter scrapes shafts and ties snares, a fisher knots nets and weaves weirs, a gatherer weaves baskets and pounds {entry:remedies|healing plants}, a potter readies pots for the fire, a weaver sits at the loom and a smith works copper. You can do all of it without having watched.",
+						"[b]What they lack.[/b] Press [b]E[/b] by anyone and they tell you the one thing they are shortest of this season. They pay more for it, as for anything they are short of, and think better of whoever brings it than for any other trade.",
+						"[b]A place at their fire.[/b] Once they are glad to see you, press [b]E[/b] on their burning fire to sit down by it. It warms you like your own, and from late afternoon until night they hand you something to eat, once a day: what they have ready, or thin broth when they are short themselves. Any step gets you up.",
+						"[b]A night with them.[/b] As their friend you may lie down in their lean-tos. They keep watch: no wolf or bandit comes for you while you sleep there. A friend is also told when wolves are about, and which way the nearest camp of the {entry:ash_marked|ash-marked} lies. If you carry a map, they mark it.",
+						"[b]When they come to you.[/b] In winter a camp that is running out of food may send someone to your home, by the bed where you made camp, while you are there. They stand by your fire and wait half a day. Press [b]E[/b] to give food; a good meal or two is enough. The food counts toward their winter, they remember it, and a camp you fed doesn't come at night to steal. Send them away or let them wait for nothing and they think a little less of you. No camp asks twice in one winter.",
+						"A camp that is angry with you gives none of this until it has calmed down."
+					]
+				}
+			]
+		}
+	]
+}

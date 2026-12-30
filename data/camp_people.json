@@ -1,0 +1,83 @@
+{
+	"_about": "Camp people do more than trade (Block, 2026-12-29: learn by watching, hear what they need, a place at their fire, have them come to you; no quests). Read by CampLife; design in docs/design/camp-people.md. Numbers as built until a playtest (Block's rule, 2026-12-24).",
+	"lessons": {
+		"_doc": "Learning by watching (CampLessons). By day (from_h to to_h) someone who comes to rest at a work spot takes up one of their role's jobs with job_chance, for job_s real seconds. A player within watch_m who looks at them (within look_deg of their chest) for watch_s seconds in all, over as many looks as it takes, learns the job's technique: journal line and xp practice in its skill. page: its field guide page. shown: what the player is told they saw. The poses and props are data/motions.json camp_life.jobs.",
+		"from_h": 6.5,
+		"to_h": 19.5,
+		"job_chance": 0.75,
+		"job_s": [70, 120],
+		"watch_m": 6.0,
+		"look_deg": 14.0,
+		"watch_s": 60.0,
+		"xp": 25.0,
+		"roles": {
+			"toolmaker": ["knap"],
+			"hunter": ["spear", "snare"],
+			"fisher": ["net", "weir"],
+			"gatherer": ["basket", "herbs"],
+			"potter": ["firing"],
+			"weaver": ["cloth"],
+			"smith": ["casting"]
+		},
+		"jobs": {
+			"knap": {"skill": "knap", "page": "pattern_work", "doing": "knapping a stone", "name": "how to knap stone", "shown": "The stone is turned after every blow, so the next one always lands on a sharp edge."},
+			"spear": {"skill": "carve", "page": "hunting", "doing": "scraping a spear shaft", "name": "how to make a spear shaft", "shown": "The flake is drawn along the grain, a little off every side, until the shaft rolls true."},
+			"snare": {"skill": "weave", "page": "traps", "doing": "knotting a snare", "name": "how to tie a snare", "shown": "The loop slides on its own knot, so the harder an animal pulls the tighter it closes."},
+			"net": {"skill": "weave", "page": "soft_things", "doing": "knotting a net", "name": "how to knot a net", "shown": "Every loop is measured on two fingers before it is tied, so all the holes come out the same."},
+			"weir": {"skill": "fish", "page": "fishing", "doing": "weaving a weir panel", "name": "how to weave a fish weir", "shown": "The rods go in front of one stake and behind the next, and each row is beaten down on the last."},
+			"basket": {"skill": "weave", "page": "soft_things", "doing": "weaving a basket", "name": "how to weave a basket", "shown": "The strands are kept damp and pulled tight at every turn, or the wall comes out loose."},
+			"herbs": {"skill": "pound", "page": "remedies", "doing": "pounding healing plants", "name": "how to make a poultice", "shown": "The leaves are only bruised until they are wet, never ground to dust, so the juice stays in."},
+			"firing": {"skill": "pottery", "page": "pit_firing", "doing": "warming pots by the fire", "name": "how to fire pots", "shown": "The pots are turned by the fire until they are warm and dry all through. A damp one cracks in the flames."},
+			"cloth": {"skill": "weave", "page": "spinning", "doing": "weaving cloth", "name": "how to weave cloth", "shown": "The thread is laid in a little slack and beaten up, so the edges don't draw in."},
+			"casting": {"skill": "hammer", "page": "smelting", "doing": "working copper", "name": "how to cast copper", "shown": "The mould is warmed first and the copper goes in as one thin stream, without a stop."}
+		}
+	},
+	"needs": {
+		"_doc": "What a camp lacks most (CampNeeds), chosen from kinds each season by the season's want and what it holds, and named by anyone you talk to. What players bring of it, up to goal_h hours of work a season, earns bonus times its worth in goodwill on top of the trade.",
+		"goal_h": 8.0,
+		"bonus": 0.5,
+		"thanks": "It is what they lacked most: they will remember it.",
+		"kinds": {
+			"food": "\"What we lack most is food. We count every mouthful.\"",
+			"fuel": "\"What we lack most is firewood. The pile won't last.\"",
+			"hides": "\"What we lack most is hides and furs. The nights bite.\"",
+			"salt": "\"What we lack most is salt. The meat won't keep without it.\"",
+			"pots": "\"What we lack most is pots. Ours are cracked.\"",
+			"tools": "\"What we lack most is good tools. Ours are worn down.\"",
+			"stone": "\"What we lack most is good stone to knap.\""
+		}
+	},
+	"welcome": {
+		"_doc": "A place at their fire (CampWelcome): from glad_h goodwill you may sit within sit_m of their fire; between meal_from_h and meal_to_h they share a meal once a day, up to portions of the first of share they hold, or a thin broth (broth_kcal, broth_water). From friend_h you may sleep in their beds, and nothing hunts you there. A friend is told of wolves within wolf_m and of the ash-marked's camps within bandit_m, once a day.",
+		"glad_h": 4.0,
+		"friend_h": 15.0,
+		"sit_m": 3.2,
+		"seat_m": 0.9,
+		"eye_m": 0.95,
+		"meal_after_s": 6.0,
+		"meal_from_h": 17.0,
+		"meal_to_h": 22.0,
+		"portions": 2,
+		"share": ["meat_cooked", "fish_cooked", "meat_smoked", "fish_smoked", "meat_dried", "fish_dried", "berries_dried"],
+		"broth_kcal": 180.0,
+		"broth_water": 10.0,
+		"wolf_m": 160.0,
+		"bandit_m": 900.0
+	},
+	"visits": {
+		"_doc": "Someone from a hungry camp comes to a player's home in winter (CampVisits): at most once a winter from each camp within reach_m of the bed the player made camp on, while the player is awake within home_m of it, between from_h and to_h, with day_chance a day, unless the camp's goodwill is under at_least_h or it is angry. They walk in from come_m, wait wait_h by the fire and are content with ask_h hours of food. fed_h: goodwill for feeding them on top of the gift; sent_h: what sending them away or leaving them unanswered costs.",
+		"check_s": 5.0,
+		"reach_m": 2500.0,
+		"home_m": 24.0,
+		"from_h": 8.0,
+		"to_h": 15.0,
+		"day_chance": 0.5,
+		"at_least_h": -4.0,
+		"come_m": 38.0,
+		"fire_m": 10.0,
+		"wait_h": 12.0,
+		"ask_h": 2.0,
+		"fed_h": 5.0,
+		"sent_h": 3.0
+	}
+}

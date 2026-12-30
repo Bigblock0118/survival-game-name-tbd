@@ -105,6 +105,7 @@ static func validate(errors: Array[String]) -> void:
 	BronzeTrade.validate(errors)
 	Smithies.validate(errors)
 	AutumnGathering.validate(errors)
+	CampLife.validate(errors)
 	var sg: Dictionary = cfg("growth").get("specialist_goods", {})
 	for role in sg:
 		for g in sg[role]:
@@ -476,6 +477,8 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		return a._fail(pid, "")
 	if Fighters.in_fight(e):
 		return a._fail(pid, "%s won't trade with you now." % str(e.get("name", "They")))
+	if CampVisits.is_visitor(e):
+		return CampVisits.interact(a, pid, id, e)   # come to ask for food (Block, 2026-12-29)
 	catch_up(a, rec)
 	TraderAnger.expire(a, rec)
 	var angry := TraderAnger.refusal(rec, pid, e)
@@ -483,9 +486,9 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		return a._fail(pid, angry)   # no trade window while they are angry
 	a.feedback.emit(pid, "%s, %s of %s. %s" % [str(e.get("name", "")), str(e.get("role", "")), str(rec["name"]), standing_words(rec, pid)])
 	TinWord.hear(a, pid, e, rec)   # an elder who likes a copper caster says where the tin is
-	var said := says(a, rec)
-	if said != "":
-		a.feedback.emit(pid, said)
+	for said: String in [CampNeeds.says(a, rec), CampWelcome.warn(a, pid, rec), says(a, rec)]:
+		if said != "":
+			a.feedback.emit(pid, said)
 	Smithies.hand_over(a, pid, rec, e)
 	return {"ok": true, "action": "open_trade", "id": id}
 
@@ -562,6 +565,8 @@ static func trade(a: GameAuthority, pid: int, id: int, give: Array, take: Array)
 	if Fighters.in_fight(e):
 		return a._fail(pid, "%s won't trade with you now." % str(e.get("name", "They")))
 	var trader := str(e.get("type", "")) == Traders.TYPE
+	if CampVisits.is_visitor(e) and ((e["visit"] as Dictionary).has("leaving") or not take.is_empty()):
+		return a._fail(pid, "%s has nothing to trade." % str(e["name"]))
 	if e.has("leaving"):
 		return a._fail(pid, "%s is on the road again." % str(e.get("name", "The trader")))
 	var p_pos: Vector3 = a.players[pid]["pos"]
@@ -628,9 +633,12 @@ static func trade(a: GameAuthority, pid: int, id: int, give: Array, take: Array)
 	receive(rec, give_st)
 	BronzeTrade.record(rec, [], take_st)   # receive counts what they got
 	_goodwill_change(a, rec, pid, float(b["offer"]) - float(b["ask"]))
+	var needed := CampNeeds.traded(a, rec, pid, give_st, take_st)
 	a.inventory_changed.emit(pid)
 	var said := "A gift: they are pleased." if take_st.is_empty() else ("Traded. " + str(b["words"]) if float(b["ratio"]) >= 1.25 else "Traded.")
-	a.feedback.emit(pid, said)
+	a.feedback.emit(pid, said + (" " + str(CampNeeds.cfg().get("thanks", "")) if needed else ""))
+	if CampVisits.is_visitor(e):
+		CampVisits.given(a, pid, rec, e, give_st)
 	return {"ok": true, "action": "traded", "ratio": b["ratio"]}
 
 
@@ -702,8 +710,8 @@ static func step(a: GameAuthority, delta: float) -> void:
 	var despawn_m := float(pc.get("despawn_m", 140.0))
 	var out := {}   # sid -> [person entities]
 	for e in a.entities.typed(TYPE):
-		if e.has("raid"):
-			continue   # raiders out at a player's stores: BandRaids and Fighters run them
+		if e.has("raid") or CampVisits.is_visitor(e):
+			continue   # someone asking at a player's fire (CampVisits), or raiders out at a player's stores: BandRaids and Fighters run them
 		var sid := str(e.get("sid", ""))
 		if not out.has(sid):
 			out[sid] = []
@@ -759,6 +767,7 @@ static func step(a: GameAuthority, delta: float) -> void:
 	Traders.step(a)
 	AutumnGathering.step(a)
 	Smithies.settle_first(a)
+	CampLife.step(a, out)
 	FrameTimes.add(FT_STEP, t0)
 
 
@@ -801,7 +810,7 @@ static func _come_out(a: GameAuthority, s: Dictionary, rec: Dictionary, room: in
 	var cold := Calendar.season(a.clock.hours) in ["autumn", "winter"]
 	var raiding := {}
 	for o in a.entities.typed(TYPE):
-		if o.has("raid") and str(o.get("sid", "")) == str(s["id"]):
+		if (o.has("raid") or CampVisits.is_visitor(o)) and str(o.get("sid", "")) == str(s["id"]):
 			raiding[int(o.get("n", -1))] = true
 	for i in people.size():
 		if out.size() >= room:
@@ -900,6 +909,7 @@ static func _walk_on(a: GameAuthority, s: Dictionary, e: Dictionary) -> void:
 	e["rest_h"] = h + walk_h + _rest_h(a, int(e["id"]))
 	e["yaw"] = _face(from, to)
 	e["face"] = _face(to, look)   # toward the fire (or the work) once there
+	CampLessons.assign(a, e, pick)   # and there they may take up their work
 	a.entities.changed(int(e["id"]))
 
 

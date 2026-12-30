@@ -88,10 +88,11 @@ func process(delta: float, _ents: EntityManager, cam_pos: Vector3, has_cam: bool
 		var life: Dictionary = s["life"]
 		# Bandits and anyone in a fight hold their weapon, not a camp prop or work.
 		var armed := Fighters.in_fight(e) or str(e.get("type", "")) == Bandits.TYPE
-		PeopleLife.advance(life, "" if armed else PeopleLife.activity(e, walk, fire_d), delta)
+		var job := "" if armed else CampJobs.activity(e, h)
+		PeopleLife.advance(life, "" if armed else (job if job != "" else PeopleLife.activity(e, walk, fire_d)), delta)
 		var by_fire := not walk and fire_d < 2.2 and PeopleLife.may_sit(life) and not Fighters.in_fight(e)
 		var r := PlayerRig.step(s["rig"], at, delta, by_fire, false)
-		_show_weapon(s, model, e)
+		_show_weapon(s, model, e, CampJobs.tool(life))
 		var p := PeopleLife.pose(life, r["pose"])
 		var motion := str(p["motion"])
 		var mt := float(p["t"])
@@ -105,16 +106,17 @@ func process(delta: float, _ents: EntityManager, cam_pos: Vector3, has_cam: bool
 				mt = into / dur
 				leave = []
 		ActionMotions.pose(model, motion, mt, p["pose"], {}, 1.0, leave)
-		PeopleLife.turn_head(life, model, e, at, delta, eyes, heads, walk)
+		# At work their eyes are on it; they look up between strokes.
+		PeopleLife.turn_head(life, model, e, at, delta, [] if job != "" and not CampJobs.resting(life) else eyes, heads, walk)
 		PeopleLife.blink(life, model, delta)
 		PeopleLife.hold(life, model, e)
 		PeopleLife.spread_shadow(life, model, s["shadow"])
 
 
 ## A fighting person, and every bandit, holds their weapon in the right hand
-## (HeldModels, as other players' tools are drawn).
-func _show_weapon(s: Dictionary, model: Node3D, e: Dictionary) -> void:
-	var want := Fighters.weapon_of(e) if Fighters.in_fight(e) or str(e.get("type", "")) == Bandits.TYPE else ""
+## (HeldModels, as other players' tools are drawn), as is the tool of a job.
+func _show_weapon(s: Dictionary, model: Node3D, e: Dictionary, tool := "") -> void:
+	var want := Fighters.weapon_of(e) if Fighters.in_fight(e) or str(e.get("type", "")) == Bandits.TYPE else tool
 	if want == str(s.get("held", "")):
 		return
 	s["held"] = want

@@ -659,6 +659,14 @@ func request_fish(pid: int, what: String, dir: Vector3, power: float) -> Diction
 	return full if not full.is_empty() else LineFishing.act(self, pid, what, dir, power)
 
 
+## At a camp or with its visitor (Block, 2026-12-29; CampLife): "stand" up
+## from its fire, "send_away" person `id`.
+func request_camp(pid: int, what: String, id: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return CampLife.ask(self, pid, what, id)
+
+
 ## Farm and herd work by hand (Block, 2026-12-29): "sow" the patch aimed at,
 ## "squeeze" and "let_go" at the milking, "pluck" a tuft of wool.
 func request_farm_work(pid: int, what: String, target: Dictionary) -> Dictionary:
