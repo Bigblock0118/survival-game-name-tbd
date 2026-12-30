@@ -17,8 +17,9 @@ extends RefCounted
 
 const FILE := "res://assets/models/power_models.json"
 ## Automation's parts, merged in: step 2's drive parts (tools/items/drive_parts_art.py)
-## the grindstones (tools/items/grindstone_art.py), the fans (tools/items/forge_art.py) and the powered winch (tools/items/water_mill_art.py).
-const FILES_PARTS := ["res://assets/models/power_models_drive_parts.json", "res://assets/models/power_models_grindstone.json", "res://assets/models/power_models_fans.json", "res://assets/models/power_models_winch.json"]
+## the grindstones (tools/items/grindstone_art.py), the fans (tools/items/forge_art.py), the powered winch (tools/items/water_mill_art.py)
+## and the edge runner (tools/items/edge_runner_art.py).
+const FILES_PARTS := ["res://assets/models/power_models_drive_parts.json", "res://assets/models/power_models_grindstone.json", "res://assets/models/power_models_fans.json", "res://assets/models/power_models_winch.json", "res://assets/models/power_models_edge_runner.json"]
 const META := "survival_power_models"
 const RATE_S := 0.5
 ## How high a stamp is lifted before it drops, metres.
@@ -52,6 +53,9 @@ const TREAD_RAD_S := 0.6
 const GRIND_RAD_S := 6.0
 ## How fast a fan's crank turns while someone cranks it, radians a second.
 const CRANK_RAD_S := 6.0
+## An edge runner's arm goes round this share of its drive shaft's speed (the
+## crown wheel gears it down).
+const EDGE_ARM_SHARE := 0.25
 ## Machines drawn by the way they face, not by their shaft's line.
 const FACING := ["rope_walk", "bellows", "fan", "conveyor", "elevator"]
 
@@ -355,6 +359,25 @@ func build(e: Dictionary, root: Node3D) -> void:
 				# turns while it winds the hoist's hook up.
 				frame.add_child(_node("winch.frame", true))
 				frame.add_child(_mover(rec, "winch.drum", pivot("winch.drum"), Vector3.RIGHT))
+			EdgeRunners.KIND:
+				# The edge runner (automation step 3, slice 4): its level shaft
+				# turns with the drive, and while it works the arm takes the
+				# stone round the bed, slower; what lies on the bed and oil in
+				# the catch pot are drawn too (EdgeRunners.look).
+				frame.add_child(_node("edge.frame", true))
+				rec["slow"] = {"parts": [], "rate": 0.0}
+				frame.add_child(_mover(rec["slow"], "edge.arm", pivot("edge.arm"), Vector3.UP))
+				rec["line"] = {"parts": [], "rate": 0.0}
+				frame.add_child(_mover(rec["line"], "edge.shaft", pivot("edge.shaft"), Vector3.RIGHT))
+				var lk := EdgeRunners.look(e)
+				rec["look"] = lk
+				var bed_k := lk.get_slice("+", 0)
+				if bed_k != "":
+					frame.add_child(_node("edge.load." + bed_k, true))
+				if lk.ends_with("+oil"):
+					var oil := _node("edge.oil", false)
+					oil.position = pivot("edge.oil")
+					frame.add_child(oil)
 			"thresher":
 				frame.add_child(_node("thresher.case", true))
 				frame.add_child(_mover(rec, "thresher.drum", pivot("thresher.drum"), Vector3.RIGHT))
@@ -373,7 +396,8 @@ func build(e: Dictionary, root: Node3D) -> void:
 					var top := _node("walk.top", true)
 					top.position = Vector3(0, 0, lay)
 					frame.add_child(top)
-		rec["line"] = {"parts": [], "rate": 0.0}   # what joins it to its shaft, turning with the shaft
+		if not rec.has("line"):
+			rec["line"] = {"parts": [], "rate": 0.0}   # what joins it to its shaft, turning with the shaft
 		if DriveJoins.turns(e) and _ents != null:
 			_side_belts(frame, rec["line"], e)
 		rec["frame"] = frame
@@ -442,6 +466,8 @@ func _turn(rec: Dictionary, e: Dictionary) -> void:
 	if own == line and not is_equal_approx(float(rec["rate"]), own):
 		_aligned = false   # it joins in with its shaft: at the shaft's angle
 	_set_rate(rec, own)
+	if rec.has("slow"):
+		_set_rate(rec["slow"], own * EDGE_ARM_SHARE if works else 0.0)
 
 
 ## The part each machine's own shaft is drawn with, where a side belt's
@@ -609,6 +635,8 @@ func update(e: Dictionary) -> bool:
 		return true
 	if (_pieces[id] as Dictionary).has("loaded") and bool(_pieces[id]["loaded"]) != (Machines.loaded(e) > 0):
 		return false   # timber put on the saw's carriage or all sawn
+	if (_pieces[id] as Dictionary).has("look") and str(_pieces[id]["look"]) != EdgeRunners.look(e):
+		return false   # something else on the edge runner's bed, or oil in its pot
 	if DriveTrain.is_drive(e):
 		var rec: Dictionary = _pieces[id]
 		if rec.has("sides"):
@@ -666,6 +694,8 @@ func process(delta: float, ents: EntityManager, _cam_pos: Vector3, _has_cam: boo
 			for s in (_pieces[id] as Dictionary)["parts"]:
 				SpinParts.rebase(s)
 			for s in ((_pieces[id] as Dictionary).get("line", {}) as Dictionary).get("parts", []):
+				SpinParts.rebase(s)
+			for s in ((_pieces[id] as Dictionary).get("slow", {}) as Dictionary).get("parts", []):
 				SpinParts.rebase(s)
 	for id in _rides:
 		var rr: Dictionary = _rides[id]

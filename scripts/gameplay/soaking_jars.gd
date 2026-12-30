@@ -118,9 +118,15 @@ static func refuse_lidded(v: Dictionary) -> String:
 	return "The lid is on the %s: press E on it to lift the lid off first." % ItemDefs.item_name(str(v["stack"]["item"])).to_lower()
 
 
-## Oak bark right-clicked onto a soaking jar of plain water.
+## The bark that makes tan liquor: whole oak bark, or bark crushed under the
+## edge runner (EdgeRunners; Block, 2026-12-28: "Crushed bark steeps faster").
+static func is_bark(item_id: String) -> bool:
+	return item_id == str(cfg()["bark"]) or item_id == str(cfg().get("crushed", ""))
+
+
+## Oak bark (whole or crushed) right-clicked onto a soaking jar of plain water.
 static func wants_bark(item_id: String, v: Dictionary) -> bool:
-	return item_id == str(cfg()["bark"]) and is_jar(v) and not lidded(v) \
+	return is_bark(item_id) and is_jar(v) and not lidded(v) \
 		and Liquids.kind(v["stack"]) == Liquids.WATER and Liquids.amount(v["stack"]) > 0.0001
 
 
@@ -133,24 +139,30 @@ static func room(v: Dictionary) -> int:
 	return floori(Liquids.amount(v["stack"]) / float(cfg()["l_per_hide"]) + 0.0001) - tanning(v).size()
 
 
-static func add_bark(a: GameAuthority, pid: int, id: int, v: Dictionary, _addr: String) -> Dictionary:
+static func add_bark(a: GameAuthority, pid: int, id: int, v: Dictionary, addr: String) -> Dictionary:
 	if not a._in_reach(pid, v["pos"]):
 		return a._fail(pid, "Too far away.")
 	var vs: Dictionary = v["stack"]
 	var need := bark_needed(v)
-	var bark := str(cfg()["bark"])
 	var inv := a.inventory(pid)
+	var held = Inventory.get_slot(inv, addr)
+	var bark := str(cfg()["bark"])
+	if held != null and is_bark(str(held["item"])):
+		bark = str(held["item"])   # crushed bark when that is what is held
+	var crushed := bark == str(cfg().get("crushed", ""))
 	if Inventory.count_item(inv, bark) < need:
 		return a._fail(pid, "%s of water takes %d %s to make tan liquor." % [
 			Units.volume(Liquids.amount(vs)), need, ItemDefs.item_name(bark).to_lower()])
 	Inventory.take_item(inv, bark, need)
 	vs["liquid"] = LIQUOR
 	vs.erase("unsafe")
-	vs[KEY_STEEP] = 0.0
+	var steep_h := float(cfg()["steep_h"])
+	var wait_h := steep_h * (float(cfg().get("crushed_share", 0.25)) if crushed else 1.0)
+	vs[KEY_STEEP] = steep_h - wait_h   # crushed bark gives up its tannin in a fraction of the time
 	a.inventory_changed.emit(pid)
 	a.entities.changed(id)
-	a.feedback.emit(pid, "You break %d %s into the water. Left to steep about %s it turns to brown tan liquor; hides soaked in it with the lid on become leather or tanned fur." % [
-		need, ItemDefs.item_name(bark).to_lower(), Fires.game_time(float(cfg()["steep_h"]))])
+	a.feedback.emit(pid, "You %s %d %s into the water. Left to steep about %s it turns to brown tan liquor; hides soaked in it with the lid on become leather or tanned fur." % [
+		"stir" if crushed else "break", need, ItemDefs.item_name(bark).to_lower(), Fires.game_time(wait_h)])
 	return {"ok": true, "action": "make_tan_liquor", "id": id, "bark": need}
 
 

@@ -41,7 +41,10 @@ static func fill_machine(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		b.acts.append(["E", "Throw the lever: send the hook the other way", true])
 		return
 	var made := not (e.get("done", []) as Array).is_empty()
-	var held := not (e.get("load", {}) as Dictionary).is_empty() or not (e.get("mid", {}) as Dictionary).is_empty()
+	var held := not (e.get("load", {}) as Dictionary).is_empty() or not (e.get("mid", {}) as Dictionary).is_empty() or not (e.get("grog", {}) as Dictionary).is_empty()
+	if not made and not held and str(e.get("kind", "")) == EdgeRunners.KIND and EdgeRunners.refuse_take(e) != "":
+		b.acts.append(["E", "Scoop the oil out of its catch pot first", false])
+		return
 	b.acts.append(["E", "Take what it made" if made else ("Take it back out" if held else "Pick it up"), true])
 
 
@@ -67,6 +70,11 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 	if tt == Machines.TYPE:
 		var me := c.entities.get_entity(t["id"])
 		var kind := str(me.get("kind", ""))
+		if kind == EdgeRunners.KIND:
+			if EdgeRunners.is_grog(item):
+				return ["RMB", "Put the %s in its grog side" % name, EdgeRunners.grog_room(me) > 0]
+			if WaterContainers.holds_water(item) and not EdgeRunners.accepts(item):
+				return ["RMB", "Scoop the oil out of the catch pot", EdgeRunners.refuse_draw(me, st) == ""]
 		if Machines.accepts(kind, item):
 			return ["RMB", "Put the %s in the %s" % [name, Machines.kind_name(kind).to_lower()], Machines.loaded(me) < int(Machines.cfg(kind).get("hopper", 64))]
 		return ["RMB", Machines.takes_line(kind), false]
