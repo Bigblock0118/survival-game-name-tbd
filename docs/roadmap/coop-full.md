@@ -60,7 +60,7 @@ For the first outside playtest, before any of this exists, Tailscale is the way 
 Built early, before the Steamworks account, to find out whether an invite works with our co-op.
 Block queued it on 2026-12-29 (on a card: the trial goes on the waiting list after the crafting redesigns), from a short spec; it stays on its own branch until Block says otherwise.
 
-**Status:** partly built on branch `claude/project-thread-f68eyu`.
+**Status:** partly built on branch `claude/project-thread-f68eyu` (pull request 1351).
 The game side is written and its checks pass with a stand-in for Steam (`tests/smoke_steam_invite.gd`); nothing has run against Steam or the add-on yet.
 **Next step:** add the add-on to a test build, check it loads on Godot 4.8, and try it on two PCs with two Steam accounts.
 
