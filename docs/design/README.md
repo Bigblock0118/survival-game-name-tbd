@@ -119,7 +119,7 @@ Systems, one file each:
 - [Playtest log](playtest-log.md): a local text file for each play in `user://playtest_logs/` with deaths and causes, first held items, hints and tips shown, stuck points and frame spikes, nothing sent anywhere and an option to turn it off (`PlaytestLog`, `PlaytestWatch`).
 - [Kinds of forest](woodlands.md): oak, birch, pine, spruce, ash and elm, yew and larch woods by the ground outside the first map (`Woodlands`), alders by the water, the wildwood's beech and linden woods, the climate edges' bays.
 - [The beech and linden wildwood](wildwood.md): the southern wildwood by latitude (`WorldGenerator.wildwood`), beech and linden trees, the leaf litter forest floor, beech nuts, linden inner bark, its other trees (ash, maple, hornbeam, crab apple, wild cherry; `TreeModels.BROADLEAF`), fallen fruit, the aurochs (a species kept to one `biome`).
-- [The run up to the first winter](first-winter.md): what autumn shows and gives before the cold, acorns and beech nuts that fall in autumn only, hoarfrost, geese flying south, and autumn talk of the cold.
+- [The run up to the first winter](first-winter.md): what autumn shows and gives before the cold, acorns and beech nuts that fall in autumn only, hoarfrost, geese flying south, autumn talk of the cold, and judging how long the stores will last.
 - [Threshing floors and crushing stones](pounding.md): beating ears and winnowing grain in the wind on a threshing floor, crushing ore, bones, shells and rubble on the crushing stone (sandstone, granite or basalt, wearing), grinding flour on the saddle quern, the flail, straw uses (`Pounding`, `PoundingVoxels`).
 - [Plant growth, spread and trails](plants-and-trails.md): growth stages, spread, grass creeping back, trails, their trodden, trail earth and packed earth looks.
 - [Pottery](pottery.md): coiling, temper, burnishing, drying greenware, pit firing, clay pieces.
@@ -186,6 +186,7 @@ Systems, one file each:
 - [Winter dangers](winter-dangers.md): blizzards (`Blizzards`), frostbite (`Frostbite`), hungry winter wolves (`Animals.at_season`), thin ice that cracks (`ThinIce`).
 - [Wind, storms and weather effects](wind-and-weather-effects.md): the `Wind` system, storms, lightning, rain and snow visuals, shader globals, wet look.
 - [Wood and tools by hand](wood-by-hand.md): beams, planks, walls, doors, shields and wooden tools hewn, split, carved, pegged and lashed place by place, and five mendings (`data/hand_moves/wood.json`, `PieceMoveModels`), first draft (pull request 1319).
+- [Butchery by hand](butchery.md): a carcass skinned, opened and jointed along marks on the animal, the hide peeling back, nicks and clean cuts in its quality (`ButcheryCuts`, `CarcassShape`, `CarcassSpots`, `CarcassMarks`), first draft.
 - [World details](world-details.md): springs, fords, marsh plants, cold water, unsafe pond water, generated entities.
 - [World layout and generation](world.md): map size, regions, rivers, streams, outcrops, mountain ranges and their tree line (`Mountains`), the endless map, latitude.
 - [World lighting](world-lighting.md): sky, sun and moon, eye adaptation, held-light shadows.

@@ -507,7 +507,7 @@ func _swing_seconds_base(pid: int, target: Dictionary, hand: bool) -> float:
 			"animal":
 				return Hunting.swing_seconds(tool_id, ht[1])
 			"carcass":
-				return Butchery.swing_seconds(tool_id, ht[1], float(ht[2]) if ht.size() > 2 else 1.0) if Butchery.can_butcher(tool_id) else 0.0
+				return Butchery.place_seconds(e, tool_id, ht[1], float(ht[2]) if ht.size() > 2 else 1.0) if Butchery.can_butcher(tool_id) else 0.0
 			"item":
 				var act := Firewood.action_for(tool_id, e.get("item", ""))
 				return Firewood.swing_seconds(tool_id, act, ht[1]) if act != "" else 0.0
@@ -570,7 +570,7 @@ func work_progress(pid: int, target: Dictionary) -> float:
 					var act := Firewood.action_for(tool_id, e.get("item", ""))
 					return float(e.get("split_work", 0)) / Firewood.swings_needed(tool_id, act) if act != "" else 0.0
 				"carcass":
-					return float(e["work"]) / Butchery.swings_needed(e, tool_id, float(held_tool(pid)[2])) if Butchery.can_butcher(tool_id) else 0.0
+					return ButcheryCuts.done(e).size() / maxf(1.0, ButcheryCuts.total(e)) if Butchery.can_butcher(tool_id) else 0.0
 	return 0.0
 
 
@@ -896,7 +896,7 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int, spot := -1, ove
 	if e["type"] == "animal":
 		return Hunting.strike(self, pid, id, e, tool_id, q)
 	if e["type"] == "carcass":
-		return Butchery.swing(self, pid, id, e, tool_id, q, float(held_tool(pid)[2]))
+		return Butchery.swing(self, pid, id, e, tool_id, q, float(held_tool(pid)[2]), spot, over)
 	if e["type"] == "plant" and Uprooting.wants(e, tool_id):
 		return Uprooting.pull(self, pid, id, e, tool_id, q)
 	if e["type"] == "plant" and Gathering.plant_dug(e) and Gathering.plant_picked(e) and not e.has("left") and Uprooting.can_uproot(e):

@@ -1113,24 +1113,61 @@ static func _place_marsh(gen: WorldGenerator, sp: String, dens: float, salt: int
 				if not r.has_point(Vector2i(x, z)):
 					continue
 				var beyond := Vector2(x + 0.5, z + 0.5).distance_to(Vector2(p.x, p.y)) - WorldGenerator.pond_r(p, x + 0.5, z + 0.5)
-				if beyond < 0.5 or beyond > WorldGenerator.MARSH_M or taken.has(Vector2i(x, z)):
-					continue
-				# Thicker close to the water, and in patches along the shore.
-				var w := dens * (1.0 - 0.6 * beyond / WorldGenerator.MARSH_M) * PlantPlacement.parent_weight(pd, x, z, salt, gen.seed) * PlantPlacement.mean_clump(pd)
-				if WorldGenerator.hash3(dx, 66 + salt, dz + pk, gen.seed) > w:
-					continue
-				var g := gen._ground(x, z)
-				# Only low, wet ground: not the banks of a spring's ravine.
-				if g == Vector3.INF or g.y > p.w + 3.0:
-					continue
-				var top := gen.gen_ground(x, gen._surface(x, z), z)
-				if top != VoxelDefs.GRASS and top != VoxelDefs.CLAY:
-					continue
-				if not _free_site(gen, g, logs):
-					continue
-				taken[Vector2i(x, z)] = true
-				out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, g), x, z, salt, gen.seed))
+				_marsh_site(gen, sp, pd, dens, salt, taken, logs, out, x, z, beyond, p.w, dx, dz + pk)
+	if sp != "reeds" and sp != "rushes":
+		return out
+	# Oxbows have no pond centre. Use the same jittered two metre grid
+	# in generation coordinates and the terrain's distance to the bank.
+	var equator := roundi(WorldGenerator.z_of_latitude(0.0))
+	for gz in range(r.position.y - posmod(r.position.y - equator, 2), r.end.y, 2):
+		for gx in range(r.position.x - posmod(r.position.x, 2), r.end.x, 2):
+			var x := gx + int(WorldGenerator.hash3(gx, 64 + salt, gz, gen.seed) * 2.0)
+			var z := gz + int(WorldGenerator.hash3(gx, 65 + salt, gz, gen.seed) * 2.0)
+			if not r.has_point(Vector2i(x, z)) or not WorldGenerator.on_floodplain(gen.world, x, z):
+				continue
+			var beyond := gen._wdist(x, z) - WorldGenerator.STREAM_HALF_WIDTH
+			if beyond < 0.5 or beyond > WorldGenerator.MARSH_M:
+				continue
+			var level := _still_level(gen.world, x, z, ceili(beyond) + 1)
+			if level >= 0:
+				_marsh_site(gen, sp, pd, dens, salt, taken, logs, out, x, z, beyond, level, gx, gz)
 	return out
+
+
+static func _still_level(w: VoxelWorld, x: int, z: int, radius: int) -> int:
+	# Clip to the region, not the 16 m placement chunk. A neighbour may
+	# not exist yet, and generating it must not change the bank we pick.
+	var size := WorldGenerator.REGION
+	var lx := posmod(x, size)
+	var lz := posmod(z, size)
+	for dz: int in range(maxi(-radius, -lz), mini(radius + 1, size - lz)):
+		for dx: int in range(maxi(-radius, -lx), mini(radius + 1, size - lx)):
+			if dx * dx + dz * dz > radius * radius:
+				continue
+			var level := w.water_surface(x + dx, z + dz)
+			if level >= 0 and w.flow_at(x + dx, z + dz) == Vector2.ZERO:
+				return level
+	return -1
+
+
+static func _marsh_site(gen: WorldGenerator, sp: String, pd: Dictionary, dens: float, salt: int, taken: Dictionary, logs: Array, out: Array, x: int, z: int, beyond: float, level: float, hx: int, hz: int) -> void:
+	if beyond < 0.5 or beyond > WorldGenerator.MARSH_M or taken.has(Vector2i(x, z)):
+		return
+	# Thicker close to the water, and in patches along the shore.
+	var w := dens * (1.0 - 0.6 * beyond / WorldGenerator.MARSH_M) * PlantPlacement.parent_weight(pd, x, z, salt, gen.seed) * PlantPlacement.mean_clump(pd)
+	if WorldGenerator.hash3(hx, 66 + salt, hz, gen.seed) > w:
+		return
+	var g := gen._ground(x, z)
+	# Only low, wet ground: not the banks of a spring's ravine.
+	if g == Vector3.INF or g.y > level + 3.0:
+		return
+	var top := gen.gen_ground(x, gen._surface(x, z), z)
+	if top != VoxelDefs.GRASS and top != VoxelDefs.CLAY:
+		return
+	if not _free_site(gen, g, logs):
+		return
+	taken[Vector2i(x, z)] = true
+	out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, g), x, z, salt, gen.seed))
 
 
 ## Wide, ragged carpets of wild leek (ramps) on the wildwood's leaf-litter
