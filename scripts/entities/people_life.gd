@@ -86,7 +86,7 @@ static func _turned_away(e: Dictionary) -> bool:
 static func advance(s: Dictionary, want: String, delta: float) -> void:
 	s["t"] = float(s["t"]) + delta
 	if str(s["act"]) != want:
-		s["w"] = maxf(0.0, float(s["w"]) - delta / 0.3) if str(s["act"]) in POSES else 0.0
+		s["w"] = maxf(0.0, float(s["w"]) - delta / 0.3) if str(s["act"]) in POSES or CampJobs.is_job(str(s["act"])) else 0.0
 		if float(s["w"]) <= 0.0:
 			s["act"] = want
 	else:
@@ -103,6 +103,8 @@ static func may_sit(s: Dictionary) -> bool:
 ## "leave"} for ActionMotions.pose.
 static func pose(s: Dictionary, base: Dictionary) -> Dictionary:
 	var act := str(s["act"])
+	if CampJobs.is_job(act):
+		return CampJobs.pose(s, base)   # at their own trade (Block, 2026-12-29)
 	var out := {"pose": base, "motion": "", "t": 0.0, "leave": []}
 	if not act in POSES:
 		return out
@@ -199,7 +201,7 @@ static func _glance(s: Dictionary, e: Dictionary, head: Vector3, delta: float, o
 		s["glance_s"] = rng.randf_range(_num("look", "glance_min_s", 2.5), _num("look", "glance_max_s", 6.0))
 		var roll := rng.randf()
 		s["glance"] = "fire" if roll < 0.35 else ("near" if roll < 0.7 else "ahead")
-		if str(s["act"]) in ["stir", "tend"] and roll > 0.25:
+		if (str(s["act"]) in ["stir", "tend"] and roll > 0.25) or CampJobs.is_job(str(s["act"])):
 			s["glance"] = "ahead"
 	if walk:
 		return Vector3.INF
@@ -279,10 +281,15 @@ static func hold(s: Dictionary, model: Node3D, e: Dictionary) -> void:
 			var at: Vector3 = e.get("to", e.get("pos", Vector3.ZERO))
 			var d := Vector2(fire.x - at.x, fire.z - at.z).length() if fire != Vector3.INF else 1.4
 			_aim(prop.get_node("stick") as Node3D, hand, Vector3(0, 0.12, d), false)
+	if CampJobs.is_job(act):
+		CampJobs.hold(s, prop, hand, _hand(s, model, "l"))
+		return
 	prop.visible = not act in ["stir", "tend"] or float(s["w"]) > 0.6
 
 
 static func _build_prop(act: String, role: String) -> Node3D:
+	if CampJobs.is_job(act):
+		return CampJobs.build(act)
 	var props: Dictionary = cfg().get("props", {})
 	match act:
 		"spear", "sit_spear":
@@ -439,6 +446,7 @@ static func validate(c: Dictionary, errors: Array[String]) -> void:
 				errors.append("motions.json: camp_life role %s has unknown fire work '%s'" % [name, str(a)])
 		if r.has("spear") and GameData.item(str(r["spear"])).is_empty():
 			errors.append("motions.json: camp_life role %s names unknown item '%s'" % [name, str(r["spear"])])
+	CampJobs.validate(errors)
 	for k: String in (c.get("props", {}) as Dictionary):
 		if GameData.item(str(c["props"][k])).is_empty():
 			errors.append("motions.json: camp_life props names unknown item '%s'" % str(c["props"][k]))

@@ -1,0 +1,25 @@
+{
+	"_about": "Field guide page for the edge runner mill (automation step 3, slice 4; Block, questions 100807, 101910 and 101911, and 2026-12-28 \"Crushed bark steeps faster\"). Keep it in step with EdgeRunners, SoakingJars and data/survival.json machines edge_runner.",
+	"chapters": [
+		{
+			"id": "land",
+			"entries": [
+				{
+					"id": "edge_runner",
+					"title": "The edge runner",
+					"text": [
+						"An edge runner is a granite stone standing on edge that rolls round and round a stone bed, turned from a drive shaft by a crown wheel under the bed. Whatever lies on the bed is crushed, pressed or kneaded under its weight.",
+						"[b]Putting one up.[/b] With copper tools, put an {item:edge_runner|edge runner} ({recipe:edge_runner}) up piece by piece where it will stand, beside a shaft. Its own level shaft lines up with the drive beside it, and a mill, windmill or treadwheel then turns the stone. It draws no power while it has nothing to work.",
+						"[b]Oak bark.[/b] Right-click oak bark onto it and it crushes it into {item:crushed_bark|crushed oak bark}. Stirred into a soaking jar of water, crushed bark makes tan liquor like whole bark, but it is ready in about a quarter of the time.",
+						"[b]Oil seeds.[/b] Flax seed and other oil seeds are pressed on the bed. The oil runs out of the spout into the catch pot standing under it, and the seed cake is left to take out with E. Right-click a container on the machine to scoop the oil out. Set a tub, trough or soaking jar down right in front of the spout and the oil runs on into it instead. While the pot is full it stops pressing.",
+						"[b]Fireclay.[/b] Its hopper has two sides. Clay goes in one and grog in the other, and it kneads two lumps of clay with one of grog into fireclay, the same measure as by hand. A hopper or chute can feed it both, since each goes into its own side.",
+						"Press E on it to take out what it made, then what is still waiting in it. It is taken up once it is empty and its catch pot has been scooped out."
+					]
+				}
+			]
+		}
+	],
+	"sources": {
+		"crushed_bark": "Oak bark crushed on the bed of an edge runner: see {entry:edge_runner|the edge runner}."
+	}
+}

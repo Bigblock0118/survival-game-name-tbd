@@ -14,7 +14,7 @@ Code: `CropRaiders` (which nights, what stops them), `CropDamage` (what they lea
 - **One or two plots a night,** those with the fewest crops round them, the second on the same side of any fence; an animal already near by goes for the nearest it can reach.
   A crop is safe from the nights before it was sown.
 - **A closed fence stops both:** hurdles, walls, shut doors, steep edges (`CropRaiders.fenced`, the pens' own barriers, `Husbandry.barrier`).
-  Closed only with drive fences counted, raids come about a third as often (`brush_mult`), and the one that does come pushes through the brush, in and out (`pushes` on the animal).
+  Closed only with drive fences counted, raids come about a third as often (`brush_mult`), and the one that does come pushes through the brush, in and out (`pushes` on the animal, the hour until which it may: `pushes_h`, two game hours; then brush turns it again).
   It looks along four lines first, so an open field answers at once, and only on a night something comes.
   Nothing built is ever broken.
 - **Someone awake within 14 m or a dog on duty** stops them; someone asleep doesn't, and neither does having been elsewhere (`awake_h`).

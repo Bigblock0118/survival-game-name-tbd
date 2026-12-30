@@ -346,6 +346,7 @@
 				"drive_parts",
 				"machines",
 				"grindstones",
+				"edge_runner",
 				"big_water_mill",
 				"moving_things"
 			]
@@ -360,6 +361,7 @@
 			],
 			"pages": [
 				"people",
+				"camp_people",
 				"band_quarrels",
 				"ash_marked",
 				"traders",
@@ -752,11 +754,13 @@
 		"drive_parts": "Crown gears and upright shafts, the flywheel, the full-bin trip, leather belts and the treadwheel.",
 		"machines": "The stamp mill, saw mill, mill bellows, trip hammer, threshing drum and rope frame.",
 		"grindstones": "The treadle and powered grindstones that grind worn stone, bronze and iron edges keen.",
+		"edge_runner": "The edge runner mill that crushes oak bark for quick tan liquor, presses oil seeds and mixes fireclay.",
 		"big_water_mill": "The overshot waterwheel below a dam's spill that drives the machines, and the powered winch for a hoist.",
 		"moving_things": "Hoppers, chutes, the sorting gate, the belt conveyor and the bucket elevator that move things between stores and machines.",
 		"copper_smith": "The smith at a band camp who casts and mends copper tools, and what the work costs.",
 		"autumn_gathering": "The meeting of the camps in mid autumn: where it is, how you know, and what they trade.",
 		"traders": "The walking traders who bring copper and salt, and when to meet them.",
+		"camp_people": "Learning by watching a camp's people, what they lack, a place at their fire, and their visits in winter.",
 		"people": "Hunter-gatherer bands, their camps, what they trade and how to stay on good terms.",
 		"band_quarrels": "Fighting a band's people, what it costs, and raids on your stores.",
 		"ash_marked": "The ash-marked bandits: who they are, when they come, the warning, fighting them and their rare camps.",

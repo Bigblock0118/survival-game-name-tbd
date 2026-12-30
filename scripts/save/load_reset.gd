@@ -33,6 +33,7 @@ static func keys() -> Array[String]:
 		"footprint_rain",
 		"smith_sites",           # how many camps the first smith was looked for among
 		"settle_acc",
+		"camp_visit_acc",        # how long until a camp is asked again whether it sends someone (CampVisits)
 		BlockPrank.TIMERS,
 		Arrivals.META,           # joined players' held moves
 		LookPitch.META,          # where each player was looking

@@ -88,6 +88,10 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		var cool := float(cru["t"]) < float(Smelting.cfg()["lift_c"])
 		b.acts.append(["E", "Lift the crucible out" if cool else "Inspect (the crucible lifts out once it cools)", true])
 		return
+	if CampWelcome.seat_fire(e):
+		var why := CampWelcome.sit_refusal(c.authority, c.pid, e)   # a place at a camp's fire
+		b.acts.append(["E", "Get up" if CampWelcome.seated(c.authority, c.pid) else ("Sit down by their fire" if why == "" else why), why == ""])
+		return
 	b.acts.append(["E", "Take cooked food" if Fires.cooked_count(e) > 0 else ("Take back the last piece" if e["stage"] in ["laid", "out"] and not ((e["lay"] as Array).is_empty() and (e["tinder"] as Dictionary).is_empty()) else "Inspect"), true])
 
 

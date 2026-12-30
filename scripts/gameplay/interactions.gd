@@ -59,6 +59,9 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 					var fur := Furnace.interact(a, pid, int(target["id"]), e)
 					if not fur.is_empty():
 						return fur
+					var seat := CampWelcome.sit(a, pid, e)
+					if not seat.is_empty():
+						return seat   # a place at a camp's fire (Block, 2026-12-29)
 					return Fires.interact(a, pid, int(target["id"]), e)
 				"woodpile":
 					var clamp := Charcoal.interact(a, pid, int(target["id"]), e)

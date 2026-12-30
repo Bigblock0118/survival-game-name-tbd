@@ -27,6 +27,7 @@ const FORWARDED := {
 	"request_haul_line": [],
 	"request_fish": [TYPE_STRING, TYPE_VECTOR3, TYPE_FLOAT],
 	"request_farm_work": [TYPE_STRING, TYPE_DICTIONARY],
+	"request_camp": [TYPE_STRING, TYPE_INT],
 	"request_join_parts": [TYPE_STRING, TYPE_STRING],
 	"request_scoop": [TYPE_DICTIONARY],
 	"request_interact": [TYPE_DICTIONARY],
@@ -295,6 +296,10 @@ func request_haul_line(_pid: int) -> Dictionary:
 
 func request_fish(_pid: int, what: String, dir: Vector3, power: float) -> Dictionary:
 	return _send("request_fish", [what, dir, power])
+
+
+func request_camp(_pid: int, what: String, id: int) -> Dictionary:
+	return _send("request_camp", [what, id])
 
 
 func request_farm_work(_pid: int, what: String, target: Dictionary) -> Dictionary:

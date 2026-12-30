@@ -714,6 +714,8 @@ static func _nearest_player(a: GameAuthority, p: Vector3) -> Array:
 	for pid in a.players:
 		if OneLife.is_out(a, pid):
 			continue   # animals don't see a player who is out (one life)
+		if CampWelcome.safe(a, pid):
+			continue   # asleep in a camp's bed, with its people on watch
 		var d := (a.players[pid]["pos"] as Vector3).distance_to(p)
 		if d < bd:
 			bd = d
@@ -1145,7 +1147,7 @@ static func _step_spot(a: GameAuthority, e: Dictionary, pos: Vector3, v: Vector3
 			return bed_spot(a, e["species"], w)   # it follows the bed up and down
 		return w if _water_at(a, w) else null
 	var p = land_spot(a, pos.x + v.x, pos.z + v.z, pos.y)
-	if p != null and fenced_off(a, e["species"], p) and not (e.has("pushes") and fence_at(a, p)):
+	if p != null and fenced_off(a, e["species"], p) and not (CropRaiders.pushing(a, e) and fence_at(a, p)):
 		return null   # a raider through a brush fence (CropRaiders)
 	return p
 

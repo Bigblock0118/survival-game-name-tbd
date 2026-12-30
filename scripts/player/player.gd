@@ -88,6 +88,7 @@ var holds := HoldToggle.new()   # "Toggle hold actions": presses that stay down 
 var _applying := Vector2i(-1, -1)   # the workpiece and stage right click is held on (_apply_optional)
 var throw_windup := ThrowWindup.new()   # the spear drawn back while right click is held
 var farm := FarmHands.new()   # sowing, milking and plucking wool with a held button
+var _up_ms := -1000   # when getting up from a camp's fire was last asked for (_by_fire)
 var fishing := FishingHands.new()   # what left click does with a hook line or fishing pole
 var eat_hold := EatHold.new()   # food eaten while right click is held, or a tap that lays it down (Block, 2026-12-28)
 var climbing := false   # holding on to a rope ladder (Climbing; Block, question 1560)
@@ -962,11 +963,23 @@ func _physics_process_step(delta: float) -> void:
 		_climb_sent = int(climbing)   # the first frame also clears a "climbing" left in a save
 		authority.request_climb(player_id, climbing)   # meters and others' view (questions 1744, 1745)
 	# The eye drops while sneaking or sitting in a canoe and rises again after.
-	var eye := (Canoes.eye_m(Canoes.riding(authority, player_id)) if boating else AnimalSenses.sneak_eye_m() if sneaking else EYE) * BodyBuild.reach_mult(authority, player_id)
+	var eye := (Canoes.eye_m(Canoes.riding(authority, player_id)) if boating else CampWelcome.eye_m() if _by_fire(wish) else AnimalSenses.sneak_eye_m() if sneaking else EYE) * BodyBuild.reach_mult(authority, player_id)
 	camera.position.y = move_feel.eye_y(camera.position.y, eye, stepped, delta)
 	camera.fov = move_feel.fov(camera.fov, _sprinting, authority.load_speed_factor(player_id),
 		float(GameData.carry_cfg()["slowest_speed"]), delta)
 	authority.update_player_position(player_id, position)
+
+
+## Sitting by a camp's fire (CampWelcome)? A step or a jump gets up.
+func _by_fire(wish: Vector3) -> bool:
+	if not CampWelcome.seated(authority, player_id):
+		return false
+	if wish.length() < 0.1 and on_floor:
+		return true
+	if Time.get_ticks_msec() - _up_ms > 300:   # once, not every frame until a co-op host answers
+		_up_ms = Time.get_ticks_msec()
+		authority.request_camp(player_id, "stand", -1)
+	return false
 
 
 ## The treadwheel the player walks in this frame, or {} (Treadwheels).

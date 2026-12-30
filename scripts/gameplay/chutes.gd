@@ -158,6 +158,8 @@ static func room_for(a: GameAuthority, r: Dictionary, st: Dictionary) -> int:
 			var kind := str(r.get("kind", ""))
 			if not Machines.accepts(kind, item):
 				return 0
+			if kind == EdgeRunners.KIND and EdgeRunners.is_grog(item):
+				return EdgeRunners.grog_room(r)   # into its own side (question 101910)
 			if kind == "trip_hammer" and Bloomery.is_iron(st) and Forge.blown_near(a, r["pos"], float(Forge.cfg()["trip_m"])).is_empty():
 				return 0   # iron only hot from a blown forge beside it (question 99807)
 			var load: Dictionary = r.get("load", {})
@@ -186,7 +188,9 @@ static func put_into(a: GameAuthority, rid: int, r: Dictionary, piece: Dictionar
 	match str(r.get("type", "")):
 		Machines.TYPE, Mills.TYPE:
 			var load: Dictionary = r.get("load", {})
-			if load.is_empty():
+			if EdgeRunners.is_runner(r) and EdgeRunners.is_grog(str(piece["item"])):
+				EdgeRunners.put_grog(r, piece)
+			elif load.is_empty():
 				r["load"] = piece
 				r["work"] = 0.0
 			else:

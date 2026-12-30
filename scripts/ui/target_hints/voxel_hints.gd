@@ -23,6 +23,12 @@ static func fill(c: HintCtx, b: HintBox) -> void:
 		var tired := float(c.authority.vitals(c.pid)["awake"]) >= float(Survival.cfg("fatigue")["min_to_sleep"])
 		var rest := float(GameData.item(VoxelDefs.drops(bm)).get("bed_rest", 1.0))
 		var faster := "" if rest <= 1.0 else " (clears exhaustion %d%% faster)" % roundi((rest - 1.0) * 100.0)
+		var theirs := CampWelcome.bed_owner(c.authority, Vector3(mc.x >> 1, mc.y >> 1, mc.z >> 1) + Vector3(0.5, 0.5, 0.5))
+		if not theirs.is_empty():
+			var no := CampWelcome.bed_refusal(theirs, c.pid)   # a camp's own bed (CampWelcome)
+			b.info = "%s keeps watch while you sleep" % str(theirs["name"]) if no == "" else no
+			if no != "":
+				return
 		b.acts.append(["E", "Lie down and sleep" + faster if tired else "Sleep: you're not exhausted enough yet", tired])
 		# Hold E makes camp here (HomeCamp; Block, 2026-12-20).
 		var camp_hint := HomeCamp.hint(c.world, c.entities, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1),

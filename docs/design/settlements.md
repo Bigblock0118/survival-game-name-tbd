@@ -6,6 +6,7 @@ When a branch changes this system, it updates this file in the same pull request
 The plan, the decisions and what is left are in `docs/roadmap/settlements-and-trade.md`; its questions 3420 to 3425 are in `docs/questions/q3420-settlements-test.md` (all answered by Block, 2026-12-23).
 
 First built as a simple test version (Block, 2026-12-23: "a simple test version of settlements for the Stone Age into copper, add more and refine as the next ages come in"; he chose the slice on a card the same day).
+What its people do beyond trade (lessons, what they lack, their fire and beds, visits) is in [camp people](camp-people.md).
 Numbers are in `data/trade.json`, including `night.from` and `night.to` for band activity hours, read and checked by `Settlements` (`Settlements.validate`, called by `GameData`).
 
 ## Band camps (`SettlementSites`, `scripts/world/settlement_sites.gd`)

@@ -1,0 +1,26 @@
+{
+	"_about": "First-time tips for what camp people do beyond trading (form in data/tips.json). What brings them up is CampLife.tip_of.",
+	"tips": {
+		"camp_work": {
+			"page": "camp_people",
+			"when": {
+				"aim": ["camp_work"]
+			},
+			"text": "They are at their trade. Stay close and keep watching for about a minute to learn how it is done."
+		},
+		"camp_fire": {
+			"page": "camp_people",
+			"when": {
+				"aim": ["camp_fire"]
+			},
+			"text": "They are glad to see you: press E to sit by their fire. In the evening they share a meal."
+		},
+		"camp_visitor": {
+			"page": "camp_people",
+			"when": {
+				"aim": ["camp_visitor"]
+			},
+			"text": "A hungry camp has sent someone. Press E to give food. They will remember it, and your refusal too."
+		}
+	}
+}
