@@ -1457,7 +1457,7 @@ func _update_hud(slow := true, hinting := true) -> void:
 	var spinning := _spinning()
 	fish_cue.step(authority, local_pid, player.fishing.power(), get_process_delta_time())
 	milk_cue.step(authority, local_pid, player.target, player.farm.squeezed, get_process_delta_time())
-	hud.target_bottom = hud.target_bottom or fish_cue.on() or milk_cue.on() or player.target.has(FarmHands.TUFT)
+	hud.target_bottom = hud.target_bottom or fish_cue.on() or milk_cue.on() or player.target.has(FarmHands.TUFT) or player.target.has(FarmHands.PATCH)   # the marks lie where the box would be
 	if craft_picker.visible:
 		info = ["", "", []]   # the pick list stands in for the crosshair box
 	elif bool(v.get("asleep", false)):
