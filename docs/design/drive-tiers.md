@@ -2,7 +2,7 @@
 
 [Mechanical power](mechanical-power.md) uses the weakest shaft, gear box, clutch or pulley in the connected run to cap power.
 An open clutch splits the run.
-A machine needs the first tier whose capacity covers its kind's greatest draw (`max_w` in the machine settings), so only a machine too strong for wood needs bronze or iron (Block, question 118603); a `min_tier` field on the entity overrides it.
+A machine needs the first tier whose capacity covers its kind's greatest draw (`max_w` in the machine settings), so only a machine too strong for wood needs bronze or iron (Block, question 133403); a `min_tier` field on the entity overrides it.
 No machine built so far draws more than a wooden run carries, and the overshot wheel feeds any drive.
 Upright shafts, crown gears, flywheels and bin trips come only in wood: they cap a run's power by their own capacity but don't count toward its tier.
 The target box explains a shortfall and the machine draws no power.

@@ -100,13 +100,13 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
    First draft on main (pull request 1115; `docs/design/grindstones.md`, smoke step `smoke_grindstone`); tuning numbers are questions 111501 to 111506, as built until a playtest.
 2. **Big water mill (the bronze age's big build):** a dam feeds a large overshot wheel that runs the saw, the powered winch and the grindstone (asked for by Block, 2026-12-28, as one of five landmark builds across the ages; moved up to right after the grindstone).
    It takes the overshot wheel, on the bronze tier and fed from a dam's spill (question 1474 (b)), and the powered winch, the hoist's drum with its top lever and pull cord (question 101914), into one slice, since the mill needs both; the saw and the grindstone are already built.
-   It runs on wooden shafts or better: no machine built so far draws more than a wooden run carries (Block, question 118603).
+   It runs on wooden shafts or better: no machine built so far draws more than a wooden run carries (Block, question 133403).
    **Decided: it waits for part-by-part building** (Block, 2026-12-28, on a card: "Wait for part-by-part building"), the shared way big things such as racks, boats and mills are put up part by part on the spot (`hands-on-crafting.md`, step 5, pull request 1091); the slices below don't wait for it.
    Its art agreed by Block ("looks good", 2026-12-28).
    First draft on main (pull request 1310; `docs/design/water-mill.md`, smoke step `smoke_water_mill`): the overshot wheel with its wheelhouse, flume and spill gate, and the powered winch, both put up piece by piece; tuning numbers are questions 131001 to 131006, as built until a playtest.
    The wheel stands exactly three blocks out from the spill (question 131001), so its flume always fits the outline, and its wheelhouse on its right or left as you face the dam, switched with C while the outline follows the aim.
    **Decided:** the house side "should be switchable" (Block, 2026-12-29, on question #1311); built as a mirrored layout of the same parts (pull request 1320).
-3. **Drive tiers and greasing:** first draft on main (Codex's pull request 1186, carried as pull request CARRYPR), with lower friction for copper pieces, bronze and iron shafts, gear boxes, clutches and pulleys, a machine needing bronze or iron only when its draw is more than a wooden run carries (Block, question 118603), and tallow or linseed greasing of a run.
+3. **Drive tiers and greasing:** first draft on main (Codex's pull request 1186, carried as pull request 1334), with lower friction for copper pieces, bronze and iron shafts, gear boxes, clutches and pulleys, a machine needing bronze or iron only when its draw is more than a wooden run carries (Block, question 133403), and tallow or linseed greasing of a run.
 4. **Edge runner mill:** bark to tan liquor, linseed oil into a catch pot, clay and grog into fireclay from its own slots (the first multi-input machine and its slot filtering).
 5. **Lathe:** the pole lathe (copper) and the powered lathe (bronze).
 6. **Fulling mill:** fulled wool cloth and the warmer clothes made from it.
@@ -120,7 +120,7 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
 
 - **Grindstone and whetting:** Block's question 3466 lets only bronze be whetted, and copper is re-edged with a hammer; so the grindstone regrinds ground stone axes and adzes and whets bronze and iron, faster and with less quality lost than a whetstone, and copper stays on the hammer.
 - **Overshot wheel:** Block's question 1474 (b) said overshot wheels "now", fed only from a dam's spill, and it was never built; the newer answer (question 101906) puts it on the bronze tier, so it is built there, still fed from a dam's spill.
-- **Drive tiers:** question 101919 gives each stronger tier more capacity and less friction, first draft on main in slice 3 (Codex's pull request 1186, carried as pull request CARRYPR).
+- **Drive tiers:** question 101919 gives each stronger tier more capacity and less friction, first draft on main in slice 3 (Codex's pull request 1186, carried as pull request 1334).
 - **Water lifter and flooded mines:** mines do not flood today, so the noria lifts from streams, ponds and channels; Block then decided that deep mines flood (slice 8), and the iron chain pump drains them.
 - **Chute-fed fires:** the feeders for kilns, bloomeries, shaft furnaces and forges come in the iron slice, as question 101906 lists them; Block then decided no feeding of kilns before iron (question 101923).
 - **Fulling:** woven cloth whose yarn is wool already exists, and the fulling mill takes it.
