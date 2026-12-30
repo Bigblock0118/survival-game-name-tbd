@@ -49,14 +49,17 @@ static func turned(a: GameAuthority, b: Vector3i) -> Dictionary:
 
 
 ## Prints over the last few metres between the trees and the plot. Returns
-## where they start.
+## where they start. None from before this year's snow (Snow.anchor_hour: looking
+## that far back would reset its series), and none onto land not filled yet.
 static func tracks(a: GameAuthority, sp: String, pos: Vector3, trees: Vector3, hour: float, away := false) -> Vector3:
 	var way := Vector3(trees.x - pos.x, 0, trees.z - pos.z)
-	if way.length() < 0.5:
+	if way.length() < 0.5 or hour < Snow.anchor_hour(a.clock.hours):
 		return trees
 	way = way.normalized().rotated(Vector3.UP, 0.35 if away else 0.0)
 	var path: Array[Vector3] = [pos]
 	for i in int(CropRaiders.cfg()["prints"]):
+		if not FloatingItems.filled_at(a.world, path[-1] + way):
+			break
 		var q: Variant = Animals.land_spot(a, path[-1].x + way.x, path[-1].z + way.z, path[-1].y)
 		if q == null:
 			break
