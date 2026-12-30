@@ -1,6 +1,6 @@
 # Craft key strip: one home for the keys that work a piece
 
-First draft on branch `claude/project-thread-x5qw64`, part of [the HUD plan](../roadmap/hud-and-equipment.md) (look and choices by Block, 2026-12-28).
+First draft (pull request 1344), part of [the HUD plan](../roadmap/hud-and-equipment.md) (look and choices by Block, 2026-12-28).
 This is an early draft that may change; a branch that changes it updates this file.
 
 ## What the player sees
