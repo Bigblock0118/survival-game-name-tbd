@@ -87,7 +87,8 @@ static func go(a: GameAuthority, e: Dictionary, target: Dictionary, kind: String
 
 
 ## Each step while walking in: arrived (caught, or the food taken), gave up,
-## or still on its way. True when the animal is gone (caught in the trap).
+## or still on its way. True when it moves no further now: caught in the trap,
+## or standing with its head in a crop.
 static func step(a: GameAuthority, e: Dictionary) -> bool:
 	if not e.has("walk_in"):
 		return false
@@ -95,14 +96,21 @@ static func step(a: GameAuthority, e: Dictionary) -> bool:
 	var c := cfg()
 	var t := a.entities.get_entity(int(w["id"]))
 	if t.is_empty() or str(e.get("state", "")) != "walk" \
-			or a.clock.hours - float(w["h"]) > float(c.get("give_up_s", 40.0)) * 24.0 / GameClock.REAL_SECONDS_PER_DAY:
+			or not w.has("eat_h") and a.clock.hours - float(w["h"]) > float(c.get("give_up_s", 40.0)) * 24.0 / GameClock.REAL_SECONDS_PER_DAY:
 		e.erase("walk_in")
 		return false
 	var tp: Vector3 = t["pos"]
 	var pos: Vector3 = e["pos"]
+	if w.has("eat_h"):
+		return CropRaiders.eating(a, e, t)
 	e["goal"] = Vector3(tp.x, pos.y, tp.z)
-	if Vector2(tp.x - pos.x, tp.z - pos.z).length() > float(c.get("reach_m", 0.8)):
+	var crop := str(w["kind"]) == "crop"
+	if Vector2(tp.x - pos.x, tp.z - pos.z).length() > (CropRaiders.reach(e) if crop else float(c.get("reach_m", 0.8))):
 		return false
+	if crop:
+		w["eat_h"] = a.clock.hours   # it lowers its head: time to scare it off
+		a.entities.changed(int(e["id"]))
+		return true
 	e.erase("walk_in")
 	if str(w["kind"]) == "trap":
 		return caught(a, e, t)
@@ -114,9 +122,6 @@ static func step(a: GameAuthority, e: Dictionary) -> bool:
 	if str(w["kind"]) == "hive":
 		HiveRaiders.reached(a, e, t)
 		a.entities.changed(int(t["id"]))
-		return false
-	if str(w["kind"]) == "crop":
-		CropRaiders.reached(a, e, t)
 		return false
 	raid(a, e, t)
 	return false

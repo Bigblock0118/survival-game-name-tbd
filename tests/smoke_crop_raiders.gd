@@ -229,7 +229,35 @@ static func _walks_in(t, a: GameAuthority, s: Vector3i, cfg: Dictionary) -> void
 	t.check(not p.is_empty() and CropRaiders.pick(a, e, 0.99).is_empty(), "at night it may walk in")
 	if p.is_empty():
 		return
-	CropRaiders.reached(a, e, p)
+	var at: Vector3 = p["pos"]
+	e["goal"] = WalkIns.go(a, e, p, "crop")
+	e["state"] = "walk"
+	e["pos"] = at + Vector3(CropRaiders.reach(e) - 0.05, 0, 0)
+	t.check(WalkIns.step(a, e) and FeedPose.eating(e) and not p.has("browsed"), "at the crop's edge it stops and lowers its head")
+	var secs := GameClock.REAL_SECONDS_PER_DAY / 24.0
+	a.clock.hours += 2.0 / secs
+	e["pos"] = at + Vector3(6, 0, 0)
+	t.check(not WalkIns.step(a, e) and not e.has("walk_in") and not p.has("browsed"), "driven off in time, it leaves the crop whole")
+	e["pos"] = at + Vector3(CropRaiders.reach(e) - 0.05, 0, 0)
+	WalkIns.go(a, e, p, "crop")
+	WalkIns.step(a, e)
+	a.clock.hours += (float(cfg["eat_s"]) + 0.5) / secs
+	WalkIns.step(a, e)
+	var body := AnimalModels.build(e)
+	t.check(body != null, "a deer has its model")
+	var rigs := [body] if body is AnimalRig else body.find_children("*", "AnimalRig", true, false)
+	if not rigs.is_empty():
+		var rig := rigs[0] as AnimalRig
+		var high := rig.head.position.y
+		rig.feeding = true
+		for i in 20:
+			FeedPose.apply(rig, 0.05)
+		t.check(rig.head.position.y < high - 0.1, "its head goes down to eat (%.2f to %.2f m)" % [high, rig.head.position.y])
+		rig.feeding = false
+		for i in 20:
+			FeedPose.apply(rig, 0.05)
+		t.check(absf(rig.head.position.y - high) < 0.001, "and comes up again")
+	body.free()
 	t.check(p.has("browsed") and CropRaiders.visits(plots, CropRaiders.night_of(a.clock.hours)) == 1, "it eats when it gets there, and that counts for the night")
 	_ring(a, s, 4, "drive_fence")
 	t.check(CropRaiders.pick(a, e, 0.0).is_empty(), "it doesn't set out for a field with a fence round it")

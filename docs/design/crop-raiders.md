@@ -17,6 +17,7 @@ Code: `CropRaiders` (which nights, what stops them), `CropDamage` (what they lea
   Nothing built is ever broken.
 - **Someone awake within 14 m or a dog on duty** stops them; someone asleep doesn't, and neither does having been elsewhere (`awake_h`).
 - **With a player awake within 48 m nothing is eaten unseen:** the animal steps out up to 26 m off, toward the trees, and walks in (`WalkIns`, kind "crop"), to be scared off or hunted.
+  At the crop it stands with its head down for `eat_s` (5) seconds before anything is lost (`FeedPose`), so there is a last moment to drive it off.
   A live deer or boar already near by may turn to the field too.
 - **A long absence** leaves two raids at the most (`away_max`).
 - **What you see:** the crop box and the turned earth's box say what came and when, tracks lead over the plots and to the trees (tilled soil takes prints at any time, `Footprints` "soil"), a first-time tip (`crop_raiders`) and the guide page "Deer and boar in the fields".

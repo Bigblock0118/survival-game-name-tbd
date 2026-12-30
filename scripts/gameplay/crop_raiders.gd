@@ -312,7 +312,28 @@ static func _may(a: GameAuthority, p: Dictionary) -> bool:
 	return not guarded(a, p["pos"], a.clock.hours) and visits([p], night_of(a.clock.hours)) < int(cfg()["most_plots"])
 
 
-## It got there: it eats, unless someone came close meanwhile.
+## How near its middle comes to the crop: its mouth over the plant.
+static func reach(e: Dictionary) -> float:
+	return Animals.size_of(e).z * 0.5 + 0.4
+
+
+## Standing with its head down: the crop is eaten when it has had eat_s seconds
+## at it. True while it still eats.
+static func eating(a: GameAuthority, e: Dictionary, p: Dictionary) -> bool:
+	if (e["pos"] as Vector3).distance_to(p["pos"]) > reach(e) + 1.0:
+		e.erase("walk_in")   # it was driven off its meal
+		return false
+	var s := (a.clock.hours - float(e["walk_in"]["eat_h"])) * GameClock.REAL_SECONDS_PER_DAY / 24.0
+	if s < float(cfg()["eat_s"]):
+		return true
+	e.erase("walk_in")
+	e["goal"] = e["pos"]
+	reached(a, e, p)
+	a.entities.changed(int(e["id"]))
+	return false
+
+
+## It has eaten, unless someone came close meanwhile.
 static func reached(a: GameAuthority, e: Dictionary, p: Dictionary) -> void:
 	var sp := str(e["species"])
 	if not eats(sp, p) or not _may(a, p):
