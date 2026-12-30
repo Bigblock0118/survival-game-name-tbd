@@ -33,7 +33,7 @@ Tilling, watering, feeding and eggs are as they were.
   It dries lying or standing on the ground in the curing pass, by `Weather.dry_share`; an hour of rain undoes half an hour.
   Hours done are kept on the stack in `cure`, as for fibre, so stacks average them.
 - A green sheaf is as much work to thresh as eight loose ears, a dry one a third less, and both give eight threshed ears and eight straw.
-- The least improved seed line that went in is kept (`Domestication`).
+- It keeps the mean seed line of the ears that went in, rounded down (`Domestication`).
 
 ## Milking (`HandMilking`)
 
