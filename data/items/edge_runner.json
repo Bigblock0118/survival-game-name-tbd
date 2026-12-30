@@ -1,0 +1,45 @@
+{
+	"_about": "Automation step 3's edge runner mill (slice 4; Block, questions 100807, 101906, 101910 and 101911, 2026-12-28; docs/roadmap/automation.md) and the crushed bark it makes (Block, 2026-12-28: \"Crushed bark steeps faster\").",
+	"items": {
+		"edge_runner": {
+			"name": "Edge runner mill",
+			"category": "part",
+			"stage": "refined",
+			"weight": 160.0,
+			"stack": 1,
+			"_about": "An upright granite stone rolling round a round stone bed, its arm on an upright spindle turned from a level drive shaft by a crown wheel and lantern under the bed (Block, questions 100807 and 101911; with copper, question 101906). It crushes oak bark, presses oil seeds into its catch pot or a vessel at its spout, and mixes clay with grog from its own side of the hopper into fireclay (EdgeRunners). Put up piece by piece where it will stand.",
+			"parts": [
+				{
+					"role": "vessel_wall",
+					"label": "Frame and bed",
+					"weight": 1.0,
+					"default": "oak",
+					"default_condition": "seasoned"
+				}
+			],
+			"look": {
+				"shape": "box",
+				"color": [
+					0.55,
+					0.5,
+					0.44
+				]
+			}
+		},
+		"crushed_bark": {
+			"name": "Crushed oak bark",
+			"category": "material",
+			"weight": 0.3,
+			"stack": 32,
+			"_about": "Oak bark crushed under the edge runner (EdgeRunners; Block, 2026-12-28: \"Crushed bark steeps faster\"). Stirred into a soaking jar of water it makes tan liquor like whole bark, ready in a fraction of the time (SoakingJars, crushed_share).",
+			"look": {
+				"shape": "pile",
+				"color": [
+					0.4,
+					0.29,
+					0.2
+				]
+			}
+		}
+	}
+}

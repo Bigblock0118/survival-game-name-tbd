@@ -52,7 +52,7 @@ static func rmb_tub(c: HintCtx, t: Dictionary, st: Dictionary, item: String, nam
 			return ["RMB", "Stir meadowsweet into the fermenting mead", int(st["count"]) >= int(BerryMead.cfg()["tops_per_vessel"])]
 		if SoakingJars.wants_bark(item, jar):
 			var bneed := SoakingJars.bark_needed(jar)
-			return ["RMB", "Break %d %s into the water: tan liquor for hides" % [bneed, name], Inventory.count_item(c.authority.inventory(c.pid), item) >= bneed]
+			return ["RMB", "%s %d %s into the water: tan liquor for hides" % ["Break" if item == str(SoakingJars.cfg()["bark"]) else "Stir", bneed, name], Inventory.count_item(c.authority.inventory(c.pid), item) >= bneed]
 		if SoakingJars.wants_soak(item, jar):
 			return ["RMB", "Soak the %s in the tan liquor to tan it" % name, SoakingJars.room(jar) > 0]
 		if WaterContainers.holds_water(item):
