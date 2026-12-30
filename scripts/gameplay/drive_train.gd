@@ -57,6 +57,7 @@ extends RefCounted
 ## request_interact.
 
 const TYPE := "drive"
+const TIERS := ["wood", "copper", "bronze", "iron"]
 const SHAFT_ITEM := "line_shaft"
 const GEAR_ITEM := "gear_box"
 const PULLEY_ITEM := "belt_pulley"
@@ -77,8 +78,27 @@ static func cfg() -> Dictionary:
 	return GameData.survival_cfg("power")
 
 
+static func tier(item: String) -> int:
+	var metal := item.get_slice("_", 0)
+	if item.trim_prefix(metal + "_") in ["shaft", "gear_box", "clutch", "belt_pulley"]:
+		return maxi(0, TIERS.find(metal))
+	return 0
+
+
+static func piece_tier(e: Dictionary) -> int:
+	return tier(str(e.get("stack", {}).get("item", "")))
+
+
+## Whether piece `e` sets a run's tier. Upright shafts, crown gears,
+## flywheels and bin trips come only in wood, so they cap the run's power
+## by their own carries_w but don't hold a bronze or iron run back (Block,
+## question 118603).
+static func sets_tier(e: Dictionary) -> bool:
+	return not DriveParts.is_part_item(str(e.get("stack", {}).get("item", "")))
+
+
 static func is_drive_item(item_id: String) -> bool:
-	return item_id in [SHAFT_ITEM, GEAR_ITEM, PULLEY_ITEM, CLUTCH_ITEM, COPPER_SHAFT_ITEM, COPPER_GEAR_ITEM, COPPER_PULLEY_ITEM, COPPER_CLUTCH_ITEM] or DriveParts.is_part_item(item_id)
+	return tier(item_id) > 0 or item_id in [SHAFT_ITEM, GEAR_ITEM, PULLEY_ITEM, CLUTCH_ITEM] or DriveParts.is_part_item(item_id)
 
 
 static func is_drive(e: Dictionary) -> bool:
@@ -88,6 +108,8 @@ static func is_drive(e: Dictionary) -> bool:
 static func kind_of_item(item_id: String) -> String:
 	if DriveParts.is_part_item(item_id):
 		return DriveParts.ITEMS[item_id]
+	if tier(item_id) > 1:
+		item_id = "copper_" + item_id.trim_prefix(TIERS[tier(item_id)] + "_")
 	match item_id:
 		GEAR_ITEM, COPPER_GEAR_ITEM:
 			return "gear"
@@ -147,24 +169,25 @@ static func ports(e: Dictionary) -> Array:
 	return []
 
 
-## Most watts piece `e` carries: its item's carries_w (wooden pieces about
-## four horsepower; metal ones more, question 1524).
+## The weakest drive piece caps the run (questions 1524 and 101919).
 static func carries_w(e: Dictionary) -> float:
-	var it := str((e.get("stack", {}) as Dictionary).get("item", ""))
-	return float(GameData.item(it).get("carries_w", cfg().get("carries_w", 3000.0))) if it != "" else float(cfg().get("carries_w", 3000.0))
+	return float(cfg()["tiers"][TIERS[piece_tier(e)]]["watts"])
 
 
 ## What one piece passes on after friction (1 = nothing lost).
 static func pass_share(e: Dictionary) -> float:
 	var c := cfg()
+	var scale := float(c["tiers"][TIERS[piece_tier(e)]]["friction"])
+	if e.has("greased_until"):
+		scale *= 0.5
 	match str(e.get("kind", "")):
 		"gear", "crown":
-			return 1.0 - float(c.get("loss_gear", 0.04))
+			return 1.0 - scale * float(c.get("loss_gear", 0.04))
 		"pulley":
-			return 1.0 - float(c.get("loss_pulley", 0.01))
+			return 1.0 - scale * float(c.get("loss_pulley", 0.01))
 		"clutch", "trip":
-			return 1.0 - float(c.get("loss_clutch", 0.02))
-	return 1.0 - float(c.get("loss_shaft", 0.01))
+			return 1.0 - scale * float(c.get("loss_clutch", 0.02))
+	return 1.0 - scale * float(c.get("loss_shaft", 0.01))
 
 
 ## True when clutch `e` is thrown in (passes power); a new one is.
@@ -282,6 +305,7 @@ static func _net_of_members(ents: EntityManager, cell: Dictionary, members: Arra
 	var flys := []
 	var pieces := 0
 	var belts := 0
+	var weakest := TIERS.size() - 1
 	var cap := INF
 	for id in members:
 		var e := ents.get_entity(id)
@@ -296,11 +320,15 @@ static func _net_of_members(ents: EntityManager, cell: Dictionary, members: Arra
 				consumers.append(id)
 			TYPE:
 				pieces += 1
+				if sets_tier(e):
+					weakest = mini(weakest, piece_tier(e))
 				cap = minf(cap, carries_w(e))
 				if str(e.get("kind", "")) == "flywheel":
 					flys.append(id)
 				if belt_other(ents, e) > 0 and e.has("belt_stack"):
 					belts += 1   # counted once, at the pulley holding the rope
+	if pieces == 0:
+		weakest = 0
 	sources.sort()
 	consumers.sort()
 	# What reaches each piece from the nearest mill: relax the joins until
@@ -335,10 +363,64 @@ static func _net_of_members(ents: EntityManager, cell: Dictionary, members: Arra
 					changed = true
 	var ceta := {}
 	for cid in consumers:
-		ceta[cid] = float(eta.get(cid, 0.0))
+		var machine := ents.get_entity(cid)
+		var delivered := float(eta.get(cid, 0.0))
+		if delivered > 0.0 and machine.has("greased_until"):
+			delivered += (1.0 - delivered) * 0.5
+		ceta[cid] = delivered if minimum(machine) <= weakest else 0.0
 	clutched.sort()
 	flys.sort()
-	return {"sources": sources, "consumers": consumers, "eta": ceta, "pieces": pieces, "belts": belts, "clutched": clutched, "cap_w": cap, "flys": flys}
+	return {"members": members, "tier": weakest, "sources": sources, "consumers": consumers, "eta": ceta, "pieces": pieces, "belts": belts, "clutched": clutched, "cap_w": cap, "flys": flys}
+
+
+## The weakest tier machine `e` turns on: the first whose capacity covers
+## its kind's greatest draw, so only a machine too strong for wood needs
+## bronze or iron (Block, question 118603). A min_tier on the entity wins.
+static func minimum(e: Dictionary) -> int:
+	if e.has("min_tier"):
+		return maxi(0, TIERS.find(str(e["min_tier"])))
+	if str(e.get("type", "")) != Machines.TYPE:
+		return 0
+	var draw := float(Machines.cfg(str(e.get("kind", ""))).get("max_w", 0.0))
+	var tiers: Dictionary = cfg()["tiers"]
+	for i: int in TIERS.size():
+		if draw <= float(tiers[TIERS[i]]["watts"]):
+			return i
+	return TIERS.size() - 1
+
+
+static func lubricant(st: Dictionary) -> bool:
+	return st.get("item", "") == "tallow" or WoodFinish.is_oil(st)
+
+
+static func grease(a: GameAuthority, pid: int, id: int, addr: String, st: Dictionary) -> Dictionary:
+	var net := net_for(a, id)
+	var ids: Array[int] = []
+	var drive := is_drive(a.entities.get_entity(id))
+	for other: int in net.get("members", [id]):
+		var piece := a.entities.get_entity(other)
+		if (is_drive(piece) if drive else other == id) and float(piece.get("greased_until", -1.0)) <= a.clock.hours:
+			ids.append(other)
+	if ids.is_empty():
+		return a._fail(pid, "Already greased.")
+	if WoodFinish.is_oil(st):
+		WoodFinish._take_oil(st)
+	elif st.get("item", "") != "tallow" or Inventory.remove(a.inventory(pid), addr, 1).is_empty():
+		return a._fail(pid, "Use tallow or linseed oil.")
+	var until := a.clock.hours + 24.0 * float(cfg()["grease_days"])
+	for other: int in ids:
+		a.entities.get_entity(other)["greased_until"] = until
+		a.entities.changed(other)
+	a.entities.bump_type(TYPE)
+	a.inventory_changed.emit(pid)
+	return {"ok": true, "action": "grease", "count": ids.size()}
+
+
+static func dry(a: GameAuthority, id: int, e: Dictionary) -> void:
+	if e.has("greased_until") and a.clock.hours >= float(e["greased_until"]):
+		e.erase("greased_until")
+		a.entities.changed(id)
+		a.entities.bump_type(TYPE)
 
 
 ## The network `id` is part of (host cache), or {}.
@@ -805,7 +887,7 @@ static func describe(a: GameAuthority, e: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	var kind := str(e.get("kind", ""))
 	var it := str((e.get("stack", {}) as Dictionary).get("item", ""))
-	if it in [COPPER_SHAFT_ITEM, COPPER_GEAR_ITEM, COPPER_PULLEY_ITEM, COPPER_CLUTCH_ITEM]:
+	if tier(it) > 0:
 		out.append(str(GameData.item(it).get("name", "Shaft")))
 	else:
 		out.append({"shaft": "Drive shaft", "gear": "Gear box", "pulley": "Belt pulley", "clutch": "Clutch", "upright": "Upright shaft", "crown": "Crown gear", "flywheel": "Flywheel", "trip": "Full-bin trip"}.get(kind, "Shaft"))
@@ -902,6 +984,8 @@ static func system_hooks() -> Dictionary:
 ## a clutch) carries the run on.
 static func _use_on(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String, st: Dictionary, target: Dictionary) -> Dictionary:
 	var item := str(st["item"])
+	if lubricant(st):
+		return grease(a, pid, id, addr, st)
 	if is_belt_item(item):
 		return belt(a, pid, id, e, addr)   # a rope belt between two pulleys (Q1520)
 	if is_drive_item(item):

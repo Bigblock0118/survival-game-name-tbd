@@ -50,6 +50,7 @@ Systems, one file each:
 - [Craft cues](craft-cues.md): the join cue, R taking the carried part and dragging one part onto another in the inventory (`JoinPartner`, `JoinCue`), the faint part on a ground piece (`GhostPart`) and the spot on rock for a hammerstone (`RockMark`), first draft on main (pull request 1144).
 - [Dreary days](dreary-days.md): greyer, hazier clear days, and overcast days that lose half their colour while fire, blood, ripe food and fresh metal keep theirs (`DrearyDays`).
 - [Drive parts: crown gears, upright shafts, flywheel, full-bin trip, treadwheel](drive-parts.md): upright shafts and crown gears carrying a drive between floors, the flywheel's smoothing, the full-bin trip that throws itself, leather drive belts, and the treadwheel a player walks for power (`DriveParts`, `Treadwheels`).
+- [Drive tiers and greasing](drive-tiers.md): the power caps and friction of wood, copper, bronze and iron, minimum drive tiers for machines, and optional tallow or linseed greasing.
 - [Drying, retting, seasoning and smoking](drying-and-curing.md): woodpiles, retting, drying racks, smoking.
 - [Deltas at river mouths](deltas.md): the mudflats, side channels, reeds, birds and fish where a big river meets the sea (`Deltas`).
 - [Dug channels with a current](dug-channels.md): water running along a channel dug off a stream, pond or dam pool to lower ground, its falls, and the wheel or sluice beside it (`WaterRaces`, `RaceTrace`, `RaceFlow`, `RaceCopies`, `DamMouths`).

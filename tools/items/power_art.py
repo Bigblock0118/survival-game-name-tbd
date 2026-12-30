@@ -1001,6 +1001,35 @@ def made_from_stock_preview(preview):
     print("preview", os.path.join(preview, "copper_from_stock_v1.png"))
 
 
+def drive_metal(grid, metal):
+    """Keep timber and swap only cast fittings for the forged alloy."""
+    result = Grid(grid.v)
+    for cell, colour in grid.c.items():
+        if colour in CU + CU_D + CU_L + CU_LD:
+            red = colour[0]
+            colour = (red, int(red * .79), int(red * .38)) if metal == "bronze" else (red - 66, red - 55, red - 44)
+        result.c[cell] = colour
+    return result
+
+
+def tier_sheet(folder):
+    """Render the ground kits from their cell records, including the copper reference."""
+    with open("assets/models/voxel_items_power.json") as stream:
+        kits = json.load(stream)
+    sheet = Image.new("RGB", (840, 598), "#eee8d9")
+    draw = ImageDraw.Draw(sheet)
+    for j, label in enumerate(("Shaft", "Gear box", "Clutch", "Belt pulley")):
+        draw.text((190 + j * 179, 28), label, fill="#493626", anchor="mm", font_size=18)
+    for i, metal in enumerate(("copper", "bronze", "iron")):
+        y = 52 + i * 180
+        draw.line((20, y, 820, y), fill="#b8ad99")
+        draw.text((18, y + 89), metal.title(), fill="#493626", anchor="lm", font_size=18)
+        for j, part in enumerate(("shaft", "gear_box", "clutch", "belt_pulley")):
+            icon = voxel_icons.render(kits[metal + "_" + part], size=156, lay=False)
+            sheet.paste(icon, (112 + 179 * j, y + 12), icon)
+    sheet.save(os.path.join(folder, "2026-12-28-drive-tiers.png"))
+
+
 def main():
     preview = None
     if "--preview" in sys.argv:
@@ -1028,6 +1057,12 @@ def main():
                          "trip.cams": [0, SHAFT_Y, TRIP_CAM_Z], "trip.helve": list(TRIP_PIVOT),
                          "stamp.cams": [0, CAM_Y, -0.32], "stamp.stem": [0, 0.15, 0], "thresher.drum": [0, 0.85, 0],
                          "jack.whirls": [0, JACK_Y, 0.0]}
+    for key, grid in parts.items():
+        if key.endswith(".copper"):
+            for metal in ("bronze", "iron"):
+                name = key.replace(".copper", "." + metal)
+                models[name] = part_entry(drive_metal(grid, metal))
+                models["_pivots"][name] = models["_pivots"][key]
     write_lines("assets/models/power_models.json", models)
 
     def place(*pieces):
@@ -1056,6 +1091,12 @@ def main():
     # On the ground the small pieces lie as they are, the machines as a
     # scaled-down kit, so a dropped one reads as the thing it makes.
     sizes = {"line_shaft": 0.6, "gear_box": 0.5, "copper_shaft": 0.6, "copper_gear_box": 0.5, "belt_pulley": 0.6, "copper_belt_pulley": 0.6, "drive_clutch": 0.6, "copper_clutch": 0.6, "stamp_mill": 0.3, "saw_mill": 0.28, "mill_bellows": 0.35, "trip_hammer": 0.4, "threshing_drum": 0.4, "rope_walk_jack": 0.45}
+    for key, grid in list(whole.items()):
+        if key.startswith("copper_"):
+            for metal in ("bronze", "iron"):
+                name = key.replace("copper_", metal + "_")
+                whole[name] = drive_metal(grid, metal)
+                sizes[name] = sizes[key]
     kits = {k: centred(scaled(g, sizes[k])) for k, g in whole.items()}
     # The trip hammer's drawn stock lies at its own size, in finer cells.
     kits["copper_bar"] = centred(copper_bar())
@@ -1112,6 +1153,7 @@ def main():
         clutch_preview(parts, preview)
         saw_preview(preview)
         copper_preview(parts, preview)
+        tier_sheet(preview)
         bellows_preview(preview)
         trip_preview(preview)
         copper_clutch_preview(parts, preview)
