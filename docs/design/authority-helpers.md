@@ -57,7 +57,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `GroundSpots` (setting things down on the ground: spots, piles)
 - `Guard` (shields raised in the off-hand and worn armour: what is left of a blow on a player; `request_guard`)
 - `HandAssembly`
-- `HandLines` (a hand line fished from a canoe: bites by depth, hauling in; kept in the authority's meta, not saved)
+- `LineFishing` (a fishing line from the bank or a boat: throw, strike, fight; kept in the authority's meta, not saved), with `LineFight` (the fight's numbers) and `HandLines` (which hook lines, bait, bites by depth)
 - `Hands` (the off-hand)
 - `HarpoonLines` (the harpoon on a line: holding, hauling, snapping)
 - `HeatTreating`

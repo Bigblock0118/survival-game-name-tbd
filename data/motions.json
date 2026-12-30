@@ -84,6 +84,43 @@
 				[0.85, {"torso": [12, 0, 0], "neck": [0, 0, 0], "shoulder_r": [-90, 0, 0], "elbow_r": [-10, 0, 0], "shoulder_l": [-85, 0, 0], "elbow_l": [-20, 0, 0]}]
 			]
 		},
+		"cast": {
+			"impact": 0.56, "min_s": 0.6, "max_s": 0.9,
+			"fp": [
+				[0.45, [0.03, 0.14, 0.2], [58, 0, -8]],
+				[0.58, [-0.05, 0.03, -0.2], [-34, 0, 5]],
+				[0.78, [-0.03, -0.01, -0.12], [-16, 0, 3]]
+			],
+			"tp": [
+				[0.45, {"torso": [-8, 20, 0], "shoulder_r": [-150, 0, 10], "elbow_r": [-60, 0, 0], "shoulder_l": [-135, 0, -14], "elbow_l": [-60, 0, 0], "held": [20, 0, 0]}],
+				[0.58, {"torso": [14, -10, 0], "shoulder_r": [-75, 0, 0], "elbow_r": [-8, 0, 0], "shoulder_l": [-70, 0, -14], "elbow_l": [-15, 0, 0], "held": [70, 0, 0]}],
+				[0.78, {"torso": [8, -6, 0], "shoulder_r": [-65, 0, 0], "elbow_r": [-20, 0, 0], "shoulder_l": [-60, 0, -14], "elbow_l": [-25, 0, 0], "held": [60, 0, 0]}]
+			]
+		},
+		"fish_strike": {
+			"impact": 0.35, "min_s": 0.35, "max_s": 0.6,
+			"fp": [
+				[0.3, [0.01, 0.12, 0.08], [34, 0, -4]],
+				[0.6, [0.01, 0.1, 0.06], [28, 0, -3]]
+			],
+			"tp": [
+				[0.3, {"torso": [-12, 0, 0], "shoulder_r": [-85, 0, 0], "elbow_r": [-85, 0, 0], "shoulder_l": [-80, 0, -10], "elbow_l": [-80, 0, 0]}],
+				[0.6, {"torso": [-8, 0, 0], "shoulder_r": [-75, 0, 0], "elbow_r": [-75, 0, 0], "shoulder_l": [-70, 0, -10], "elbow_l": [-70, 0, 0]}]
+			]
+		},
+		"fish_pull": {
+			"impact": 0.5, "min_s": 0.7, "max_s": 1.1,
+			"fp": [
+				[0.15, [0, 0.05, 0.02], [14, 0, -1]],
+				[0.5, [0.01, 0.11, 0.08], [34, 0, -4]],
+				[0.85, [0, 0.05, 0.02], [14, 0, -1]]
+			],
+			"tp": [
+				[0.15, {"torso": [4, 0, 0], "shoulder_r": [-70, 0, 0], "elbow_r": [-45, 0, 0], "shoulder_l": [-65, 0, -10], "elbow_l": [-45, 0, 0]}],
+				[0.5, {"torso": [-14, 0, 0], "shoulder_r": [-80, 0, 0], "elbow_r": [-90, 0, 0], "shoulder_l": [-75, 0, -10], "elbow_l": [-85, 0, 0]}],
+				[0.85, {"torso": [4, 0, 0], "shoulder_r": [-70, 0, 0], "elbow_r": [-45, 0, 0], "shoulder_l": [-65, 0, -10], "elbow_l": [-45, 0, 0]}]
+			]
+		},
 		"lift": {
 			"impact": 0.5, "min_s": 0.4, "max_s": 1.0,
 			"fp": [
@@ -484,10 +521,10 @@
 		"scoop": {"stop_ms": 0, "dip_deg": 0.0, "roll_deg": 0.0},
 		"hand_scoop": {"stop_ms": 0, "dip_deg": 0.0, "roll_deg": 0.0}
 	},
-	"by_action": {"loosen": "", "break": "", "scoop": "scoop", "chop": "chop", "strip": "cut", "cut": "", "gather": "gather", "harvest": "gather", "pickup": "gather", "pick_up": "gather", "take": "gather", "take_catch": "gather", "drink": "drink", "light": "", "map_stroke": "map", "map_touch_stroke": "map", "till": "till", "throw": "throw", "strike": "", "strike_stone": "knap", "thrust": "stab", "scrape": "cut", "draw": "gather"},
+	"by_action": {"loosen": "", "break": "", "scoop": "scoop", "chop": "chop", "strip": "cut", "cut": "", "gather": "gather", "harvest": "gather", "pickup": "gather", "pick_up": "gather", "take": "gather", "take_catch": "gather", "drink": "drink", "light": "", "map_stroke": "map", "map_touch_stroke": "map", "till": "till", "throw": "throw", "strike": "", "strike_stone": "knap", "thrust": "stab", "scrape": "cut", "draw": "gather", "throw_line": "cast", "hooked": "fish_strike", "too_soon": "fish_strike", "nothing": "fish_strike", "pull": "fish_pull"},
 	"by_item": {"digging_stick_improvised": "dig", "digging_stick_basic": "dig", "digging_stick_refined": "dig", "wooden_spade": "scoop", "iron_shod_spade": "scoop", "wooden_hoe": "till", "hammerstone": "knap", "antler_hammer": "knap", "pressure_flaker": "knap", "pyrite": "knap", "hafted_stone_axe": "chop", "stone_hand_axe": "chop", "wooden_mallet": "chop", "club": "strike", "war_club": "strike", "copper_spear": "stab", "copper_dagger": "stab", "bronze_sword": "strike", "copper_halberd": "chop", "sling": "throw", "flail": "strike", "throwing_stick": "strike", "wooden_spear": "stab", "stone_tipped_spear": "stab", "leister": "stab", "harpoon": "stab", "harpoon_line": "stab", "fire_drill": "drill", "bow_drill": "saw", "bow": "shoot", "hands": "gather", "spear_thrower": "throw", "winnowing_basket": "toss"},
 	"by_form": {"flake": "cut", "scraper": "cut", "knife": "cut", "chisel": "cut", "awl": "cut", "burin": "cut", "needle": "cut", "flaker": "knap", "hand_axe": "chop", "axe": "chop", "axe_head": "chop", "point": "stab", "arrowhead": "cut"},
-	"loops": {"grind": [0.15, 0.85], "rub": [0.15, 0.85], "scrape": [0.15, 0.85], "turn": [0.1, 0.9], "haul": [0.15, 0.85], "spin": [0.05, 0.95], "saw": [0.12, 0.84], "drill": [0.362, 0.69], "eat": [0.31, 0.6]},
+	"loops": {"grind": [0.15, 0.85], "rub": [0.15, 0.85], "scrape": [0.15, 0.85], "turn": [0.1, 0.9], "haul": [0.15, 0.85], "fish_pull": [0.15, 0.85], "spin": [0.05, 0.95], "saw": [0.12, 0.84], "drill": [0.362, 0.69], "eat": [0.31, 0.6]},
 	"by_kind": {"swing": "strike", "scoop": "hand_scoop", "place": "place", "throw": "throw", "shoot": "shoot", "eat": "eat", "drink": "drink", "map": "map", "spin": "spin", "gather": "gather", "join": "join", "grind": "grind", "turn": "turn", "haul": "haul"},
 	"default": "strike",
 	"_about_emotes": "emotes: gestures for co-op (Emotes; asked for by Block, 2026-12-18). Hold B for the emote wheel, point at one and let go (or press its number). Each has an id, the name on the wheel, what others read under your name while it plays (says, after your name: 'Kyle waves') and its motion (an emote_* motion above, played for its max_s seconds). Listed clockwise from the top of the wheel.",
@@ -524,8 +561,8 @@
 	"_about_fp_turn": "fp_turn and fp_head_turn: which way a held axe faces in first person (Kyle, 2026-12-22: the axe was held the wrong way until it was swung). The axe models have their head sticking out to the left (-x); fp_head_turn turns a held model by these degrees about its shaft so its head faces forward (the copper axe's blade is on its right, so it turns the other way). Block's baked chop swings an axe with its head on the left and turns it forward itself; In other players' hands the same items are turned to face ahead of them too (ActionMotions.turn_head with a holder; Kyle, 2026-12-28). fp_turn takes that turn (degrees about the shaft) back out of a baked motion, so mid-swing the tool sits as the pack swings it and at rest it already faces forward (ActionMotions.unturn).",
 	"fp_turn": {"chop": 90},
 	"fp_head_turn": {"hafted_stone_axe": -90, "hafted_ground_axe": -90, "copper_axe": 90, "socketed_axe": 90, "copper_halberd": -90, "hafted_stone_adze": -90, "copper_adze": 180, "copper_hoe": 180, "wooden_hoe": 180, "antler_pick": 180, "wooden_mallet": -90},
-	"_about_fp_hands": "fp_hands: your own hands in first person (FpHands; Block, question 175). Places are metres in the held tool's pivot frame (x right, y up, z toward you), so the hands move with every motion. fist: the fist's size; at: the right fist's centre; elbow: where the right forearm runs (off screen). The fist is the forearm's end, turned with it like other blocky games' first-person arms, so a swing moves the elbow, not the wrist (Block, 2026-12-27); tilt: degrees a held shaft leans forward (where the left hand grips it, how a held haft leans). loose: the fist's centre for items with no tool model (food, stones, parts), raised to show the forearm below it (2026-12-27); item_m: the size such an item is drawn in either hand, its voxel item model turned face_deg up toward the eye; long_m: the length a long thin one (a haft) is drawn, stood up through the fist. shoulder_follow: how much of a motion's move the elbows follow (they never turn with the tool, so a swing bends the wrist). view: an elbow is kept front_m in front of the eye and drop_m below its wrist, so the forearm runs on from the fist out of the bottom of the view instead of pointing at the camera. off: the left fist under whatever the off-hand holds, and its elbow. left: two-handed tools' left hand, grip_m metres up the shaft from the right hand, its elbow off screen lower left. maps: map tiers are held by both edges (right and left fist centres). arm_w: forearm thickness; sink_m: how far its box reaches back inside the fist, so no gap or end face shows at the wrist; past_m: how far it runs on past the elbow, so it always leaves the view (2026-12-27). Bare skin uses PlayerModel's skin; worn fur mitts draw in their fur.",
-	"fp_hands": {"fist": [0.08, 0.09, 0.078], "at": [0.005, -0.01, 0.012], "tilt": -35, "elbow": [0.13, -0.34, 0.42], "arm_w": 0.07, "sink_m": 0.04, "past_m": 0.3, "loose": [0.0, -0.02, 0.0], "item_m": 0.13, "long_m": 0.34, "face_deg": 50, "shoulder_follow": 0.5, "view": {"front_m": 0.1, "drop_m": 0.1}, "off": {"at": [0.0, -0.03, 0.02], "elbow": [-0.13, -0.34, 0.42]}, "left": {"grip_m": 0.24, "elbow": [-0.5, -0.32, 0.3]}, "maps": {"right": [0.135, -0.01, 0.03], "left": [-0.135, -0.01, 0.03], "left_elbow": [-0.45, -0.36, 0.4]}},
+	"_about_fp_hands": "fp_hands: your own hands in first person (FpHands; Block, question 175). Places are metres in the held tool's pivot frame (x right, y up, z toward you), so the hands move with every motion. fist: the fist's size; at: the right fist's centre; elbow: where the right forearm runs (off screen). The fist is the forearm's end, turned with it like other blocky games' first-person arms, so a swing moves the elbow, not the wrist (Block, 2026-12-27); tilt: degrees a held shaft leans forward (where the left hand grips it, how a held haft leans). loose: the fist's centre for items with no tool model (food, stones, parts), raised to show the forearm below it (2026-12-27); item_m: the size such an item is drawn in either hand, its voxel item model turned face_deg up toward the eye; long_m: the length a long thin one (a haft) is drawn, stood up through the fist. shoulder_follow: how much of a motion's move the elbows follow (they never turn with the tool, so a swing bends the wrist). view: an elbow is kept front_m in front of the eye and drop_m below its wrist, so the forearm runs on from the fist out of the bottom of the view instead of pointing at the camera. off: the left fist under whatever the off-hand holds, and its elbow. left: two-handed tools' left hand, grip_m metres up the shaft from the right hand, its elbow off screen lower left; \"tools\": a tool whose shaft leans another way than tilt has its own (the fishing pole). maps: map tiers are held by both edges (right and left fist centres). arm_w: forearm thickness; sink_m: how far its box reaches back inside the fist, so no gap or end face shows at the wrist; past_m: how far it runs on past the elbow, so it always leaves the view (2026-12-27). Bare skin uses PlayerModel's skin; worn fur mitts draw in their fur.",
+	"fp_hands": {"fist": [0.08, 0.09, 0.078], "at": [0.005, -0.01, 0.012], "tilt": -35, "elbow": [0.13, -0.34, 0.42], "arm_w": 0.07, "sink_m": 0.04, "past_m": 0.3, "loose": [0.0, -0.02, 0.0], "item_m": 0.13, "long_m": 0.34, "face_deg": 50, "shoulder_follow": 0.5, "view": {"front_m": 0.1, "drop_m": 0.1}, "off": {"at": [0.0, -0.03, 0.02], "elbow": [-0.13, -0.34, 0.42]}, "left": {"grip_m": 0.24, "elbow": [-0.5, -0.32, 0.3], "tools": {"fishing_pole": {"tilt": -58, "grip_m": 0.24}}}, "maps": {"right": [0.135, -0.01, 0.03], "left": [-0.135, -0.01, 0.03], "left_elbow": [-0.45, -0.36, 0.4]}},
 	"_about_fp_carry": "fp_carry: the hands between swings in first person (HandCarry; Block, 2026-12-28). breath_s, breath_m, breath_deg: the breathing at rest. stride_m: ground covered by one side to side of the walking bob (two steps); bob_side_m, bob_down_m, bob_roll_deg: its size at a walk. sprint_drop_m, sprint_tilt_deg: how the tool is lowered at a sprint. sway_deg_light to sway_deg_heavy: how far the hands lag behind a turn, for an item of 0 kg up to heavy_kg and over; sway_gain: how much of each turn is lagged; sway_follow: how fast they catch up (1/s). raise_s, raise_drop_m, raise_deg: a new item coming up from below.",
   "fp_carry": {"breath_s": 4.0, "breath_m": 0.004, "breath_deg": 0.3, "stride_m": 2.2, "bob_side_m": 0.012, "bob_down_m": 0.014, "bob_roll_deg": 0.8, "sprint_drop_m": 0.05, "sprint_tilt_deg": 8, "heavy_kg": 2.0, "sway_deg_light": 1.0, "sway_deg_heavy": 3.0, "sway_gain": 0.3, "sway_follow": 9.0, "raise_s": 0.18, "raise_drop_m": 0.18, "raise_deg": 30},
   "_about_fp_craft": "fp_craft: working a piece in first person (CraftStance; Block, 2026-12-28). reach_m: how far the hands move to the piece (x inward for the working hand only; y up into view and z forward for both); left_m: where a free left hand steadies it, left_from_m below that before it comes up; ease: how fast they come and go (1/s); keep_s: how long they stay down after a stroke; stroke_s: the longest a stroke's move takes; aim_m: how far a stroke flicks the way the work moved; jolt_m, jolt_s: how far and how long the piece jolts. moves, by the hand move's name: pull_m (out and back), tilt_deg (out and back), loop_m (a circle, the radius), smear_m (side to side), twist_deg (one way then the other). A move with no row here (strike) keeps the tool's swing.",

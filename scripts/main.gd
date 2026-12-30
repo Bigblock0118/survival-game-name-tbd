@@ -1404,6 +1404,7 @@ func _update_lighting(delta: float) -> void:
 const HUD_SLOW_S := 0.2
 var _hud_slow_t := 0.0
 var spin_cue := SpinCue.new()
+var fish_cue := FishCue.new()
 ## The hints and the step card are worked out on the frame after the meters,
 ## so the two don't add up on one frame.
 var _hints_due := false
@@ -1451,18 +1452,24 @@ func _update_hud(slow := true, hinting := true) -> void:
 	if player.hand_join.working():
 		info = HandMoveHints.hands(player.hand_join.piece)
 	var spinning := _spinning()
+	fish_cue.step(authority, local_pid, player.fishing.power(), get_process_delta_time())
+	hud.target_bottom = hud.target_bottom or fish_cue.on()
 	if craft_picker.visible:
 		info = ["", "", []]   # the pick list stands in for the crosshair box
 	elif bool(v.get("asleep", false)):
 		info = ["", "", []]   # asleep: the box would cover the sleeping text (Stone Age playtest, 2026-12-24)
 	elif spinning:
 		info = spin_cue.box()
+	elif fish_cue.on():
+		info = fish_cue.box()
 	hud.set_target(info[0], info[1], info[2])
 	hud.set_heat(Smithing.gauge_for(authority, local_pid, awp) if str(info[0]) != "" else {})
 	if hinting:
 		_update_hints(inv, v)
 	if spin_cue.progress >= 0.0:
 		hud.set_progress(spin_cue.progress, spin_cue.mark, spin_cue.ready)
+	elif fish_cue.progress >= 0.0:
+		hud.set_progress(fish_cue.progress, fish_cue.mark, false, fish_cue.danger)
 	else:
 		hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), maxf(player.take_up_progress(), HandAssembly.progress(authority, local_pid))),
 			authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))

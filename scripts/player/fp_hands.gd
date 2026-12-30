@@ -101,8 +101,10 @@ static func layout(item_id: String) -> Dictionary:
 		right = _v(c.get("loose"), right)
 	elif Hands.two_handed(item_id):
 		# Up the shaft: the tool's frame is tilted forward by `tilt` about x.
-		var g := float(lc.get("grip_m", 0.24))
-		var a := deg_to_rad(float(c.get("tilt", -35.0)))
+		# A tool held at another tilt has its own numbers in "tools".
+		var tc: Dictionary = (lc.get("tools", {}) as Dictionary).get(item_id, {})
+		var g := float(tc.get("grip_m", lc.get("grip_m", 0.24)))
+		var a := deg_to_rad(float(tc.get("tilt", c.get("tilt", -35.0))))
 		left = right + Vector3(0, g * cos(a), g * sin(a))
 	return {"right": right, "left": left, "left_elbow": left_elbow}
 

@@ -136,3 +136,4 @@ smoke_mending
 smoke_tree_fade_home
 smoke_unlock_notes
 smoke_butchery
+smoke_line_fight
