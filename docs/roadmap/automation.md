@@ -117,7 +117,7 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
    Metalworking lathes come later in the iron age (asked for by Block, 2026-12-30; `later-ages.md`).
 6. **Fulling mill:** fulled wool cloth and the warmer clothes made from it.
    **Decided:** built as the spec and picture show, with water only: no lump of clay as fuller's earth, just wool cloth, water and power (Block, 2026-12-30, on a card: "Build it, water only").
-   Partly built on branch `claude/project-thread-vi83i7` (pull request PRNUM; `docs/design/fulling-mill.md`, smoke step `smoke_fulling`): put up piece by piece; four woven wool cloth felt into three fulled cloth, its trough filled by water beside it or poured in; the fulled wool coat, hood and mittens; tuning numbers are questions PRNUM01 to PRNUM06, as built until a playtest.
+   Partly built on branch `claude/project-thread-vi83i7` (pull request 1352; `docs/design/fulling-mill.md`, smoke step `smoke_fulling`): put up piece by piece; four woven wool cloth felt into three fulled cloth, its trough filled by water beside it or poured in; the fulled wool coat, hood and mittens; tuning numbers are questions 135201 to 135206, as built until a playtest.
    Next: Block's look at the video and test build, then merge.
 7. **Water lifter (noria):** real water lifted in pulses, no perpetual loops.
 8. **Deep mines flood:** groundwater seeps into deep mine workings (decided by Block, 2026-12-28: "yes deep mines"); how deep a working must be, how fast it fills, keeping it off the frame (event-driven, not ticking every cell) and what happens to mines already dug in old saves are worked out in this slice.
