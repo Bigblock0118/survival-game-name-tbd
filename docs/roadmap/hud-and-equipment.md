@@ -137,7 +137,7 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
   The M4.1 fur clothing ships with its own models in `PlayerModel` (Block's rule).
   Front, three-quarter and back previews went to Block first.
 
-## Craft key strip (first draft, pull request 1344)
+## Craft key strip (first draft on main, pull request 1344)
 
 - **One strip for craft keys (look OK'd by Block, 2026-12-28: "that looks good"; mock-ups from vault task T-0251).**
   Every key that works a piece shows in a strip above the item boxes ([craft key strip](../design/craft-key-strip.md)).
