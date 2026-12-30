@@ -41,7 +41,9 @@ static func step(a: GameAuthority) -> void:
 		return
 	for sid: String in Settlements.bands(a):
 		var pid := called_on(a, sid)
-		if pid >= 0 and not send(a, sid, pid).is_empty():
+		if pid >= 0:
+			if send(a, sid, pid).is_empty():
+				a.set_meta("camp_visit_acc", -float(cfg().get("again_s", 60.0)))   # no way in: not looked for again at once
 			return   # one at a time
 
 
@@ -105,7 +107,7 @@ static func send(a: GameAuthority, sid: String, pid: int) -> Dictionary:
 	var home: Variant = home_of(a, pid)
 	if s.is_empty() or home == null:
 		return {}
-	var n := _who(rec)
+	var n := _who(a, sid, rec)
 	if n < 0:
 		return {}
 	var by := _fire_by(a, home)
@@ -124,11 +126,16 @@ static func send(a: GameAuthority, sid: String, pid: int) -> Dictionary:
 	return a.entities.get_entity(a.entities.add(e))
 
 
-## Who goes: the first living one who isn't the elder, or -1.
-static func _who(rec: Dictionary) -> int:
+## Who goes: the first living one who isn't the elder and isn't already about,
+## at the camp before another player or on a raid; or -1.
+static func _who(a: GameAuthority, sid: String, rec: Dictionary) -> int:
 	var people: Array = rec.get("people", [])
+	var about := {}
+	for e: Dictionary in a.entities.typed(Settlements.TYPE):
+		if str(e.get("sid", "")) == sid:
+			about[int(e.get("n", -1))] = true
 	for i in people.size():
-		if not bool(people[i].get("dead", false)) and str(people[i].get("role", "")) != "elder":
+		if not about.has(i) and not bool(people[i].get("dead", false)) and str(people[i].get("role", "")) != "elder":
 			return i
 	return -1
 
@@ -220,9 +227,10 @@ static func _go(a: GameAuthority, e: Dictionary) -> void:
 	a.entities.changed(int(e["id"]))
 
 
-static func _turned_down(a: GameAuthority, e: Dictionary, said: String) -> void:
+## `by`: who sent them away, or -1 when the one they came for let them wait.
+static func _turned_down(a: GameAuthority, e: Dictionary, said: String, by := -1) -> void:
 	var rec := Settlements.record_of_person(a, e)
-	var pid := int(e["visit"]["pid"])
+	var pid := by if by >= 0 else int(e["visit"]["pid"])
 	if not rec.is_empty():
 		Settlements._goodwill_change(a, rec, pid, -float(cfg().get("sent_h", 3.0)))
 	a.feedback.emit(pid, said)
@@ -259,7 +267,7 @@ static func send_away(a: GameAuthority, pid: int, id: int) -> Dictionary:
 		return a._fail(pid, "")
 	if (a.players[pid]["pos"] as Vector3).distance_to(Settlements.pos_at(e, a.clock.hours)) > float(Settlements.cfg("people").get("reach_m", 3.5)) + 3.0:
 		return a._fail(pid, "Come closer to answer.")
-	_turned_down(a, e, "You send %s away. They go without a word." % str(e["name"]))
+	_turned_down(a, e, "You send %s away. They go without a word." % str(e["name"]), pid)
 	return {"ok": true, "action": "sent_away"}
 
 

@@ -65,8 +65,9 @@
 		"bandit_m": 900.0
 	},
 	"visits": {
-		"_doc": "Someone from a hungry camp comes to a player's home in winter (CampVisits): at most once a winter from each camp within reach_m of the bed the player made camp on, while the player is awake within home_m of it, between from_h and to_h, with day_chance a day, from the camp that is running out of food: it holds little, or it is from_day days into the winter and players brought it less than short_share of the food and fuel that carries a camp through (trade.json growth supply_goal_h); unless the camp's goodwill is under at_least_h or it is angry. They walk in from come_m, wait wait_h by the fire and are content with ask_h hours of food. fed_h: goodwill for feeding them on top of the gift; sent_h: what sending them away or leaving them unanswered costs.",
+		"_doc": "Someone from a hungry camp comes to a player's home in winter (CampVisits): at most once a winter from each camp within reach_m of the bed the player made camp on, while the player is awake within home_m of it, between from_h and to_h, with day_chance a day, from the camp that is running out of food: it holds little, or it is from_day days into the winter and players brought it less than short_share of the food and fuel that carries a camp through (trade.json growth supply_goal_h); unless the camp's goodwill is under at_least_h or it is angry. They walk in from come_m, wait wait_h by the fire and are content with ask_h hours of food. fed_h: goodwill for feeding them on top of the gift; sent_h: what sending them away (whoever does) or leaving them unanswered (the one they came for) costs. again_s: real seconds before a home nobody could walk in to is tried again.",
 		"check_s": 5.0,
+		"again_s": 60.0,
 		"from_day": 5,
 		"short_share": 0.5,
 		"reach_m": 2500.0,

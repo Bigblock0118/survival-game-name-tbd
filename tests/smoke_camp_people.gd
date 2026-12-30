@@ -330,6 +330,10 @@ static func _visits(t, a: GameAuthority, s: Dictionary, said: Array[String]) -> 
 	t.check(CampVisits.called_on(a, sid) == -1, "nor when the camp was kept in food")
 	rec["supplied_h"] = 0.0
 	said.clear()
+	var free := CampVisits._who(a, sid, rec)
+	var seen := a.entities.add({"type": Settlements.TYPE, "sid": sid, "n": free, "name": "x", "pos": s["pos"], "to": s["pos"], "role": "hunter"})
+	t.check(free >= 0 and CampVisits._who(a, sid, rec) != free, "someone out at the camp isn't sent as well")
+	a.entities.remove(seen)
 	var e := CampVisits.send(a, sid, 1)
 	t.check(not e.is_empty() and said.size() == 1, "they set out (%s)" % [said])
 	t.check(BandRaids.hungry(a, rec), "from a camp that has eaten what it had")
@@ -380,6 +384,19 @@ static func _visits(t, a: GameAuthority, s: Dictionary, said: Array[String]) -> 
 			CampVisits.step(a)
 		t.check((e["visit"] as Dictionary).has("leaving") and absf(gw - float(CampVisits.cfg()["sent_h"]) - Settlements.goodwill(rec, 1)) < 0.01, "%s, they think a little less of you" % how)
 		a.entities.remove(int(e["id"]))
+	var had: Variant = a.players.get(2)
+	a.players[2] = {"pos": e["pos"]}
+	gw = Settlements.goodwill(rec, 1)
+	var hers := Settlements.goodwill(rec, 2)
+	e["visit"].erase("leaving")
+	CampVisits._turned_down(a, e, "", 2)
+	var cost := float(CampVisits.cfg()["sent_h"])
+	t.check(is_equal_approx(hers - Settlements.goodwill(rec, 2), cost) and gw - Settlements.goodwill(rec, 1) < cost * 0.5, "whoever sends a visitor away answers for it, not the one they came for")
+	(rec["goodwill"] as Dictionary).erase("2")
+	if had == null:
+		a.players.erase(2)
+	else:
+		a.players[2] = had
 
 
 ## Open level ground near the camp for a home: somewhere a visitor can walk in.

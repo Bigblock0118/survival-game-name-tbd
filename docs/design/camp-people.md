@@ -56,6 +56,7 @@ Numbers and lines are in `data/camp_people.json`.
   Two hours' worth of food is enough.
   It goes into the camp's stores, so it counts toward how the camp fares in winter.
 - A camp that has sent someone doesn't raid stores for hunger that winter, whatever the answer (`BandRaids.cause`).
+- Whoever sends them away answers for it (the other players for a quarter, as with all goodwill); left waiting, it is the player they came for.
 - If every player leaves before an answer, the visitor is gone and nobody is blamed.
 
 ## Co-op
