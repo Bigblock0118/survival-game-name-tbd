@@ -177,6 +177,7 @@ static func fill(st: Dictionary) -> float:
 ## (full_share and resume_share give the two marks, so it doesn't chatter at
 ## one). True when it threw (the networks part or join).
 static func step(a: GameAuthority, id: int, e: Dictionary, _hours: float) -> bool:
+	DriveTrain.dry(a, id, e)
 	if str(e.get("kind", "")) == "flywheel":
 		_step_flywheel(a, id)
 		return false
