@@ -513,8 +513,7 @@ static func stamp(w: VoxelWorld, cc: Vector2i) -> void:
 			for y in range(plan[1], mini(plan[2], h) + 1):
 				var want := _planned(s, plan, x, y, z, ids, w.gen._weathered)
 				var now := w.get_block(x, y, z)
-				if now == want or now == VoxelDefs.AIR or now == VoxelDefs.WATER or now >= BlockRegistry.IDENTITY_MAX \
-						or w.is_half_block(x, y, z):
+				if now == want or now == VoxelDefs.AIR or now == VoxelDefs.WATER or w.is_half_block(x, y, z):
 					continue
 				# The cave's own floor and open blocks stay as the carve made them.
 				if spans != null and Caves.cave_block(x, y, z, w.gen.seed, spans, h, w.gen._cave_ids, w.gen._cave_ch) >= 0:
@@ -525,7 +524,8 @@ static func stamp(w: VoxelWorld, cc: Vector2i) -> void:
 
 static func _clear_road(w: VoxelWorld, s: Dictionary, x: int, z: int) -> void:
 	var y := floor_at(s, _uv(s, x, z).x)
-	if in_the_road(s, x, y, z) and w.get_block(x, y, z) >= BlockRegistry.IDENTITY_MAX:
+	var now := w.get_block(x, y, z)
+	if in_the_road(s, x, y, z) and (now == w.gen._cave_ids[0] or now == w.gen._cave_ids[1]):
 		_lay(w, x, y, z, VoxelDefs.AIR)
 
 
