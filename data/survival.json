@@ -277,6 +277,8 @@
 
 	"power": {
 		"_about": "Shafts, gears and rope belts carrying a mill's power to machines (Block, question 1520; DriveTrain). Every drive shaft passes on 1 - loss_shaft of what reaches it, a gear box 1 - loss_gear, a pulley 1 - loss_pulley, a clutch thrown in 1 - loss_clutch, and a belt 1 - belt.loss. A network carries at most the carries_w of its weakest shaft, gear box, pulley or clutch (the item's carries_w, or carries_w here when it names none): wooden pieces about 4 horsepower, metal ones (Block, question 1524: metal shafts and gears transmit more power; not made yet) metal_carries_w. Shafts turn shaft_m above the ground. belt: tied from items (rope), at least min_m and at most max_m between the pulleys' wheels, one item for every m_per_item metres of rope (twice the span).",
+		"tiers": {"wood": {"watts": 3000, "friction": 1.0}, "copper": {"watts": 15000, "friction": 0.75}, "bronze": {"watts": 30000, "friction": 0.5}, "iron": {"watts": 60000, "friction": 0.25}},
+		"grease_days": 3,
 		"loss_shaft": 0.01,
 		"loss_gear": 0.04,
 		"loss_pulley": 0.01,
@@ -629,7 +631,7 @@
 					"nothing": "There are no ears left to thresh here."},
 				"toss": {"key": "winnows_into", "label": "Tossed", "action": "winnow", "swing_s": 1.2, "done": "Tossed",
 					"tools": {"winnowing_basket": 1.0},
-					"wind": {"_about": "Wind speed in m/s where the floor is (Wind.at): still air gives 'still' (tossing and fanning by hand), rising to 'best' at best_ms, falling back toward still at gale_ms as the grain blows off with the chaff.", "still": 0.4, "best": 1.5, "best_ms": 4.0, "gale_ms": 14.0},
+					"wind": {"_about": "Wind speed in m/s where the floor is (Wind.at): still air gives 'still' (tossing and fanning by hand), rising to 'best' at best_ms, falling back toward still at gale_ms as the grain blows off with the chaff. Timing (WindToss; Block, 2026-12-29): from breeze_ms the wind gusts, and a toss while the gust is over gust_from counts gust, one in between lull; resting the basket heaps more for the next toss, up to heap_s seconds' worth.", "breeze_ms": 1.0, "gust_from": 0.04, "gust": 1.5, "lull": 0.5, "heap_s": 4.8, "still": 0.4, "best": 1.5, "best_ms": 4.0, "gale_ms": 14.0},
 					"nothing": "There's no threshed grain here to toss."}}},
 		"crushing_stone": {"name": "Crushing stone", "item": "crushing_stone",
 			"max_load": 12,

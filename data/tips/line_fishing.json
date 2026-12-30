@@ -1,0 +1,6 @@
+{
+	"_about": "First-time tip for fishing with a line (LineFishing; form in data/tips.json). It brings up the guide page in data/guide/line_fishing.json.",
+	"tips": {
+		"line_fishing": {"page": "line_fishing", "when": {"have": ["fishing_pole", "shell_hook_line", "bone_hook_line", "copper_hook_line"]}, "text": "Hold left click over water to draw back, let go to throw. Strike when the float goes right under."}
+	}
+}

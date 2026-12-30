@@ -278,6 +278,7 @@ static func batch(e: Dictionary) -> Dictionary:
 ## the players see changed (a batch made, the power started, stopped or
 ## moved a lot).
 static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool:
+	DriveTrain.dry(a, id, e)
 	if hours <= 0.0:
 		return false
 	if str(e.get("kind", "")) in BLOWERS:
@@ -849,4 +850,6 @@ static func crank(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Diction
 
 ## Something right-clicked onto a machine: work into it.
 static func _use_on(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String, _st: Dictionary, _target: Dictionary) -> Dictionary:
+	if DriveTrain.lubricant(_st):
+		return DriveTrain.grease(a, pid, id, addr, _st)
 	return add(a, pid, id, e, addr)

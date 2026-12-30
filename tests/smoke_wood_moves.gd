@@ -7,7 +7,7 @@ extends RefCounted
 ## How every place looks and is aimed at: tests/smoke_hand_moves.gd. A found step.
 
 const H := preload("res://tests/smoke_hand_moves.gd")
-const COUNT := 53
+const COUNT := 54
 const TOOLS := {"carve": "chert_flake", "hew": "hafted_stone_axe", "saw": "bronze_saw", "hammer": "hammerstone", "drive": "wooden_mallet"}
 const FORMS := {"chisel": "copper_chisel", "adze": "hafted_stone_adze", "knife": "copper_knife"}
 

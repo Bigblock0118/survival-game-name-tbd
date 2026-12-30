@@ -111,23 +111,26 @@ static func draw_marks(im: ImmediateMesh, e: Dictionary, eye: Vector3, aimed: in
 				if not did.has(k) and _seen(lay, xf, eye, [k - 1, k]).size() == 2 and (pts[k] as Vector3).distance_to(pts[k - 1]) < float(lay["shape"]["l"]) * 0.4:
 					_strip(im, xf * (pts[k - 1] as Vector3), xf * (pts[k] as Vector3), xf.basis * (lay["norms"][k] as Vector3), side * 0.16, Color(HandMoveModels.GOLD, 0.45))
 	for k: int in open:
-		var c := Color(HandMoveModels.GOLD, 1.0) if k == open[0] else Color(HandMoveModels.GOLD.lerp(Color.WHITE, 0.3), 0.65)
-		var s := side * (1.15 if k == open[0] else 1.0)
-		if k == aimed:
-			c = Color.WHITE
-			s *= 1.3
 		var up := (xf.basis * (lay["norms"][k] as Vector3)).normalized()
-		var fwd := xf.basis.z.normalized()
-		var right := up.cross(fwd).normalized() * s
-		fwd = right.cross(up).normalized() * s
-		var p: Vector3 = xf * (pts[k] as Vector3) + up * (0.008 + float(lay["shape"]["c"]) * 0.4)
-		for layer in 2:   # a dark line round it, or it is lost on pale fur and bone
-			var q := p + up * 0.002 * layer
-			var w := s * (0.36 if layer == 0 else 0.2)
-			var tone := Color(0.1, 0.07, 0.04, c.a) if layer == 0 else c
-			for b: Array in [[-right - fwd, right - fwd], [right - fwd, right + fwd], [right + fwd, -right + fwd], [-right + fwd, -right - fwd]]:
-				_strip(im, q + b[0], q + b[1], up, w, tone)
+		square(im, xf * (pts[k] as Vector3) + up * (0.008 + float(lay["shape"]["c"]) * 0.4), up, xf.basis.z.normalized(), side, k == open[0], k == aimed)
 	im.surface_end()
+
+
+## One place's mark at p: gold when it is the next one, white under the aim.
+static func square(im: ImmediateMesh, p: Vector3, up: Vector3, fwd: Vector3, side: float, next: bool, aimed: bool) -> void:
+	var c := Color(HandMoveModels.GOLD, 1.0) if next else Color(HandMoveModels.GOLD.lerp(Color.WHITE, 0.3), 0.65)
+	var s := side * (1.15 if next else 1.0)
+	if aimed:
+		c = Color.WHITE
+		s *= 1.3
+	var right := up.cross(fwd).normalized() * s
+	fwd = right.cross(up).normalized() * s
+	for layer in 2:   # a dark line round it, or it is lost on pale fur and bone
+		var q := p + up * 0.002 * layer
+		var w := s * (0.36 if layer == 0 else 0.2)
+		var tone := Color(0.1, 0.07, 0.04, c.a) if layer == 0 else c
+		for b: Array in [[-right - fwd, right - fwd], [right - fwd, right + fwd], [right + fwd, -right + fwd], [-right + fwd, -right - fwd]]:
+			_strip(im, q + b[0], q + b[1], up, w, tone)
 
 
 ## A flat strip from a to b facing `up`, seen from both sides.

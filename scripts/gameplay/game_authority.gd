@@ -650,6 +650,15 @@ func request_haul_line(pid: int) -> Dictionary:
 	return HarpoonLines.haul(self, pid)
 
 
+## Fish with a line: "throw" along `dir` drawn back `power`, "strike", "pull",
+## "give" or "in" (LineFishing; Block, 2026-12-29).
+func request_fish(pid: int, what: String, dir: Vector3, power: float) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	var full := _hands_full(pid) if what == "throw" else {}
+	return full if not full.is_empty() else LineFishing.act(self, pid, what, dir, power)
+
+
 ## Collect a loose cell by hand, whatever is selected (hold E).
 func request_scoop(pid: int, target: Dictionary) -> Dictionary:
 	var full := _hands_full(pid)
@@ -773,6 +782,7 @@ func tick(delta: float) -> void:
 	if people:
 		Settlements.step(self, delta)   # the bands' people near players (settlements, first test version)
 		Fighters.step(self, delta)   # people in a fight, and the ash-marked bandits (Kyle, 2026-12-28)
+		t = FrameTimes.lap("tick: people", t)   # their own F10 line, not the curing one's
 	_cure_accum += delta
 	if _cure_accum >= Gathering.CURE_INTERVAL:
 		_cure_accum = 0.0
@@ -784,12 +794,10 @@ func tick(delta: float) -> void:
 	t = FrameTimes.lap("tick: curing, fire spread, trails", t)
 	survive_now(SURVIVE_BUDGET_US)
 	t = FrameTimes.lap("tick: survival (every game minute)", t)
-	var hand_lines_down := has_meta(HandLines.META) and not (get_meta(HandLines.META) as Dictionary).is_empty()
+	LineFishing.step_all(self, delta)   # lines thrown from the bank or let down from a canoe
 	for pid in players:
 		if players[pid].has("news"):
 			Ownership.deliver(self, pid)   # co-op: what others did to their things while away (Q530)
-		if hand_lines_down:
-			HandLines.step(self, pid)   # a hand line down from a canoe (question 4955)
 	_unload_accum += delta
 	if _unload_accum >= UNLOAD_INTERVAL:
 		_unload_accum = 0.0
@@ -888,9 +896,11 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int, spot := -1, ove
 			return HotStones.tongs_vessel(self, pid, id, e, tool_id, q)
 		return _fail(pid, "Move hot stones into the tub with tongs.")
 	if e["type"] == "mortar":
-		return Mortars.grind(self, pid, id, e, tool_id, q)
+		return Mortars.grind(self, pid, id, e, tool_id, q, spot)
 	if TorchLighting.can_try(e, tool_id):
 		return TorchLighting.drill(self, pid, id, e, tool_id, q)   # a torch set in the ground, lit with a fire starter
+	if e["type"] == Pounding.TYPE:
+		return Pounding.swing(self, pid, id, e, tool_id, q, spot)
 	if Systems.hook(e["type"], "work").is_valid():
 		return Systems.work(self, pid, id, e, tool_id, q)   # a registered system's left-click work (the press's crank)
 	if e["type"] == "animal":

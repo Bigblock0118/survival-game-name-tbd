@@ -7,6 +7,8 @@ extends RefCounted
 
 static func fill_drive(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var ml := DriveTrain.describe(c.authority, e)
+	if e.has("greased_until"):
+		ml.append("Greased: half friction")
 	b.title = ml[0]
 	b.info = "  ·  ".join(ml.slice(1))
 	if str(e.get("kind", "")) == "clutch":
@@ -17,21 +19,27 @@ static func fill_drive(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 
 
 static func fill_machine(c: HintCtx, e: Dictionary, b: HintBox) -> void:
-	if Winches.is_winch(e):
-		var wl := Winches.describe(e, c.entities.get_entity(int(e.get("hoist", 0))))
-		b.title = wl[0]
-		b.info = "  ·  ".join(wl.slice(1))
-		b.acts.append(["E", "Throw the lever: send the hook the other way", true])
-		return
-	var ml := Machines.describe(e)
+	var winch := Winches.is_winch(e)
+	var ml: Array
+	if winch:
+		ml = Winches.describe(e, c.entities.get_entity(int(e.get("hoist", 0))))
+	else:
+		ml = Machines.describe(e)
+	if e.has("greased_until"):
+		ml.append("Greased: half friction")
 	if float(e.get("w", 0.0)) <= 0.0 and c.authority != null and e.has("id"):
 		var net := DriveTrain.net_for(c.authority, int(e["id"]))
-		if net.is_empty() or (net["sources"] as Array).is_empty():
+		if int(net.get("tier", 3)) < DriveTrain.minimum(e):
+			ml.append("Needs a %s drive or better" % DriveTrain.TIERS[DriveTrain.minimum(e)])
+		elif net.is_empty() or (net["sources"] as Array).is_empty():
 			var why := DriveJoins.why_unjoined(c.authority, e)
 			if why != "":
 				ml.append("not joined: " + why)
 	b.title = ml[0]
 	b.info = "  ·  ".join(ml.slice(1))
+	if winch:
+		b.acts.append(["E", "Throw the lever: send the hook the other way", true])
+		return
 	var made := not (e.get("done", []) as Array).is_empty()
 	var held := not (e.get("load", {}) as Dictionary).is_empty() or not (e.get("mid", {}) as Dictionary).is_empty()
 	b.acts.append(["E", "Take what it made" if made else ("Take it back out" if held else "Pick it up"), true])
@@ -40,6 +48,8 @@ static func fill_machine(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 ## Right-click onto a piece or machine, or a held piece or machine set down.
 static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
 	var tt := c.entity_type(t)
+	if tt in [DriveTrain.TYPE, Machines.TYPE] and DriveTrain.lubricant(st):
+		return ["RMB", "Grease the joined run" if tt == DriveTrain.TYPE else "Grease the machine", true]
 	if tt == DriveTrain.TYPE:
 		var e := c.entities.get_entity(t["id"])
 		if DriveTrain.is_belt_item(item):

@@ -131,7 +131,10 @@ static func _thresh_bare(t, a: GameAuthority, site: Vector3i) -> void:
 	var e := a.entities.get_entity(id)
 	t.check(str(r.get("action", "")) == "lay_floor" and not e.is_empty() and heap_count(e, "einkorn_ears") == 4 and a.count_item(1, "einkorn_ears") == 0,
 		"right-clicking ears onto packed earth spreads them on a bare threshing floor (%s)" % str(r))
-	t.check(PoundingVoxels.mesh(e) != null and EntityManager.aabb_of(e).size.x > 0.5, "the floor and its sheaf are drawn as voxels")
+	var ears := StationMarks.lumps(e)   # the ears being beaten are drawn on their own (docs/design/stations-by-hand.md)
+	t.check(ears != null and ears.mesh != null and EntityManager.aabb_of(e).size.x > 0.5, "the floor and its sheaf are drawn as voxels")
+	if ears != null:
+		ears.free()
 	t._hold_last("winnowing_basket")
 	r = a.request_swing(1, t._fire_at(id))
 	t.check(not r.get("ok", false), "nothing to toss before threshing")
