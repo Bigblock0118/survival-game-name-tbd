@@ -108,6 +108,8 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
    **Decided:** the house side "should be switchable" (Block, 2026-12-29, on question #1311); built as a mirrored layout of the same parts (pull request 1320).
 3. **Drive tiers and greasing:** first draft on main (Codex's pull request 1186, carried as pull request 1334), with lower friction for copper pieces, bronze and iron shafts, gear boxes, clutches and pulleys, a machine needing bronze or iron only when its draw is more than a wooden run carries (Block, question 133403), and tallow or linseed greasing of a run.
 4. **Edge runner mill:** bark to tan liquor, linseed oil into a catch pot, clay and grog into fireclay from its own slots (the first multi-input machine and its slot filtering).
+   **Decided:** it crushes oak bark into a new crushed bark item that makes tan liquor in a soaking jar in a fraction of the time whole bark takes (Block, 2026-12-28, on a card: "Crushed bark steeps faster").
+   Its art and build agreed by Block ("those are good", "looks good", 2026-12-30). First draft on main (pull request 1336; `docs/design/edge-runner.md`, smoke step `smoke_edge_runner`): put up piece by piece, worn as Block chose for made things; tuning numbers are questions 133601 to 133606, as built until a playtest.
 5. **Lathe:** the pole lathe (copper) and the powered lathe (bronze).
 6. **Fulling mill:** fulled wool cloth and the warmer clothes made from it.
 7. **Water lifter (noria):** real water lifted in pulses, no perpetual loops.

@@ -1,0 +1,13 @@
+{
+	"recipes": {
+		"edge_runner": {"name": "Edge runner mill (2 granite slabs, 6 planks, 4 poles, 4 stakes, 1 clay pot)", "input": "granite_slab", "output": "edge_runner", "count": 1, "kind": "steps", "tool": "",
+			"_about": "Block, questions 100807 and 101911: the edge runner, with copper (question 101906; EdgeRunners). Put up piece by piece where it will stand (data/hand_moves/machines.json).",
+			"stages": [
+				{"verb": "Peck a granite slab round into the runner stone and bore its eye", "tool": "knap", "hits": 12, "seconds": 1.0},
+				{"verb": "Frame four posts on sills, with bearings for the drive shaft", "tool": "carve", "hits": 8, "seconds": 0.8, "uses": {"pole": 2, "stake": 4, "plank": 2}},
+				{"verb": "Dress the second slab into the bed, raise its rim and cut its spout", "tool": "knap", "hits": 10, "seconds": 1.0, "uses": {"granite_slab": 1}},
+				{"verb": "Hew the spindle and arm, and fit the crown wheel and lantern under the bed", "tool": "hew", "edge": "metal", "hits": 8, "seconds": 1.0, "uses": {"pole": 2, "plank": 2}},
+				{"verb": "Peg the two-sided hopper and the sweep, and stand the catch pot under the spout", "tool": "carve", "hits": 5, "seconds": 0.8, "uses": {"plank": 2, "clay_pot": 1}}],
+			"surfaces": {"wood": 1.0, "stone": 1.0, "ground": 1.0}, "parts": [{"from": "input"}]}
+	}
+}
