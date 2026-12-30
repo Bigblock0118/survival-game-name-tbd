@@ -1,6 +1,6 @@
 # Fishing with a line
 
-First draft (pull request FPRNUM), the third of the systems in [hand work beyond crafting](../roadmap/hand-work.md).
+First draft on main (pull request FPRNUM), the third of the systems in [hand work beyond crafting](../roadmap/hand-work.md).
 Block asked for it on a card (2026-12-29: "Bait, throw, time the strike, then give and pull line or the cord snaps. This widens your canoe-only choice.") and picked "Build it as planned" for the short spec the same day.
 It replaces the hand line of question 3565 (b) and 4955, which was let down from a canoe and hauled in with one click.
 
