@@ -27,16 +27,14 @@ static func tell(n: Node3D, e: Dictionary) -> void:
 static func apply(rig: AnimalRig, delta: float) -> void:
 	if rig.head == null or (not rig.feeding and rig.feed <= 0.0):
 		return
+	var neck := rig.head.get_parent().get_node_or_null("Neck") as Node3D   # a boar has none
 	if not rig.has_meta("head_at"):
 		rig.set_meta("head_at", rig.head.position)
-		rig.set_meta("neck", rig.head.get_parent().get_node_or_null("Neck"))
-		var nk := rig.get_meta("neck") as Node3D
-		rig.set_meta("neck_x", nk.rotation.x if nk != null else 0.0)
+		rig.set_meta("neck_x", neck.rotation.x if neck != null else 0.0)
 	rig.feed = move_toward(rig.feed, 1.0 if rig.feeding else 0.0, delta * EASE)
 	var k := smoothstep(0.0, 1.0, rig.feed)
 	var t := Time.get_ticks_msec() / 1000.0 + rig.jitter
 	var rest: Vector3 = rig.get_meta("head_at")
-	var neck := rig.get_meta("neck") as Node3D
 	if neck != null:   # deer: the neck goes down, the head tugs
 		var turn := k * (1.75 + 0.1 * sin(t * 2.3))
 		neck.rotation.x = float(rig.get_meta("neck_x")) + turn

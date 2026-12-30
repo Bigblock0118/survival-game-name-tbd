@@ -25,6 +25,7 @@ const BACK_M := 27.0       # and nearer than this it gets its parts back (no fli
 ## afar: it keeps its walk and its lowered head this far (Block, 2026-12-29, on
 ## the crop raids: "looked good other than animals not having animations").
 const WATCHED_M := 64.0
+const WATCHED_BACK_M := 60.0
 const META := "survival_animal_far"
 const BAKED_SHADER := "res://scripts/entities/surface_baked.gdshader"
 const CUSTOM_FORMAT := (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) \
@@ -37,7 +38,7 @@ static func parts_m(n: Node3D, e: Dictionary, far: bool) -> float:
 	if e.has("walk_in") and not n.has_meta("watched"):
 		n.set_meta("watched", true)   # and on its way back
 	if n.has_meta("watched"):
-		return WATCHED_M
+		return WATCHED_BACK_M if far else WATCHED_M
 	return BACK_M if far else FAR_M
 
 
