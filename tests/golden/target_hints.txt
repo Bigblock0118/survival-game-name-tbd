@@ -311,7 +311,7 @@ log birch green | stick	107612642
 log birch green | billet	1459868133
 log birch green | bark_bucket:water	2515352153
 log birch green | meat_raw	3425415656
-log birch green | bark_torch	1821967164
+log birch green | bark_torch	2470370236
 log birch green | tongs	1821967164
 log birch green | ochre_powder	4113760250
 log oak dead | 	7343598
@@ -327,7 +327,7 @@ log oak dead | stick	197153108
 log oak dead | billet	2143869591
 log oak dead | bark_bucket:water	1246593611
 log oak dead | meat_raw	451353178
-log oak dead | bark_torch	7343598
+log oak dead | bark_torch	4080858896
 log oak dead | tongs	7343598
 log oak dead | ochre_powder	1667038508
 stump oak | 	329491434
@@ -1397,7 +1397,7 @@ log bee nest | willow_tea	4067686467
 log bee nest | ochre_powder	3903556239
 log bee nest | red_paint	3878568337
 log bee nest | red_water_paint	3878568337
-log bee nest | bark_torch	3878568337
+log bee nest | bark_torch	2655924945
 log bee nest | fat_lamp	3878568337
 log bee nest | tallow	3132796127
 log bee nest | smouldering_amadou	3878568337

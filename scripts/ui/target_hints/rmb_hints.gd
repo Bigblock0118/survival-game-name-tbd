@@ -29,6 +29,9 @@ static func _action(c: HintCtx, t: Dictionary, st: Dictionary) -> Array:
 	var name := ItemDefs.item_name(item).to_lower()
 	if not c.ghost.is_empty() and t.get("micro") == c.target.get("micro") and t.get("id") == c.target.get("id"):
 		return ["RMB", str(c.ghost["text"]), bool(c.ghost["ok"])]   # a building piece: where it goes, or why it can't (PlaceGhost)
+	var said := RowHints.rmb(c, t, st)   # uses no system's helper words (RmbTable)
+	if not said.is_empty():
+		return said
 	var liq := LiquidHints.rmb(c, t, st)
 	if not liq.is_empty():
 		return liq

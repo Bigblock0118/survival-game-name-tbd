@@ -40,6 +40,7 @@ Block asked for the split on 2026-12-21 (bug-check ranking): same strings, same 
 | `light_hints.gd` | torches and lamps on the ground | lighting, filling, setting down |
 | `liquid_hints.gd` | | weirs, water paint, scraping, tinting, melting fat |
 | `voxel_hints.gd` | the ground, beds, tilled soil | dry stone, quenching hot rock |
+| `row_hints.gd` | | sealing a leak, hollowing a log, mending clothes, lashing a log, warping a loom (each only when `RmbTable` gives it the click) |
 
 ## Loose stock in the live target box
 
