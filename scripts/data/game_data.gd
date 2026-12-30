@@ -2481,7 +2481,8 @@ static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
 	if float(cl["calendar"]["season_days"]) <= 0.0 or int(cl["calendar"]["months_per_season"]) < 1:
 		errors.append("climate.json calendar: season_days and months_per_season must be positive")
 	var short_days := float(cl["calendar"]["short_season_days"])
-	if short_days <= 0.0 or short_days >= float(cl["calendar"]["season_days"]):
+	var long_days := float(cl["calendar"]["season_days"])
+	if short_days <= 0.0 or (long_days > 0.0 and short_days >= long_days):
 		errors.append("climate.json calendar: short_season_days must be positive and under season_days")
 	if (cl["calendar"]["month_parts"] as Array).size() != int(cl["calendar"]["months_per_season"]):
 		errors.append("climate.json calendar: one month_parts name per month of a season")

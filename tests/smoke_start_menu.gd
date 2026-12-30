@@ -106,7 +106,7 @@ static func _backup_slots(t) -> void:
 		"discovering a backup doesn't rename or delete it")
 	var cf := ConfigFile.new()
 	cf.load(SaveSlots.info_path(id))
-	cf.set_value("world", "version", SaveSystem.VERSION - 1)
+	cf.set_value("world", "version", 1)   # too old for any upgrade step (SaveMigrations)
 	cf.save(SaveSlots.info_path(id))
 	t.check(not bool(SaveSlots.info(id)["loadable"]) and SaveSlots.latest().is_empty(),
 		"a backup does not bypass the save version check")
@@ -165,7 +165,7 @@ static func _slots(t) -> void:
 		"the world's line reads its in-game date and time played (%s)" % line.replace("\n", " / "))
 	var cf := ConfigFile.new()
 	cf.load(SaveSlots.info_path(b["id"]))
-	cf.set_value("world", "version", SaveSystem.VERSION - 1)
+	cf.set_value("world", "version", 1)   # too old for any upgrade step (SaveMigrations)
 	cf.set_value("world", "played", 1)
 	cf.save(SaveSlots.info_path(b["id"]))
 	_touch(SaveSlots.save_path(b["id"]))
