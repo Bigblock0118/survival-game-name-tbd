@@ -1,0 +1,13 @@
+{
+	"tips": {
+		"drinking_horn": {
+			"page": "water",
+			"when": {
+				"have": [
+					"drinking_horn"
+				]
+			},
+			"text": "Right-click water to fill the horn, then right-click away from water to drink. Spruce pitch stops leaks."
+		}
+	}
+}
