@@ -242,6 +242,8 @@ static func _elder_news(a: GameAuthority, pid: int, rec: Dictionary, name: Strin
 	var n := mark_camps(a, pid, rec)
 	if n > 0:
 		a.feedback.emit(pid, "%s scratches %s onto your map. M to look." % [name, "a camp" if n == 1 else "%d camps" % n])
+	if GreatCavern.tell(a, pid):
+		a.feedback.emit(pid, "%s draws a pale crag far off: a great cavern, with copper in its walls." % name)
 
 
 # --- registry and theft ----------------------------------------------------------------

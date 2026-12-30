@@ -120,6 +120,15 @@ static func _lay_page(st: Dictionary, pos: Vector3) -> int:
 	return pages.size() - 1
 
 
+## A self-paging map that has started and doesn't cover `pos` yet gets its
+## page there, if it has one left (something told of from far off).
+static func lay_page_over(st: Dictionary, pos: Vector3) -> void:
+	var pages: Array = data(st)["pages"]
+	if auto_cap(str(st["item"])) > 0 and not pages.is_empty() and bool((pages[0] as Dictionary).get("anchored", false)) \
+			and page_at(st, pos.x, pos.z) < 0:
+		_lay_page(st, pos)
+
+
 ## Page i of the map (blank pages are made as they're needed).
 static func page(st: Dictionary, i: int) -> Dictionary:
 	var md := data(st)
