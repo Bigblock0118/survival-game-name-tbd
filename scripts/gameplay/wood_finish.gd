@@ -121,3 +121,13 @@ static func on_wear(st: Dictionary, cost: float) -> float:
 ## " [oiled]" for an oiled tool's name, else "".
 static func tag(st: Dictionary) -> String:
 	return " [oiled]" if is_oiled(st) else ""
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_oil() -> RmbRow:
+	# Linseed oil into a wooden tool or a weir hurdle (Block, question 1757).
+	return RmbRow.make("wood.oil",
+		func(c: RmbClick) -> bool: return WoodFinish.wants(c.a, c.pid, c.st, c.target),
+		func(c: RmbClick) -> Dictionary: return WoodFinish.use(c.a, c.pid, c.addr, c.target)).sent()

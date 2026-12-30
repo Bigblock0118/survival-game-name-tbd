@@ -170,3 +170,24 @@ static func burn_out_carried(a: GameAuthority) -> void:
 		if gone:
 			a.inventory_changed.emit(pid)
 			a.feedback.emit(pid, "Your smouldering fungus tinder has burned out.")
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_catch() -> RmbRow:
+	return RmbRow.make("ember.catch",
+		func(c: RmbClick) -> bool: return Embers.is_amadou(c.item),
+		func(c: RmbClick) -> Dictionary: return Embers.catch_ember(c.a, c.pid, c.id, c.e, c.addr)).at("fire")
+
+
+static func rmb_light() -> RmbRow:
+	return RmbRow.make("ember.light",
+		func(c: RmbClick) -> bool: return Embers.is_ember(c.item),
+		func(c: RmbClick) -> Dictionary: return Embers.light(c.a, c.pid, c.id, c.e, c.addr)).at("fire")
+
+
+static func rmb_not_here() -> RmbRow:
+	return RmbRow.make("ember.not_here",
+		func(c: RmbClick) -> bool: return Embers.is_ember(c.item),
+		func(c: RmbClick) -> Dictionary: return Embers.not_here(c.a, c.pid, c.addr)).sent()

@@ -437,3 +437,13 @@ static func describe(e: Dictionary) -> String:
 		elif pots > 0 and Pottery.firing_kind(level(e)) == "hard":
 			state += "; the chamber is glowing hot"
 	return "An updraft kiln with %s in the chamber (%s)." % [" and ".join(what), state]
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_use() -> RmbRow:
+	# Updraft kiln: bricks, sealing clay, pots and limestone (2026-12-22).
+	return RmbRow.make("kiln.use",
+		func(c: RmbClick) -> bool: return Kiln.wants(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return Kiln.use(c.a, c.pid, c.id, c.e, c.addr)).at("fire")

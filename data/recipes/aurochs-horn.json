@@ -1,0 +1,32 @@
+{
+	"recipes": {
+		"drinking_horn": {
+			"name": "Drinking horn (an aurochs horn)",
+			"input": "aurochs_horn",
+			"output": "drinking_horn",
+			"count": 1,
+			"kind": "steps",
+			"tool": "",
+			"stages": [
+				{
+					"verb": "Scrape the horn clean",
+					"tool": "carve",
+					"hits": 3,
+					"seconds": 0.8
+				},
+				{
+					"verb": "Hollow the horn and smooth the rim",
+					"tool": "carve",
+					"hits": 6,
+					"seconds": 0.8
+				}
+			],
+			"surfaces": {
+				"stone": 1,
+				"wood": 1,
+				"ground": 1
+			},
+			"parts": []
+		}
+	}
+}

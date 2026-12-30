@@ -233,3 +233,13 @@ static func aabb(e: Dictionary) -> AABB:
 	var ex := absf(cos(yaw)) * hx + absf(sin(yaw)) * hz
 	var ez := absf(sin(yaw)) * hx + absf(cos(yaw)) * hz
 	return AABB(p - Vector3(ex, 0, ez), Vector3(2.0 * ex, HALF.y, 2.0 * ez))
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_wheel() -> RmbRow:
+	# A wheel onto a cart.
+	return RmbRow.make("cart.wheel",
+		func(c: RmbClick) -> bool: return Carts.wants(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Carts.put_on(c.a, c.pid, c.id, c.e, c.addr)).at(RmbRow.ANY_ENTITY)

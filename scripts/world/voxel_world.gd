@@ -354,6 +354,7 @@ func _finish_fill(cc: Vector2i) -> void:
 	SettlementSites.stamp(self, [cc])   # band camps' lean-tos (settlements)
 	BeaverDams.stamp(self, [cc])
 	Caves.stamp(self, cc)
+	GreatCavern.stamp(self, cc)
 	var lv := _levels_in(cc)
 	_levels[cc] = lv
 	var guess = _gen_levels.get(cc)

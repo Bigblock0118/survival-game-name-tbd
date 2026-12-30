@@ -241,3 +241,13 @@ static func describe(a: GameAuthority, e: Dictionary) -> String:
 		return "kept, but the water here runs off: it will swim away"
 	var n := kept_in(a, pond).size()
 	return "kept in your pond (%d fish)" % n
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_release() -> RmbRow:
+	# A live fish into a pond.
+	return RmbRow.make("fish.release",
+		func(c: RmbClick) -> bool: return Husbandry.is_live_item(c.item) and FishPonds.is_fish({"species": str(Husbandry.live_of(c.item).get("species", ""))}),
+		func(c: RmbClick) -> Dictionary: return FishPonds.release(c.a, c.pid, c.addr, c.target))

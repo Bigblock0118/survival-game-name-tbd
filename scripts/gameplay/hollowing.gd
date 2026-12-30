@@ -192,3 +192,12 @@ static func _finish_canoe(a: GameAuthority, pid: int, id: int, e: Dictionary, re
 	res["id"] = cid
 	res["position"] = ce["pos"]
 	return res
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_work() -> RmbRow:
+	return RmbRow.make("log.hollow",
+		func(c: RmbClick) -> bool: return Hollowing.wants(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Hollowing.use(c.a, c.pid, c.addr, c.target)).sent()

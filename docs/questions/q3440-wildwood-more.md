@@ -32,7 +32,9 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Add its horns as an item with a use, such as a drinking horn or a horn for carrying embers (recommended, in a follow-up).
       (b) Leave it as built.
-      **Answered by Block (2026-12-24, on a card): (a), add the horns as an item with a use, in a follow-up.** Partly built on main (pull request 839): the horn item drops from jointing an aurochs; its use is not built yet.
+      **Answered by Block (2026-12-24, on a card): (a), add the horns as an item with a use, in a follow-up.** Partly built on main (pull request 839): the horn item drops from jointing an aurochs.
+      Its first use, the drinking horn, is a first draft on main (pull request 1339).
+      **Which uses stay: answered by Block (2026-12-30, issue 1340): "Both", the drinking horn and an ember horn for carrying embers.** The ember horn is not built yet.
 3444. **Sounds and young for the aurochs.**
       As built it borrows the boar's snort and the stag's roar pitched down, has no calf, can't be caught alive and isn't turned by drive fences.
       Block decided tamed aurochs come later, for cattle.

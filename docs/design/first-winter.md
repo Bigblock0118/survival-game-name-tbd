@@ -58,3 +58,20 @@ The rules are `scripts/gameplay/autumn_gathering.gd`, the place is `scripts/worl
 - **I** on the standing stone, at any time of year, says people meet there in autumn.
 - A first-time tip and the field guide page "The autumn gathering".
 - The checks are `tests/smoke_autumn_gathering.gd`.
+
+## The great cavern
+
+One huge cave in each world with far more copper than a hill near home (Block, 2026-12-30).
+The rules are `scripts/world/great_cavern.gd` and the numbers `data/caves.json` `great_cavern` (questions 133801 to 133804).
+
+- **The place:** 1600 to 2000 m from where a new game starts, under ground that rises from a level, dry approach.
+  It is worked out from the seed (behind the loading screen) and lies wholly inside one region, which makes it as it is built, so it needs a new world.
+- **The way in:** 7 m across and 4 high, dropping one block at a time, so the ox cart climbs it.
+- **The hall:** about 40 by 26 m and up to 11 high, with a still pool, stalactites, and stalagmites off the cart's road.
+  It is as dark as any cave, and air, sound and food keeping there follow the cave rules.
+- **The vein:** a band two blocks tall round the walls, about 300 blocks of copper ore, about a third of it grey ore.
+  Mining it follows the usual cave-in rule, so a long opening needs timber frames.
+- **Finding it:** a pale limestone crag about 15 m tall stands over the mouth, and low white mist rises there on cold mornings (`BandSmoke`).
+  The gathering's elder draws it on a carried bark map, on a new page if none reaches it, and coming within 30 m notes it in the journal and marks carried maps.
+- The field guide page "The great cavern"; it has no first-time tip, since there is nothing new to carry or press there.
+- The checks are `tests/smoke_great_cavern.gd`.

@@ -63,3 +63,10 @@ Block asked how to make choosing what to craft less cumbersome and more intuitiv
 
 - Open questions 830 to 836 are in `docs/questions/q830-crafting-choices.md`.
 - Question 91601 (when the goal tiles show) is in `docs/questions/q91600-craft-goals.md`.
+
+## Ingredient groups (approved by Block, 2026-12-30)
+
+Block picked "Build both" on a card for the two short specs of the audit's crafting cleanups.
+This one names each repeated set of choices once ([ingredient groups](../design/ingredient-groups.md)); every recipe loads as before.
+Rewriting every recipe into one new format was proposed against and isn't planned.
+First draft on main.

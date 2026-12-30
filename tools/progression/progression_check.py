@@ -54,7 +54,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 # Data files that list or name every item for other reasons, so a mention there says nothing.
 SKIP_DATA = {"items", "recipes", "guide", "textures", "blocks", "motion_pack", "motions",
-             "ground_spots", "sound", "far_art", "materials", "lighting", "climate"}
+             "ground_spots", "sound", "far_art", "materials", "lighting", "climate", "ingredient_groups"}
 
 # Item categories that are used just by being eaten, held, worn, filled or thrown away.
 TERMINAL = {"food", "tool", "clothing", "container", "ammo", "waste"}
@@ -111,7 +111,21 @@ def load_recipes():
     for path in part_files("recipes"):
         with open(path, encoding="utf-8") as f:
             recipes.update(json.load(f).get("recipes", {}))
+    if os.path.exists(os.path.join(ROOT, "data/ingredient_groups.json")):   # an older ref has none
+        expand_groups(recipes, load("data/ingredient_groups.json").get("groups", {}))
     return recipes
+
+
+def expand_groups(recipes, groups):
+    """Write each "any_of" step out as GameData does (scripts/data/ingredient_groups.gd)."""
+    for recipe in recipes.values():
+        for stage in recipe.get("stages", []):
+            if "any_of" not in stage:
+                continue
+            (name, n), = stage.pop("any_of").items()
+            first, *rest = groups[name]
+            stage["uses"] = {first["item"]: n}
+            stage["alt"] = [dict({k: v for k, v in c.items() if k != "item"}, uses={c["item"]: n}) for c in rest]
 
 
 def load_guide():

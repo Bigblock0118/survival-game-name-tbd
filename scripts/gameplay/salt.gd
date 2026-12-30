@@ -197,3 +197,13 @@ static func pour_into_pot(a: GameAuthority, pid: int, id: int, fire: Dictionary,
 	a.entities.changed(id)
 	a.feedback.emit(pid, "You pour %s of brine into the pot to boil down for salt." % Units.volume(moved))
 	return {"ok": true, "action": "pour_brine", "id": id, "moved_l": moved, "position": fire["pos"]}
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_pour() -> RmbRow:
+	# Brine to boil down for salt (question 2011).
+	return RmbRow.make("salt.pour",
+		func(c: RmbClick) -> bool: return Salt.wants_pour(c.e, c.st),
+		func(c: RmbClick) -> Dictionary: return Salt.pour_into_pot(c.a, c.pid, c.id, c.e, c.addr)).at("fire")

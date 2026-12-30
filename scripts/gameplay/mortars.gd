@@ -244,3 +244,18 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	for d in e["done"]:
 		out.append("Ground: %s" % Inventory.label(d).to_lower())
 	return out
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_add() -> RmbRow:
+	return RmbRow.make("mortar.load",
+		func(_c: RmbClick) -> bool: return true,
+		func(c: RmbClick) -> Dictionary: return Mortars.add(c.a, c.pid, c.id, c.e, c.addr)).at("mortar")
+
+
+static func rmb_set_down() -> RmbRow:
+	return RmbRow.make("mortar.set_down",
+		func(c: RmbClick) -> bool: return Mortars.is_mortar_item(c.item),
+		func(c: RmbClick) -> Dictionary: return Mortars.set_down(c.a, c.pid, c.addr, c.target)).sent()

@@ -648,3 +648,19 @@ static func describe(f: Dictionary) -> String:
 	var what := {"grass": "Burning grass", "block": "A burning building piece", "woodpile": "A burning woodpile",
 		"item": "Something burning on the ground", "tree": "A burning tree"}.get(str(f["wild"]), "A fire") as String
 	return "%s: it will spread to dry grass, wood and thatch near it. Pour water on it to put it out." % what
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_torch() -> RmbRow:
+	# A lit torch sets it alight (Kyle, question 521).
+	return RmbRow.make("fire.torch",
+		func(c: RmbClick) -> bool: return FireSpread.wants_torch(c.a, c.st, c.target),
+		func(c: RmbClick) -> Dictionary: return FireSpread.torch(c.a, c.pid, c.addr, c.target)).sent_when(func(c: RmbClick) -> bool: return Lights.is_torch(c.item) and FireSpread.wants_torch(c.a, c.st, c.target))
+
+
+static func rmb_douse() -> RmbRow:
+	return RmbRow.make("fire.douse",
+		func(c: RmbClick) -> bool: return FireSpread.wants_douse(c.e, c.st),
+		func(c: RmbClick) -> Dictionary: return FireSpread.douse(c.a, c.pid, c.e, c.addr)).at("fire")

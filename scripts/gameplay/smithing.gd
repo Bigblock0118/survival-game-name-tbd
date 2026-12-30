@@ -766,3 +766,13 @@ static func validate(sm: Dictionary, recipes: Dictionary, items: Dictionary, err
 				errors.append("smithing.json %s: a part's width and thickness are 1, 2 or 4" % rid)
 		if SmithShape.metal(shape) > SmithShape.metal(stock):
 			errors.append("smithing.json %s: the shape has more metal than its stock" % rid)
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_lay_in_fire() -> RmbRow:
+	# Metal to forge, in the coals (Block, 2026-12-28).
+	return RmbRow.make("forge.metal",
+		func(c: RmbClick) -> bool: return Smithing.wants_fire(c.st, c.e),
+		func(c: RmbClick) -> Dictionary: return Smithing.lay_in_fire(c.a, c.pid, c.addr, c.id, c.e)).at("fire").sent_when(func(c: RmbClick) -> bool: return Smithing.is_piece(c.item))

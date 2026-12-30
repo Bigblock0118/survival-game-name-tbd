@@ -336,3 +336,13 @@ static func mend(a: GameAuthority, pid: int, addr := "") -> Dictionary:
 	a.inventory_changed.emit(pid)
 	a.feedback.emit(pid, msg)
 	return res
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_mend() -> RmbRow:
+	# Worn clothes mended with an awl, thread and patch (Block, 2026-12-28).
+	return RmbRow.make("mending.clothes",
+		func(c: RmbClick) -> bool: return Mending.wants(c.a.inventory(c.pid), c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Mending.use(c.a, c.pid, c.addr, c.target)).sent()

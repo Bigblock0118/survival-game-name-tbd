@@ -581,3 +581,13 @@ static func describe(e: Dictionary) -> String:
 	elif float(b.get("bloom", 0.0)) > 0.0001:
 		parts.append("About %s of iron has gathered in the bloom (%d bloom%s to pull)." % [Units.mass(float(b["bloom"])), blooms(e), "" if blooms(e) == 1 else "s"])
 	return "  ".join(parts)
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_build() -> RmbRow:
+	# Clay courses, tuyere, ore (Block, 2026-12-27).
+	return RmbRow.make("bloomery.build",
+		func(c: RmbClick) -> bool: return Bloomery.wants(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return Bloomery.use(c.a, c.pid, c.id, c.e, c.addr)).at("fire")

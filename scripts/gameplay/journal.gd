@@ -79,6 +79,7 @@ static func step(a: GameAuthority, pid: int) -> void:
 	OldSites.step(a, pid)
 	Ruins.step(a, pid)
 	TinCamps.step(a, pid)
+	GreatCavern.step(a, pid)
 	Carvings.step(a, pid)
 
 
@@ -128,6 +129,8 @@ static func line(en: Dictionary) -> String:
 			what = Ruins.journal_text(id)
 		"tin_camp":
 			what = TinCamps.journal_text(id)
+		"great_cavern":
+			what = GreatCavern.journal_text(id)
 		TinWord.KEY:
 			what = TinWord.journal_text(id)
 		CampLessons.KEY:

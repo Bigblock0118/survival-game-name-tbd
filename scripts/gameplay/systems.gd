@@ -344,3 +344,27 @@ static func mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshInstance3
 static func restyle(ev: EntityViews, e: Dictionary) -> bool:
 	var c := hook(str(e.get("type", "")), "restyle")
 	return bool(c.call(ev, e)) if c.is_valid() else false
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_use() -> RmbRow:
+	# A registered system's own (a sluice, a threshing floor, a compost bin, a mill's hopper, a machine...).
+	return RmbRow.make("system.use",
+		func(c: RmbClick) -> bool: return Systems.owns(c.type),
+		func(c: RmbClick) -> Dictionary: return Systems.use_on(c.a, c.pid, c.id, c.e, c.addr, c.st, c.target)).at(RmbRow.ANY_ENTITY)
+
+
+static func rmb_kit() -> RmbRow:
+	# A registered system's kit (a sluice, a crushing stone, mills, shafts, machines, the press...).
+	return RmbRow.make("system.kit",
+		func(c: RmbClick) -> bool: return Systems.is_kit(c.item),
+		func(c: RmbClick) -> Dictionary: return Systems.place_item(c.a, c.pid, c.addr, c.item, c.target)).sent()
+
+
+static func rmb_place_on() -> RmbRow:
+	# A registered system's own use for it (ears spread to thresh, a rope onto a post ties a bridge).
+	return RmbRow.make("system.place_on",
+		func(c: RmbClick) -> bool: return Systems.wants_place_on(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Systems.place_on(c.a, c.pid, c.addr, c.item, c.target)).sent()

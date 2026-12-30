@@ -346,3 +346,18 @@ static func describe(e: Dictionary) -> PackedStringArray:
 			continue
 		out.append("%d %s%s" % [int(st["count"]), Inventory.label(st).to_lower(), (": " + line) if line != "" else " (dry)"])
 	return out
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_add() -> RmbRow:
+	return RmbRow.make("rack.hang",
+		func(_c: RmbClick) -> bool: return true,
+		func(c: RmbClick) -> Dictionary: return DryingRacks.add(c.a, c.pid, c.id, c.e, c.addr)).at("rack")
+
+
+static func rmb_set_up() -> RmbRow:
+	return RmbRow.make("rack.set_up",
+		func(c: RmbClick) -> bool: return DryingRacks.is_rack_item(c.item),
+		func(c: RmbClick) -> Dictionary: return DryingRacks.set_up(c.a, c.pid, c.addr, c.target)).sent()

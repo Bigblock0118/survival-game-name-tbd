@@ -141,3 +141,13 @@ static func describe(e: Dictionary) -> String:
 	if portions(e) > 0:
 		return line + " Not enough to cover the food (%s a portion)." % Units.volume(float(cfg()["l_per_portion"]))
 	return line
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_pour() -> RmbRow:
+	# Vinegar for pickling (question 612).
+	return RmbRow.make("pickle.pour",
+		func(c: RmbClick) -> bool: return Pickling.wants_pour(c.st, c.e),
+		func(c: RmbClick) -> Dictionary: return Pickling.pour(c.a, c.pid, c.id, c.e, c.addr)).at("storage")

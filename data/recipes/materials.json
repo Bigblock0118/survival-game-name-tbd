@@ -300,7 +300,7 @@
 		"white_paint": {"name": "Chalk paint (1 chalk powder, 1 fat or tallow)", "input": "chalk_powder", "output": "white_paint", "count": 4,
 			"kind": "steps", "tool": "",
 			"stages": [
-				{"verb": "Work the chalk powder into fat until it's a smooth white paste", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"animal_fat": 1}, "alt": [{"uses": {"tallow": 1}}]}],
+				{"verb": "Work the chalk powder into fat until it's a smooth white paste", "tool": "", "hits": 4, "seconds": 1.0, "any_of": {"fat": 1}}],
 			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.85},
 			"parts": []},
 
@@ -314,41 +314,41 @@
 		"red_paint": {"name": "Red ochre paint (1 ochre powder, 1 fat or tallow)", "input": "ochre_powder", "output": "red_paint", "count": 4,
 			"kind": "steps", "tool": "",
 			"stages": [
-				{"verb": "Work the ground ochre into fat until it's a smooth paste", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"animal_fat": 1}, "alt": [{"uses": {"tallow": 1}}]}],
+				{"verb": "Work the ground ochre into fat until it's a smooth paste", "tool": "", "hits": 4, "seconds": 1.0, "any_of": {"fat": 1}}],
 			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.85},
 			"parts": []},
 
 		"green_paint": {"name": "Malachite green paint (1 malachite powder, 1 fat or tallow)", "input": "malachite_powder", "output": "green_paint", "count": 4, "kind": "steps", "tool": "",
-			"stages": [{"verb": "Work the ground malachite into fat until it's a smooth paste", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"animal_fat": 1}, "alt": [{"uses": {"tallow": 1}}]}],
+			"stages": [{"verb": "Work the ground malachite into fat until it's a smooth paste", "tool": "", "hits": 4, "seconds": 1.0, "any_of": {"fat": 1}}],
 			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.85}, "parts": []},
 		"black_paint": {"name": "Charcoal paint (1 charcoal powder, 1 fat or tallow)", "input": "charcoal_powder", "output": "black_paint", "count": 4,
 			"kind": "steps", "tool": "",
 			"stages": [
-				{"verb": "Work the ground charcoal into fat until it's a smooth paste", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"animal_fat": 1}, "alt": [{"uses": {"tallow": 1}}]}],
+				{"verb": "Work the ground charcoal into fat until it's a smooth paste", "tool": "", "hits": 4, "seconds": 1.0, "any_of": {"fat": 1}}],
 			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.85},
 			"parts": []},
 
 		"berry_jam": {"name": "Berry jam (berry mash, 1 honeycomb, honey or birch syrup; beside a fire)", "input": "berry_mash", "output": "berry_jam", "count": 2,
 			"kind": "steps", "tool": "",
-			"stages": [{"verb": "Boil the mash down with honey beside the fire", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"honeycomb": 1}, "fire": true, "alt": [{"uses": {"honey": 1}}, {"uses": {"birch_syrup": 1}}]}],
+			"stages": [{"verb": "Boil the mash down with honey beside the fire", "tool": "", "hits": 4, "seconds": 1.0, "any_of": {"sweetener": 1}, "fire": true}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
 			"parts": []},
 
 		"elderberry_jam": {"name": "Elderberry jam (elderberry mash, 1 honeycomb, honey or birch syrup; beside a fire)", "input": "elderberry_mash", "output": "elderberry_jam", "count": 2,
 			"kind": "steps", "tool": "",
-			"stages": [{"verb": "Boil the mash down with honey beside the fire", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"honeycomb": 1}, "fire": true, "alt": [{"uses": {"honey": 1}}, {"uses": {"birch_syrup": 1}}]}],
+			"stages": [{"verb": "Boil the mash down with honey beside the fire", "tool": "", "hits": 4, "seconds": 1.0, "any_of": {"sweetener": 1}, "fire": true}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
 			"parts": []},
 
 		"crab_apple_jam": {"name": "Crab apple jam (crab apple mash, 1 honeycomb, honey or birch syrup; beside a fire)", "input": "crab_apple_mash", "output": "crab_apple_jam", "count": 2,
 			"kind": "steps", "tool": "",
-			"stages": [{"verb": "Boil the mash down with honey beside the fire", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"honeycomb": 1}, "fire": true, "alt": [{"uses": {"honey": 1}}, {"uses": {"birch_syrup": 1}}]}],
+			"stages": [{"verb": "Boil the mash down with honey beside the fire", "tool": "", "hits": 4, "seconds": 1.0, "any_of": {"sweetener": 1}, "fire": true}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
 			"parts": []},
 
 		"cherry_jam": {"name": "Cherry jam (cherry mash, 1 honeycomb, honey or birch syrup; beside a fire)", "input": "cherry_mash", "output": "cherry_jam", "count": 2,
 			"kind": "steps", "tool": "",
-			"stages": [{"verb": "Boil the mash down with honey beside the fire", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"honeycomb": 1}, "fire": true, "alt": [{"uses": {"honey": 1}}, {"uses": {"birch_syrup": 1}}]}],
+			"stages": [{"verb": "Boil the mash down with honey beside the fire", "tool": "", "hits": 4, "seconds": 1.0, "any_of": {"sweetener": 1}, "fire": true}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
 			"parts": []},
 
@@ -374,13 +374,13 @@
 
 		"honey_flatbread_acorn": {"name": "Honey flatbread (acorn flatbread, 1 honeycomb, honey or birch syrup; beside a fire)", "input": "acorn_flatbread", "output": "honey_flatbread", "count": 1,
 			"kind": "steps", "tool": "",
-			"stages": [{"verb": "Warm the bread by the fire and soak it with honey or birch syrup", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"honeycomb": 1}, "fire": true, "alt": [{"uses": {"honey": 1}}, {"uses": {"birch_syrup": 1}}]}],
+			"stages": [{"verb": "Warm the bread by the fire and soak it with honey or birch syrup", "tool": "", "hits": 3, "seconds": 1.0, "any_of": {"sweetener": 1}, "fire": true}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
 			"parts": []},
 
 		"honey_flatbread_cattail": {"name": "Honey flatbread (cattail flatbread, 1 honeycomb, honey or birch syrup; beside a fire)", "input": "cattail_flatbread", "output": "honey_flatbread", "count": 1,
 			"kind": "steps", "tool": "",
-			"stages": [{"verb": "Warm the bread by the fire and soak it with honey or birch syrup", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"honeycomb": 1}, "fire": true, "alt": [{"uses": {"honey": 1}}, {"uses": {"birch_syrup": 1}}]}],
+			"stages": [{"verb": "Warm the bread by the fire and soak it with honey or birch syrup", "tool": "", "hits": 3, "seconds": 1.0, "any_of": {"sweetener": 1}, "fire": true}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
 			"parts": []},
 
@@ -444,7 +444,7 @@
 			"surfaces": {"wood": 1.0, "stone": 0.95, "ground": 0.9}, "parts": [{"from": "input"}]},
 
 		"moss_dressing": {"name": "Moss dressing (2 bog moss, 1 cordage)", "input": "sphagnum", "output": "moss_dressing", "count": 1, "kind": "steps", "tool": "", "stages": [{"verb": "Wring out the moss and fold it into a thick pad", "tool": "", "hits": 2, "seconds": 0.8, "uses": {"sphagnum": 1}}, {"verb": "Tie the pad up with a length of cord to bind it on", "tool": "", "hits": 2, "seconds": 0.8, "uses": {"cordage": 1}}], "surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0}, "parts": [{"from": "input"}]},
-		"resin_salve": {"name": "Resin salve (1 spruce resin, 1 fat; beside a fire)", "input": "spruce_resin", "output": "resin_salve", "count": 2, "kind": "steps", "tool": "", "stages": [{"verb": "Warm the resin by the embers until it runs", "tool": "", "hits": 3, "seconds": 1.0, "fire": true}, {"verb": "Work in soft fat so it spreads and doesn't set hard", "tool": "", "hits": 3, "seconds": 1.0, "fire": true, "uses": {"animal_fat": 1}, "alt": [{"uses": {"tallow": 1}}]}], "surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.9}, "parts": []},
+		"resin_salve": {"name": "Resin salve (1 spruce resin, 1 fat; beside a fire)", "input": "spruce_resin", "output": "resin_salve", "count": 2, "kind": "steps", "tool": "", "stages": [{"verb": "Warm the resin by the embers until it runs", "tool": "", "hits": 3, "seconds": 1.0, "fire": true}, {"verb": "Work in soft fat so it spreads and doesn't set hard", "tool": "", "hits": 3, "seconds": 1.0, "fire": true, "any_of": {"fat": 1}}], "surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.9}, "parts": []},
 		"cloth": {"name": "Woven cloth (8 spun thread)", "input": "thread", "output": "cloth", "count": 1, "kind": "weave", "tool": "", "skill": "weave",
 			"verb": "Pass the weft through the shed, over and under the warp, and beat it up", "seconds": 0.5, "max_mistakes": 4,
 			"extras": {"thread": 7},

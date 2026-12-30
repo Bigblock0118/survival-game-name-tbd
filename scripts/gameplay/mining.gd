@@ -432,3 +432,13 @@ static func note(a: GameAuthority, mc: Vector3i) -> String:
 	if k >= 0.999:
 		return ""
 	return "  Cracked by fire (%d%% as hard)." % roundi(k * 100.0)
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_quench() -> RmbRow:
+	# Water on fire-set rock (Block, question 602).
+	return RmbRow.make("rock.quench",
+		func(c: RmbClick) -> bool: return Mining.wants_quench(c.a, c.st, c.target),
+		func(c: RmbClick) -> Dictionary: return Mining.quench(c.a, c.pid, c.addr, c.target))

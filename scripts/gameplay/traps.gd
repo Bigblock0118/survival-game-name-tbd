@@ -838,3 +838,31 @@ static func describe(e: Dictionary) -> String:
 		if bool(kind_cfg(e["kind"]).get("live", false)) or herd_pit:
 			t += ", alive"
 	return t
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_lure() -> RmbRow:
+	return RmbRow.make("trap.lure",
+		func(c: RmbClick) -> bool: return Traps.is_lure(c.item),
+		func(c: RmbClick) -> Dictionary: return Traps.lure(c.a, c.pid, c.id, c.e, c.addr)).at("trap").sent_when(func(c: RmbClick) -> bool: return c.type == "trap" and Traps.is_lure(c.item))
+
+
+static func rmb_bait() -> RmbRow:
+	return RmbRow.make("trap.bait",
+		func(c: RmbClick) -> bool: return Traps.takes_bait(str(c.e.get("kind", "")), c.item),
+		func(c: RmbClick) -> Dictionary: return Traps.bait(c.a, c.pid, c.id, c.e, c.addr)).at("trap").sent_when(func(c: RmbClick) -> bool: return c.type == "trap" and Traps.wants_bait(c.a, c.item, c.target))
+
+
+static func rmb_deadfall() -> RmbRow:
+	# A felled log as the deadfall's weight (question 801).
+	return RmbRow.make("trap.deadfall",
+		func(c: RmbClick) -> bool: return Traps.is_trap_item(c.item) and Traps.takes_log(c.item),
+		func(c: RmbClick) -> Dictionary: return Traps.set_trap(c.a, c.pid, c.addr, c.target)).at("log")
+
+
+static func rmb_set() -> RmbRow:
+	return RmbRow.make("trap.set",
+		func(c: RmbClick) -> bool: return Traps.is_trap_item(c.item),
+		func(c: RmbClick) -> Dictionary: return Traps.set_trap(c.a, c.pid, c.addr, c.target)).sent()

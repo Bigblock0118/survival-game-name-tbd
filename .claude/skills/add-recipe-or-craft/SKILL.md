@@ -12,6 +12,7 @@ A new item in the recipe also walks skill `add-item`.
 
 - Recipes are in `data/recipes/`, a file for each goal of the pick list, `{"recipes": {...}}`; a new feature's go in a file of its own there, and `data/recipes.json` keeps only what all recipes share.
   Each has `name`, `input`, `output`, `kind` (pattern, steps, repair, weave or coil), `tool`, `surfaces`, `parts`, and either `stages` or `seconds`; `GameData._validate_recipe` says the rest.
+- A step that offers a usual set of choices (glue, binding, fat, sweetener, stuffing) writes `"any_of": {"glue": 1}` instead of `uses` and `alt` (`data/ingredient_groups.json`, `docs/design/ingredient-groups.md`).
 - A new kind goes in `GameData.RECIPE_KINDS`, a new workpiece tool in `CRAFT_TOOLS`, a new tool action in `TOOL_ACTIONS`, each with the code that handles it.
 - A group for the pick list's goal tiles is `data/recipes.json` "choices".
 - A recipe that takes a tool in the hand as its input changes what the box under the crosshair says: check `smoke_target_hints`.
@@ -30,7 +31,7 @@ Most of these read the data by themselves, so check each rather than add to it.
 | Pick list and its order | `gameplay/craft_choices.gd`, `gameplay/craft_order.gd`, `ui/craft_picker.gd`, `ui/craft_in_world.gd` | it shows in its group, in making order, with an icon and what it takes |
 | What makes and uses what | `data/data_lookups.gd`, `data/item_uses.gd` | the item's guide page and inventory details name it |
 | Tech tree and unlock line | `gameplay/tech_tree.gd`, `gameplay/tech_graph.gd`, `ui/unlock_notes.gd` | it can be reached; a made-by-process item follows its source |
-| Right click with an item | `gameplay/right_click.gd` sends it, `gameplay/place_uses.gd` decides | a new use is a `wants` and `use` pair in both, in the right place in the order |
+| Right click with an item | `gameplay/rmb_table.gd` | a new use is an `rmb_...` row in its system's file and one line in the table, in the right place in the order (`docs/design/right-click-table.md`) |
 
 ## With it
 

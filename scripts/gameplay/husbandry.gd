@@ -813,3 +813,25 @@ static func step_dropped(a: GameAuthority, id: int, e: Dictionary) -> bool:
 	a.entities.remove(id)
 	_release(a, st, e["pos"], false)
 	return true
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_milk() -> RmbRow:
+	# Milking itself goes by request_farm_work (HandMilking).
+	return RmbRow.make("animal.milk",
+		func(c: RmbClick) -> bool: return Husbandry.wants_milk(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return c.a._fail(c.pid, "Hold right click to squeeze, let go at the mark, then go on.")).at(RmbRow.ANY_ENTITY).sent()
+
+
+static func rmb_feed() -> RmbRow:
+	return RmbRow.make("animal.feed",
+		func(c: RmbClick) -> bool: return Husbandry.wants_feed(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Husbandry.feed(c.a, c.pid, c.id, c.e, c.addr)).at(RmbRow.ANY_ENTITY).sent_when(func(c: RmbClick) -> bool: return Husbandry.wants_feed(c.a, c.item, c.target))
+
+
+static func rmb_let_out() -> RmbRow:
+	return RmbRow.make("animal.let_out",
+		func(c: RmbClick) -> bool: return Husbandry.is_live_item(c.item),
+		func(c: RmbClick) -> Dictionary: return Husbandry.let_out(c.a, c.pid, c.addr, c.target)).sent()

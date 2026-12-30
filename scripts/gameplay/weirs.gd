@@ -227,3 +227,12 @@ static func validate(upkeep: Dictionary, materials: Dictionary) -> Array[String]
 		if v <= 0.0 or v > 1.0:
 			errors.append("animals.json weirs upkeep wood_mult: %s must be above 0 and at most 1" % wood)
 	return errors
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_mend() -> RmbRow:
+	return RmbRow.make("weir.mend",
+		func(c: RmbClick) -> bool: return Weirs.wants_mend(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Weirs.mend(c.a, c.pid, c.addr, c.target)).sent()

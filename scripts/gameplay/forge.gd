@@ -316,3 +316,13 @@ static func describe(e: Dictionary) -> String:
 	else:
 		parts.append("Light charcoal or coal in its bowl and keep a blower going at the tuyere to work iron.")
 	return "  ".join(parts)
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_build() -> RmbRow:
+	# Stone or brick courses, tuyere, hood (question 99801).
+	return RmbRow.make("forge.build",
+		func(c: RmbClick) -> bool: return Forge.wants(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return Forge.use(c.a, c.pid, c.id, c.e, c.addr)).at("fire")
