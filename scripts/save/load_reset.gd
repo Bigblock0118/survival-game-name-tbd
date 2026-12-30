@@ -55,5 +55,5 @@ static func forget(a: GameAuthority) -> void:
 static func restart_clocks(p: Dictionary) -> void:
 	p["last_swing"] = -100000
 	p["last_sip"] = -100000
-	for k in ["spin_ms", "wheel_ms", "line_cast", "toss_ms", "fishing"]:   # Spinning, SpinningWheels, HarpoonLines (the cast still being drawn), WindToss, LineFishing
+	for k in ["spin_ms", "wheel_ms", "line_cast", "toss_ms", "fishing", "milking"]:   # Spinning, SpinningWheels, HarpoonLines (the cast still being drawn), WindToss, LineFishing, HandMilking
 		p.erase(k)

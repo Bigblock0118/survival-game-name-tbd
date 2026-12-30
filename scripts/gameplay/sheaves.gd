@@ -13,6 +13,7 @@ extends RefCounted
 
 const KEY := "cure"      # as for fibre and wood (Curing), so stacks average it when they merge
 const RAIN_BACK := 0.5   # share of an hour's drying that an hour of rain undoes
+const SPANS := 96         # the most steps a long time away is taken in
 
 
 static func rule(item: String) -> Dictionary:
@@ -20,20 +21,27 @@ static func rule(item: String) -> Dictionary:
 	return v if v is Dictionary else {}
 
 
-## `hours` more for the sheaf on the ground `e`. True when it is dry.
+## `hours` more for the sheaf on the ground `e`. True when it is dry. Taken in
+## the order they came, an hour or so at a time: rain on a sheaf that is still
+## green undoes nothing, and must not eat into the dry days after it when the
+## player was away for all of them.
 static func step(a: GameAuthority, e: Dictionary, hours: float) -> bool:
 	var r := rule(str(e.get("item", "")))
 	if r.is_empty() or hours <= 0.0:
 		return false
-	var from := a.clock.hours - hours
-	var h := float(e.get(KEY, 0.0)) + hours * Weather.dry_share(a.world, e["pos"], from, a.clock.hours) \
-		- hours * RAIN_BACK * minf(1.0, Weather.wet_share(a.world, e["pos"], from, a.clock.hours))
-	e[KEY] = maxf(0.0, h)
-	if h < float(r["hours"]):
-		return false
-	e["item"] = str(r["item"])
-	e.erase(KEY)
-	return true
+	var n := clampi(ceili(hours), 1, SPANS)
+	var span := hours / n
+	var h := float(e.get(KEY, 0.0))
+	for i in n:
+		var from := a.clock.hours - hours + span * i
+		h = maxf(0.0, h + span * Weather.dry_share(a.world, e["pos"], from, from + span)
+			- span * RAIN_BACK * minf(1.0, Weather.wet_share(a.world, e["pos"], from, from + span)))
+		if h >= float(r["hours"]):
+			e["item"] = str(r["item"])
+			e.erase(KEY)
+			return true
+	e[KEY] = h
+	return false
 
 
 ## Its line in the item's description, or "".

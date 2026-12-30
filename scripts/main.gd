@@ -378,6 +378,8 @@ func _on_net_joined(pid: int) -> void:
 ## The host's answer to something this client asked for.
 func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 	player.held_stopped(method, res)   # a held left click or E the host stopped (HeldStop)
+	if method == "request_farm_work":
+		player.farm.answered(player, str(args[0]), res)
 	if not method in ["request_swing", "request_scoop"]:   # (a swing's lands with the motion)
 		var aimed: Dictionary = args.back() if not args.is_empty() and args.back() is Dictionary else {}
 		ProcessSounds.play(player.feedback, res, ProcessSounds.place_of(res, aimed, player.eye_position() + player.look_dir() * 0.5))

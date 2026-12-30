@@ -9,6 +9,9 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var st := GameAuthority.entity_stack(e)
 	b.title = Inventory.label(st)
 	b.info = MaterialAdvice.stock_line(st)   # what this stone or stick is best for (Block, question 3131)
+	var sheaf := Sheaves.words(st)
+	if sheaf != "":
+		b.info = sheaf[0].to_upper() + sheaf.substr(1)   # how far a sheaf stood out has dried
 	var wact := Firewood.action_for(tool, st["item"])
 	if wact != "":
 		var outs := Firewood.outputs(tool, c.tool_q, wact, st["item"])

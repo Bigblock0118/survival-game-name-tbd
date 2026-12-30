@@ -7,14 +7,14 @@ extends RefCounted
 
 ## Requests whose last argument is what the player aims at.
 const AIMED := ["request_swing", "request_scoop", "request_interact", "request_take_up", "request_place",
-	"request_hold_e", "request_lift_down", "request_craft_again"]
+	"request_hold_e", "request_lift_down", "request_craft_again", "request_farm_work"]
 ## What a target may hold and as what (Player._update_target and what placing
 ## adds). A key that isn't here only has to be `sound`.
 const TARGET := {"kind": [TYPE_STRING], "id": [TYPE_INT], "micro": [TYPE_VECTOR3I], "normal": [TYPE_VECTOR3I],
 	"position": [TYPE_VECTOR3], "distance": [TYPE_FLOAT, TYPE_INT], "material": [TYPE_INT], "cell": [TYPE_INT],
 	"spot": [TYPE_INT], "over": [TYPE_INT, TYPE_BOOL], "beam_start": [TYPE_VECTOR3I], "beam_level": [TYPE_STRING],
 	"beam_pitch": [TYPE_STRING], "inset": [TYPE_STRING], "roof_pitch": [TYPE_STRING], "mark": [TYPE_STRING],
-	"flip": [TYPE_BOOL]}
+	"flip": [TYPE_BOOL], "patch": [TYPE_INT], "tuft": [TYPE_INT], "bare": [TYPE_BOOL]}
 const KINDS := ["", "voxel", "water", "entity"]
 ## Requests that name a cell (half blocks) or a block with their Vector3i.
 const CELLS := ["request_drink", "request_study_outcrop"]

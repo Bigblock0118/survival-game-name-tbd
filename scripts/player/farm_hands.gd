@@ -10,6 +10,7 @@ extends RefCounted
 const TUG_S := 0.8    # s on bare skin before it counts as a tug
 const TUFT := "tuft"
 const PATCH := "patch"
+const REFUSED_S := 1.5   # s before a refused pluck is tried again
 
 var squeezed := -1.0   # seconds the hand has been closed, -1 when it is open
 var _was_down := false
@@ -21,7 +22,17 @@ var _tug := 0.0
 ## The seed, vessel or sheep this press is for: held work, nothing else.
 func takes_right_click(p: Player) -> bool:
 	var st = Inventory.held(p.authority.inventory(p.player_id))
-	return SeedCast.seed_for(p.authority, p.player_id, p.target) != "" or (st != null and Husbandry.wants_milk(p.authority, str(st["item"]), p.target))
+	return seed_at(p, p.target) != "" or (st != null and Husbandry.wants_milk(p.authority, str(st["item"]), p.target))
+
+
+## The seed to cast at `t`, or "". Food that is seed too (a leek, peas) is only
+## that over a plot it can be cast on: anywhere else held right click eats it.
+static func seed_at(p: Player, t: Dictionary) -> String:
+	var a := p.authority
+	var item := SeedCast.seed_for(a, p.player_id, t)
+	if item != "" and EatHold.edible(a, p.player_id, Inventory.held(a.inventory(p.player_id))) and SeedCast.open(a, Farming.aimed_block(a, t), item).is_empty():
+		return ""
+	return item
 
 
 func takes_e(p: Player) -> bool:
@@ -32,7 +43,7 @@ func takes_e(p: Player) -> bool:
 ## A sweep that slips off the sheep for a moment while E is held stays on it.
 func aim(p: Player, t: Dictionary, origin: Vector3, dir: Vector3) -> Dictionary:
 	var a := p.authority
-	if SeedCast.seed_for(a, p.player_id, t) != "":
+	if seed_at(p, t) != "":
 		var b := Farming.aimed_block(a, t)
 		var hit = Plane(Vector3.UP, float(b.y + 1)).intersects_ray(origin, dir)   # the soil itself, not the shoots over it
 		if hit is Vector3:
@@ -83,7 +94,7 @@ func draw(p: Player, im: ImmediateMesh, t: Dictionary) -> bool:
 	if not t.has(PATCH):
 		return false
 	var b := Farming.aimed_block(p.authority, t)
-	var item := SeedCast.seed_for(p.authority, p.player_id, t)
+	var item := seed_at(p, t)
 	var free := [] if item == "" else SeedCast.open(p.authority, b, item)
 	if free.is_empty():
 		return false
@@ -102,11 +113,13 @@ func step(p: Player, held: Variant, delta: float) -> bool:
 	if not down:
 		_shut = false
 	if not p.input_enabled or Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED or p.authority.vitals(p.player_id).get("asleep", false):
-		squeezed = -1.0
+		if squeezed >= 0.0:
+			squeezed = -1.0
+			p.authority.request_farm_work(p.player_id, "stop", {})   # a panel opened: the hand comes off
 		return false
 	if squeezed >= 0.0 or (pressed and held != null and Husbandry.wants_milk(p.authority, str(held["item"]), p.target)):
 		return _milk(p, down, pressed, delta)
-	var item := SeedCast.seed_for(p.authority, p.player_id, p.target) if down else ""
+	var item := seed_at(p, p.target) if down else ""
 	if item != "":
 		_sow(p, item)
 		return true
@@ -115,6 +128,20 @@ func step(p: Player, held: Variant, delta: float) -> bool:
 		return true
 	_tug = 0.0
 	return false
+
+
+## The host's answer to a joined player's request, which had only said
+## "pending": a refusal that waiting won't mend ends the hold, said once.
+func answered(p: Player, what: String, res: Dictionary) -> void:
+	if res.get("ok", false) or str(res.get("reason", "")) in ["rate", "spot"] or what in ["let_go", "stop"]:
+		return
+	p.holds.answered(HoldToggle.USE if what == "pluck" else HoldToggle.RMB, res)
+	if what == "pluck":
+		p._cooldown = maxf(p._cooldown, REFUSED_S)
+		return
+	_shut = true
+	if what == "squeeze":
+		squeezed = -1.0
 
 
 func _ask(p: Player, what: String, t: Dictionary) -> Dictionary:
@@ -175,6 +202,6 @@ func _pluck(p: Player, delta: float) -> void:
 	var res := _ask(p, "pluck", t)
 	p.holds.answered(HoldToggle.USE, res)
 	var s := float(Husbandry.wool_cfg(str(p.entities.get_entity(int(t["id"])).get("species", "sheep"))).get("stroke_s", 0.8))
-	p._cooldown = 0.05 if res.get("reason", "") in ["rate", "spot"] else s if res.get("ok", false) or res.get("pending", false) else 1.5
+	p._cooldown = 0.05 if res.get("reason", "") in ["rate", "spot"] else s if res.get("ok", false) or res.get("pending", false) else REFUSED_S
 	if res.get("ok", false) or res.get("pending", false):
 		p.feedback.play_motion("pluck", s)

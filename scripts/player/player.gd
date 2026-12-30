@@ -419,6 +419,7 @@ func forget() -> void:
 	spots.let_go()
 	held_stop = HeldStop.new()
 	eat_hold = EatHold.new()
+	farm = FarmHands.new()
 	_last_hl_key = ""
 
 
@@ -1460,6 +1461,8 @@ func _draw_highlight() -> void:
 	_highlight.position = -WorldOrigin.at()
 	if target.is_empty() and _beam_start.is_empty() and outline_preview.is_empty():
 		return
+	if _beam_start.is_empty() and outline_preview.is_empty() and farm.draw(self, _hl_mesh, target):
+		return   # only the marks of the patches or tufts
 	_hl_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
 	if not _beam_start.is_empty():
 		_draw_run_preview()
@@ -1765,7 +1768,7 @@ func _place() -> void:
 			acted.emit("request_place", rd, target)
 			_last_hl_key = ""
 		return
-	if eat_hold.start(self):
+	if not farm.takes_right_click(self) and eat_hold.start(self):
 		return   # held, it is eaten; let go sooner, it was a tap (EatHold; Block, 2026-12-28)
 	tap_right_click()
 
