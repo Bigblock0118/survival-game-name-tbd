@@ -24,7 +24,7 @@ Lines marked (Block) are what the card said; the ideas under them are Claude's, 
    - This widens question 3565 (b), where Block had the hand line used only from a canoe (`HandLines`).
    - **Built:** a first draft on main (pull request 1335), to the short spec Block OK'd on a card (2026-12-29, "Build it as planned"): [design](../design/line-fishing.md), with a float to watch and a fishing pole; numbers in questions 133501 to 133505.
 4. **Farm and herd work by hand, after crop raiding (Block):** deer and boar raiding fields comes first, as already agreed ([farming and husbandry](farming-and-husbandry.md); first draft on main, pull request 1337), then sowing, binding sheaves, milking and plucking wool by hand.
-   - **Built:** a first draft on main (pull request FHNUM), to the short spec Block OK'd on a card (2026-12-29, "Build it as planned"): [design](../design/farm-work-by-hand.md), numbers in questions FHNUM01 to FHNUM05.
+   - **Built:** a first draft on main (pull request 1341), to the short spec Block OK'd on a card (2026-12-29, "Build it as planned"): [design](../design/farm-work-by-hand.md), numbers in questions 134101 to 134105.
    - Left out of the first draft: tilling, watering, feeding and eggs stay as they were; ploughs, scythes and new animals.
 5. **Camp people do more than trade, without quests (Block):** learn by watching them work, hear what they need, earn a place at their fire, and have them come to you.
    - Learning and supply were decided in question 2262 ([settlements and trade](settlements-and-trade.md)); this puts them on the list to build.

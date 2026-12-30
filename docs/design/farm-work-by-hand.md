@@ -1,6 +1,6 @@
 # Farm and herd work by hand
 
-First draft (pull request FHNUM), the fourth of the systems in [hand work beyond crafting](../roadmap/hand-work.md).
+First draft (pull request 1341), the fourth of the systems in [hand work beyond crafting](../roadmap/hand-work.md).
 Block asked for it on a card (2026-12-29: "Sow, bind sheaves, milk and pluck by hand", after crop raiding) and picked "Build it as planned" for the short spec the same day.
 
 ## What the player does
@@ -65,6 +65,6 @@ Tilling, watering, feeding and eggs are as they were.
 - Other players see the motions "sow", "milk" and "pluck".
 - No save format change: crops, animals and players only gain keys.
 
-Numbers: `data/soil.json` "farming" "cast"; `data/animals.json` "husbandry" "milk" "squeeze", "wool" and "calm"; `data/items/sheaves.json`; questions FHNUM01 to FHNUM05 in `docs/questions/qFHNUM00-farm-work-numbers.md`.
+Numbers: `data/soil.json` "farming" "cast"; `data/animals.json` "husbandry" "milk" "squeeze", "wool" and "calm"; `data/items/sheaves.json`; questions 134101 to 134105 in `docs/questions/q134100-farm-work-numbers.md`.
 Guide pages and tips: `data/guide/farm_work.json`, `data/tips/farm_work.json`.
 Checks: `tests/smoke_farm_work.gd`.
