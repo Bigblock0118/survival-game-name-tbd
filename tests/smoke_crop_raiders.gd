@@ -245,6 +245,9 @@ static func _walks_in(t, a: GameAuthority, s: Vector3i, cfg: Dictionary) -> void
 	t.check(_hurt(a, plots) == 0, "with someone awake in sight nothing is eaten unseen")
 	var came: Array = a.entities.typed_shared("animal").filter(func(x: Dictionary) -> bool: return str((x.get("walk_in", {}) as Dictionary).get("kind", "")) == "crop")
 	t.check(came.size() == 1 and (came[0]["pos"] as Vector3).distance_to(plots[0]["pos"]) > 8.0, "it comes out of the trees and walks in instead (%d)" % came.size())
+	if not came.is_empty():   # near enough to get there before it gives up
+		var walk := float(Animals.spec(str(came[0]["species"]))["walk"])
+		t.check((came[0]["pos"] as Vector3).distance_to(plots[0]["pos"]) / walk < float(WalkIns.cfg().get("give_up_s", 40.0)), "it has the time to reach the field")
 	for x: Dictionary in came:
 		a.entities.remove(int(x["id"]))
 	a.wildlife = false

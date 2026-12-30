@@ -285,8 +285,8 @@ static func _come_out(a: GameAuthority, sp: String, plot: Dictionary, trees: Vec
 	var at := pos
 	for i in int(cfg()["comes_m"]):
 		var q: Variant = _next(a, at, Vector2i(roundi(way.x), roundi(way.z)), true)
-		if q == null:
-			break
+		if q == null or (q as Vector3).distance_to(pos) > float(cfg()["comes_m"]):
+			break   # no further, also at a slant: it gives up after a while (WalkIns)
 		at = q
 	if at.distance_to(pos) < 8.0:
 		return
