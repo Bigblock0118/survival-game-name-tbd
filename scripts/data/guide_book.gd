@@ -1197,6 +1197,7 @@ static func auto(name: String) -> String:
 			var cal := Calendar.cfg()
 			lines.append("A year has four seasons of [b]%d game days[/b], spring first; each season has three months (early, mid and late) of about %d days. The game starts in early spring." % [
 				int(cal["season_days"]), roundi(Calendar.month_days())])
+			lines.append("The season length, %d days or %d, was picked when this world was made." % [SeasonLength.usual(), SeasonLength.short()])
 			var parts := PackedStringArray()
 			for i in 4:
 				var mid := (float(i) * Calendar.season_days() + Calendar.season_days() * 0.5 - float(cal["start_day"])) * 24.0
