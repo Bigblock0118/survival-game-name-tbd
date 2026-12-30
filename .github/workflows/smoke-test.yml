@@ -2,6 +2,9 @@ name: Smoke test
 
 # The gate: every pull request (and every push to main) must pass the
 # headless smoke test on Godot 4.8 stable before it is merged.
+# Pushes to playtest, the shared test branch, run it too, so a build Block and
+# Kyle play from there is a tested one (Block, 2026-12-30;
+# docs/playtest/README.md).
 # The suite outgrew one job, so it runs as parallel shards
 # (tests/smoke_test.gd -- --shard=I/N; keep the matrix in step with
 # SHARD_STARTS there). The "smoke" job at the end passes only when every
@@ -17,7 +20,7 @@ name: Smoke test
 # stay "expected" and a draft never looks tested. Marking the PR ready for
 # review starts the full run (Block, 2026-12-24; docs/roadmap/ci-speed.md).
 # A newer push to the same pull request cancels its older run still going.
-# On main only the newest push is tested: a run that has started finishes, and a
+# On main and playtest only the newest push is tested: a run that has started finishes, and a
 # newer push replaces the one still waiting behind it (Block, 2026-12-24).
 # Where jobs run: on GitHub's runners, except that shards 1 and 3 run on
 # Block's PC while the repository variables PC_RUNNER and PC_SHARDS are both
@@ -26,7 +29,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches: [main]
+    branches: [main, playtest]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
