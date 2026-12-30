@@ -102,3 +102,10 @@ static func let_go(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary
 		(a.players[pid] as Dictionary).erase(KEY)
 		out["done"] = true
 	return out
+
+
+## The hand opens for another reason than the beat (a panel opened, asleep):
+## neither good nor bad, and the vessel is taken away.
+static func stop(a: GameAuthority, pid: int) -> Dictionary:
+	((a.players[pid] as Dictionary).get(KEY, {}) as Dictionary).erase("at")
+	return {"ok": true, "action": "squeeze_stop"}

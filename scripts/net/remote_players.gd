@@ -263,6 +263,8 @@ func act(pid: int, method: String, res: Dictionary = {}) -> float:
 	if method == "request_throw" and s.has("raised") and str(res.get("action", "")) == "shoot":
 		s.erase("raised")   # their drawn launcher looses: on from where it waits
 		return 0.0
+	if method == "request_farm_work" and (not res.get("ok", false) or str(res.get("action", "")) in ["milk", "squeeze_off", "squeeze_stop"]):
+		return 0.0   # a hand that opens goes on with its squeeze: no new motion (HandMilking)
 	var kind: String = KIND_OF.get(method, "swing")
 	var held := str(s.get("held", ""))
 	if kind == "throw":

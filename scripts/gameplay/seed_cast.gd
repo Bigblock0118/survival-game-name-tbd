@@ -160,9 +160,10 @@ static func yield_mult(e: Dictionary) -> float:
 	return lerpf(float(cfg()["thin"]), 1.0, share(e))
 
 
-## Is it still only seed on the soil, nothing up yet? (Not a crop deer bit back.)
+## Is it still only seed on the soil, nothing up yet? (Not a crop bitten
+## or trampled back to the ground.)
 static func unsprouted(e: Dictionary) -> bool:
-	return e.has(KEY) and not e.has("browsed") and float(e.get("g", 0.0)) < float(cfg()["sprout"])
+	return e.has(KEY) and not e.has("browsed") and not e.has("trampled") and float(e.get("g", 0.0)) < float(cfg()["sprout"])
 
 
 ## The crop's line in the crosshair box, or "".

@@ -668,8 +668,10 @@ func request_camp(pid: int, what: String, id: int) -> Dictionary:
 
 
 ## Farm and herd work by hand (Block, 2026-12-29): "sow" the patch aimed at,
-## "squeeze" and "let_go" at the milking, "pluck" a tuft of wool.
+## "squeeze" and "let_go" at the milking ("stop": broken off), "pluck" a tuft of wool.
 func request_farm_work(pid: int, what: String, target: Dictionary) -> Dictionary:
+	if what == "stop" and players.has(pid):
+		return HandMilking.stop(self, pid)   # asleep or not
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	var full := _hands_full(pid)

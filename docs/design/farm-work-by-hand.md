@@ -31,6 +31,7 @@ Tilling, watering, feeding and eggs are as they were.
 - Eight ears of einkorn, barley, emmer or domestic barley; the tie is a twist of their own straw, so it costs nothing (Claude's reading of the spec, so nothing is lost or gained).
 - An item's `stand_dry` block says what it dries into and after how many dry hours (48).
   It dries lying or standing on the ground in the curing pass, by `Weather.dry_share`; an hour of rain undoes half an hour.
+  Time away is taken in the order it came, an hour at a time, so a sheaf dries the same whether the player stays or not.
   Hours done are kept on the stack in `cure`, as for fibre, so stacks average them.
 - A green sheaf is as much work to thresh as eight loose ears, a dry one a third less, and both give eight threshed ears and eight straw.
 - It keeps the mean seed line of the ears that went in, rounded down (`Domestication`).
@@ -41,7 +42,8 @@ Tilling, watering, feeding and eggs are as they were.
   The host times the squeeze, so a client can't claim a good one.
 - Let go within `window_s` of `mark_s`: an eighth of a full udder, two or three with practice.
   Off the mark: nothing comes, nothing is lost, the animal frets.
-- `MilkViews` stands the vessel under the udder while someone milks and draws the squirt, read from the animal's milk going down, so every player sees it (another player's vessel is always drawn as a bark pot).
+- `MilkViews` stands the vessel under the udder while someone milks and draws the squirt, read from the animal's milk going down, so every player sees it, with the vessel that whoever milks holds.
+- A panel opened mid-squeeze, or a load, takes the hand off ("stop"): neither good nor bad.
 
 ## Wool (`WoolPluck`, `WoolTufts`)
 
@@ -60,11 +62,14 @@ Tilling, watering, feeding and eggs are as they were.
 
 ## Input and co-op
 
-- `FarmHands` (one per player) turns the held buttons into `GameAuthority.request_farm_work(pid, what, target)` with "sow", "squeeze", "let_go" or "pluck"; `ReplicaAuthority` forwards it.
+- `FarmHands` (one per player) turns the held buttons into `GameAuthority.request_farm_work(pid, what, target)` with "sow", "squeeze", "let_go", "stop" or "pluck"; `ReplicaAuthority` forwards it and `RequestCheck` looks at its target.
+  A joined player's hold ends when the host's refusal comes back (`FarmHands.answered`).
+- `FarmHands.draw` marks the bare patches of a plot and the loose tufts facing the player in gold, the one aimed at in white.
+- Food that is seed too (ramps, peas) is cast over a plot with a bare patch and eaten anywhere else (`FarmHands.seed_at`).
 - Farm work and herd work are two skills (`data/recipes.json`), practised as other skills are (`HandMoves.pace`).
 - Other players see the motions "sow", "milk" and "pluck".
 - No save format change: crops, animals and players only gain keys.
 
 Numbers: `data/soil.json` "farming" "cast"; `data/animals.json` "husbandry" "milk" "squeeze", "wool" and "calm"; `data/items/sheaves.json`; questions 134101 to 134105 in `docs/questions/q134100-farm-work-numbers.md`.
 Guide pages and tips: `data/guide/farm_work.json`, `data/tips/farm_work.json`.
-Checks: `tests/smoke_farm_work.gd`.
+Checks: `tests/smoke_farm_work.gd` and `tests/smoke_farm_hands.gd`.

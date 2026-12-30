@@ -15,11 +15,10 @@ const DROP := 0.026
 const AHEAD := 0.17        # it stands a little before the udder, so the squirt slants in and shows
 const MOUTH := 0.17        # how high its mouth is
 const POT := 0.8          # the vessel, a little smaller than it lies on the ground, to fit between the legs
-const PLAIN := "bark_container"   # another player's vessel isn't known here
+const PLAIN := "bark_container"   # when nobody is seen holding one
 
 var authority: GameAuthority
 var player: Player
-var pid := 1
 var _next := 0.0
 var _had := {}     # animal id -> litres at the last look
 var _set := {}     # animal id -> {"node", "drops", "since", "squirt"}
@@ -31,7 +30,6 @@ var _skin: StandardMaterial3D
 func setup(a: GameAuthority, p: Player) -> void:
 	authority = a
 	player = p
-	pid = p.player_id if p != null else 1
 	_box = BoxMesh.new()
 	_box.size = Vector3.ONE
 	_white = _flat(Color(0.95, 0.93, 0.86))
@@ -55,7 +53,7 @@ func _process(dt: float) -> void:
 	_move(dt)
 
 
-## Whose milk went down since the last look, and whom the player squeezes now.
+## Whose milk went down since the last look, and whom anyone squeezes now.
 func look(at: Vector3) -> void:
 	var now := {}
 	for e: Dictionary in authority.entities.within_xz(at, LOOK_M, ["animal"]):
@@ -64,14 +62,24 @@ func look(at: Vector3) -> void:
 		var id := int(e["id"])
 		now[id] = float(e.get("milk_l", 0.0))
 		var fell: bool = _had.has(id) and now[id] < float(_had[id]) - 0.01
-		if fell or _squeezing(id):
+		if fell or milker(id) >= 0:
 			_show(id, e, fell)
 	_had = now
 
 
-func _squeezing(id: int) -> bool:
-	var w: Dictionary = (authority.players.get(pid, {}) as Dictionary).get(HandMilking.KEY, {})
-	return w.has("at") and int(w["id"]) == id
+## Who has a hand closed on animal `id` now: this player first, -1 when nobody.
+## Asked by the player's own id each time, since a joined player gets theirs
+## after this is made.
+func milker(id: int) -> int:
+	var me := player.player_id if player != null else 1
+	var by := -1
+	for pid: int in authority.players:
+		var w: Dictionary = (authority.players[pid] as Dictionary).get(HandMilking.KEY, {})
+		if w.has("at") and int(w["id"]) == id:
+			if pid == me:
+				return pid
+			by = pid
+	return by
 
 
 func _show(id: int, e: Dictionary, squirt: bool) -> void:
@@ -83,10 +91,11 @@ func _show(id: int, e: Dictionary, squirt: bool) -> void:
 		_set[id]["squirt"] = 0.0
 
 
-## The stack milked into, when it is this player's own.
+## The stack milked into: what whoever milks it holds.
 func _vessel(id: int) -> Dictionary:
-	var st = Inventory.held(authority.inventory(pid))
-	return st if st != null and _squeezing(id) and WaterContainers.holds_water(str(st["item"])) else {"item": PLAIN}
+	var by := milker(id)
+	var st = Inventory.held(authority.inventory(by)) if by >= 0 else null
+	return st if st != null and WaterContainers.holds_water(str(st["item"])) else {"item": PLAIN}
 
 
 ## Where the milk comes from, in the animal's own frame: under the belly by the
