@@ -205,7 +205,7 @@ static func _nights(t, a: GameAuthority, s: Vector3i, cfg: Dictionary) -> void:
 	a.world.set_block(spot.x, spot.y, spot.z, BlockRegistry.id("dirt"))
 	for n in 30:   # the plots an earlier night rooted up are nothing to eat
 		CropRaiders._night(a, plots, a.clock.hours - 24.0 * (n + 40))
-	t.check(CropDamage.turned(a, spot).is_empty(), "a later night doesn't root up a crop that is already gone")
+	t.check(CropDamage.turned(a, spot).is_empty() and not plots.slice(1).any(func(e: Dictionary) -> bool: return e.has("browsed")), "a later night doesn't go for crops that are already gone")
 
 	plots = _field(a, s, 2, "pea", 0.6)
 	_ring(a, s, 4, "pen_hurdle")
