@@ -108,7 +108,7 @@
 		"animals": {"page": "animals", "when": {"aim_entity": ["animal"]}, "text": "Prey runs if you come close and keeps to game trails. Wolves keep out of firelight."},
 		"hunting": {"page": "hunting", "when": {"have": ["club", "throwing_stick", "wooden_spear", "spear_thrower"]}, "text": "Every strike lands where you look. A club, throwing stick or spear hits far harder than hands."},
 		"harpoon_line": {"page": "harpoon_line", "when": {"have": ["barbed_point", "harpoon_line"]}, "text": "A harpoon on a line stays fast in what it strikes, so the animal can't get away with it."},
-		"butchery": {"page": "butchery", "when": {"aim_entity": ["carcass"]}, "text": "Hold left click on a carcass with a flake or knife to skin, gut and joint it before it spoils."},
+		"butchery": {"page": "butchery", "when": {"aim_entity": ["carcass"]}, "text": "Hold left click on a carcass with a sharp edge and sweep the gold marks in order, or you nick the hide."},
 		"traps": {"page": "traps", "when": {"aim_entity": ["trap"], "have": ["snare", "deadfall", "fish_trap", "box_trap", "pit_cover"]}, "text": "Right-click a trap onto land or water, then come back and press E for the catch."},
 		"fishing": {"page": "fishing", "when": {"have": ["gorge_line", "bone_hook_line", "copper_hook_line", "shell_hook_line", "fishing_net"]}, "text": "A line needs bait carried: raw meat, raw fish or fat. Weirs lead fish into traps."},
 		"game_stocks": {"page": "game_stocks", "when": {"have": ["meat_raw", "hare_pelt", "roe_deer_hide", "red_deer_hide"]}, "text": "Hunt or fish one spot too hard and it runs thin. Leave it a week or two to recover."},

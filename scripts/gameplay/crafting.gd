@@ -757,6 +757,8 @@ static func mod_lines(wp: Dictionary, tool_id: String, tool_q: float, skill := 0
 		out.append(["Glued with %s" % ItemDefs.item_name(gw if gw != "" else "spruce_pitch").to_lower(), float(wp["glued"])])
 	for b in wp.get("bonuses", []):
 		out.append([str(b[0]), float(b[1])])
+	if (wp["src"] as Dictionary).has(ButcheryCuts.CUT):
+		out.append(ButcheryCuts.cut_line(float(wp["src"][ButcheryCuts.CUT])))
 	if skill >= 0.5:
 		out.append(["Your %s skill (%d)" % [Skills.kind_name(Skills.kind_of(r)).to_lower(), roundi(skill)], Skills.quality_mod(skill)])
 	return out
@@ -809,6 +811,8 @@ static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, to
 		out["tin"] = wp["src"]["tin"]   # forged bronze keeps its tin share (Smelting.tin_in, question 3467)
 	if (wp["src"] as Dictionary).has("arsenic"):
 		out["arsenic"] = wp["src"]["arsenic"]
+	if (wp["src"] as Dictionary).has(ButcheryCuts.CUT) and ButcheryCuts.keeps_cut(out):
+		out[ButcheryCuts.CUT] = wp["src"][ButcheryCuts.CUT]
 	return out
 
 

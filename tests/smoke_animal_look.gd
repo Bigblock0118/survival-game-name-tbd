@@ -44,7 +44,13 @@ static func run(t) -> void:
 		if rig == null or (rig.tail == null and rig.gait != "hermit") or (not rig.gait in ["fish", "fluke", "jelly"] and ((rig.legs.is_empty() and rig.gait != "snake") or rig.head == null)):
 			no_rig.append(sp)
 		var skinned := AnimalModels.build({"type": "carcass", "species": sp, "step": 1, "spoil": 0.0}, 3)
-		if (coat >= 0 and _layers(skinned).has(coat)) or (SeaModels.has(sp) and _layers(skinned).keys() != [flesh]):
+		if WhaleCuts.has(sp):   # a whale loses its skin strip by strip, in its own voxels
+			var cut := {"type": "carcass", "species": sp, "kind": Animals.spec(sp)["carcass"], "step": 1, "work": 0, "spoil": 0.0}
+			CarcassMarks.dress(skinned, cut)
+			var mat := (skinned.get_node("Body/Body").get_child(0) as MeshInstance3D).material_override as ShaderMaterial
+			if mat.shader.resource_path != WhaleCuts.SHADER or int(mat.get_shader_parameter("flesh")) != flesh:
+				not_bare.append(sp)
+		elif (coat >= 0 and _layers(skinned).has(coat)) or (SeaModels.has(sp) and _layers(skinned).keys() != [flesh]):
 			not_bare.append(sp)
 		alive.free()
 		skinned.free()

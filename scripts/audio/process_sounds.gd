@@ -90,6 +90,8 @@ static func pick(res: Dictionary, axe := false) -> Array:
 		return ["sizzle", -6.0] if res.has("output") else ["pour", -6.0]   # molten metal into a mould, or a liquid
 	if action == "draw":
 		return ["pour", -6.0] if res.has("moved_l") else []   # a liquid drawn off, not a tool from the belt
+	if action == "butcher" and str(res.get("move", "")) == "rub":
+		return ["rustle", -8.0]   # feathers coming out, a hide worked loose
 	return ACTIONS.get(action, [])
 
 

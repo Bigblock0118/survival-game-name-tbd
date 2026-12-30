@@ -1633,6 +1633,9 @@
 					"title": "Butchery",
 					"text": [
 						"Hold the left mouse button on a carcass with a {item:chert_flake|sharp flake}, {item:stone_knife}, {item:scraper} or {item:stone_hand_axe|hand axe}. It goes in steps: skin it (or pluck a bird), gut it, then joint it.",
+						"[b]Follow the marks.[/b] Keep the button held and sweep from the bright gold mark along the others: the blade cuts at each one you pass. A belly is opened from the chest to the tail. Cut through a joint and that part comes away. The blubber and meat of a whale come off in strips, and you walk round it for the far side. Two people can cut up one animal together.",
+						"[b]A clean hide.[/b] Skinning starts with one cut along the belly and down the legs. Take its marks in order: a cut out of turn nicks the skin. Then work every patch loose, in any order, and leave a patch alone once it is loose, or you nick it too. You always get the hide, but every nick makes it a little worse, and one without a nick is a little better.",
+						"[b]Practice.[/b] As your butchery improves one stroke does two places, and later three, and your nicks cost less.",
 						"It gives meat or fish, a pelt or hide, feathers, {item:bone|bones}, {item:sinew}, {item:animal_fat|fat} and {item:brains}; a beaver gives {item:castoreum}, a red deer an {item:antler}, a boar its {item:boar_tusk|tusks}.",
 						"A carcass spoils like raw meat, so butcher it soon. Fat, marrow and bones boil down into {item:tallow}, for torches, lamps and treating fur. Pelts are worked into {entry:hide_work|fur and leather}."
 					]
