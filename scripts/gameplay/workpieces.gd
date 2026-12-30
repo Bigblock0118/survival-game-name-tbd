@@ -86,6 +86,9 @@ static func lay(a: GameAuthority, pid: int, piece: Dictionary, spot: Dictionary)
 	if spot.has("loom"):
 		wp["loom"] = int(spot["loom"])   # cloth on a loom (Looms)
 		wp["loom_yaw"] = float(spot.get("loom_yaw", 0.0))   # woven on its upright web, facing the way it does
+	if spot.has("lathe"):
+		wp["lathe"] = int(spot["lathe"])   # turned on a pole lathe (PoleLathes)
+		wp["lathe_yaw"] = float(spot.get("lathe_yaw", 0.0))   # lying along its axis
 	if Smithing.is_stock(str(piece["item"])):
 		wp["yaw"] = Smithing.yaw_for(a, pid, pos)
 	return a.entities.add(wp, true)
@@ -219,6 +222,8 @@ static func surface_at(a: GameAuthority, target: Dictionary) -> Dictionary:
 				return Looms.spot(a, int(target["id"]), e)   # spun thread warps a loom (Looms)
 			if Anvils.is_anvil(e):
 				return Anvils.spot(e)   # hot work on an anvil's face (question 99803)
+			if PoleLathes.is_lathe(e):
+				return PoleLathes.spot(a, int(target["id"]), e)   # stock between a pole lathe's centres (docs/design/lathes.md)
 			match e.get("type", ""):
 				"stump":
 					return {"pos": (e["pos"] as Vector3) + Vector3(0, float(e["height"]), 0), "surface": "wood", "where": "on the stump"}
@@ -553,6 +558,8 @@ static func swing(a: GameAuthority, pid: int, id: int, spot := -1, over := false
 			e["rough"] = int(e.get("rough", 0)) + loose
 	e["hits"] = int(e["hits"]) + maxi(1, step)
 	ColdWork.hit(e, sg, maxi(1, step))
+	if e.has("lathe"):
+		PoleLathes.stroked(a, e)   # its treadle goes down and the pole pulls it back
 	if iron:
 		IronHeat.after_hit(a, pid, e, sg, maxi(1, step))   # the piece heats in the fire or cools under the hammer (question 99804)
 	var out := {"ok": true, "action": "craft", "progress": Crafting.progress(e), "stage": int(e.get("stage", 0)), "of": ProcessSounds.material_of(e)}

@@ -156,6 +156,8 @@ static func room_for(a: GameAuthority, r: Dictionary, st: Dictionary) -> int:
 	match str(r.get("type", "")):
 		Machines.TYPE:
 			var kind := str(r.get("kind", ""))
+			if kind == Lathes.KIND:
+				return Lathes.room_for(r, st) if Lathes.accepts(r, st) else 0   # blanks for its pattern, and what the craft adds
 			if not Machines.accepts(kind, item):
 				return 0
 			if kind == EdgeRunners.KIND and EdgeRunners.is_grog(item):
@@ -190,6 +192,8 @@ static func put_into(a: GameAuthority, rid: int, r: Dictionary, piece: Dictionar
 			var load: Dictionary = r.get("load", {})
 			if EdgeRunners.is_runner(r) and EdgeRunners.is_grog(str(piece["item"])):
 				EdgeRunners.put_grog(r, piece)
+			elif Lathes.is_lathe(r):
+				Lathes.put(r, piece)
 			elif load.is_empty():
 				r["load"] = piece
 				r["work"] = 0.0

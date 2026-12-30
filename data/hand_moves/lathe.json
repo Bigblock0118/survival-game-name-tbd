@@ -1,0 +1,25 @@
+{
+	"_about": "Things turned on a lathe, worked place by place (automation slice 5; Block, question 101912 and the card of 2026-12-30 \"Build it as planned\"; docs/design/lathes.md). Written like wood.json: 'piece' is the form it starts as, 'v' the side of a column in cm; forms are outlines seen from above in cm, middle at 0, 0, the lathe's axis along x (PieceForms). Turning uses wood.json's shave_to look with its own hint. The marks go in order along the work, as a turner works from one end to the other.",
+	"forms": {
+		"lathe_billet": [{"rect": [-14, -11, 14, 11], "h": 18}, {"rect": [-14, -8, 14, 8], "h": 22}],
+		"bowl_outside": [{"oval": [0, 0, 13, 10.5], "h": 21, "round": true, "of": "#c2a47a"}],
+		"bowl_hollow": [{"oval": [0, 0, 13, 10.5], "h": 21, "round": true, "of": "#c2a47a"}, {"oval": [3, 0, 7, 7.5], "h": 3, "of": "#6b5636", "cut": true}],
+		"haft_round": [{"poly": [-44, -1.6, 18, -1.4, 30, -2.3, 44, -2.3, 44, 2.3, 30, 2.3, 18, 1.4, -44, 1.6], "h": 4, "round": true, "of": "#c2a47a"}],
+		"mallet_turned": [{"oval": [-28, 0, 14, 8.5], "h": 15, "round": true, "of": "#c2a47a"}, {"rect": [-14, -3.5, 34, 3.5], "h": 7, "round": true, "of": "#c2a47a"}],
+		"mallet_smooth": [{"oval": [-28, 0, 14, 8.5], "h": 15, "round": true, "of": "#c2a47a"}, {"rect": [-14, -2.4, 34, 2.4], "h": 5, "round": true, "of": "#a08459"}, {"rect": [29, -3.2, 34, 3.2], "h": 6, "round": true, "of": "#a08459"}],
+		"shaft_turned": [{"rect": [-46, -2.8, 46, 2.8], "h": 5.6, "round": true, "of": "#c2a47a"}],
+		"shaft_bearings": [{"rect": [-46, -2.8, 46, 2.8], "h": 5.6, "round": true, "of": "#c2a47a"}, {"rect": [-45, -6, -37, 6], "h": 8, "of": "stake"}, {"rect": [37, -6, 45, 6], "h": 8, "of": "stake"}],
+		"upright_framed": [{"rect": [-44, -12, 44, -8], "h": 3, "of": "plank"}, {"rect": [-2, -8, 2, 8], "h": 3, "of": "plank"}, {"rect": [-44, 8, 44, 12], "h": 3, "of": "plank"}],
+		"pulley_shaft": [{"rect": [-17, -18, 18, -2.6], "h": 3, "course": 3}, {"rect": [-20, 4, 20, 8], "h": 4, "round": true, "of": "#c2a47a"}, {"rect": [-20, -1, -14, 13], "h": 6, "of": "stake"}],
+		"pulley_wheel": [{"rect": [-20, 4, 20, 8], "h": 4, "round": true, "of": "#c2a47a"}, {"rect": [-4, -12, 4, 24], "h": 34, "round": true, "of": "plank"}, {"rect": [-1, -12, 1, 24], "h": 35, "of": "#a08459", "cut": true}]
+	},
+	"groups": [
+		{"recipes": ["turned_bowl"], "piece": "lathe_billet", "v": 1.0, "stages": [{"look": "shave_to", "at": [[-12, 0, 12, 0]], "form": "bowl_outside", "hint": "Turn it down from the gold mark as the treadle spins it; skip a place and it stays rough"}, {"look": "shave_to", "at": [[9, 0, -3, 0]], "form": "bowl_hollow", "hint": "Hollow the inside from the gold mark, in towards the foot"}]},
+		{"recipes": ["turned_haft"], "piece": "stick_long", "v": 1.2, "stages": [{"look": "shave_to", "at": [[-40, 0, 40, 0]], "form": "haft_round", "hint": "Turn it down from the gold mark as the treadle spins it; skip a place and it stays rough"}]},
+		{"recipes": ["turned_mallet"], "piece": "log", "v": 1.5, "stages": [{"look": "shave_to", "at": [[-40, 0, 32, 0]], "form": "mallet_turned", "hint": "Turn it down from the gold mark as the treadle spins it; skip a place and it stays rough"}, {"look": "shave_to", "at": [[-12, 0, 33, 0]], "form": "mallet_smooth", "hint": "Smooth the handle from the gold mark down to its end"}]},
+		{"recipes": ["turned_spindle"], "piece": "spindle_stick", "v": 0.9, "stages": [{"look": "shave_to", "at": [[-28, 0, 28, 0]], "form": "spindle_shaft", "hint": "Turn it down from the gold mark as the treadle spins it; skip a place and it stays rough"}, {"look": "cut_in", "at": [[-31, 0, -26, 0]], "form": "spindle_notch", "hint": "Cut the notch at the marks"}, {"look": "slide_on", "at": [[21.5, -4.5, 21.5, 4.5]], "form": "spindle_whorl", "takes": [], "hint": "Push the whorl on, one side then the other"}]},
+		{"recipes": ["turned_line_shaft"], "piece": "pole_clean", "v": 1.3, "stages": [{"look": "shave_to", "at": [[-40, 0, 40, 0]], "form": "shaft_turned", "hint": "Turn it down from the gold mark as the treadle spins it; skip a place and it stays rough"}, {"look": "cut_in", "at": [[-41, -5, -41, 5], [41, -5, 41, 5]], "form": "shaft_bearings", "hint": "Carve a bearing block for each end at the marks"}]},
+		{"recipes": ["turned_upright_shaft"], "piece": "pole_clean", "v": 1.3, "stages": [{"look": "shave_to", "at": [[-40, 0, 40, 0]], "form": "shaft_turned", "hint": "Turn it down from the gold mark as the treadle spins it; skip a place and it stays rough"}, {"look": "cut_in", "at": [[-41, -5, -41, 5], [41, -5, 41, 5]], "form": "shaft_bearings", "hint": "Carve a bearing collar for each end at the marks"}, {"look": "lay_down", "form": "upright_framed", "hint": "Lay the frame's posts and rails where each mark is"}]},
+		{"recipes": ["turned_belt_pulley"], "piece": "board_one", "v": 1.3, "stages": [{"look": "shave_to", "at": [[-18, 6, 18, 6]], "form": "pulley_shaft", "hint": "Turn it down from the gold mark as the treadle spins it; skip a place and it stays rough"}, {"look": "shave_to", "at": [[0, -10, 0, 22]], "form": "pulley_wheel", "hint": "Turn the groove round the wheel from the gold mark"}]}
+	]
+}

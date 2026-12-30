@@ -42,6 +42,7 @@ static func fill_machine(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		return
 	var made := not (e.get("done", []) as Array).is_empty()
 	var held := not (e.get("load", {}) as Dictionary).is_empty() or not (e.get("mid", {}) as Dictionary).is_empty() or not (e.get("grog", {}) as Dictionary).is_empty()
+	held = held or not (e.get("extra", {}) as Dictionary).is_empty() or not (e.get("chisel", {}) as Dictionary).is_empty()   # a lathe's (Lathes)
 	if not made and not held and str(e.get("kind", "")) == EdgeRunners.KIND and EdgeRunners.refuse_take(e) != "":
 		b.acts.append(["E", "Scoop the oil out of its catch pot first", false])
 		return
@@ -77,6 +78,8 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 				return ["RMB", "Put the %s in its grog side" % name, EdgeRunners.grog_room(me) > 0]
 			if WaterContainers.holds_water(item) and not EdgeRunners.accepts(item):
 				return ["RMB", "Scoop the oil out of the catch pot", EdgeRunners.refuse_draw(me, st) == ""]
+		if kind == Lathes.KIND:
+			return LatheHints.rmb(me, st, name)
 		if Machines.accepts(kind, item):
 			return ["RMB", "Put the %s in the %s" % [name, Machines.kind_name(kind).to_lower()], Machines.loaded(me) < int(Machines.cfg(kind).get("hopper", 64))]
 		return ["RMB", Machines.takes_line(kind), false]

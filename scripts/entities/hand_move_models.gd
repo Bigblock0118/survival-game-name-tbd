@@ -44,7 +44,13 @@ static func _did(e: Dictionary) -> Array:
 static func place(e: Dictionary) -> Transform3D:
 	if BuildSites.is_site(e):
 		return BuildParts.place(e)
-	return Transform3D(Basis(Vector3.UP, GroundLook.turn(int(e.get("id", 0)))), e.get("pos", Vector3.ZERO))
+	return Transform3D(Basis(Vector3.UP, turn_of(e)), e.get("pos", Vector3.ZERO))
+
+
+## How the piece is turned: along a pole lathe's axis when it lies there
+## (PoleLathes), else as its stock did on the ground.
+static func turn_of(e: Dictionary) -> float:
+	return float(e["lathe_yaw"]) if e.has("lathe_yaw") else GroundLook.turn(int(e.get("id", 0)))
 
 
 static func _spec(e: Dictionary) -> Dictionary:
@@ -201,7 +207,7 @@ static func aabb(e: Dictionary) -> AABB:
 		return BuildParts.aabb(e)
 	var size := half(e)
 	var h := Vector2(size.x, size.z)
-	var a := GroundLook.turn(int(e.get("id", 0)))
+	var a := turn_of(e)
 	var c := absf(cos(a))
 	var s := absf(sin(a))
 	var out := Vector2(c * h.x + s * h.y, s * h.x + c * h.y)

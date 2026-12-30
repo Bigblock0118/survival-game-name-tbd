@@ -47,7 +47,8 @@
 	"surfaces": {
 		"stone": "Stone", "stone_anvil": "Stone anvil", "iron_anvil": "Iron anvil",
 		"wood": "Wood (stump or log)",
-		"ground": "Ground", "sandstone": "Sandstone slab", "loom": "Warp-weighted loom"
+		"ground": "Ground", "sandstone": "Sandstone slab", "loom": "Warp-weighted loom",
+		"lathe": "Pole lathe", "power_lathe": "Powered lathe"
 	},
 
 	"blanks": {

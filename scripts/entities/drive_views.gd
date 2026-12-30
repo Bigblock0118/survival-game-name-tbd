@@ -19,7 +19,7 @@ const FILE := "res://assets/models/power_models.json"
 ## Automation's parts, merged in: step 2's drive parts (tools/items/drive_parts_art.py)
 ## the grindstones (tools/items/grindstone_art.py), the fans (tools/items/forge_art.py), the powered winch (tools/items/water_mill_art.py)
 ## and the edge runner (tools/items/edge_runner_art.py).
-const FILES_PARTS := ["res://assets/models/power_models_drive_parts.json", "res://assets/models/power_models_grindstone.json", "res://assets/models/power_models_fans.json", "res://assets/models/power_models_winch.json", "res://assets/models/power_models_edge_runner.json"]
+const FILES_PARTS := ["res://assets/models/power_models_drive_parts.json", "res://assets/models/power_models_grindstone.json", "res://assets/models/power_models_fans.json", "res://assets/models/power_models_winch.json", "res://assets/models/power_models_edge_runner.json", "res://assets/models/power_models_lathe.json"]
 const META := "survival_power_models"
 const RATE_S := 0.5
 ## How high a stamp is lifted before it drops, metres.
@@ -378,6 +378,10 @@ func build(e: Dictionary, root: Node3D) -> void:
 					var oil := _node("edge.oil", false)
 					oil.position = pivot("edge.oil")
 					frame.add_child(oil)
+			Lathes.KIND:
+				# The powered lathe (automation slice 5; LatheViews).
+				LatheViews.build(frame, rec, e)
+				_rides[int(e["id"])] = rec   # its slide rest moves while it turns
 			"thresher":
 				frame.add_child(_node("thresher.case", true))
 				frame.add_child(_mover(rec, "thresher.drum", pivot("thresher.drum"), Vector3.RIGHT))
@@ -637,6 +641,8 @@ func update(e: Dictionary) -> bool:
 		return false   # timber put on the saw's carriage or all sawn
 	if (_pieces[id] as Dictionary).has("look") and str(_pieces[id]["look"]) != EdgeRunners.look(e):
 		return false   # something else on the edge runner's bed, or oil in its pot
+	if (_pieces[id] as Dictionary).has("lathe_look") and not LatheViews.update(_pieces[id], e):
+		return false   # blanks, a chisel or turned pieces put in or taken out of the lathe
 	if DriveTrain.is_drive(e):
 		var rec: Dictionary = _pieces[id]
 		if rec.has("sides"):
@@ -699,7 +705,9 @@ func process(delta: float, ents: EntityManager, _cam_pos: Vector3, _has_cam: boo
 				SpinParts.rebase(s)
 	for id in _rides:
 		var rr: Dictionary = _rides[id]
-		if float(rr["rate"]) > 0.0:
+		if rr.has("slide"):
+			LatheViews.slide(rr, delta)
+		elif float(rr["rate"]) > 0.0:
 			var rd: Dictionary = rr["ride"]
 			rd["t"] = fposmod(float(rd["t"]) + delta * RIDE_PER_S, 1.0)
 			_ride_place(rd["nodes"], float(rd["t"]), bool(rd["up"]))

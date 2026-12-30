@@ -47,7 +47,7 @@ static func add(views: EntityViews, e: Dictionary, root: Node3D) -> void:
 		var mi := c as MeshInstance3D
 		if mi != null and mi.mesh != null:
 			top = maxf(top, (mi.transform * mi.mesh.get_aabb()).end.y)
-	var along := Basis(Vector3.UP, GroundLook.turn(int(e.get("id", 0)))) * Vector3.RIGHT
+	var along := Basis(Vector3.UP, HandMoveModels.turn_of(e)) * Vector3.RIGHT
 	for i in parts.size():
 		var from := root.get_child_count()
 		var at := along * (GAP * (i - (parts.size() - 1) * 0.5)) + Vector3(0, top + LIFT, 0)
