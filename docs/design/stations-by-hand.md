@@ -1,6 +1,6 @@
 # Work stations by hand
 
-First draft (pull request PRNUM), the second of the systems in [hand work beyond crafting](../roadmap/hand-work.md).
+First draft (pull request 1333), the second of the systems in [hand work beyond crafting](../roadmap/hand-work.md).
 Block asked for it on a card (2026-12-29: "You aim where to pound, grind or beat, and keep a steady rhythm at the spindle.") and picked "Build it as planned" for the short spec the same day.
 
 ## What the player does

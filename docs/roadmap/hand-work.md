@@ -18,7 +18,7 @@ Lines marked (Block) are what the card said; the ideas under them are Claude's, 
 1. **Butchery follows cut lines (Block):** you follow lines on the carcass and the hide peels back; clean cuts give a better hide, ragged ones a worse one.
    - **Built:** a first draft on main (pull request 1326), to the short spec Block OK'd on a card (2026-12-29): [design](../design/butchery.md), numbers in questions 132601 to 132603.
 2. **Work at stations by hand (Block):** you aim where to pound, grind or beat, and keep a steady rhythm at the spindle.
-   - **Built:** a first draft on main (pull request PRNUM), to the short spec Block OK'd on a card (2026-12-29, "Build it as planned"): [design](../design/stations-by-hand.md), numbers in questions PRNUM01 to PRNUM04.
+   - **Built:** a first draft on main (pull request 1333), to the short spec Block OK'd on a card (2026-12-29, "Build it as planned"): [design](../design/stations-by-hand.md), numbers in questions 133301 to 133304.
    - The card named the mortar, quern, threshing floor and spindle; the crushing stone and both spinning wheels went with them (Claude's reading).
 3. **Line fishing from the bank and the canoe, with a fight (Block):** bait, throw, time the strike, then give and pull line or the cord snaps.
    - This widens question 3565 (b), where Block had the hand line used only from a canoe (`HandLines`).
