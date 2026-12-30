@@ -35,7 +35,7 @@
 					"id": "wool_plucking",
 					"title": "Plucking wool",
 					"text": [
-						"Sheep of the old kind aren't shorn. In spring and summer the wool of a kept sheep comes loose by itself and hangs in pale tufts. Hold E and sweep over them, from flank to back: each tuft comes away in your hand, and the short dark coat shows under it. Walk round for the other flank.",
+						"Sheep of the old kind aren't shorn. In spring and summer the wool of a kept sheep comes loose by itself and hangs in tufts. Hold E and sweep over them, from flank to back: each tuft comes away in your hand, and the short dark coat shows under it. Walk round for the other flank.",
 						"A whole sheep gives 4 handfuls of {item:raw_wool}. Pulling where the wool is already gone makes the sheep restless, and after a few tugs it steps away for a moment; what is left on it stays loose. A practised hand takes two or three tufts at once.",
 						"Wool left on the sheep until autumn falls out in the pasture, and it grows a new coat by the next spring."
 					]
