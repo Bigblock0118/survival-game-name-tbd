@@ -315,7 +315,7 @@ static func mark_ended(id: String, rec: Dictionary) -> void:
 ## doesn't lose the others).
 static func _record(w: Dictionary) -> Dictionary:
 	var d := {}
-	for k in ["name", "seed", "created", "played", "play_s", "hours", "version", "one_life", "cheats", "season_days"]:
+	for k: String in ["name", "seed", "created", "played", "play_s", "hours", "version", "one_life", "cheats", "season_days"]:
 		d[k] = w[k]
 	if bool(w.get("ended", false)):
 		for k in ["ended", "ended_cause", "ended_who", "ended_hours"]:

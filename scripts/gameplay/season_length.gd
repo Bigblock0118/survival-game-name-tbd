@@ -37,7 +37,7 @@ static func apply(days: int) -> void:
 	Calendar.set_season_days(want)
 	Snow.reset()
 	BeeForecast.reset()
-	for meta in [RainWater.META, SummerHeat.DRY_META, GuideBook.INDEX_META, GuideBook.INDEX_JOB]:
+	for meta: String in [RainWater.META, SummerHeat.DRY_META, GuideBook.INDEX_META, GuideBook.INDEX_JOB]:
 		if Engine.has_meta(meta):
 			Engine.remove_meta(meta)
 
