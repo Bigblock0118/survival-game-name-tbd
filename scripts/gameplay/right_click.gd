@@ -89,62 +89,17 @@ static func runs(a: GameAuthority, st: Dictionary, target: Dictionary, shift: bo
 
 
 ## True when the authority has something to do with `item` right-clicked at
-## `target` (it may still refuse, with feedback saying why).
+## `target` (it may still refuse, with feedback saying why): the aimed thing
+## takes it, a row of RmbTable asks for the click, or it is something that can
+## be placed or laid down to craft with.
 static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) -> bool:
-	if target_takes(a, target) or BuildSites.starts(a, pid, item, target) or BuildSites.wants(a, item, target):
+	if target_takes(a, target):
 		return true
-	if Storage.is_placeable(item) or Storage.wants_pit(a, pid, item, target):
+	var inv := a.inventory(pid)
+	var held = Inventory.get_slot(inv, Inventory.selected_addr(inv))
+	if RmbTable.sends(RmbClick.make(a, pid, Inventory.selected_addr(inv), held, item, target)):
 		return true
-	if Husbandry.wants_milk(a, item, target) or Leading.wants(a, item, target):
-		return true
-	if Mortars.is_mortar_item(item) or Bees.is_hive_item(item) or DryingRacks.is_rack_item(item) or HotStones.is_pit_liner(item):
-		return true
-	if Embers.is_ember(item) or Traps.is_trap_item(item):
-		return true
-	if Smithing.is_piece(item):
-		return true
-	if Panning.wants(item, target) or Systems.is_kit(item) or Systems.wants_place_on(a, item, target):
-		return true
-	if Farming.wants(a, item, target):
-		return true
-	if Paint.wants(a, item, target) or Paint.wants_tint(a, item, target) or Paint.wants_mix(a, pid, item, target) or Paint.wants_scrape(a, item, target):
-		return true
-	if SapTaps.wants(a, item, target):
-		return true
-	if Pottery.wants_burnish(a, item, target) or Pottery.wants_close(a, pid, item, target):
-		return true
-	if Weirs.wants_mend(a, item, target) or WallFinishes.wants(a, item, target):
-		return true
-	if WoodFinish.wants(a, pid, Inventory.get_slot(a.inventory(pid), Inventory.selected_addr(a.inventory(pid))), target):
-		return true
-	if Salting.wants(a, pid, Inventory.get_slot(a.inventory(pid), Inventory.selected_addr(a.inventory(pid))), target):
-		return true
-	if Whetting.wants(a, pid, Inventory.get_slot(a.inventory(pid), Inventory.selected_addr(a.inventory(pid))), target):
-		return true   # a bronze edge on the whetstone in the off hand (question 3466)
-	if FishFrames.wants(a, pid, Inventory.get_slot(a.inventory(pid), Inventory.selected_addr(a.inventory(pid))), target):
-		return true   # a raw fish in the off hand split with a blade (FishFrames)
-	if Hollowing.wants(a, item, target) or Haulers.wants_lash(a, pid, item, target) or BeeNests.wants_open(a, item, target):
-		return true
-	if Rafts.wants(a, item, target) or HideBoats.wants(a, item, target):
-		return true   # lashing a raft, greasing a hide boat (Kyle, 2026-12-24)
-	if Sealing.is_pitch(item) and Sealing.wants(a, pid, target):
-		return true
-	if Smokehouses.wants_hang(a, item, target) or Lights.wants(a, item, target) or Clothing.wants_treat(a.inventory(pid), item, target):
-		return true
-	if Mending.wants(a.inventory(pid), item, target):
-		return true
-	if Lights.is_torch(item) and FireSpread.wants_torch(a, Inventory.get_slot(a.inventory(pid), Inventory.selected_addr(a.inventory(pid))), target):
-		return true
-	if item == "honeycomb" and Bees.wants_mead(a, pid, target):
-		return true
-	if target_type(a, target) == "trap" and (Traps.is_lure(item) or Traps.wants_bait(a, item, target)):
-		return true
-	if target_type(a, target) == "beehive" and item == "beeswax":
-		return true
-	if Husbandry.is_live_item(item) or Husbandry.wants_feed(a, item, target):
-		return true
-	return Fires.is_tinder(item) or Woodpiles.starts_pile(item) or WaterContainers.holds_water(item) or ItemDefs.placeable(item) \
-		or Roofs.is_cover_item(item) or not GameData.recipes_for_input(item).is_empty()
+	return ItemDefs.placeable(item) or not GameData.recipes_for_input(item).is_empty()
 
 
 ## True when nothing here takes the food or healing remedy (Remedies) in hand:

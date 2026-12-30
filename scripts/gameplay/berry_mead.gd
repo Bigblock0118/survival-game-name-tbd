@@ -89,3 +89,12 @@ static func stir_tops(a: GameAuthority, pid: int, id: int, v: Dictionary, addr: 
 	a.entities.changed(id)
 	a.feedback.emit(pid, "You stir in the flowers. Let the Meadwort finish fermenting.")
 	return {"ok": true, "action": "stir_meadowsweet", "id": id}
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_tops() -> RmbRow:
+	return RmbRow.make("mead.tops",
+		func(c: RmbClick) -> bool: return c.item == "meadowsweet_tops" and Liquids.kind(c.e["stack"]) in ["mead", "berry_must", "meadwort", "flower_must", "flower_mead", "berry_mead"],
+		func(c: RmbClick) -> Dictionary: return BerryMead.stir_tops(c.a, c.pid, c.id, c.e, c.addr)).at("vessel")

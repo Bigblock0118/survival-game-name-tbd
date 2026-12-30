@@ -152,3 +152,18 @@ static func cool(a: GameAuthority, st: Dictionary, pos: Vector3, hours: float, p
 	else:
 		a._spawn_item(Quality.make_stack("tallow", n), pos)
 	return true
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_lamp() -> RmbRow:
+	return RmbRow.make("lamp.fill",
+		func(c: RmbClick) -> bool: return FoodLiquids.wants_lamp(c.a, c.st, c.target),
+		func(c: RmbClick) -> Dictionary: return FoodLiquids.fill_lamp(c.a, c.pid, int(c.target["id"]), c.a.entities.get_entity(int(c.target["id"])), c.addr))
+
+
+static func rmb_melt() -> RmbRow:
+	return RmbRow.make("food.melt",
+		func(c: RmbClick) -> bool: return FoodLiquids.wants_melt(c.a, c.pid, c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return FoodLiquids.melt(c.a, c.pid, c.id, c.e, c.addr)).at("fire")

@@ -641,3 +641,12 @@ static func _drop(a: GameAuthority, b: Vector3i, st: Dictionary) -> int:
 	var at := Vector3(b) + Vector3(0.5, 0.0, 0.5)
 	at.y = a.world.ground_height_at(at.x, at.z, at.y + 0.5)
 	return a._spawn_item(st, at)
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_place() -> RmbRow:
+	return RmbRow.make("shape.place",
+		func(c: RmbClick) -> bool: return Shapes.is_shape_item(c.item),
+		func(c: RmbClick) -> Dictionary: return Shapes.place(c.a, c.pid, c.addr, c.item, c.target))

@@ -124,3 +124,13 @@ static func anneal(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Str
 		msg += "  Its edge is soft now: hammer it hard again (re-edge it) before you use it."
 	a.feedback.emit(pid, msg)
 	return {"ok": true, "action": "anneal", "id": id}
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_anneal() -> RmbRow:
+	# Copper annealed in the fire (Q654).
+	return RmbRow.make("copper.anneal",
+		func(c: RmbClick) -> bool: return ColdWork.wants_anneal(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return ColdWork.anneal(c.a, c.pid, c.id, c.e, c.addr)).at("fire")

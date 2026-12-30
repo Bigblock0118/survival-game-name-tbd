@@ -284,3 +284,13 @@ static func describe(a_pid: int, e: Dictionary) -> String:
 	if not e.has("led"):
 		return s + ", tied up"
 	return s + (", on your rope" if int(e["led"]) == a_pid else ", being led")
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_put_on() -> RmbRow:
+	# A halter or a yoke.
+	return RmbRow.make("animal.halter",
+		func(c: RmbClick) -> bool: return Leading.wants(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Leading.put_on(c.a, c.pid, c.id, c.e, c.addr)).at(RmbRow.ANY_ENTITY).sent()

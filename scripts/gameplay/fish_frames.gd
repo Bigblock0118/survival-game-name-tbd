@@ -178,3 +178,13 @@ static func cure_of(item_id: String) -> String:
 	if item_id.contains("dried"):
 		return "dried"
 	return ""
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_split() -> RmbRow:
+	# A raw fish in the off hand split open with a blade (Kyle, 2026-12-24).
+	return RmbRow.make("fish.split",
+		func(c: RmbClick) -> bool: return FishFrames.wants(c.a, c.pid, c.st, c.target),
+		func(c: RmbClick) -> Dictionary: return FishFrames.use(c.a, c.pid, c.addr, c.target)).sent()
