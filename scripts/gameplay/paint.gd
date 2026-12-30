@@ -418,3 +418,30 @@ static func take_charcoal(a: GameAuthority, pid: int, id: int, e: Dictionary) ->
 	a.entities.changed(id)
 	a.feedback.emit(pid, "You pick %d piece%s of charcoal out of the cold ashes." % [got, "" if got == 1 else "s"])
 	return {"ok": true, "action": "take_charcoal", "count": got}
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_apply() -> RmbRow:
+	return RmbRow.make("paint.apply",
+		func(c: RmbClick) -> bool: return Paint.wants(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Paint.apply(c.a, c.pid, c.addr, c.target)).sent()
+
+
+static func rmb_tint() -> RmbRow:
+	return RmbRow.make("paint.tint",
+		func(c: RmbClick) -> bool: return Paint.wants_tint(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Paint.tint(c.a, c.pid, c.addr, c.target)).sent()
+
+
+static func rmb_mix() -> RmbRow:
+	return RmbRow.make("paint.mix",
+		func(c: RmbClick) -> bool: return Paint.wants_mix(c.a, c.pid, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Paint.mix(c.a, c.pid, c.addr, c.target)).sent()
+
+
+static func rmb_scrape() -> RmbRow:
+	return RmbRow.make("paint.scrape",
+		func(c: RmbClick) -> bool: return Paint.wants_scrape(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Paint.scrape(c.a, c.pid, c.target)).sent()

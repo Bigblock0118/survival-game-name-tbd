@@ -459,3 +459,18 @@ static func actions(a: GameAuthority, pid: int, e: Dictionary, held: String) -> 
 		line += "  %s holds %s of sap." % [ItemDefs.item_name(v["item"]), Units.volume(WaterContainers.water_l(v) + gain_l(e, now))]
 		rows.append(["E", "Take down the %s" % ItemDefs.item_name(v["item"]).to_lower(), true])
 	return [rows, line]
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_tap() -> RmbRow:
+	return RmbRow.make("sap.tap",
+		func(c: RmbClick) -> bool: return SapTaps.wants(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return SapTaps.use(c.a, c.pid, c.addr, c.target)).sent()
+
+
+static func rmb_pour() -> RmbRow:
+	return RmbRow.make("sap.pour",
+		func(c: RmbClick) -> bool: return SapTaps.wants_pour(c.e, c.st),
+		func(c: RmbClick) -> Dictionary: return SapTaps.pour_into_pot(c.a, c.pid, c.id, c.e, c.addr)).at("fire")

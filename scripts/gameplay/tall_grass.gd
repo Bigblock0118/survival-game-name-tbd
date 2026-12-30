@@ -546,3 +546,13 @@ static func from_save(d) -> Dictionary:
 	return {"cut": (d.get("cut", {}) as Dictionary).duplicate(), "version": int(d.get("version", 0)) + 1,
 		"bare": (d.get("bare", {}) as Dictionary).duplicate(), "spread_h": float(d.get("spread_h", -1.0)),
 		"strain": (d.get("strain", {}) as Dictionary).duplicate(), "burned": (d.get("burned", {}) as Dictionary).duplicate()}
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_blocked() -> RmbRow:
+	# Kyle, 2026-12-20.
+	return RmbRow.make("ground.tall_grass",
+		func(c: RmbClick) -> bool: return TallGrass.placing_blocked(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return c.a._fail(c.pid, "Tall grass grows here: pull or cut it first."))

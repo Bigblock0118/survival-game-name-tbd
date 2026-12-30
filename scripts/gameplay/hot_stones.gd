@@ -460,3 +460,31 @@ static func describe(v: Dictionary) -> String:
 	if not (v["stones"] as Array).is_empty():
 		line += "  %d spent stone%s." % [(v["stones"] as Array).size(), "" if (v["stones"] as Array).size() == 1 else "s"]
 	return line
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_food() -> RmbRow:
+	# Anything else goes in to cook.
+	return RmbRow.make("vessel.food",
+		func(_c: RmbClick) -> bool: return true,
+		func(c: RmbClick) -> Dictionary: return HotStones.add_food(c.a, c.pid, c.id, c.e, c.addr)).at("vessel")
+
+
+static func rmb_liner() -> RmbRow:
+	return RmbRow.make("pit.line",
+		func(c: RmbClick) -> bool: return HotStones.is_pit_liner(c.item),
+		func(c: RmbClick) -> Dictionary: return HotStones.set_down(c.a, c.pid, c.addr, c.target)).sent()
+
+
+static func rmb_stream() -> RmbRow:
+	return RmbRow.make("water.set_in_stream",
+		func(c: RmbClick) -> bool: return c.kind == "water" and HotStones.is_vessel_item(c.item) and WaterContainers.water_l(c.st) >= WaterContainers.capacity(c.item) - 0.001,
+		func(c: RmbClick) -> Dictionary: return HotStones.set_in_stream(c.a, c.pid, c.addr, c.target))
+
+
+static func rmb_vessel() -> RmbRow:
+	return RmbRow.make("water.set_down",
+		func(c: RmbClick) -> bool: return WaterContainers.holds_water(c.item) and HotStones.is_vessel_item(c.item) and c.kind == "voxel",
+		func(c: RmbClick) -> Dictionary: return HotStones.set_down(c.a, c.pid, c.addr, c.target))

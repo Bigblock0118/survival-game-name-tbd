@@ -208,3 +208,13 @@ static func describe(st: Dictionary) -> String:
 ## " (salted)" for a salted stack's name, else "".
 static func tag(st: Dictionary) -> String:
 	return " (salted)" if is_salted(st) else ""
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_rub() -> RmbRow:
+	# Salt rubbed into meat, fish or a hide (question 2012).
+	return RmbRow.make("salt.rub",
+		func(c: RmbClick) -> bool: return Salting.wants(c.a, c.pid, c.st, c.target),
+		func(c: RmbClick) -> Dictionary: return Salting.use(c.a, c.pid, c.addr, c.target)).sent()

@@ -118,3 +118,13 @@ static func describe(e: Dictionary) -> String:
 		return ""
 	var d := done_count(e)
 	return "%d piece%s of ore roasting in it (%d done)." % [list.size(), "" if list.size() == 1 else "s", d]
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_put_in() -> RmbRow:
+	# Iron ore roasting in the fire (question 98703).
+	return RmbRow.make("ore.roast",
+		func(c: RmbClick) -> bool: return OreRoasting.wants(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return OreRoasting.put_in(c.a, c.pid, c.id, c.e, c.addr)).at("fire")

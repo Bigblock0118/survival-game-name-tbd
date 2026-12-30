@@ -369,3 +369,20 @@ static func actions(a: GameAuthority, e: Dictionary, held: String) -> Array:
 					acts.append(smoke_act)
 			acts.append(["E", "Take a honeycomb" if int(n.get("combs", 0)) > 0 else "Cut out the comb with bee grubs", true])
 	return [info, acts]
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_open() -> RmbRow:
+	# A bee tree's hollow cut open (Q1041).
+	return RmbRow.make("bee_nest.open",
+		func(c: RmbClick) -> bool: return BeeNests.wants_open(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return BeeNests.open_nest(c.a, c.pid, int(c.target["id"]), c.a.entities.get_entity(int(c.target["id"])), c.item)).sent()
+
+
+static func rmb_crush() -> RmbRow:
+	# Honey drained from the comb (Q1043).
+	return RmbRow.make("comb.crush",
+		func(c: RmbClick) -> bool: return BeeNests.wants_crush(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return BeeNests.crush(c.a, c.pid, c.id, c.e, c.addr)).at("vessel")

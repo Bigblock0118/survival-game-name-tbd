@@ -277,3 +277,19 @@ static func describe(e: Dictionary) -> PackedStringArray:
 		out.append("%d %s %s%s" % [int(st["count"]), GameData.condition(_category(st) if _category(st) != "" else "wood", cond).get("name", cond).to_lower(),
 			ItemDefs.item_name(st["item"]).to_lower(), (": " + line) if line != "" else " (dry)"])
 	return out
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_add() -> RmbRow:
+	# Shift: as much as fits (question 2316).
+	return RmbRow.make("woodpile.add",
+		func(_c: RmbClick) -> bool: return true,
+		func(c: RmbClick) -> Dictionary: return Woodpiles.add(c.a, c.pid, c.id, c.e, c.addr, c.lay())).at("woodpile")
+
+
+static func rmb_start() -> RmbRow:
+	return RmbRow.make("woodpile.start",
+		func(c: RmbClick) -> bool: return Woodpiles.starts_pile(c.item),
+		func(c: RmbClick) -> Dictionary: return Woodpiles.lay_new(c.a, c.pid, c.addr, c.target)).sent()

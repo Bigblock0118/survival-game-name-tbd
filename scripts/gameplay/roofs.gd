@@ -788,3 +788,12 @@ static func _swap(a: GameAuthority, b: Vector3i, ns: int, drop: Array = []) -> b
 	for ci in VoxelDefs.MICRO_CELLS:
 		a.disturb(b * 2 + VoxelDefs.cell_coords(ci))
 	return true
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_lay() -> RmbRow:
+	return RmbRow.make("roof.lay",
+		func(c: RmbClick) -> bool: return Roofs.wants(c.a, c.pid, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Roofs.lay(c.a, c.pid, c.addr, c.item, c.target)).sent_when(func(c: RmbClick) -> bool: return Roofs.is_cover_item(c.item))

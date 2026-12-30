@@ -191,3 +191,13 @@ static func wash(a: GameAuthority, e: Dictionary) -> void:
 		v["wet"] = minf(100.0, was + add)
 		if was < 30.0 and float(v["wet"]) >= 30.0:
 			a.feedback.emit(int(pid), "The waves wash right over the raft. You're getting soaked.")
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_lash() -> RmbRow:
+	# Rope lashes a log into a raft (Kyle, 2026-12-24).
+	return RmbRow.make("raft.lash",
+		func(c: RmbClick) -> bool: return Rafts.wants(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Rafts.use(c.a, c.pid, c.addr, c.target)).sent()

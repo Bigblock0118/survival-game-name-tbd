@@ -328,3 +328,12 @@ static func indoor_smoke(a: GameAuthority, pid: int, st: Dictionary, dt: float) 
 	p["smoky"] = now
 	if now and p.has("vitals"):
 		Survival.hurt(p["vitals"], float(cfg()["smoke_health_per_hour"]) * dt, "smoke")
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_hang() -> RmbRow:
+	return RmbRow.make("smoke.hang",
+		func(c: RmbClick) -> bool: return Smokehouses.wants_hang(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Smokehouses.hang(c.a, c.pid, c.addr, c.target)).sent()

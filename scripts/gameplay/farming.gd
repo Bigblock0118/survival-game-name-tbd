@@ -632,3 +632,12 @@ static func reading(a: GameAuthority, b: Vector3i, species := "") -> String:
 			var fix := "spread %s on it" % ItemDefs.item_name(best).to_lower() if best != "" else "spread manure or compost on it"
 			out += " Low in %s: %s, rest the plot or sow a crop that feeds on another." % [nname, fix]
 	return out
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_work() -> RmbRow:
+	return RmbRow.make("farm.work",
+		func(c: RmbClick) -> bool: return Farming.wants(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Farming.use(c.a, c.pid, c.addr, c.target)).sent()

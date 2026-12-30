@@ -176,3 +176,13 @@ static func describe(e: Dictionary) -> String:
 	var ls: Dictionary = e["furnace"]["st"]
 	return "It is lined with fireclay as a bowl furnace%s (good for about %d more firings)." % [
 		", with a tuyere for the bellows" if has_tuyere(e) else "", int(ls.get("dur", 0))]
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_use() -> RmbRow:
+	# Bowl furnace lining and tuyere (M9).
+	return RmbRow.make("furnace.use",
+		func(c: RmbClick) -> bool: return Furnace.wants(c.item, c.e),
+		func(c: RmbClick) -> Dictionary: return Furnace.use(c.a, c.pid, c.id, c.e, c.addr)).at("fire")

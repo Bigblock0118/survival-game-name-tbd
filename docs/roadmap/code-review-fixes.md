@@ -46,3 +46,10 @@ They go in as one pull request, each its own commit.
 5. The material you use is the one that counts ([crafting](../design/crafting.md)): copper wire for cordage and any hide on a shield, on the ground and in the hands. First draft on main.
 6. Tools on the belt count everywhere ([inventory](../design/inventory.md)). First draft on main.
 7. Small clean-up ([crafting](../design/crafting.md), [forge](../design/forge.md), [inventory](../design/inventory.md), [keys](../design/key-binds.md)): the list says when a craft needs a fire, iron burns by the hours in the coals, and wrong or missing messages. The two for left-behind sawdust and a joined player's recipe tip were asked for by Block. First draft on main.
+
+## One right-click list (approved by Block, 2026-12-30)
+
+Block picked "Build both" on a card for the two short specs of the audit's crafting cleanups.
+This one puts every right-click use in one ordered list ([right-click table](../design/right-click-table.md)); every click does what it did.
+The words under the crosshair for uses that have none are the next step.
+First draft on main.

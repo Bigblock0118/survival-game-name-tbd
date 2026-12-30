@@ -128,3 +128,13 @@ static func unwarp(a: GameAuthority, pid: int, loom_id: int) -> void:
 static func on_removed(a: GameAuthority, wp: Dictionary) -> void:
 	if wp.has("loom"):
 		sync(a, int(wp["loom"]))
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_warp() -> RmbRow:
+	# Spun thread onto a loom.
+	return RmbRow.make("loom.warp",
+		func(c: RmbClick) -> bool: return Looms.wants(c.a, c.item, c.target),
+		func(c: RmbClick) -> Dictionary: return Looms.warp(c.a, c.pid, c.addr, c.target))

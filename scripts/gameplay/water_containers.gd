@@ -127,3 +127,18 @@ static func drink(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	UnsafeWater.sip(v, unsafe)   # any sickness shows hours later (question 2024)
 	a.inventory_changed.emit(pid)
 	return {"ok": true, "action": "drink", "water": float(v["water"]), "left_l": water_l(st), "position": a.players[pid]["pos"]}
+
+
+# --- right click (RmbTable) ----------------------------------------------
+
+
+static func rmb_fill() -> RmbRow:
+	return RmbRow.make("water.fill",
+		func(c: RmbClick) -> bool: return WaterContainers.holds_water(c.item) and c.kind == "water",
+		func(c: RmbClick) -> Dictionary: return WaterContainers.fill(c.a, c.pid, c.addr, c.target))
+
+
+static func rmb_drink() -> RmbRow:
+	return RmbRow.make("water.drink",
+		func(c: RmbClick) -> bool: return WaterContainers.holds_water(c.item),
+		func(c: RmbClick) -> Dictionary: return WaterContainers.drink(c.a, c.pid, c.addr)).sent()
