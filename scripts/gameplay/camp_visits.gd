@@ -231,6 +231,9 @@ static func _go(a: GameAuthority, e: Dictionary) -> void:
 static func _turned_down(a: GameAuthority, e: Dictionary, said: String, by := -1) -> void:
 	var rec := Settlements.record_of_person(a, e)
 	var pid := by if by >= 0 else int(e["visit"]["pid"])
+	if not a.players.has(pid):
+		_go(a, e)   # whom they came for left the game: no one let them wait
+		return
 	if not rec.is_empty():
 		Settlements._goodwill_change(a, rec, pid, -float(cfg().get("sent_h", 3.0)))
 	a.feedback.emit(pid, said)

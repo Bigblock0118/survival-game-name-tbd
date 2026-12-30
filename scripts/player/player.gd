@@ -88,6 +88,7 @@ var holds := HoldToggle.new()   # "Toggle hold actions": presses that stay down 
 var _applying := Vector2i(-1, -1)   # the workpiece and stage right click is held on (_apply_optional)
 var throw_windup := ThrowWindup.new()   # the spear drawn back while right click is held
 var farm := FarmHands.new()   # sowing, milking and plucking wool with a held button
+var _up_ms := -1000   # when getting up from a camp's fire was last asked for (_by_fire)
 var fishing := FishingHands.new()   # what left click does with a hook line or fishing pole
 var eat_hold := EatHold.new()   # food eaten while right click is held, or a tap that lays it down (Block, 2026-12-28)
 var climbing := false   # holding on to a rope ladder (Climbing; Block, question 1560)
@@ -975,7 +976,9 @@ func _by_fire(wish: Vector3) -> bool:
 		return false
 	if wish.length() < 0.1 and on_floor:
 		return true
-	authority.request_camp(player_id, "stand", -1)
+	if Time.get_ticks_msec() - _up_ms > 300:   # once, not every frame until a co-op host answers
+		_up_ms = Time.get_ticks_msec()
+		authority.request_camp(player_id, "stand", -1)
 	return false
 
 

@@ -392,6 +392,13 @@ static func _visits(t, a: GameAuthority, s: Dictionary, said: Array[String]) -> 
 	CampVisits._turned_down(a, e, "", 2)
 	var cost := float(CampVisits.cfg()["sent_h"])
 	t.check(is_equal_approx(hers - Settlements.goodwill(rec, 2), cost) and gw - Settlements.goodwill(rec, 1) < cost * 0.5, "whoever sends a visitor away answers for it, not the one they came for")
+	e["visit"].erase("leaving")
+	e["visit"]["pid"] = 77
+	gw = Settlements.goodwill(rec, 1)
+	CampVisits._turned_down(a, e, "")
+	t.check((e["visit"] as Dictionary).has("leaving") and is_equal_approx(gw, Settlements.goodwill(rec, 1)) and not (rec["goodwill"] as Dictionary).has("77"),
+		"a visitor whose host has left the game goes home without blaming anyone")
+	t.check(LoadReset.keys().has("camp_visit_acc"), "a loaded game doesn't wait on the last one's visits")
 	(rec["goodwill"] as Dictionary).erase("2")
 	if had == null:
 		a.players.erase(2)
