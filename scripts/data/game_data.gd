@@ -130,6 +130,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	var gd := _read(GUIDE_PATH, errors)
 	DataParts.merge_guide(gd, errors)   # data/guide/*.json
 	Mods.merge_data(it, rc, gd, mods, skipped)   # mods: items, recipes, guide pages (Block, 2026-12-24)
+	IngredientGroups.expand(rc, _read(IngredientGroups.PATH, errors).get("groups", {}), errors)   # "any_of" steps
 	var gl := _read(GUIDE_LAYOUT_PATH, errors)
 	var tp := _read(TIPS_PATH, errors)
 	DataParts.merge_tips(tp, errors)   # data/tips/*.json
