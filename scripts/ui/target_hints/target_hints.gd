@@ -23,7 +23,7 @@ extends RefCounted
 static func info(c: HintCtx) -> Array:
 	var t := c.target
 	if t.is_empty():
-		return ["", "", []]
+		return FishingHints.far(c)
 	if t["kind"] == "water":
 		return _water(c, t)
 	var ht := c.authority.held_tool(c.pid)
@@ -100,11 +100,13 @@ static func _water(c: HintCtx, t: Dictionary) -> Array:
 		wacts = [["Hold E", "Too salty to drink", false]]
 		if not wrmb.is_empty():
 			wacts.append(wrmb)
+		wacts.append_array(FishingHints.rows(c))
 		if not SaltSprings.brine_at(c.world, mc.x >> 1, mc.z >> 1):
 			return ["Sea", "Salt water: boil it down in a clay pot for salt", wacts]   # (question 2452)
 		return ["Salt spring", "Brine: boil it down in a clay pot for salt", wacts]
 	if not wrmb.is_empty():
 		wacts.append(wrmb)
+	wacts.append_array(FishingHints.rows(c))
 	var ice := Ice.thick_cm(c.world, mc.x >> 1, mc.z >> 1, c.world.ice_hours, mc.y * 0.5) if c.world.get_micro(mc.x, mc.y + 1, mc.z) != VoxelDefs.WATER else 0.0
 	if ice >= float(ThinIce.cfg()["hold_cm"]):
 		return ["Ice", "%s thick: %s" % [Units.small(ice), ThinIce.words(ice)], wacts]   # (Kyle, 2026-12-28)

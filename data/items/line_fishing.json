@@ -1,0 +1,9 @@
+{
+	"_about": "The fishing pole (Block, 2026-12-29: line fishing from the bank and a canoe; LineFishing, docs/design/line-fishing.md). A hook line carried is fished from it; its numbers are in data/animals.json \"hand_lines\" \"pole\".",
+	"items": {
+		"fishing_pole": {"name": "Fishing pole", "category": "tool", "stage": "basic", "weight": 0.9, "stack": 1, "two_handed": true, "durability": 60,
+			"parts": [{"role": "haft", "label": "Pole", "weight": 0.8, "default": "hazel", "default_condition": "seasoned"},
+				{"role": "binding", "label": "Lashing", "weight": 0.2, "default": "nettle", "default_condition": "retted"}],
+			"look": {"shape": "rod", "color": [0.7, 0.58, 0.4]}}
+	}
+}

@@ -40,7 +40,7 @@ Answered questions stay, marked answered, so their numbers are never reused.
       Claude's suggestion, not decided: (b), since "fishing deeper" is the canoe's decided purpose.
       **Answered by Block (2026-12-24, on a card): (b), a hand line with a bone hook for deep water, used only from a canoe.** Kyle asked for the same (question 4955, "a hook and line from the canoe out in deep water, for cod and flounder").
       First draft on branch `claude/canoe-hand-line-1798108846` (pull request 793) (`HandLines`, `docs/design/canoes.md`): the bone and copper hook lines both work as hand lines.
-      **Widened by Block (2026-12-29, on a card):** line fishing from the bank as well as the canoe, with a fight with the fish (`docs/roadmap/hand-work.md`; not built).
+      **Widened by Block (2026-12-29, on a card):** line fishing from the bank as well as the canoe, with a fight with the fish: first draft on main (pull request 1335, `docs/design/line-fishing.md`).
 3566. **How big is a canoe's small load?**
       Built: six slots and at most 40 kg besides the paddler, slowing it a fifth when full.
       Options: (a) as built; (b) by the log's size: a 5 m canoe carries more than a 3 m one; (c) a few slots only (three), so it is for crossing, not hauling.
