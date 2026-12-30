@@ -1262,6 +1262,10 @@ func _on_inspected(target: Dictionary) -> void:
 		authority.request_study_ruin(local_pid, Vector3i(m.x >> 1, m.y >> 1, m.z >> 1))
 		hud.thought("\u201c%s\u201d" % Ruins.stones_thought(stones))
 		return
+	var meeting := GatheringSite.stone_words(authority.world, target)   # I on the gathering's standing stone
+	if meeting != "":
+		hud.thought("\u201c%s\u201d" % meeting)
+		return
 	var kept := StoreCheck.thought(authority, target)   # I on a store: how long its food has left
 	if kept != "":
 		hud.thought("\u201c%s\u201d" % kept)

@@ -37,3 +37,24 @@ The numbers and lines are `data/climate.json` `winter_signs`, and the rules are 
 - Pickled and salted food is judged as such.
 - **The journal** notes "I lived through my first winter" in the first spring, for a player who was there before that winter began and didn't die during it.
 - The checks are `tests/smoke_store_check.gd`.
+
+## The autumn gathering
+
+Once a year, in the middle of autumn, people from several camps meet at one place (Block, 2026-12-29).
+The rules are `scripts/gameplay/autumn_gathering.gd`, the place is `scripts/world/gathering_site.gd`, and the numbers are `data/trade.json` `autumn_gathering` (questions 133201 to 133204).
+
+- **The place:** one flat, dry spot in each world, 800 to 1500 m from where a new game starts.
+  It is worked out from the seed and changes nothing the generator makes, so saves made before it keep working.
+  The first time a player comes near, the ground is levelled and cleared and a standing stone, four lean-tos and a fire pit are put up (what a player has built there stays).
+- **When:** days 12 to 14 of a 28-day autumn, every year; from day 10 the fire is lit, the elder is there and the smoke is up.
+  Nothing announces a date, and missing it costs nothing.
+- **The smoke:** a dark column about 90 m tall, seen from 2 km and drawn through the haze (`BandSmoke`).
+  Band camps say the gathering fire is lit, and which way.
+- **The people:** seven, from different camps, and the copper trader once copper is known.
+  They share one record, so the trade window and goodwill work as at a camp, and goodwill is kept from year to year.
+- **Trade:** winter goods in far larger amounts than a camp holds, asked at their worth.
+  Taking their shelters or stone apart while they are there is held against you.
+- **News:** the elder marks the gathering and the camps within 1.5 km on a carried bark map.
+- **I** on the standing stone, at any time of year, says people meet there in autumn.
+- A first-time tip and the field guide page "The autumn gathering".
+- The checks are `tests/smoke_autumn_gathering.gd`.

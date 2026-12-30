@@ -111,6 +111,10 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
 - **Mending (question 3422):** when a band's people come out, before they appear, the band puts back every missing piece of its lean-tos where nothing else stands, and the leaf beds, in columns already made (`Settlements.mend`), at most `camp.mend_per_season` times a season (`mend_season`, `mends` in the record), so a camp can't be stripped for thatch and posts again and again (Block, question 3425).
   Mended pieces are player-edit blocks (kept in saves), not generator output.
 
+## The autumn gathering (`AutumnGathering`, `scripts/gameplay/autumn_gathering.gd`)
+
+People from several camps meet once a year in mid autumn at one place, with their own record and the trade window: see [the first winter design](first-winter.md).
+
 ## Walking traders (`Traders`, `scripts/gameplay/traders.gd`)
 
 - Asked for by Block (2026-12-28: "traders bring copper and salt"); the plan is `docs/roadmap/traders-and-smiths.md`, the numbers are `data/trade.json` "traders" (question 107004, as built until a playtest).
