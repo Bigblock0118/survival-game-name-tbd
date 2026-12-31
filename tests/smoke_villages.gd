@@ -185,7 +185,8 @@ static func _save(t, a: GameAuthority, s: Dictionary) -> void:
 	a.settlements = {}
 	Settlements.from_save(a, saved)
 	t.check(a.settlements == kept and bool(a.settlements["villages"][str(s["id"])]["built"]), "a save keeps the village")
-	a.remove_meta(Villages.CHECKED) if a.has_meta(Villages.CHECKED) else null
+	if a.has_meta(Villages.CHECKED):
+		a.remove_meta(Villages.CHECKED)
 	a.settlements.erase(Villages.FARMING)
 	Villages.step(a)
 	t.check(not Villages.farming_known(a.settlements), "a village's own fields don't count as a player's")
