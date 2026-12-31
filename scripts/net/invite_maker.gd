@@ -69,7 +69,7 @@ func waiting_for() -> String:
 func _process(_delta: float) -> void:
 	if net == null:
 		return
-	var hosting := net.mode == "host"
+	var hosting := net.mode == "host" and not net.via_steam   # a Steam session has no address to give
 	if hosting and not _was_host:
 		looked_up = ""
 		_looked = false

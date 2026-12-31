@@ -83,6 +83,11 @@ func _ready() -> void:
 		_notice.text = str(nl["notice"])
 		NetSession.set_launch(nl.merged({"notice": ""}, true))
 	show_page("main")
+	if change_scene:   # not in the smoke test
+		var steam := SteamLink.ensure(get_tree())
+		if steam != null:   # an invite accepted here, or while coming back here
+			steam.invited.connect(_on_steam_invite)
+			_on_steam_invite.call_deferred()
 	# A copy that can update itself (a clone too) looks once when the start screen opens.
 	if change_scene and DisplayServer.get_name() != "headless" and GameUpdate.current_mode() in ["source", "release", "clone"]:
 		updates.check()
@@ -600,6 +605,20 @@ func new_game(world_name: String, one_life := false, cheats := false, days := 0)
 
 func join_game(address: String, port: int, player_name: String, password := "") -> void:
 	_start({"join": {"mode": "join", "address": address, "port": port, "name": player_name, "password": password}})
+
+
+## A Steam invite was accepted on the start screen: join it, with the name and
+## password typed on the Join page if that is the page open.
+func _on_steam_invite() -> void:
+	var steam := SteamLink.current()
+	var invite: Dictionary = steam.take_invite() if steam != null else {}
+	if invite.is_empty():
+		return
+	var nm := _box.find_child("JoinName", true, false) as LineEdit if page == "join" else null
+	var pw := _box.find_child("JoinPassword", true, false) as LineEdit if page == "join" else null
+	var who := nm.text.strip_edges() if nm != null else ""
+	_start({"join": SteamLink.join_launch(invite, who if who != "" else CoopPrefs.last_name(),
+		pw.text.strip_edges() if pw != null else "")})
 
 
 func _play(w: Dictionary, path: String) -> void:

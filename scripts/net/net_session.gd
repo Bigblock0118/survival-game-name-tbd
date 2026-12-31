@@ -1,7 +1,8 @@
 class_name NetSession
 extends Node
 ## Co-op transport for the M6 Stone Age playtest: a listen server over ENet
-## (Godot's high-level multiplayer). The host plays as player 1 and runs the
+## (Godot's high-level multiplayer), or over Steam's relay when a friend is
+## invited through Steam (SteamLink; a session is one or the other). The host plays as player 1 and runs the
 ## only real GameAuthority; clients run a ReplicaAuthority that forwards every
 ## request_* here, and receive the world as deltas from NetSync.
 ##
@@ -30,7 +31,7 @@ signal put_back(pos: Vector3)
 
 const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 3          # 2-4 players with the host
-const PROTOCOL := 13            # 13: where each player looks up or down goes with their position (LookPitch); 12: the host's cheats switch, and a flying joined player put back (_h_put_back); 11: request_map_sign carries the waypoint tick; 10: request_guard (a shield raised; Guard); 9: a long step ahead is told to the other side (_c_busy, _h_busy); 8: hello carries the join password and player key (JoinGuard); 7: request_hold_e (pot bellows pumped by holding E); 6: guarded trade rows; 5: guarded storage transfers; 4: hello carries the build (CoopBuild, question 3025); 3: woodpile row key instead of item ID; 2: shared state changes (question 1604)
+const PROTOCOL := 14            # 14: a message too big for Steam goes in pieces (_h_part); 13: where each player looks up or down goes with their position (LookPitch); 12: the host's cheats switch, and a flying joined player put back (_h_put_back); 11: request_map_sign carries the waypoint tick; 10: request_guard (a shield raised; Guard); 9: a long step ahead is told to the other side (_c_busy, _h_busy); 8: hello carries the join password and player key (JoinGuard); 7: request_hold_e (pot bellows pumped by holding E); 6: guarded trade rows; 5: guarded storage transfers; 4: hello carries the build (CoopBuild, question 3025); 3: woodpile row key instead of item ID; 2: shared state changes (question 1604)
 const TICK_S := 0.1             # reliable deltas, 10 per second
 const FAST_S := 1.0 / 15.0      # positions and animals, 15 per second
 const CLIENT_RATE_SLACK := 0.75   # see GameAuthority._rate_ok
@@ -64,6 +65,14 @@ var _pending := []              # client: [method, args] waiting for an answer, 
 var _joined := false            # client: the host's world has arrived
 var _address := ""
 var net_port := DEFAULT_PORT   # the port hosted on or joined
+## The Steam link when this copy has Steam on (SteamLink), else null.
+var steam: SteamLink
+## This session's link is Steam's: hosting for invited friends, or joined by invite.
+var via_steam := false
+var part_bytes := SteamLink.PART_BYTES   # tests cut it small
+var _parts := PackedByteArray()          # client: pieces of a big message so far (_h_part)
+var _lobby_by := 0                       # client: msec by which the lobby must have answered
+const LOBBY_WAIT_MS := 30000
 ## Host: this computer's addresses on its own network (JoinHelp), read once
 ## when hosting starts, for the Co-op panel.
 var lan_addresses := PackedStringArray()
@@ -100,6 +109,7 @@ func setup(w: VoxelWorld, e: EntityManager, a: GameAuthority, c: GameClock) -> v
 	authority = a
 	clock = c
 	sync = NetSync.new(w, e, a, c)
+	steam = SteamLink.current()
 	_connect_once(a.chat_said, _on_chat_said)
 
 
@@ -131,14 +141,26 @@ func roster() -> Array:
 ## `open_port`: ask the home router to forward the port (RouterPort, on a
 ## thread); its answer comes as a status message and in the Co-op panel.
 ## `password`: joiners must type it too ("" lets anyone join; JoinGuard).
-func host(port := DEFAULT_PORT, host_name := "Host", open_port := false, password := "") -> Error:
+## `through_steam`: friends are invited through Steam instead (no address,
+## port or router), when this copy has Steam on.
+func host(port := DEFAULT_PORT, host_name := "Host", open_port := false, password := "", through_steam := false) -> Error:
 	if online():
 		return ERR_ALREADY_IN_USE
-	var peer := ENetMultiplayerPeer.new()
-	var err := peer.create_server(port, MAX_CLIENTS)
-	if err != OK:
-		_say("Could not host on port %d (error %d)." % [port, err])
-		return err
+	via_steam = through_steam and steam != null
+	var peer: MultiplayerPeer
+	if via_steam:
+		peer = steam.host_peer()
+		if peer == null:
+			via_steam = false
+			_say("Could not host through Steam.")
+			return ERR_CANT_CREATE
+	else:
+		var enet := ENetMultiplayerPeer.new()
+		var err := enet.create_server(port, MAX_CLIENTS)
+		if err != OK:
+			_say("Could not host on port %d (error %d)." % [port, err])
+			return err
+		peer = enet
 	multiplayer.multiplayer_peer = peer
 	_connect_once(multiplayer.peer_connected, _on_peer_connected)
 	_connect_once(multiplayer.peer_disconnected, _on_peer_disconnected)
@@ -151,12 +173,63 @@ func host(port := DEFAULT_PORT, host_name := "Host", open_port := false, passwor
 	NetSync.park_absent(authority, [1])
 	sync.start()
 	net_port = port
+	if via_steam:
+		lan_addresses = PackedStringArray()
+		steam.set_link_wait(LINK_WAIT_MS)
+		_connect_once(steam.lobby_ready, _on_lobby_ready)
+		steam.create_lobby(MAX_CLIENTS + 1)
+		return OK
 	lan_addresses = JoinHelp.lan_addresses()
 	_say(JoinHelp.hosting(port, lan_addresses))
 	if open_port:
 		router.start(port)
 		_say(router.text())
 	return OK
+
+
+func _on_lobby_ready(ok: bool) -> void:
+	if mode != "host" or not via_steam:
+		return
+	_say("Hosting through Steam. Esc → Co-op... → Invite Steam friend." if ok else \
+		"Steam could not open a room for friends: stop hosting and try again.")
+
+
+## Join through an accepted Steam invite: into its lobby first, then the
+## link to its owner (`_on_lobby_entered`).
+func join_steam(lobby: int, p_name := "Player", password := "") -> Error:
+	if online():
+		return ERR_ALREADY_IN_USE
+	if steam == null:
+		var why := "Steam isn't running, so the invite can't be joined."
+		_say(why)
+		left.emit(why)
+		return ERR_UNAVAILABLE
+	via_steam = true
+	mode = "client"
+	player_name = p_name
+	join_password = password
+	(authority as ReplicaAuthority).forward = _forward
+	_lobby_by = Time.get_ticks_msec() + LOBBY_WAIT_MS
+	_connect_once(steam.entered, _on_lobby_entered)
+	_say("Joining through Steam...")
+	steam.join_lobby(lobby)
+	return OK
+
+
+func _on_lobby_entered(ok: bool, host_id: int) -> void:
+	if mode != "client" or not via_steam:
+		return
+	_lobby_by = 0
+	var peer: MultiplayerPeer = steam.client_peer(host_id) if ok else null
+	if peer == null:
+		_drop("That invite no longer works: ask the host to invite you again." if not ok else \
+			"Could not reach the host through Steam.")
+		return
+	steam.set_link_wait(JOIN_WAIT_MS)
+	multiplayer.multiplayer_peer = peer
+	_connect_once(multiplayer.connected_to_server, _on_connected)
+	_connect_once(multiplayer.connection_failed, _on_connection_failed)
+	_connect_once(multiplayer.server_disconnected, _on_server_disconnected)
 
 
 ## An address typed with its port (`203.0.113.5:7777`) joins on that port
@@ -179,6 +252,7 @@ func join(address: String, port := DEFAULT_PORT, p_name := "Player", password :=
 		_say(why)
 		left.emit(why)   # back to the start screen with it, not a loading screen waiting for nothing
 		return err
+	via_steam = false
 	multiplayer.multiplayer_peer = peer
 	_connect_once(multiplayer.connected_to_server, _on_connected)
 	_connect_once(multiplayer.connection_failed, _on_connection_failed)
@@ -205,7 +279,7 @@ static func _connect_once(sig: Signal, c: Callable) -> void:
 
 
 func _on_connection_failed() -> void:
-	_drop(JoinHelp.failed(_address, net_port))
+	_drop("Could not reach the host through Steam: check that they are still hosting." if via_steam else JoinHelp.failed(_address, net_port))
 
 
 func _on_server_disconnected() -> void:
@@ -255,7 +329,17 @@ func stop() -> void:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = null
 	mode = ""
+	_end_steam()
 	_clear_pause()
+
+
+## Out of the Steam lobby, and nothing left of this session's Steam link.
+func _end_steam() -> void:
+	_parts = PackedByteArray()
+	_lobby_by = 0
+	if via_steam and steam != null:
+		steam.leave_lobby()
+	via_steam = false
 
 
 func _drop(reason: String) -> void:
@@ -266,6 +350,7 @@ func _drop(reason: String) -> void:
 	if multiplayer.multiplayer_peer != null:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = null
+	_end_steam()
 	print("[co-op] ", reason)
 	left.emit(reason)
 
@@ -287,6 +372,9 @@ func _exit_tree() -> void:
 ## Send what is due. Called every frame (tests call it directly).
 func poll(delta: float) -> void:
 	if not online():
+		return
+	if _lobby_by > 0 and Time.get_ticks_msec() > _lobby_by:
+		_drop("Steam did not answer the invite: try it again.")
 		return
 	_watch_link(delta)
 	_tick += delta
@@ -313,6 +401,26 @@ func poll(delta: float) -> void:
 		var ra := authority as ReplicaAuthority
 		if authority.players.has(local_pid):
 			_c_move.rpc_id(1, ra.local_pos, ra.local_yaw, ra.local_pitch)
+
+
+## Host: `data` as it goes in the call that carries it. Over Steam, data too
+## big for one message goes ahead in pieces (`_h_part`, in order on the same
+## channel) and the call carries nothing.
+func _in_parts(peer: int, data: PackedByteArray) -> PackedByteArray:
+	if not via_steam or data.size() <= part_bytes:
+		return data
+	for at in range(0, data.size(), part_bytes):
+		_h_part.rpc_id(peer, data.slice(at, at + part_bytes))
+	return PackedByteArray()
+
+
+## Client: what a call carried, or the pieces sent ahead of it.
+func _whole(data: PackedByteArray) -> PackedByteArray:
+	if not data.is_empty():
+		return data
+	var out := _parts
+	_parts = PackedByteArray()
+	return out
 
 
 ## Host: send every joined client what changed near it, and what was kept
@@ -342,7 +450,7 @@ func flush(sweep := true) -> void:
 			pk = shared
 		else:
 			pk = NetSync.pack(mine)
-		_h_delta.rpc_id(peer, pk[0], pk[1])
+		_h_delta.rpc_id(peer, pk[0], _in_parts(peer, pk[1]))
 	FrameTimes.add(CoopBench.FT_SEND, t0)
 
 
@@ -364,17 +472,25 @@ func _on_peer_connected(peer: int) -> void:
 ## client first says where it stands (`_c_move`), the client when the world
 ## is in (`_h_welcome`).
 func _patient(peer: int, joining := false) -> void:
-	var mp := multiplayer.multiplayer_peer as ENetMultiplayerPeer
-	if mp == null:
-		return
-	var pp := mp.get_peer(peer)
-	if pp != null:
-		var ms := link_wait_ms(joining)
-		pp.set_timeout(0, ms, ms)
+	if not via_steam:
+		var mp := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+		if mp == null:
+			return
+		var pp := mp.get_peer(peer)
+		if pp != null:
+			var ms := link_wait_ms(joining)
+			pp.set_timeout(0, ms, ms)
 	if joining:
 		_joining[peer] = 0
 	else:
 		_joining.erase(peer)
+	_steam_wait()
+
+
+## Steam's wait is one value for every link: the long one while any is waiting.
+func _steam_wait() -> void:
+	if via_steam and steam != null:
+		steam.set_link_wait(link_wait_ms(not _joining.is_empty()))
 
 
 ## A joined peer goes back to LINK_WAIT_MS only once it has played SETTLE_MS:
@@ -435,6 +551,7 @@ func _send_now() -> void:
 
 func _on_peer_disconnected(peer: int) -> void:
 	_joining.erase(peer)
+	_steam_wait()
 	_hellos.erase(peer)
 	Arrivals.drop_join(authority, peer)
 	if not _peer_pid.has(peer):
@@ -515,7 +632,7 @@ func _take_hello(peer: int, args: Array, held_done := false) -> void:
 	snap["block_prank"] = BlockPrank.is_on(authority)   # PRANK: remove before release (Kyle, 2026-12-24)
 	var pk := NetSync.pack(snap)
 	sync.resend_whole()   # the newcomer has trails, grass and dams only from the snapshot
-	_h_welcome.rpc_id(peer, pid, pk[0], pk[1])
+	_h_welcome.rpc_id(peer, pid, pk[0], _in_parts(peer, pk[1]))
 	_peer_pid[peer] = pid
 	if world_paused:
 		_h_paused.rpc_id(peer, true, paused_by)
@@ -699,8 +816,11 @@ func host_died(pid: int, cause: String, at: Vector3) -> void:
 		_h_died.rpc_id(peer, cause, at, authority.one_life)
 
 
-## Host: a peer's address, for counting wrong passwords (never printed).
+## Host: a peer's address (its Steam id over Steam), for counting wrong
+## passwords (never printed).
 func _peer_address(peer: int) -> String:
+	if via_steam:
+		return steam.peer_key(multiplayer.multiplayer_peer, peer)
 	var mp := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 	if mp == null:
 		return str(peer)
@@ -740,7 +860,14 @@ func _h_refused(reason: String) -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
+func _h_part(data: PackedByteArray) -> void:
+	_heard_ms[1] = Time.get_ticks_msec()
+	_parts.append_array(data)
+
+
+@rpc("authority", "call_remote", "reliable")
 func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
+	data = _whole(data)
 	var snap = NetSync.unpack(size, data)
 	if typeof(snap) != TYPE_DICTIONARY:
 		_drop("The host's world did not arrive whole.")
@@ -789,7 +916,7 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 func _h_delta(size: int, data: PackedByteArray) -> void:
 	_heard_ms[1] = Time.get_ticks_msec()
 	var t0 := Time.get_ticks_usec()
-	var d = NetSync.unpack(size, data)
+	var d = NetSync.unpack(size, _whole(data))
 	if typeof(d) == TYPE_DICTIONARY:
 		NetSync.apply(d, world, entities, authority, local_pid)
 	FrameTimes.add(CoopBench.FT_APPLIED, t0)
@@ -933,6 +1060,8 @@ func link_report(peer: int) -> String:
 	for f in _frames:
 		worst = maxi(worst, int(f[1]))
 	parts.append("longest frame here in the last %d s: %d ms" % [WORST_KEEP_MS / 1000, worst])
+	if via_steam:
+		parts.append("through Steam")
 	if _link.has(peer):
 		var l: Dictionary = _link[peer]
 		parts.append("round trip %d ms, packet loss %.1f%%" % [int(l["rtt"]), float(l["loss"])])

@@ -20,11 +20,12 @@ const NAME_MAX := 24
 
 static func _values() -> Dictionary:
 	if not Engine.has_meta(META):
-		var d := {"address": "", "upnp": true, "name": ""}
+		var d := {"address": "", "upnp": true, "name": "", "steam": true}
 		var cf := ConfigFile.new()
 		if cf.load(Units.SETTINGS_PATH) == OK:
 			d["address"] = str(cf.get_value(SECTION, "address", ""))
 			d["upnp"] = bool(cf.get_value(SECTION, "upnp", true))
+			d["steam"] = bool(cf.get_value(SECTION, "steam", true))
 			d["name"] = clean_name(str(cf.get_value(SECTION, "name", "")))
 		Engine.set_meta(META, d)
 	return Engine.get_meta(META)
@@ -65,6 +66,17 @@ static func upnp() -> bool:
 
 static func set_upnp(on: bool, persist := true) -> void:
 	_values()["upnp"] = on
+	if persist:
+		_save()
+
+
+## Hosting goes through Steam, where this copy has it (on unless switched off).
+static func steam_host() -> bool:
+	return bool(_values()["steam"])
+
+
+static func set_steam_host(on: bool, persist := true) -> void:
+	_values()["steam"] = on
 	if persist:
 		_save()
 
