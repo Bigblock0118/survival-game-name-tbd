@@ -348,6 +348,7 @@
 				"grindstones",
 				"edge_runner",
 				"lathes",
+				"fulling_mill",
 				"big_water_mill",
 				"moving_things"
 			]
@@ -757,6 +758,7 @@
 		"machines": "The stamp mill, saw mill, mill bellows, trip hammer, threshing drum and rope frame.",
 		"grindstones": "The treadle and powered grindstones that grind worn stone, bronze and iron edges keen.",
 		"edge_runner": "The edge runner mill that crushes oak bark for quick tan liquor, presses oil seeds and mixes fireclay.",
+		"fulling_mill": "The fulling mill that felts woven wool cloth into fulled cloth for warm winter clothes, and where its water comes from.",
 		"lathes": "The foot-driven pole lathe and the powered lathe that turn bowls, hafts, mallets, spindles, shafts and pulleys.",
 		"big_water_mill": "The overshot waterwheel below a dam's spill that drives the machines, and the powered winch for a hoist.",
 		"moving_things": "Hoppers, chutes, the sorting gate, the belt conveyor and the bucket elevator that move things between stores and machines.",

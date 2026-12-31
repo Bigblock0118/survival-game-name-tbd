@@ -162,6 +162,8 @@ static func room_for(a: GameAuthority, r: Dictionary, st: Dictionary) -> int:
 				return 0
 			if kind == EdgeRunners.KIND and EdgeRunners.is_grog(item):
 				return EdgeRunners.grog_room(r)   # into its own side (question 101910)
+			if kind == FullingMills.KIND and FullingMills.refuse(st) != "":
+				return 0   # only cloth woven from wool felts
 			if kind == "trip_hammer" and Bloomery.is_iron(st) and Forge.blown_near(a, r["pos"], float(Forge.cfg()["trip_m"])).is_empty():
 				return 0   # iron only hot from a blown forge beside it (question 99807)
 			var load: Dictionary = r.get("load", {})

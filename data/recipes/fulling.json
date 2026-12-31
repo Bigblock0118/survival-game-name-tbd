@@ -1,0 +1,28 @@
+{
+	"recipes": {
+		"fulling_mill": {"name": "Fulling mill (2 hewn beams, 4 planks, 4 poles, a bronze drive shaft, copper rivets)", "input": "hewn_beam", "output": "fulling_mill", "count": 1, "kind": "steps", "tool": "",
+			"_about": "Block, questions 100807 and 101913, and the card of 2026-12-30 (\"Build it, water only\"): the fulling mill, with bronze (question 101906; Machines kind fulling, FullingMills). Put up piece by piece where it will stand (data/hand_moves/machines.json).",
+			"stages": [
+				{"verb": "Raise four posts on sills and lay the beam the stocks hang from across the back pair", "tool": "carve", "hits": 8, "seconds": 0.8, "uses": {"pole": 4}},
+				{"verb": "Plank the trough with its curved floor and low front wall", "tool": "carve", "hits": 6, "seconds": 0.8, "uses": {"plank": 3}},
+				{"verb": "Hew the two stocks from a beam, with stepped heads, and hang them on their pins", "tool": "hew", "edge": "metal", "hits": 8, "seconds": 1.0, "uses": {"hewn_beam": 1}},
+				{"verb": "Fit the drive shaft with its tappets in bronze bearings", "tool": "", "hits": 4, "seconds": 0.8, "uses": {"bronze_shaft": 1, "copper_rivets": 1}},
+				{"verb": "Peg on the spout the water runs in by", "tool": "carve", "hits": 3, "seconds": 0.8, "uses": {"plank": 1}}],
+			"surfaces": {"wood": 1.0, "stone": 1.0, "ground": 1.0}, "parts": [{"from": "input"}]},
+		"fulled_coat": {"name": "Fulled wool coat (3 fulled cloth, 3 thread, needle or awl)", "input": "fulled_cloth", "output": "fulled_coat", "count": 1, "kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Cut the fulled cloth into a back, two fronts and two sleeves", "tool": "carve", "hits": 4, "seconds": 0.7, "uses": {"fulled_cloth": 2}},
+				{"verb": "Sew the seams with a bone needle or awl; the felted edges need no hem", "tool": "stitch", "hits": 6, "seconds": 1.0, "uses": {"thread": 3}}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0}, "parts": [{"from": "input"}, {"from": "thread"}]},
+		"fulled_hood": {"name": "Fulled wool hood (1 fulled cloth, 2 thread, needle or awl)", "input": "fulled_cloth", "output": "fulled_hood", "count": 1, "kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Cut the hood and its short cape from the fulled cloth", "tool": "carve", "hits": 3, "seconds": 0.7},
+				{"verb": "Sew the crown seam with a bone needle or awl", "tool": "stitch", "hits": 4, "seconds": 1.0, "uses": {"thread": 2}}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0}, "parts": [{"from": "input"}, {"from": "thread"}]},
+		"fulled_mittens": {"name": "Fulled wool mittens (1 fulled cloth, 2 thread, needle or awl)", "input": "fulled_cloth", "output": "fulled_mittens", "count": 1, "kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Cut two mitten shapes from the fulled cloth", "tool": "carve", "hits": 3, "seconds": 0.7},
+				{"verb": "Sew the seams round the thumbs with a bone needle or awl", "tool": "stitch", "hits": 4, "seconds": 1.0, "uses": {"thread": 2}}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0}, "parts": [{"from": "input"}, {"from": "thread"}]}
+	}
+}

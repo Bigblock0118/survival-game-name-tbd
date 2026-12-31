@@ -80,6 +80,11 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 				return ["RMB", "Scoop the oil out of the catch pot", EdgeRunners.refuse_draw(me, st) == ""]
 		if kind == Lathes.KIND:
 			return LatheHints.rmb(me, st, name)
+		if kind == FullingMills.KIND:
+			if FullingMills.pours(st):
+				return ["RMB", "Pour the water into the trough", FullingMills.water(me) < FullingMills.trough_l() - 0.0001]
+			if FullingMills.refuse(st) != "":
+				return ["RMB", "Only cloth woven from wool felts", false]
 		if Machines.accepts(kind, item):
 			return ["RMB", "Put the %s in the %s" % [name, Machines.kind_name(kind).to_lower()], Machines.loaded(me) < int(Machines.cfg(kind).get("hopper", 64))]
 		return ["RMB", Machines.takes_line(kind), false]

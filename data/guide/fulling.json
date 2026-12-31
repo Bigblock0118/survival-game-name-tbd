@@ -1,0 +1,25 @@
+{
+	"_about": "Field guide page for the fulling mill (automation slice 6; Block, questions 100807, 101906 and 101913, and the card of 2026-12-30 \"Build it, water only\"). Keep it in step with FullingMills, data/recipes/fulling.json and data/survival.json machines fulling.",
+	"chapters": [
+		{
+			"id": "land",
+			"entries": [
+				{
+					"id": "fulling_mill",
+					"title": "The fulling mill",
+					"text": [
+						"Woven wool cloth is loose and lets the wind through. Beaten for a long while in water, its fibres mat together into thick, even felted cloth. A fulling mill does the beating: two heavy oak stocks hang from a beam over a trough, and tappets on its drive shaft lift each one in turn and let it fall on the wet cloth.",
+						"[b]Putting one up.[/b] With bronze, put a {item:fulling_mill|fulling mill} ({recipe:fulling_mill}) up piece by piece where it will stand, beside a shaft. Its own level shaft lines up with the drive beside it, and a mill, windmill or treadwheel then works the stocks. It draws no power while it has nothing to work.",
+						"[b]Water.[/b] Set beside a stream, a pond or a channel you dug, its trough fills by itself and never runs dry. Anywhere else, pour water in from a pot, bark bucket or other container with a right click. Each batch splashes some out, and when too little is left for the next it stops and says so.",
+						"[b]Fulling.[/b] Right-click woven cloth whose thread is wool onto it, by hand or from a chute. Cloth of nettle or willow bark won't felt. Every four lengths of woven cloth come out as three of {item:fulled_cloth|fulled wool cloth}, since the cloth shrinks as it felts, and a little better than they went in. Dyed cloth keeps its colour.",
+						"[b]Winter clothes.[/b] Sewn with thread and a needle or awl, fulled cloth makes a {item:fulled_coat|fulled wool coat}, a {item:fulled_hood|hood} and {item:fulled_mittens|mittens}. Fur is a little warmer when dry, but fulled wool keeps most of its warmth when wet and sheds the rain, and it comes from the sheep you keep.",
+						"Press E on it to take out what it made, then what is still waiting in it. Taking it up empties its trough."
+					]
+				}
+			]
+		}
+	],
+	"sources": {
+		"fulled_cloth": "Woven wool cloth felted under a fulling mill's stocks: see {entry:fulling_mill|the fulling mill}."
+	}
+}
