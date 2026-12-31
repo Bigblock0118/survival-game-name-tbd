@@ -47,7 +47,7 @@ static func cfg(section: String) -> Dictionary:
 ## data/fighting.json names only real weapons and loot (GameData).
 static func validate(errors: Array[String]) -> void:
 	var d := data()
-	for s in ["fight", "band", "raids", "bandits", "camps"]:
+	for s in ["fight", "band", "raids", "bandits", "camps", "pace"]:
 		if not d.has(s):
 			errors.append("fighting.json: missing section '%s'" % s)
 	var names: Array = []
@@ -63,9 +63,28 @@ static func validate(errors: Array[String]) -> void:
 		for t in cfg("camps").get(list, []):
 			for gd in (t as Dictionary).get("goods", []):
 				names.append(str((gd as Dictionary).get("item", "")))
+	var weap: Array = []
+	for sc in cfg("pace").get("steps", []):
+		var scd: Dictionary = sc
+		for id in scd.get("made_any", []):
+			names.append(str(id))
+		for w in scd.get("weapons", []):
+			names.append(str(w))
+			weap.append(str(w))
+		for pa in scd.get("armour", []):
+			names.append(str((pa as Array)[0]))
+			if not GameData.item(str((pa as Array)[0])).has("armour"):
+				errors.append("fighting.json: pace armour '%s' stops no blows" % str((pa as Array)[0]))
+		names.append(str(scd.get("camp_store", "storage_basket")))
+		for t in scd.get("camp_goods", []):
+			for gd in (t as Dictionary).get("goods", []):
+				names.append(str((gd as Dictionary).get("item", "")))
 	for n in names:
 		if GameData.item(n).is_empty():
 			errors.append("fighting.json: unknown item '%s'" % n)
+	for w in weap:
+		if Hunting.strike_data(str(w)).get("improvised", false):
+			errors.append("fighting.json: pace weapon '%s' has no strike of its own" % str(w))
 	for w in (cfg("band").get("weapons", {}) as Dictionary).values():
 		if not Thrust.can_strike_line(str(w)) or Hunting.strike_data(str(w)).get("improvised", false):
 			errors.append("fighting.json: '%s' has no strike of its own" % str(w))
@@ -133,6 +152,7 @@ static func on_line(em: EntityManager, eye: Vector3, d: Vector3, stop: float, sl
 static func struck(a: GameAuthority, pid: int, id: int, e: Dictionary, dmg: float, res: Dictionary) -> void:
 	res["hit"] = true
 	settle(a, e)
+	dmg *= 1.0 - BanditPace.armour_share(e)   # a bandit's armour softens your blows (Kyle, 2026-12-29)
 	e["hp"] = hp(e) - dmg
 	var nm := name_of(e)
 	if (int(e.get("foe", -1)) == pid and bool(e.get("yielded", false))) or int(e.get("spared", -1)) == pid:
@@ -173,7 +193,9 @@ static func _alert_group(a: GameAuthority, e: Dictionary, pid: int) -> void:
 
 static func _dies(a: GameAuthority, pid: int, id: int, e: Dictionary, res: Dictionary) -> void:
 	var at := Settlements.pos_at(e, a.clock.hours)
-	var drops: Array = [{"item": weapon_of(e), "count": 1, "q": float(cfg("fight").get("weapon_q", 35.0))}]
+	var drops: Array = [{"item": weapon_of(e), "count": 1, "q": BanditPace.weapon_q(e)}]
+	for arm_id in e.get("armour", []):
+		drops.append({"item": str(arm_id), "count": 1, "q": BanditPace.weapon_q(e)})
 	var own: Array = Bandits.carried(e) if str(e.get("type", "")) == "bandit" else (e.get("taken", []) as Array)
 	for st in own:
 		drops.append((st as Dictionary).duplicate(true))
@@ -377,7 +399,7 @@ static func _try_strike(a: GameAuthority, e: Dictionary, pid: int) -> void:
 	var fc := cfg("fight")
 	var h := a.clock.hours
 	var w := weapon_of(e)
-	var q := float(fc.get("weapon_q", 35.0))
+	var q := BanditPace.weapon_q(e)
 	var swing := Hunting.swing_seconds(w, q) * float(fc.get("swing_mult", 1.8))
 	if h - float(e.get("swing_h", -100.0)) < game_h(swing):
 		return

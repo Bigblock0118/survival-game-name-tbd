@@ -4,7 +4,7 @@ Unanswered questions here are open as issue #1209: answer there.
 
 Raised by weapons, shields and armour (pull request 1084, asked for by Kyle, 2026-12-28; `docs/design/weapons.md`).
 
-108401. **Do bandits and band people carry the new weapons and shields?** Not built: they fight with what pull request 1034 gives them. Options: (a) some bandits carry a war club, a sling or a hide shield, and metal only later in a world (recommended, since the fight is to be tuned again after the weapons); (b) every kind of weapon from the start; (c) no. Open.
+108401. **Do bandits and band people carry the new weapons and shields?** Answered by Kyle, 2026-12-29 ("We want the enemy's to progress at the same speed as you"): bandits carry the new weapons and armour as the player reaches them, never ahead (pull request 1330, `docs/roadmap/bandits.md`). Shields for bandits and new weapons for band people are not built.
 
 108402. **How hard and how fast each weapon strikes.** Built (damage at full quality in stone or copper, seconds for a blow): war club 20 in 1.6, hand axe 10 in 1.0, hafted axe 15 in 1.2, knife 7 in 0.5, dagger 10 in 0.5, sword 18 in 0.75, halberd 34 in 1.8, sling stone 11 with a 2 second draw. An ordinary club was the measure. **As built until a playtest (Block's rule, 2026-12-24).**
 
