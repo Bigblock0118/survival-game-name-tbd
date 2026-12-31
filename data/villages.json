@@ -1,0 +1,43 @@
+{
+  "_doc": "Farming villages (Block, 2026-12-29 and 30; docs/roadmap/settlements-and-trade.md, docs/design/villages.md). They appear once a player first sows a field (question 2260). 'sites': where one can stand (VillageSites; world generation). 'village': when it is built and who lives there (Villages); goods as data/trade.json 'band' goods. Numbers as built until a playtest.",
+  "sites": {
+    "_doc": "At most one per 512 m region (chance); the start region's always tries, first_m from the spawn search centre. radius: half the village's width in blocks. rough_blocks: how far the ground may lie above or below its middle before levelling. from_water_m: the middle stays this far from water. spacing_m: from camps, old sites and ruins.",
+    "chance": 0.5,
+    "first_m": [250, 500],
+    "radius": 15,
+    "rough_blocks": 2,
+    "from_water_m": 24.0,
+    "spacing_m": 70.0,
+    "tries": 400
+  },
+  "village": {
+    "_doc": "build_m: how near a player is when the village is put up (a little each frame). clear_m: no village is built this near a player's camp. spawn_m/despawn_m and max_near: the people drawn near players. share_budget_us: microseconds of building per frame.",
+    "build_m": 180.0,
+    "clear_m": 90.0,
+    "spawn_m": 96.0,
+    "despawn_m": 140.0,
+    "max_near": 9,
+    "build_budget_us": 1500,
+    "people": [8, 10],
+    "wear": {"all": {"shirt": "cloth_tunic", "pants": "cloth_leggings"}, "cold": {"jacket": "cloth_cloak"}},
+    "name_parts": [["Ash", "Barley", "Elder", "Fair", "Green", "Long", "Low", "Oak", "Thorn", "Wheat"], ["field", "ford", "ham", "stead", "ton", "well", "wick", "worth"]],
+    "roles": ["elder", "gatherer", "toolmaker", "farmer", "farmer", "herder", "potter", "weaver"],
+    "goods": [
+      {"item": "emmer_grain", "count": [30, 60]},
+      {"item": "domestic_barley_grain", "count": [30, 60]},
+      {"item": "peas", "count": [15, 30]},
+      {"item": "farm_flax_seed", "count": [8, 20], "chance": 0.7},
+      {"item": "raw_wool", "count": [6, 14]},
+      {"item": "cloth", "count": [2, 6]},
+      {"item": "clay_pot", "count": [2, 6]},
+      {"item": "young_cheese", "count": [3, 8], "seasons": ["spring", "summer", "autumn"]},
+      {"item": "hard_cheese", "count": [3, 6]}
+    ],
+    "crops": ["emmer_grain", "domestic_barley_grain", "peas", "farm_flax_seed"],
+    "crop_h": 2.0,
+    "animal_h": 6.0,
+    "news_m": 1500.0,
+    "goats": 2,
+    "sheep": 3
+  }
+}

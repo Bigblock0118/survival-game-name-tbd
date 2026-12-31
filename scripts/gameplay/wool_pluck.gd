@@ -25,7 +25,7 @@ static func open(e: Dictionary) -> Array:
 
 ## Keep the sheep's "moult" with the season (Husbandry.step). True when it changed.
 static func step(a: GameAuthority, e: Dictionary) -> bool:
-	if Husbandry.wool_cfg(str(e.get("species", ""))).is_empty() or not Husbandry.is_kept(e):
+	if Husbandry.wool_cfg(str(e.get("species", ""))).is_empty() or not Husbandry.is_kept(e) or e.has("village"):
 		return false
 	if Husbandry.wool_ready(a, e):
 		if e.has(MOULT):

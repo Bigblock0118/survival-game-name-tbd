@@ -330,6 +330,7 @@ static func sow(a: GameAuthority, pid: int, addr: String, b: Vector3i, say := tr
 	tend(p, a.clock.hours)
 	_save(a, b, p)
 	var id := a.entities.add(e)
+	Villages.sown(a)   # farming villages may appear from now on (question 2260)
 	var name := str(GameData.plant(species).get("name", species)).to_lower()
 	if say:
 		a.feedback.emit(pid, "You sow %s. %s" % [name, reading(a, b, species)])
@@ -534,6 +535,7 @@ static func harvest(a: GameAuthority, pid: int, id: int, e: Dictionary, quiet :=
 	Weeds.on_gone(p, e, a.clock.hours)
 	tend(p, a.clock.hours)
 	_save(a, b, p)
+	Villages.took(a, pid, e, "crop")   # a village's harvest is theirs
 	a.entities.remove(id)
 	var dom_note := ""
 	if bool(dom["became_domestic"]):

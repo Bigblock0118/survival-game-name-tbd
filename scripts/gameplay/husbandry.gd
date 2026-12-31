@@ -168,6 +168,8 @@ static func grab(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictiona
 ## E on an animal: grab a wild young one, pick up a kept one small enough to
 ## carry (as its live item, keeping its needs), or read a kept one.
 static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	if e.has("village"):
+		return a._fail(pid, "That %s is the village's: leave it be." % Animals.name_of(e).to_lower())
 	if not is_kept(e):
 		if is_young(e):
 			return grab(a, pid, id, e)
@@ -211,7 +213,7 @@ static func wants_feed(a: GameAuthority, item: String, target: Dictionary) -> bo
 	if target.get("kind", "") != "entity":
 		return false
 	var e := a.entities.get_entity(int(target["id"]))
-	return e.get("type", "") == "animal" and is_kept(e) and (Survival.is_food(item) or eats(e["species"]).has(item))
+	return e.get("type", "") == "animal" and is_kept(e) and not e.has("village") and (Survival.is_food(item) or eats(e["species"]).has(item))
 
 
 # --- letting out and feeding ---------------------------------------------------
@@ -394,6 +396,8 @@ static func pen_of(a: GameAuthority, p: Vector3) -> Dictionary:
 ## Step a kept animal's needs to now in whole game hours. Returns true when
 ## it changed (or died, or ran off).
 static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
+	if e.has("village"):
+		return false   # the villagers feed and water their own (Villages)
 	var c := cfg()
 	var h := a.clock.hours - float(e.get("need_h", a.clock.hours))
 	if h < 1.0:
@@ -662,7 +666,7 @@ static func wants_milk(a: GameAuthority, item: String, target: Dictionary) -> bo
 	if target.get("kind", "") != "entity" or not WaterContainers.holds_water(item) or HotStones.is_vessel_item(item):
 		return false
 	var e := a.entities.get_entity(int(target["id"]))
-	return e.get("type", "") == "animal" and is_kept(e) and (milk_cfg().get("l_per_day", {}) as Dictionary).has(str(e.get("species", ""))) \
+	return e.get("type", "") == "animal" and is_kept(e) and not e.has("village") and (milk_cfg().get("l_per_day", {}) as Dictionary).has(str(e.get("species", ""))) \
 		and not is_young(e)
 
 
