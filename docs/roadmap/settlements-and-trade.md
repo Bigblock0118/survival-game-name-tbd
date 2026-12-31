@@ -169,7 +169,8 @@ Built in five pieces, one pull request each, the timber village first:
 1. **The timber village:** first draft on main (pull request 1353); houses, a log wall and gate, fields, a goat and sheep pen, a well, its people and their trade.
    Block said it looks good (2026-12-31).
    Its numbers are questions 135301 to 135306 (`docs/questions/q135300-villages.md`), as built until a playtest.
-2. **The stone village:** not started; new dark stone, cobble paving and iron bar pieces that players can make too, then the buildings, wall, gate, fields, pen and people.
+2. **The stone village:** partly built on branch `claude/project-thread-l9opax`: the art of its new dark stone, cobble paving and iron bar pieces, which players can make too, comes first and is shown to Block.
+   Next: the pieces themselves with recipes and guide pages, then the buildings, wall, gate, fields, pen and people.
 3. **The stone village's mill and smithy:** not started.
 4. **Camps growing into villages:** not started.
 5. **Ox cart traders:** not started.
