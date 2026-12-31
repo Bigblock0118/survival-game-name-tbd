@@ -129,8 +129,7 @@ static func pieces(s: Dictionary) -> Array:
 
 
 ## A timber-framed house five wide and five deep: the door in the middle of its
-## front with a shutter each side, and a thatch roof on rafters, its ridge
-## across.
+## front, and a thatch roof on rafters, its ridge across.
 static func _house(out: Array, s: Dictionary, h: Array, kinds: Dictionary) -> void:
 	var n: Vector2i = h[1]
 	var side := Vector2i(-n.y, n.x)
@@ -144,9 +143,7 @@ static func _house(out: Array, s: Dictionary, h: Array, kinds: Dictionary) -> vo
 				var b := cell(s, q.x, q.y, y)
 				if i == 0 and j == 0:
 					if y == 0:
-						_item(out, "plank_door", b, -back)   # flush with the front
-				elif j == 0 and absi(i) == 1 and y == 1:
-					_item(out, "plank_shutter", b, -back)
+						_item(out, "plank_door", b, -back, "flush")   # in line with the front
 				else:
 					var outward := _way(s, side * signi(i)) if absi(i) == 2 else (back if j == 4 else -back)
 					_item(out, "framed_wall", b, outward)
@@ -167,8 +164,8 @@ static func _house(out: Array, s: Dictionary, h: Array, kinds: Dictionary) -> vo
 
 
 ## The placed piece of `item` at `b`, turned as set down while facing `look`.
-static func _item(out: Array, item: String, b: Vector3i, look: Vector3i) -> void:
-	var parts := Shapes.piece_parts(Shapes.state_for(ItemDefs.places_shape(item), Vector3(look)), b)
+static func _item(out: Array, item: String, b: Vector3i, look: Vector3i, inset := "") -> void:
+	var parts := Shapes.piece_parts(Shapes.state_for(ItemDefs.places_shape(item), Vector3(look), inset), b)
 	for k in parts.size():
 		out.append([parts[k][0], int(parts[k][1]), Quality.make_stack(item) if k == 0 else null])
 
