@@ -108,6 +108,15 @@ static func _requests(t) -> void:
 	var here: Vector3 = t.authority.players[1]["pos"]
 	t.check(RequestCheck.place_ok(w, here) and RequestCheck.place_ok(w, here + Vector3(0, 300, 0)) and not RequestCheck.place_ok(w, Vector3(here.x, 1.0e9, here.z))
 		and not RequestCheck.place_ok(w, Vector3(1.0e7, here.y, here.z)) and not RequestCheck.place_ok(w, Vector3(NAN, 0, 0)), "and a player stands only in the map")
+	# A played world opens on every side of the start (Kyle's friend walked and stood still for Kyle, 2026-12-31).
+	var open := VoxelWorld.new()
+	open.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS)
+	var refused := 0
+	for p: Vector3 in [Vector3(108.5, 94.5, 128.5), Vector3(-143, 109, 144), Vector3(5000, 100, -5000), Vector3(-5000, 100, 5000)]:
+		refused += int(not RequestCheck.place_ok(open, p))
+	t.check(refused == 0 and not RequestCheck.place_ok(open, Vector3(open.size_blocks.x + 100.0, 100, 0)) and not RequestCheck.place_ok(open, Vector3(0, 100, open.min_blocks.z - 100.0)),
+		"on every side of the start of a world that opens both ways (%d refused)" % refused)
+	open.free()
 	var g := w.ground_height_at(here.x, here.z, VoxelWorld.ceiling_y())
 	var t0 := Time.get_ticks_msec()
 	t.check(w.ground_height_at(here.x, here.z, 1.0e12) == g and Time.get_ticks_msec() - t0 < 100, "the ground is looked for from the world's top at most")
