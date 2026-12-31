@@ -105,6 +105,7 @@ static func validate(errors: Array[String]) -> void:
 	BronzeTrade.validate(errors)
 	Smithies.validate(errors)
 	AutumnGathering.validate(errors)
+	Villages.validate(errors)
 	CampLife.validate(errors)
 	var sg: Dictionary = cfg("growth").get("specialist_goods", {})
 	for role in sg:
@@ -466,12 +467,16 @@ static func record_of_person(a: GameAuthority, e: Dictionary) -> Dictionary:
 		return Traders.record_of(a, e)
 	if str(e.get("type", "")) == AutumnGathering.TYPE:
 		return a.settlements.get(AutumnGathering.ID, {})
+	if e.has("village"):
+		return (a.settlements.get("villages", {}) as Dictionary).get(str(e["village"]), {})
 	return bands(a).get(str(e.get("sid", "")), {})
 
 
 ## E on one of a band's people (host): catch the band up and open the trade
 ## window for this player.
 static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	if e.has("village"):
+		return Villages.interact(a, pid, id, e)
 	var rec := record(a, str(e.get("sid", "")))
 	if rec.is_empty():
 		return a._fail(pid, "")
@@ -535,7 +540,8 @@ static func _standing_drop(rec: Dictionary, pid: int, hours: float) -> void:
 ## Whether person `e` will still chase a foe at `foe_pos`: only within
 ## chase_m of their own fire.
 static func may_chase(a: GameAuthority, e: Dictionary, foe_pos: Vector3) -> bool:
-	var s := SettlementSites.site(a.world, str(e.get("sid", "")))
+	var sid := str(e.get("sid", ""))
+	var s := VillageSites.site(a.world, sid) if e.has("village") else SettlementSites.site(a.world, sid)
 	if s.is_empty():
 		return false
 	var f: Vector3 = s["pos"]
@@ -545,7 +551,7 @@ static func may_chase(a: GameAuthority, e: Dictionary, foe_pos: Vector3) -> bool
 ## News of the land goes here too.
 static func says(a: GameAuthority, rec: Dictionary) -> String:
 	var lines := PackedStringArray()
-	for line: String in [Traders.news(a, str(rec["sid"])), Smithies.news(a, str(rec["sid"])), BronzeTrade.wish(rec), WinterSigns.camp_talk(a.clock.hours), AutumnGathering.news(a, str(rec["sid"]))]:
+	for line: String in [Traders.news(a, str(rec["sid"])), Smithies.news(a, str(rec["sid"])), BronzeTrade.wish(rec), WinterSigns.camp_talk(a.clock.hours), AutumnGathering.news(a, str(rec["sid"])), Villages.news(a, str(rec["sid"]))]:
 		if line != "":
 			lines.append(line)
 	return " ".join(lines)
@@ -573,13 +579,17 @@ static func trade(a: GameAuthority, pid: int, id: int, give: Array, take: Array)
 	if p_pos.distance_to(e["pos"]) > float(cfg("people").get("reach_m", 3.5)) + 3.0:
 		return a._fail(pid, "Come closer to trade.")
 	var gathering := str(e.get("type", "")) == AutumnGathering.TYPE
-	var rec := Traders.record(a, str(e.get("tid", ""))) if trader else (AutumnGathering.record(a) if gathering else record(a, str(e.get("sid", ""))))
+	var village := e.has("village")
+	var rec := Traders.record(a, str(e.get("tid", ""))) if trader else (AutumnGathering.record(a) if gathering
+		else (Villages.record(a, str(e["village"])) if village else record(a, str(e.get("sid", "")))))
 	if rec.is_empty():
 		return a._fail(pid, "")
 	if trader:
 		Traders.catch_up(a, rec)
 	elif gathering:
 		AutumnGathering.catch_up(a, rec)
+	elif village:
+		Villages.catch_up(a, rec)
 	else:
 		catch_up(a, rec)
 	TraderAnger.expire(a, rec)
@@ -699,6 +709,7 @@ static func _goodwill_change(a: GameAuthority, rec: Dictionary, pid: int, delta:
 ## of a player come out (their record caught up), bands everyone has left go
 ## in, and each person drawn starts their next walk when the last is done.
 static func step(a: GameAuthority, delta: float) -> void:
+	Villages.build_some(a)   # a village going up, a little each frame
 	var pc := cfg("people")
 	var acc := float(a.get_meta("settle_acc", 0.0)) + delta
 	if acc < float(pc.get("check_s", 1.0)):
@@ -710,8 +721,8 @@ static func step(a: GameAuthority, delta: float) -> void:
 	var despawn_m := float(pc.get("despawn_m", 140.0))
 	var out := {}   # sid -> [person entities]
 	for e in a.entities.typed(TYPE):
-		if e.has("raid") or CampVisits.is_visitor(e):
-			continue   # someone asking at a player's fire (CampVisits), or raiders out at a player's stores: BandRaids and Fighters run them
+		if e.has("raid") or e.has("village") or CampVisits.is_visitor(e):
+			continue   # a villager (Villages), someone asking at a player's fire (CampVisits), or raiders out at a player's stores: BandRaids and Fighters run them
 		var sid := str(e.get("sid", ""))
 		if not out.has(sid):
 			out[sid] = []
@@ -767,6 +778,7 @@ static func step(a: GameAuthority, delta: float) -> void:
 	Traders.step(a)
 	AutumnGathering.step(a)
 	Smithies.settle_first(a)
+	out.merge(Villages.step(a))
 	CampLife.step(a, out)
 	FrameTimes.add(FT_STEP, t0)
 
@@ -1000,6 +1012,9 @@ static func took_piece(a: GameAuthority, pid: int, b: Vector3i, res: Dictionary)
 	var gathering := AutumnGathering.took_piece(a, pid, b, res)
 	if not gathering.is_empty():
 		return gathering
+	var village := Villages.took_piece(a, pid, b, res)
+	if not village.is_empty():
+		return village
 	var s := SettlementSites.nearest(a.world, Vector3(b) + Vector3(0.5, 0, 0.5), 20.0)
 	if s.is_empty():
 		return {}

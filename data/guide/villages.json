@@ -1,0 +1,20 @@
+{
+	"_about": "Field guide page for farming villages (Villages; Block, 2026-12-29 and 30).",
+	"chapters": [
+		{
+			"id": "start",
+			"entries": [
+				{
+					"id": "villages",
+					"title": "Farming villages",
+					"text": [
+						"Once you have sown your first field, you are no longer the only one farming. Villages of timber and thatch stand out in the land, well away from where you started: a log wall with a gate, five houses round a green with a fire and a well, fields, and a pen of goats and sheep.",
+						"[b]How you find one.[/b] A column of smoke rises from its fire, seen from far off, and the {entry:people|camp people} will tell you which way the grain growers live.",
+						"[b]Trade.[/b] Press E by one of them. They hold grain and field peas, seed flax, raw wool, cloth, clay pots and cheese, and they want meat, furs, salt and stone. They share their green and their fire as a {entry:camp_people|camp} does.",
+						"[b]What is theirs.[/b] Their houses, wall, fields and animals belong to them. Taking a building piece, reaping a field or striking a goat is theft, and they remember it. They put missing pieces back once a season."
+					]
+				}
+			]
+		}
+	]
+}
