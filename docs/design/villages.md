@@ -9,6 +9,7 @@ The start region's is 250 to 500 m from where a new game starts.
 Nothing is built by the world.
 Once a player has sown a field (`Farming.sow`, or a save that already has crops), a village is put up the first time a player comes within `build_m` of its place, unless a player has built there or camps within `clear_m`.
 It is built a little each frame (`Villages.build_some`), and from then on it is part of the save like anything a player builds.
+Its buildings are worked out in small groups as the work reaches them, and the fire, beds, fields and animals go in over separate frames, so no one frame stalls.
 
 ## What is in it
 

@@ -11,7 +11,7 @@
     "tries": 400
   },
   "village": {
-    "_doc": "build_m: how near a player is when the village is put up (a little each frame). clear_m: no village is built this near a player's camp. spawn_m/despawn_m and max_near: the people drawn near players. share_budget_us: microseconds of building per frame.",
+    "_doc": "build_m: how near a player is when the village is put up (a little each frame). clear_m: no village is built this near a player's camp. spawn_m/despawn_m and max_near: the people drawn near players. build_budget_us: microseconds of building per frame.",
     "build_m": 180.0,
     "clear_m": 90.0,
     "spawn_m": 96.0,
