@@ -46,9 +46,25 @@ static func ground() -> Array:
 	return out
 
 
+## The (r, f) just outside the levelled ground where trees are felled, so the
+## wall and the gate can be seen.
+static func felled() -> Array:
+	var out: Array = []
+	var far := R + EDGE + 4
+	for f in range(-far, far + 1):
+		for r in range(-far, far + 1):
+			if maxi(absi(r), absi(f)) > R + EDGE:
+				out.append(Vector2i(r, f))
+	return out
+
+
 ## Blocks set in the ground (one below the air): [[block, block name]].
 static func floors(s: Dictionary) -> Array:
 	var out: Array = []
+	for f in range(-R + 1, R):   # the green is trodden bare of tall grass; the pen keeps its grazing
+		for r in range(-R + 1, R):
+			if not PEN.has_point(Vector2i(r, f)):
+				out.append([cell(s, r, f, -1), "trodden_grass"])
 	for h: Array in HOUSES:
 		var n: Vector2i = h[1]
 		var side := Vector2i(-n.y, n.x)
@@ -87,9 +103,9 @@ static func pieces(s: Dictionary) -> Array:
 			for y in 2:
 				_item(out, "wall_log", cell(s, q.x, q.y, y), _way(s, side[1]))
 	for q: Vector2i in [Vector2i(-R, -R), Vector2i(R, -R), Vector2i(-R, R), Vector2i(R, R), Vector2i(-2, R), Vector2i(2, R)]:
-		for y in 3:
+		for y in (2 if absi(q.x) == 2 else 3):
 			out.append([cell(s, q.x, q.y, y), post, Camps._loot(kinds["post"])])
-	for r in range(-1, 2):
+	for r in range(-2, 3):   # the gate's beam, resting on its two posts
 		out.append([cell(s, r, R, 2), BlockRegistry.state_of("beam", {"axis": gate_axis, "level": "low"}),
 			Quality.make_stack("hewn_beam")])
 	for f in range(PEN.position.y, PEN.end.y):
@@ -128,9 +144,9 @@ static func _house(out: Array, s: Dictionary, h: Array, kinds: Dictionary) -> vo
 				var b := cell(s, q.x, q.y, y)
 				if i == 0 and j == 0:
 					if y == 0:
-						_item(out, "plank_door", b, back)
+						_item(out, "plank_door", b, -back)   # flush with the front
 				elif j == 0 and absi(i) == 1 and y == 1:
-					_item(out, "plank_shutter", b, back)
+					_item(out, "plank_shutter", b, -back)
 				else:
 					var outward := _way(s, side * signi(i)) if absi(i) == 2 else (back if j == 4 else -back)
 					_item(out, "framed_wall", b, outward)

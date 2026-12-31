@@ -202,6 +202,8 @@ static func ops(s: Dictionary) -> Array:
 		out.append(["look", VillageLayout.cell(s, q.x, q.y)])
 	for q: Vector2i in ground:
 		out.append(["level", VillageLayout.cell(s, q.x, q.y)])
+	for q: Vector2i in VillageLayout.felled():
+		out.append(["fell", VillageLayout.cell(s, q.x, q.y)])
 	for f: Array in VillageLayout.floors(s):
 		out.append(["floor", f[0], f[1]])
 	for p: Array in VillageLayout.pieces(s):
@@ -251,6 +253,10 @@ static func _do(a: GameAuthority, s: Dictionary, rec: Dictionary, op: Array) -> 
 		"level":
 			rec["started"] = true
 			_level(a, op[1])
+		"fell":
+			var b: Vector3i = op[1]
+			for e in a.entities.within_xz(Vector3(b) + Vector3(0.5, 0.0, 0.5), 0.71, ["tree", "stump"]):
+				a.entities.remove(int(e["id"]))
 		"floor":
 			var b: Vector3i = op[1]
 			w.set_block(b.x, b.y, b.z, BlockRegistry.state_of(str(op[2])))
