@@ -101,9 +101,12 @@ static func _near(p: Vector3, at: Vector3) -> bool:
 
 
 ## Can a joined player be at `pos`: in the map or just off it, not under it.
+## The map runs from min_blocks up to size_blocks, its far edge and not its
+## width (VoxelWorld.set_span): taken as a width, every place east or south of
+## the start was refused and joined players stood still for the others.
 static func place_ok(w: VoxelWorld, pos: Vector3) -> bool:
 	if not pos.is_finite():
 		return false
 	var lo := Vector3(w.min_blocks) - Vector3(EDGE_M, EDGE_M, EDGE_M)
-	var hi := Vector3(w.min_blocks + w.size_blocks) + Vector3(EDGE_M, ABOVE_M, EDGE_M)
+	var hi := Vector3(w.size_blocks) + Vector3(EDGE_M, ABOVE_M, EDGE_M)
 	return pos.x >= lo.x and pos.z >= lo.z and pos.y >= lo.y and pos.x <= hi.x and pos.y <= hi.y and pos.z <= hi.z
