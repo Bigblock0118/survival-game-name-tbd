@@ -206,9 +206,13 @@ static func ops(s: Dictionary) -> Array:
 		out.append(["fell", VillageLayout.cell(s, q.x, q.y)])
 	for f: Array in VillageLayout.floors(s):
 		out.append(["floor", f[0], f[1]])
-	for p: Array in VillageLayout.pieces(s):
-		out.append(["piece", p[0], p[1], p[2]])
-	out.append(["live"])
+	for g in VillageLayout.GROUPS:
+		out.append(["group", g])   # its pieces are made when the work gets there
+	out.append(["hearth"])
+	out.append(["beds"])
+	for r in VillageLayout.FIELD.size.x:
+		out.append(["strip", r])
+	out.append(["herd"])
 	out.reverse()   # taken off the end
 	return out
 
@@ -230,7 +234,12 @@ static func build_some(a: GameAuthority, budget_us := -1) -> void:
 	var t0 := Time.get_ticks_usec()
 	while not todo.is_empty():
 		var op: Array = todo.pop_back()
-		if not _do(a, s, rec, op):
+		if str(op[0]) == "group":
+			var made := VillageLayout.pieces_of(s, int(op[1]), VillageLayout._loot())
+			made.reverse()   # taken off the end
+			for p: Array in made:
+				todo.append(["piece", p[0], p[1], p[2]])
+		elif not _do(a, s, rec, op):
 			rec["refused"] = true   # someone has built here: the village goes elsewhere
 			a.remove_meta(BUILDING)
 			return
@@ -266,8 +275,14 @@ static func _do(a: GameAuthority, s: Dictionary, rec: Dictionary, op: Array) -> 
 				w.set_block(b.x, b.y, b.z, int(op[2]))
 				if op[3] != null:
 					w.set_block_data(b, Shapes.DATA_KEY, (op[3] as Dictionary).duplicate(true), 0.0)
-		"live":
-			_move_in(a, s)
+		"hearth":
+			_light(a, s)
+		"beds":
+			_bed_down(a, s)
+		"strip":
+			_sow_strip(a, s, int(op[1]))
+		"herd":
+			_pen_up(a, s)
 	return true
 
 
@@ -288,23 +303,33 @@ static func _level(a: GameAuthority, b: Vector3i) -> void:
 	w.set_block(b.x, b.y - 1, b.z, BlockRegistry.state_of("grass"))
 
 
-## The well's water, the fire, the beds, the fields and the animals.
-static func _move_in(a: GameAuthority, s: Dictionary) -> void:
-	var w := a.world
+## The well's water and the fire on the green.
+static func _light(a: GameAuthority, s: Dictionary) -> void:
 	var vid := str(s["id"])
 	var well := VillageLayout.well(s)
-	w.set_block(well.x, well.y, well.z, VoxelDefs.WATER)
+	a.world.set_block(well.x, well.y, well.z, VoxelDefs.WATER)
 	var fire_e := Fires.make_fire(s["pos"])
 	fire_e["ash"] = 0.3
 	fire_e["band"] = vid   # sat by and kept burning like a band's
 	fire_e["village"] = vid
 	a.entities.add(fire_e)
+
+
+static func _bed_down(a: GameAuthority, s: Dictionary) -> void:
 	var bed := str(((Camps.cfg().get("lean_to_pieces", {}) as Dictionary).get("bed", {}) as Dictionary).get("item", "leaf_litter"))
 	for bd: Array in VillageLayout.beds(s):
-		Shapes.stamp_generated(w, bd[0], bed, Vector3(bd[1]), [])
+		Shapes.stamp_generated(a.world, bd[0], bed, Vector3(bd[1]), [])
+
+
+## One strip of the fields, each strip a crop.
+static func _sow_strip(a: GameAuthority, s: Dictionary, strip: int) -> void:
 	var crops: Array = cfg().get("crops", [])
 	for plot: Array in VillageLayout.plots(s):
-		_sow(a, plot[0], str(crops[int(plot[1]) % crops.size()]), vid)
+		if int(plot[1]) == strip:
+			_sow(a, plot[0], str(crops[strip % crops.size()]), str(s["id"]))
+
+
+static func _pen_up(a: GameAuthority, s: Dictionary) -> void:
 	var i := 0
 	for species in ["goat", "sheep"]:
 		for n in int(cfg().get("goats" if species == "goat" else "sheep", 2)):
@@ -312,7 +337,7 @@ static func _move_in(a: GameAuthority, s: Dictionary) -> void:
 			var e := Animals.make(species, p)
 			e["kept"] = true   # penned, and never a wild animal to hunt for stocks
 			e["owner"] = 0
-			e["village"] = vid
+			e["village"] = str(s["id"])
 			e["fed"] = 1.0
 			e["health"] = 100.0
 			e["need_h"] = a.clock.hours

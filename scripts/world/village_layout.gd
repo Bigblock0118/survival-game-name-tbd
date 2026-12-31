@@ -82,32 +82,68 @@ static func well(s: Dictionary) -> Vector3i:
 	return cell(s, WELL.x, WELL.y, -1)
 
 
-## The buildings, wall and pen as [[block, state, what taking it gives or null]],
-## lower pieces before what rests on them.
+## The buildings, wall and pen are made in groups, small enough that building the
+## village makes one in a frame: the houses, the wall's four sides, the posts
+## with the gate's beam, then the pen and the well.
+const GROUPS := 11
+
+
+## All of them, as [[block, state, what taking it gives or null]], lower pieces
+## before what rests on them. The last village asked for is kept: taking down a
+## block beside one looks through it (don't change what is returned).
+static var _kept: Array = []
+static var _kept_of: Array = []
+
+
 static func pieces(s: Dictionary) -> Array:
+	var key := [s["pos"], s["fwd"]]
+	if _kept_of != key:
+		var out: Array = []
+		var loot := _loot()
+		for g in GROUPS:
+			out.append_array(pieces_of(s, g, loot))
+		_kept = out
+		_kept_of = key
+	return _kept
+
+
+## Group `g` (0 to GROUPS - 1) of them; `loot` is _loot().
+static func pieces_of(s: Dictionary, g: int, loot: Dictionary) -> Array:
 	var out: Array = []
-	var kinds: Dictionary = Camps.cfg().get("lean_to_pieces", {})
-	for h: Array in HOUSES:
-		_house(out, s, h, kinds)
+	if g < HOUSES.size():
+		_house(out, s, HOUSES[g], loot)
+	elif g < HOUSES.size() + 4:
+		_wall(out, s, g - HOUSES.size(), loot)
+	elif g == HOUSES.size() + 4:
+		_posts(out, s, loot)
+	else:
+		_pen(out, s, loot)
+	return out
+
+
+## One side of the log wall, two high: back, front (with the gate), left, right.
+static func _wall(out: Array, s: Dictionary, i: int, loot: Dictionary) -> void:
+	var outward: Vector2i = [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)][i]
+	for k in range(-R + 1, R):   # posts stand at the corners
+		if outward == Vector2i(0, 1) and absi(k) <= 2:
+			continue   # the gate, and a post either side of it
+		var q := Vector2i(k, outward.y * R) if outward.x == 0 else Vector2i(outward.x * R, k)
+		for y in 2:
+			_item(out, loot, "wall_log", cell(s, q.x, q.y, y), _way(s, outward))
+
+
+static func _posts(out: Array, s: Dictionary, loot: Dictionary) -> void:
 	var post := BlockRegistry.state_of("post")
 	var gate_axis := "x" if _way(s, Vector2i(1, 0)).x != 0 else "z"
-	for k in range(-R, R + 1):
-		for side: Array in [[Vector2i(k, -R), Vector2i(0, -1)], [Vector2i(k, R), Vector2i(0, 1)],
-				[Vector2i(-R, k), Vector2i(-1, 0)], [Vector2i(R, k), Vector2i(1, 0)]]:
-			var q: Vector2i = side[0]
-			var gate: bool = side[1] == Vector2i(0, 1)
-			if gate and absi(k) <= 1:
-				continue
-			if absi(k) == R or (gate and absi(k) == 2):
-				continue   # posts stand at the corners and either side of the gate
-			for y in 2:
-				_item(out, "wall_log", cell(s, q.x, q.y, y), _way(s, side[1]))
 	for q: Vector2i in [Vector2i(-R, -R), Vector2i(R, -R), Vector2i(-R, R), Vector2i(R, R), Vector2i(-2, R), Vector2i(2, R)]:
 		for y in (2 if absi(q.x) == 2 else 3):
-			out.append([cell(s, q.x, q.y, y), post, Camps._loot(kinds["post"])])
+			out.append([cell(s, q.x, q.y, y), post, loot["post"]])
 	for r in range(-2, 3):   # the gate's beam, resting on its two posts
 		out.append([cell(s, r, R, 2), BlockRegistry.state_of("beam", {"axis": gate_axis, "level": "low"}),
-			Quality.make_stack("hewn_beam")])
+			loot["hewn_beam"]])
+
+
+static func _pen(out: Array, s: Dictionary, loot: Dictionary) -> void:
 	for f in range(PEN.position.y, PEN.end.y):
 		for r in range(PEN.position.x, PEN.end.x):
 			var edge := Vector2i.ZERO
@@ -120,17 +156,16 @@ static func pieces(s: Dictionary) -> Array:
 			elif r == PEN.end.x - 1:
 				edge = Vector2i(1, 0)
 			if edge != Vector2i.ZERO:
-				_item(out, "pen_hurdle", cell(s, r, f), _way(s, edge))
+				_item(out, loot, "pen_hurdle", cell(s, r, f), _way(s, edge))
 	for f in range(-1, 2):   # a paved rim round the well
 		for r in range(-1, 2):
 			if r != 0 or f != 0:
-				out.append([cell(s, WELL.x + r, WELL.y + f), BlockRegistry.state_of("shale_paving"), Quality.make_stack("shale_slab")])
-	return out
+				out.append([cell(s, WELL.x + r, WELL.y + f), BlockRegistry.state_of("shale_paving"), loot["shale_slab"]])
 
 
 ## A timber-framed house five wide and five deep: the door in the middle of its
 ## front, and a thatch roof on rafters, its ridge across.
-static func _house(out: Array, s: Dictionary, h: Array, kinds: Dictionary) -> void:
+static func _house(out: Array, s: Dictionary, h: Array, loot: Dictionary) -> void:
 	var n: Vector2i = h[1]
 	var side := Vector2i(-n.y, n.x)
 	var back := _way(s, n)
@@ -143,13 +178,13 @@ static func _house(out: Array, s: Dictionary, h: Array, kinds: Dictionary) -> vo
 				var b := cell(s, q.x, q.y, y)
 				if i == 0 and j == 0:
 					if y == 0:
-						_item(out, "plank_door", b, -back, "flush")   # in line with the front
+						_item(out, loot, "plank_door", b, -back, "flush")   # in line with the front
 				else:
 					var outward := _way(s, side * signi(i)) if absi(i) == 2 else (back if j == 4 else -back)
-					_item(out, "framed_wall", b, outward)
+					_item(out, loot, "framed_wall", b, outward)
 	for i in [-2, 2]:   # the gable ends, under the ridge
 		var q: Vector2i = h[0] + side * i + n * 2
-		_item(out, "framed_wall", cell(s, q.x, q.y, 2), _way(s, side * signi(i)))
+		_item(out, loot, "framed_wall", cell(s, q.x, q.y, 2), _way(s, side * signi(i)))
 	var axis := "x" if _way(s, side).x != 0 else "z"
 	var front_up := Beams._facing_of(Vector3(back))
 	var back_up := Beams._facing_of(-Vector3(back))
@@ -158,16 +193,28 @@ static func _house(out: Array, s: Dictionary, h: Array, kinds: Dictionary) -> vo
 		for row: Array in [[0, "low", front_up], [1, "high", front_up], [3, "high", back_up], [4, "low", back_up]]:
 			var q: Vector2i = h[0] + side * i + n * int(row[0])
 			out.append([cell(s, q.x, q.y, 2), BlockRegistry.state_of("thatch_roof",
-				{"facing": row[2], "pitch": "1_2", "part": row[1], "frame": frame, "corner": "none"}), Camps._loot(kinds["roof"])])
+				{"facing": row[2], "pitch": "1_2", "part": row[1], "frame": frame, "corner": "none"}), loot["roof"]])
 		var m: Vector2i = h[0] + side * i + n * 2
-		out.append([cell(s, m.x, m.y, 3), BlockRegistry.state_of("thatch_cap", {"axis": axis, "level": "low"}), Camps._loot(kinds["roof"])])
+		out.append([cell(s, m.x, m.y, 3), BlockRegistry.state_of("thatch_cap", {"axis": axis, "level": "low"}), loot["roof"]])
+
+
+## What taking each kind of piece gives, made once and shared by every piece of
+## that kind (copied when set), with the shape each item is placed as. Both are
+## slow to look up: once a piece, they cost 0.1 s for the whole village.
+static func _loot() -> Dictionary:
+	var kinds: Dictionary = Camps.cfg().get("lean_to_pieces", {})
+	var out := {"post": Camps._loot(kinds["post"]), "roof": Camps._loot(kinds["roof"])}
+	for item in ["wall_log", "framed_wall", "plank_door", "pen_hurdle", "hewn_beam", "shale_slab"]:
+		out[item] = Quality.make_stack(item)
+		out["shape:" + item] = ItemDefs.places_shape(item)
+	return out
 
 
 ## The placed piece of `item` at `b`, turned as set down while facing `look`.
-static func _item(out: Array, item: String, b: Vector3i, look: Vector3i, inset := "") -> void:
-	var parts := Shapes.piece_parts(Shapes.state_for(ItemDefs.places_shape(item), Vector3(look), inset), b)
+static func _item(out: Array, loot: Dictionary, item: String, b: Vector3i, look: Vector3i, inset := "") -> void:
+	var parts := Shapes.piece_parts(Shapes.state_for(loot["shape:" + item], Vector3(look), inset), b)
 	for k in parts.size():
-		out.append([parts[k][0], int(parts[k][1]), Quality.make_stack(item) if k == 0 else null])
+		out.append([parts[k][0], int(parts[k][1]), loot[item] if k == 0 else null])
 
 
 ## Each house's bed: [foot block, the way it lies].
