@@ -32,9 +32,15 @@ static func seat_fire(e: Dictionary) -> bool:
 		and not Boiling.has_pot(e) and FireHardening.list(e).is_empty() and Smelting.crucible_of(e).is_empty() and (e.get("stones", []) as Array).is_empty()
 
 
+## The record of the camp or village `sid`, or {}.
+static func rec_of(a: GameAuthority, sid: String) -> Dictionary:
+	var rec: Dictionary = Settlements.bands(a).get(sid, {})
+	return rec if not rec.is_empty() else (a.settlements.get("villages", {}) as Dictionary).get(sid, {})
+
+
 ## Why player `pid` can't sit down by camp fire `e`, or "".
 static func sit_refusal(a: GameAuthority, pid: int, e: Dictionary) -> String:
-	var rec: Dictionary = Settlements.bands(a).get(str(e.get("band", "")), {})
+	var rec: Dictionary = rec_of(a, str(e.get("band", "")))
 	if rec.is_empty() or SettlementGrowth.is_abandoned(rec):
 		return "Nobody camps here."
 	if TraderAnger.is_angry(rec, pid):
@@ -78,7 +84,7 @@ static func step(a: GameAuthority) -> void:
 		if not p.has(SEAT):
 			continue
 		var seat: Dictionary = p[SEAT]
-		var rec: Dictionary = Settlements.bands(a).get(str(seat["sid"]), {})
+		var rec: Dictionary = rec_of(a, str(seat["sid"]))
 		if (p["pos"] as Vector3).distance_to(seat["at"]) > float(cfg().get("seat_m", 0.9)) or a._asleep(int(pid)) or OneLife.is_out(a, int(pid)) \
 				or not CampLife.likes(rec, int(pid), float(cfg().get("glad_h", 4.0))):
 			p.erase(SEAT)

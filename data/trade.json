@@ -128,6 +128,8 @@
   },
   "_items_doc": "What things are worth to the people: [kind, hours of work to get or make one, roughly]. Quality scales it (quality_mult at quality 0 and 100).",
   "items": {
+    "raw_wool": ["cloth", 1.5],
+    "farm_flax_seed": ["food", 0.4],
     "fish_raw": ["food", 0.4], "fish_cooked": ["food", 0.5], "fish_dried": ["food", 1.0], "fish_smoked": ["food", 1.2],
     "meat_raw": ["food", 0.5], "meat_cooked": ["food", 0.6], "meat_dried": ["food", 1.2], "meat_smoked": ["food", 1.4],
     "raspberries": ["food", 0.2], "blackberries": ["food", 0.2], "berries_dried": ["food", 0.4],

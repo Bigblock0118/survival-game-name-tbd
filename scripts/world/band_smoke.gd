@@ -51,12 +51,12 @@ static func cfg() -> Dictionary:
 ## The band camps that show a column from `at`: [{"id", "pos", "near"}],
 ## nearest first, at most max_shown, each within show_m; "near" is true
 ## within hide_near_m (the column stops puffing there).
-static func columns_for(world: VoxelWorld, at: Vector3) -> Array:
+static func columns_for(world: VoxelWorld, at: Vector3, villages: Array = []) -> Array:
 	var c := cfg()
 	var show := float(c.get("show_m", 640.0))
 	var hide := float(c.get("hide_near_m", 70.0))
 	var found: Array = []
-	for s in SettlementSites.sites_of(world):
+	for s in SettlementSites.sites_of(world) + villages:
 		var p: Vector3 = s["pos"]
 		var d := Vector2(p.x - at.x, p.z - at.z).length()
 		if d <= show:
@@ -71,7 +71,7 @@ func _process(delta: float) -> void:
 		return
 	_timer = CHECK_EVERY_S
 	var want := {}
-	for col in columns_for(authority.world, WorldOrigin.world_of(focus_node)):
+	for col in columns_for(authority.world, WorldOrigin.world_of(focus_node), Villages.smoke_sites(authority.world, authority.settlements)):
 		want[str(col["id"])] = col
 	for id in _cols.keys():
 		if not want.has(id):

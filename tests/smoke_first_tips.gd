@@ -53,7 +53,7 @@ static func _triggers(t) -> void:
 			if not STATUS.has(str(name)):
 				bad.append("%s: %s" % [id, name])
 		for kind in when.get("aim", []):
-			if not ["water", "voxel", "entity", "channel", "frost", "raided", "milkable", "moulting", "camp_work", "camp_fire", "camp_visitor"].has(str(kind)):
+			if not ["water", "voxel", "entity", "channel", "frost", "raided", "milkable", "moulting", "camp_work", "camp_fire", "camp_visitor", "village"].has(str(kind)):
 				bad.append("%s: %s" % [id, kind])
 	t.check(bad.is_empty(), "tip triggers name entity types, badges and targets the game has (%s)" % str(bad))
 

@@ -81,6 +81,8 @@ static func tip_of(a: GameAuthority, pid: int, target: Dictionary) -> String:
 	var e := a.entities.get_entity(int(target.get("id", -1))) if target.get("kind", "") == "entity" else {}
 	if e.is_empty():
 		return ""
+	if e.has("village") and str(e.get("type", "")) == Settlements.TYPE:
+		return "village"
 	if CampVisits.is_visitor(e):
 		return "camp_visitor"
 	if str(e.get("type", "")) == Settlements.TYPE and CampLessons.job_of(e, a.clock.hours) != "":

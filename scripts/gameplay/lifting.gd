@@ -182,7 +182,7 @@ static func set_down(a: GameAuthority, pid: int, target: Dictionary) -> Dictiona
 		var e := a.entities.get_entity(int(target.get("id", -1)))
 		if Haulers.is_hauler(e):
 			return load_onto(a, pid, e)
-		if str(e.get("type", "")) == "animal" and Husbandry.is_kept(e):
+		if str(e.get("type", "")) == "animal" and Husbandry.is_kept(e) and not e.has("village"):
 			return Packs.load_onto(a, pid, e)   # onto a pack saddle
 		return a._fail(pid, "Set it down on the ground, or onto a sled, sledge, boat or pack saddle.")
 	var why := Storage.placement_refusal(a, pid, str(h["item"]["item"]), target)

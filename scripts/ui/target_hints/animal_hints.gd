@@ -6,7 +6,9 @@ extends RefCounted
 static func animal(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var tool := c.tool
 	b.title = Animals.describe(c.authority, e)
-	if Husbandry.is_kept(e):
+	if e.has("village"):
+		b.info = "The village's: leave it be"
+	elif Husbandry.is_kept(e):
 		b.title = Husbandry.name_of(e)
 		b.info = Husbandry.describe(e, c.pid)
 		var mood := HerdCalm.words(c.authority, e)
