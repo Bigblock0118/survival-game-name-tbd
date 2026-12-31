@@ -153,13 +153,34 @@ Left for later steps (each with its age, as before):
 - Growing and shrinking with supply (question 2269), founding a settlement (question 2261), gestures or speech beside the bar (question 2267).
 - Their own art: tents and drying racks at the camp; people use the player body and camp lean-tos for now.
 
+## Villages and cart traders
+
+Asked for by Block (2026-12-29): more established villages once machines have come, possibly with travelling traders and carts.
+Block OK'd a short spec for it (2026-12-30) after answering its questions:
+
+- **Two kinds of village (decided by Block, 2026-12-30):** a timber farming village that arrives in the farming age, and larger stone villages that arrive in the iron age.
+- **The stone village's look (decided by Block, 2026-12-30):** a medieval village of dark stone, with stone walls, iron bars and cobbled streets.
+- **What a stone village has (decided by Block, 2026-12-30):** a mill, a forge and a wall, besides houses, fields and pens.
+- **Where villages come from (decided by Block, 2026-12-30):** new ones are found, and a well-fed camp can also become one.
+- **The carts (decided by Block, 2026-12-30):** ox carts carry bulk materials, far goods, and finished iron goods, nails, rivets and machine parts too.
+
+Built in five pieces, one pull request each, the timber village first:
+
+1. **The timber village:** partly built on branch `claude/project-thread-l9opax`; houses, a log wall and gate, fields, a goat and sheep pen, a well, its people and their trade.
+2. **The stone village:** not started; new dark stone, cobble paving and iron bar pieces that players can make too, then the buildings, wall, gate, fields, pen and people.
+3. **The stone village's mill and smithy:** not started.
+4. **Camps growing into villages:** not started.
+5. **Ox cart traders:** not started.
+
+Left out for now: coins, founding your own village, attacks on villages, and roads.
+
 ## Proposed build order (when: decided by Block, question 2268, then 2026-12-23; the steps themselves are a proposal)
 
 Step 1 is being built now as a test version (Block, 2026-12-23; see "Test version"); each later step comes with its age.
 
 1. **Bands and barter** (test version first draft on main, pull request 580; Block's answers to its questions first draft on main, pull request 592): a Stone Age band camp or two per region, people drawn near players with routines, barter in a trade window, needs and goodwill, catch-up by season, save and co-op.
 2. **Learning:** techniques taught by bands, joined with the journal and the old work sites.
-3. **Farming villages:** longhouses, fields and pens stamped by world generation, grain and seed in trade, growth and decline.
+3. **Farming villages:** see "Villages and cart traders" above: timber houses, fields and pens, grain and seed in trade; growth and decline later.
 4. **Traders and smiths:** a trader walking a route between settlements, metal in trade, tool mending.
    Started for the copper age (asked for by Block, 2026-12-28); its plan is [walking traders and the copper village smith](traders-and-smiths.md).
 5. **Later ages:** towns, standard goods as money, roads; founding a settlement.
