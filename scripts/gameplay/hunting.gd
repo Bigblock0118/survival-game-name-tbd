@@ -100,6 +100,7 @@ static func _hit(a: GameAuthority, pid: int, id: int, e: Dictionary, dmg: float,
 	var nm := Animals.name_of(e).to_lower()
 	res["hit"] = true
 	res["target"] = id
+	Villages.took(a, pid, e, "animal")   # striking a village's animal is theft
 	if Animals.hurt(a, e, dmg, pid):
 		var c := Butchery.make(e)
 		a.entities.remove(id)

@@ -619,6 +619,7 @@ func run(threaded: bool, all_regions := true) -> void:
 	GreatCavern.reset(world)
 	world.set_meta(SettlementSites.META, [])
 	world.set_meta(SettlementSites.LEAN_META, [])
+	world.set_meta(VillageSites.META, [])
 	_reset_network()
 	_place_noises = _noises()
 	_stats = {"terrain_ms": 0.0, "features_ms": (Time.get_ticks_usec() - t0) / 1000.0}
@@ -988,6 +989,7 @@ func _finish_job() -> Array:
 		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
 		if by_col.has(cc):
 			(by_col[cc] as Array).append(e)
+	VillageSites.place_region(self, r)   # where a farming village can stand, once farming begins (Villages)
 	var out: Array = []
 	var base := world.generated_entities.size()
 	for cc in order:

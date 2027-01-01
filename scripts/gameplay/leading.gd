@@ -78,7 +78,7 @@ static func wants(a: GameAuthority, item: String, target: Dictionary) -> bool:
 	if not is_gear(item) or target.get("kind", "") != "entity":
 		return false
 	var e := a.entities.get_entity(int(target["id"]))
-	return str(e.get("type", "")) == "animal" and Husbandry.is_kept(e)
+	return str(e.get("type", "")) == "animal" and Husbandry.is_kept(e) and not e.has("village")
 
 
 ## Why `item` can't go on this animal, or "".

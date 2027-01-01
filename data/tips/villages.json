@@ -1,0 +1,10 @@
+{
+	"_about": "First-time tip for farming villages (FirstTips; form in data/tips.json). What brings it up is CampLife.tip_of.",
+	"tips": {
+		"village": {
+			"page": "villages",
+			"when": {"aim": ["village"]},
+			"text": "A farming village: press E by one of them to trade. Their houses, fields and animals are theirs."
+		}
+	}
+}
