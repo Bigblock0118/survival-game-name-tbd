@@ -158,7 +158,7 @@
 	},
 	"_forge_about": "The smith's forge hearth (Forge; asked for by Block, 2026-12-27; questions 99801 to 99807). Built on a cold fire pit (question 99801 (b)): courses of a stone_items or brick_items block, one block a course, all of one kind, then the tuyere_item set through its side, then the hood of hood_blocks blocks of the same kind; the pit stays the fire, raised to the hearth's top. Iron's hot stages need a forge hearth within work_m of the workpiece, burning with a blower going (question 99802 (a)). Taken down cold, every block and the tuyere come back. First draft numbers.",
 	"forge": {
-		"stone_items": ["stone_block"], "brick_items": ["brick_block"], "courses": 3, "tuyere_item": "tuyere", "hood_blocks": 2,
+		"stone_items": ["stone_block", "dark_stone_block"], "brick_items": ["brick_block"], "courses": 3, "tuyere_item": "tuyere", "hood_blocks": 2,
 		"work_m": 2.2, "trip_m": 2.2, "clear_m": 0.5, "clear_h": 2.6
 	},
 	"_iron_gate_about": "Iron needs bronze first (IronGate; Block, on cards, 2026-12-28, question 107101). ores: the blocks (and their half blocks) that break only under a pick whose head is one of metals; The bloom recipes name the same metals in their stages' tool_metals.",

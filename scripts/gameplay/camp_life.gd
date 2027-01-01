@@ -82,7 +82,7 @@ static func tip_of(a: GameAuthority, pid: int, target: Dictionary) -> String:
 	if e.is_empty():
 		return ""
 	if e.has("village") and str(e.get("type", "")) == Settlements.TYPE:
-		return "village"
+		return "stone_village" if VillageSites.kind_of(str(e["village"])) == "stone" else "village"
 	if CampVisits.is_visitor(e):
 		return "camp_visitor"
 	if str(e.get("type", "")) == Settlements.TYPE and CampLessons.job_of(e, a.clock.hours) != "":

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cye7f1n6dadek"
+path="res://.godot/imported/wrought_iron.png-e6d6c96452ccd43a7739bfbc1efe44dd.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/wrought_iron.png"
+dest_files=["res://.godot/imported/wrought_iron.png-e6d6c96452ccd43a7739bfbc1efe44dd.image"]
+
+[params]
+

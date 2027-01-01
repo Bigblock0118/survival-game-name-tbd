@@ -181,7 +181,8 @@
       "cave_camp": "Came upon an old camp in a cave",
       "carving": "Copied a rock drawing: %s",
       "first_winter": "I lived through my first winter",
-      "village": "Found a farming village"
+      "village": "Found a farming village",
+      "stone_village": "Found a village of dark stone"
     },
     "drawings": "Rock drawings copied"
   },
@@ -223,6 +224,7 @@
           {"id": "dry_stone", "takes": "Any loose rubble, fitted by hand"},
           {"id": "mud_brick_block"},
           {"id": "cob"},
+          {"id": "dark_stone_block", "takes": "Basalt or slate rubble ×8"},
           {"id": "brick_block"},
           {"id": "lime_plaster"},
           {"id": "limewash"}]},
@@ -234,6 +236,7 @@
           {"id": "chimney", "takes": "Stones of one rock and clay"}]},
         {"name": "Floors and stairs", "parts": [
           {"id": "plank_floor"},
+          {"id": "cobble_paving", "takes": "Basalt or slate rubble ×8 and gravel ×2, for four"},
           {"id": "woven_mat"},
           {"id": "slate_slab", "takes": "Quarried from slate"},
           {"id": "wooden_stairs"},
@@ -244,7 +247,8 @@
           {"id": "plank_door"},
           {"id": "plank_shutter"},
           {"id": "drive_fence"},
-          {"id": "pen_hurdle"}]},
+          {"id": "pen_hurdle"},
+          {"id": "iron_bars", "takes": "Iron bar ×3, forged at the anvil"}]},
         {"name": "Posts, beams and rafters", "parts": [
           {"id": "pole_upright"},
           {"id": "wooden_post"},

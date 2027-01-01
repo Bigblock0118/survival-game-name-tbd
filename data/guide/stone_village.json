@@ -1,0 +1,36 @@
+{
+	"_about": "Field guide pages for the iron age stone villages (StoneVillages), and for dark stone, cobble paving and iron bars (Block, 2026-12-30). Keep it in step with data/items/stone_village.json and data/recipes/stone_village.json.",
+	"chapters": [
+		{
+			"id": "start",
+			"entries": [
+				{
+					"id": "stone_villages",
+					"title": "Stone villages",
+					"text": [
+						"Once you have pulled your first bloom of iron and run a machine on power, word of it travels. Far out, well past the land round your start, stand villages of dark stone: a high wall with battlements and four towers, a barred gate, and slate-roofed houses and a great hall round a cobbled square.",
+						"[b]How you find one.[/b] Look for a tall column of dark smoke, seen much farther off than a camp's. The {entry:people|camp people} will tell you which way it lies. It is a long walk, so pack food and water.",
+						"[b]The gate.[/b] Its iron bars come down at night and go up in the morning. They open at night too for someone they don't mind who walks up to them, but for someone they are angry with the gate shuts even by day.",
+						"[b]Trade.[/b] Press E by one of them. They hold grain and flour, cheese, salt, cloth, leather and charcoal, bars of wrought iron, and {entry:dark_stone|dark stone, cobbles and iron bars} by the cartload.",
+						"[b]What is theirs.[/b] As in a {entry:villages|farming village}, taking a piece of their walls, reaping their field or striking their animals is theft, and they remember it. They put missing pieces back once a season."
+					]
+				}
+			]
+		},
+		{
+			"id": "building_chapter",
+			"entries": [
+				{
+					"id": "dark_stone",
+					"title": "Dark stone, cobbles and iron bars",
+					"text": [
+						"The pieces of an iron age stone village, and you can build with them as well.",
+						"[b]Dark stone block.[/b] Eight stones of {item:basalt_rubble|basalt} or {item:slate_rubble|slate}, squared with a hammerstone and laid dry in four courses, make a {recipe:dark_stone_block}. It stands, seals and holds warmth exactly like the paler {item:stone_block|cut-stone block}, and builds a forge hearth as well. Leave every other block out along the top of a wall for battlements.",
+						"[b]Cobble paving.[/b] Eight stones with their corners knocked off, bedded in gravel, make four pieces of {recipe:cobble_paving}. Lay it on firm ground for a street or a yard: an ox cart rolls well on it, and a fire laid on it is a hearth.",
+						"[b]Iron bars.[/b] Three iron bars from the bloomery, drawn out and punched at the anvil beside a blown forge, make one grille of {recipe:forge_iron_bars|iron bars}. Set them in a window or stack them across a gateway. They stop people and animals, but wind, light and smoke go straight through, so a barred window lets a room's warmth out: hang a {item:plank_shutter|shutter} where you need to keep warm."
+					]
+				}
+			]
+		}
+	]
+}

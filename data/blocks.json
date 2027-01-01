@@ -18,6 +18,7 @@
 	"shapes": {
 		"post": {"boxes": [[6, 0, 6, 10, 16, 10]]},
 		"brush_fence": {"boxes": [[1, 0, 7, 3, 15, 9], [13, 0, 7, 15, 15, 9], [0, 3, 6, 16, 12, 10]]},
+		"iron_bars": {"boxes": [[1.2, 0, 7.6, 2.0, 16, 8.4], [4.4, 0, 7.6, 5.2, 16, 8.4], [7.6, 0, 7.6, 8.4, 16, 8.4], [10.8, 0, 7.6, 11.6, 16, 8.4], [14.0, 0, 7.6, 14.8, 16, 8.4], [0, 2.4, 7.4, 16, 3.4, 8.6], [0, 12.6, 7.4, 16, 13.6, 8.6]]},
 		"pen_hurdle": {"boxes": [[1, 0, 7, 3, 16, 9], [7, 0, 7, 9, 16, 9], [13, 0, 7, 15, 16, 9], [0, 2, 7, 16, 14, 9]]},
 		"floor_cover": {"boxes": [[0, 0, 0, 16, 2, 16]]},
 		"stone_slab": {"boxes": [[1, 0, 2, 15, 3, 14]]},
@@ -319,6 +320,9 @@
 		{"name": "grey_copper_ore_half", "label": "Grey copper ore", "half_of": "grey_copper_ore", "harvest": "none", "toughness": 3.5, "color": [0.5, 0.47, 0.45]},
 		{"name": "weathered_limestone", "label": "Weathered limestone", "solid": true, "harvest": "stone", "breaks_to": "limestone_rubble", "toughness": 4.0, "insulation": 0.45, "color": [0.46, 0.47, 0.46]},
 		{"name": "weathered_limestone_half", "label": "Weathered limestone", "half_of": "weathered_limestone", "harvest": "none", "toughness": 4.0, "color": [0.46, 0.47, 0.46]},
-		{"name": "bough_flat", "label": "Flat bough roof", "shape": "flat_boughs", "drops": "boughs", "carries": true, "seals": true, "covers": true, "insulation": 0.3, "color": [0.26, 0.36, 0.22]}
+		{"name": "bough_flat", "label": "Flat bough roof", "shape": "flat_boughs", "drops": "boughs", "carries": true, "seals": true, "covers": true, "insulation": 0.3, "color": [0.26, 0.36, 0.22]},
+		{"name": "dark_stone_block", "label": "Dark stone block", "shape": "full_block", "drops": "dark_stone_block", "carries": true, "seals": true, "covers": true, "insulation": 0.35, "color": [0.27, 0.27, 0.3]},
+		{"name": "cobble_paving", "label": "Cobble paving", "shape": "paving", "drops": "cobble_paving", "color": [0.27, 0.26, 0.26]},
+		{"name": "iron_bars", "label": "Iron bars", "shape": "iron_bars", "properties": ["facing"], "drops": "iron_bars", "carries": true, "color": [0.26, 0.26, 0.29]}
 	]
 }

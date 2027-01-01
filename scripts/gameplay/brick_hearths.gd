@@ -21,7 +21,7 @@ static func is_brick(s: int) -> bool:
 
 ## Shale or slate paving, or fireclay bricks: a floor a fire laid on is a hearth.
 static func is_paving(s: int) -> bool:
-	return s == GameData.voxel_id("SHALE_PAVING") or s == GameData.voxel_id("SLATE_PAVING") or is_brick(s)
+	return s == GameData.voxel_id("SHALE_PAVING") or s == GameData.voxel_id("SLATE_PAVING") or s == GameData.voxel_id("COBBLE_PAVING") or is_brick(s)
 
 
 ## How many times longer a fire's embers last: brick hearth, shale hearth, or 1.

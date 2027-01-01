@@ -23,7 +23,7 @@
 		"chert_rock", "chert_rubble", "flint_band_side", "flint_band_side_b", "flint_band_side_c", "flint_band_side_d", "flint_band_top", "flint_band_top_b",
 		"coal_top", "coal_side", "coal_rubble", "copper_ore_top", "copper_ore_side", "copper_ore_rubble",
 		"grey_copper_ore_top", "grey_copper_ore_side", "grey_copper_ore_rubble", "hematite_ore_top", "hematite_ore_side", "hematite_ore_rubble",
-		"limonite_ore_top", "limonite_ore_side", "limonite_ore_rubble", "bedrock", "chimney_stone", "stone_block", "speleothem",
+		"limonite_ore_top", "limonite_ore_side", "limonite_ore_rubble", "bedrock", "chimney_stone", "stone_block", "dark_stone_block", "cobble_paving", "speleothem",
 		"dry_stone_granite", "dry_stone_limestone", "dry_stone_sandstone", "dry_stone_shale", "dry_stone_slate", "dry_stone_basalt", "dry_stone_obsidian",
 		"dry_stone_clay_granite", "dry_stone_clay_limestone", "dry_stone_clay_sandstone", "dry_stone_clay_shale", "dry_stone_clay_slate", "dry_stone_clay_basalt", "dry_stone_clay_obsidian",
 		"dry_stone_moss_granite", "dry_stone_moss_limestone", "dry_stone_moss_sandstone", "dry_stone_moss_shale", "dry_stone_moss_slate", "dry_stone_moss_basalt", "dry_stone_moss_obsidian"

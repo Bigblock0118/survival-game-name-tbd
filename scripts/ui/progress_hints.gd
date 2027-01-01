@@ -55,7 +55,7 @@ const SHELTERED := ["shelter", "solid_shelter"]
 ## cob and wall logs were not counted; brush walls carry a light roof since
 ## 2026-12-28, Block).
 const WALL_PIECES := ["brush_wall", "wattle_panel", "bark_panel", "hurdle_door", "plank_door", "plank_shutter",
-	"wall_log", "cob", "wattle_daub_block", "log_block", "rough_log_block", "mud_brick_block", "plank_block", "stone_block", "brick_block"]
+	"wall_log", "cob", "wattle_daub_block", "log_block", "rough_log_block", "mud_brick_block", "plank_block", "stone_block", "dark_stone_block", "brick_block"]
 const NIGHT_FROM_H := 18.0     # the first-night lines show from dusk ...
 const NIGHT_TO_H := 7.0        # ... to after dawn
 const LOAD_FIRE_H := 3.0       # game hours of wood left below which "load the fire" shows

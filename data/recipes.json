@@ -134,7 +134,7 @@
 		"bark_shingles", "wooden_post", "brush_wall", "pole_upright", "cob", "cob_subsoil", "daub", "daub_subsoil", "daub_mud", "daub_straw", "wall_log",
 		"log_block", "rough_log_block", "wattle_daub_block", "wet_mud_brick", "wet_mud_brick_subsoil", "wet_mud_brick_mud", "mud_brick_block",
 		"plank_block", "framed_wall", "framed_braced_wall", "framed_plank_wall", "plank_floor", "wooden_stairs", "stone_block_limestone",
-		"stone_block_sandstone", "stone_block_granite", "stone_block_basalt", "brick_block", "wooden_ladder", "drive_fence", "sap_spout", "stake",
+		"stone_block_sandstone", "stone_block_granite", "dark_stone_block", "brick_block", "wooden_ladder", "drive_fence", "sap_spout", "stake",
 		"pen_hurdle", "wattle_panel", "bark_panel", "hurdle_door", "plank_door", "plank_shutter", "chimney", "chimney_limestone", "unfired_pot",
 		"unfired_salt_pan", "unfired_bowl", "unfired_jar", "unfired_soaking_jar", "unfired_lamp", "unfired_tube_hive", "unfired_lid", "fireclay",
 		"unfired_crucible", "unfired_large_crucible", "unfired_fireclay_pot", "lime_mortar", "lime_plaster", "unfired_fireclay_brick", "unfired_water_jar",

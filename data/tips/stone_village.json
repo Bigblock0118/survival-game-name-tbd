@@ -1,0 +1,7 @@
+{
+	"_about": "First-time tips for dark stone, cobbles and iron bars, and for a stone village (FirstTips; form in data/tips.json). What brings the village one up is CampLife.tip_of.",
+	"tips": {
+		"dark_stone": {"page": "dark_stone", "when": {"have": ["dark_stone_block", "cobble_paving", "iron_bars"]}, "text": "Basalt and slate square into dark stone. Iron bars let light and wind through, but nobody in."},
+		"stone_village": {"page": "stone_villages", "when": {"aim": ["stone_village"]}, "text": "A stone village: press E by one of them to trade. Their gate comes down at night."}
+	}
+}
