@@ -1,6 +1,22 @@
 {
-	"_about": "Field guide page for dark stone, cobble paving and iron bars (Block, 2026-12-30). Keep it in step with data/items/stone_village.json and data/recipes/stone_village.json.",
+	"_about": "Field guide pages for the iron age stone villages (StoneVillages), and for dark stone, cobble paving and iron bars (Block, 2026-12-30). Keep it in step with data/items/stone_village.json and data/recipes/stone_village.json.",
 	"chapters": [
+		{
+			"id": "start",
+			"entries": [
+				{
+					"id": "stone_villages",
+					"title": "Stone villages",
+					"text": [
+						"Once you have pulled your first bloom of iron and run a machine on power, word of it travels. Far out, well past the land round your start, stand villages of dark stone: a high wall with battlements and four towers, a barred gate, and slate-roofed houses and a great hall round a cobbled square.",
+						"[b]How you find one.[/b] Look for a tall column of dark smoke, seen much farther off than a camp's. The {entry:people|camp people} will tell you which way it lies. It is a long walk, so pack food and water.",
+						"[b]The gate.[/b] Its iron bars come down at night and go up in the morning. They open at night too for someone they don't mind who walks up to them, but for someone they are angry with the gate shuts even by day.",
+						"[b]Trade.[/b] Press E by one of them. They hold grain and flour, cheese, salt, cloth, leather and charcoal, bars of wrought iron, and {entry:dark_stone|dark stone, cobbles and iron bars} by the cartload.",
+						"[b]What is theirs.[/b] As in a {entry:villages|farming village}, taking a piece of their walls, reaping their field or striking their animals is theft, and they remember it. They put missing pieces back once a season."
+					]
+				}
+			]
+		},
 		{
 			"id": "building_chapter",
 			"entries": [
