@@ -378,6 +378,13 @@ static func plan_at(a: GameAuthority, pid: int, target: Dictionary) -> Dictionar
 		out = -out   # the spout on the player's side (BuildFlip)
 	var e := {"type": Machines.TYPE, "kind": KIND, "pos": pos, "yaw": atan2(-float(out.y), float(out.x)), "axis": "x" if ax.x != 0 else "z",
 		"out": [out.x, out.y], "load": {}, "mid": {}, "work": 0.0, "done": [], "w": 0.0, "lift_l": 0.0, "up_l": 0.0, "dn_l": 0.0, "why": ""}
+	if out.x + out.y > 0:
+		# A shaft turns about world +X or +Z, and the wheel turns with the shaft
+		# at its axle's far end, so with the spout that way its pots rise on the
+		# other side: the trough's catch box goes there too, the model mirrored
+		# across its x and turned round (NoriaViews; BuildParts.FLIPPED).
+		e["yaw"] = float(e["yaw"]) + PI
+		e["mirror"] = true
 	return {"why": "", "e": e, "turn": float(e["yaw"])}
 
 

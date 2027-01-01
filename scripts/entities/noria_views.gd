@@ -10,10 +10,19 @@ extends RefCounted
 
 
 ## The water lifter's parts under `frame`; its state in `rec`.
+## One whose spout points along world +X or +Z is drawn mirrored across its x
+## and turned round (Norias.plan_at's "mirror"), so its wheel turns the same way
+## as the shaft that drives it and its pots still tip into the catch box.
 static func build(frame: Node3D, rec: Dictionary, e: Dictionary) -> void:
-	frame.add_child(DriveViews._node("noria.frame", true))
-	frame.add_child(DriveViews._mover(rec, "noria.wheel", DriveViews.pivot("noria.wheel"), Vector3.LEFT))
+	var at := frame
+	if bool(e.get("mirror", false)):
+		at = Node3D.new()
+		at.name = "noria_mirror"
+		at.scale = Vector3(-1.0, 1.0, 1.0)
+		frame.add_child(at)
+	at.add_child(DriveViews._node("noria.frame", true))
+	at.add_child(DriveViews._mover(rec, "noria.wheel", DriveViews.pivot("noria.wheel"), Vector3.LEFT))
 	var lk := Norias.look(e)
 	rec["look"] = lk
 	if lk != "":
-		frame.add_child(DriveViews._node("noria.water", false))
+		at.add_child(DriveViews._node("noria.water", false))

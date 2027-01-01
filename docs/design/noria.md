@@ -40,6 +40,7 @@ Water is the world's own, changed a layer of cells at a time, so it agrees with 
 
 - `{"type": "machine", "kind": "noria", ...Machines' fields, "out": [x, z] (the step to the spout), "lift_l", "up_l", "dn_l", "why" (a `Norias.WAITS` key, "" while it lifts), "src" ("stream" or "pit")}`, all saved with the entity; no save version change.
 - Parts in `assets/models/power_models_noria.json` (from `tools/items/noria_art.py`): `noria.frame`, `noria.wheel` (turning on its axle while it lifts, the pots rising on the side away from the trough) and `noria.water` (running along the trough and falling from the spout while it lifts; `Norias.look`, redrawn when it changes).
+- The wheel turns with the shaft that drives it at its axle's far end, and a shaft turns about world +X or +Z, so one whose spout points along +X or +Z is drawn mirrored across its x and turned round (`"mirror"`, put up from the mirrored layout `noria|L`): its catch box sits on the other side, where its pots come over the top.
   The preview showed water in the rising pots; the drawn wheel turns whole, so its pots are drawn empty.
 
 ## Co-op
