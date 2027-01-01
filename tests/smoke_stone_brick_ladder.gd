@@ -6,7 +6,7 @@ extends RefCounted
 ## Own file, found by the step finder: `t` is the smoke test.
 
 const BLOCKS := ["stone_block", "brick_block"]
-const ROCKS := ["limestone", "sandstone", "granite", "basalt"]
+const ROCKS := ["limestone", "sandstone", "granite"]   # basalt and slate make dark stone (smoke_stone_moves)
 
 
 static func run(t) -> void:
