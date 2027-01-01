@@ -18,8 +18,9 @@ extends RefCounted
 const FILE := "res://assets/models/power_models.json"
 ## Automation's parts, merged in: step 2's drive parts (tools/items/drive_parts_art.py)
 ## the grindstones (tools/items/grindstone_art.py), the fans (tools/items/forge_art.py), the powered winch (tools/items/water_mill_art.py),
-## the edge runner (tools/items/edge_runner_art.py), the lathes (tools/items/lathe_art.py) and the fulling mill (tools/items/fulling_art.py).
-const FILES_PARTS := ["res://assets/models/power_models_drive_parts.json", "res://assets/models/power_models_grindstone.json", "res://assets/models/power_models_fans.json", "res://assets/models/power_models_winch.json", "res://assets/models/power_models_edge_runner.json", "res://assets/models/power_models_lathe.json", "res://assets/models/power_models_fulling.json"]
+## the edge runner (tools/items/edge_runner_art.py), the lathes (tools/items/lathe_art.py), the fulling mill (tools/items/fulling_art.py)
+## and the water lifter (tools/items/noria_art.py).
+const FILES_PARTS := ["res://assets/models/power_models_drive_parts.json", "res://assets/models/power_models_grindstone.json", "res://assets/models/power_models_fans.json", "res://assets/models/power_models_winch.json", "res://assets/models/power_models_edge_runner.json", "res://assets/models/power_models_lathe.json", "res://assets/models/power_models_fulling.json", "res://assets/models/power_models_noria.json"]
 const META := "survival_power_models"
 const RATE_S := 0.5
 ## How high a stamp is lifted before it drops, metres.
@@ -57,7 +58,7 @@ const CRANK_RAD_S := 6.0
 ## crown wheel gears it down).
 const EDGE_ARM_SHARE := 0.25
 ## Machines drawn by the way they face, not by their shaft's line.
-const FACING := ["rope_walk", "bellows", "fan", "conveyor", "elevator"]
+const FACING := ["rope_walk", "bellows", "fan", "conveyor", "elevator", "noria"]
 
 var _pieces := {}   # id -> {"parts": [SpinParts state], "rate": float, "kind": String, "type": String}
 var _nets := {}     # DriveTrain.nets cache for the views
@@ -381,6 +382,9 @@ func build(e: Dictionary, root: Node3D) -> void:
 			FullingMills.KIND:
 				# The fulling mill (automation slice 6; FullingViews).
 				FullingViews.build(frame, rec, e)
+			Norias.KIND:
+				# The water lifter (automation slice 7; NoriaViews).
+				NoriaViews.build(frame, rec, e)
 			Lathes.KIND:
 				# The powered lathe (automation slice 5; LatheViews).
 				LatheViews.build(frame, rec, e)
@@ -414,6 +418,15 @@ func build(e: Dictionary, root: Node3D) -> void:
 	_pieces[id] = rec
 	_aligned = false
 	_rate_t = RATE_S   # work the speeds out again next frame
+
+
+## What a machine drawn by its look shows now (rec["look"]).
+static func _look_of(e: Dictionary) -> String:
+	if FullingMills.is_fulling(e):
+		return FullingMills.look(e)
+	if Norias.is_noria(e):
+		return Norias.look(e)
+	return EdgeRunners.look(e)
 
 
 ## A clutch's sliding half and lever at its throw t (0 in, 1 out).
@@ -642,8 +655,8 @@ func update(e: Dictionary) -> bool:
 		return true
 	if (_pieces[id] as Dictionary).has("loaded") and bool(_pieces[id]["loaded"]) != (Machines.loaded(e) > 0):
 		return false   # timber put on the saw's carriage or all sawn
-	if (_pieces[id] as Dictionary).has("look") and str(_pieces[id]["look"]) != (FullingMills.look(e) if FullingMills.is_fulling(e) else EdgeRunners.look(e)):
-		return false   # something else on the edge runner's bed, or oil in its pot; water or cloth in a fulling mill's trough
+	if (_pieces[id] as Dictionary).has("look") and str(_pieces[id]["look"]) != _look_of(e):
+		return false   # something else on the edge runner's bed, or oil in its pot; water or cloth in a fulling mill's trough; a water lifter lifting
 	if (_pieces[id] as Dictionary).has("lathe_look") and not LatheViews.update(_pieces[id], e):
 		return false   # blanks, a chisel or turned pieces put in or taken out of the lathe
 	if DriveTrain.is_drive(e):

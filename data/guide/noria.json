@@ -1,0 +1,22 @@
+{
+	"_about": "Field guide page for the water lifter, a noria (automation slice 7; Block, questions 100807, 101906, 101907 and 101914, and the card of 2027-01-01 \"Build it as planned\"). Keep it in step with Norias, data/recipes/noria.json and data/survival.json machines noria.",
+	"chapters": [
+		{
+			"id": "land",
+			"entries": [
+				{
+					"id": "noria",
+					"title": "The water lifter",
+					"text": [
+						"A water lifter, or noria, is a tall wheel with clay pots lashed round its rim, standing in a channel. As it turns, the pots dip and fill at the bottom, rise full, and tip over the top into a trough that carries the water out over the bank to a spout.",
+						"[b]Putting one up.[/b] With bronze, put a {item:noria|water lifter} ({recipe:noria}) up piece by piece over a straight stream or channel one block wide, whose water lies about a block under the banks. Aim at a bank beside it. Its spout goes over the far bank, or over yours if you turn it with C. Its axle stands at a drive shaft's height on the bank: lay a shaft from a mill, windmill or treadwheel up to the end away from the spout.",
+						"[b]Where the water goes.[/b] The spout stands {m:2} above the water it lifts from, one block past the bank. Dig a channel or pit under it: the water fills it a layer at a time, spreading through the ground you dug, up to {m:2} above the water below. A fulling mill beside that channel fills its trough from it, and you can fill pots or drink there.",
+						"[b]Where it comes from.[/b] A stream, a pond, a dam's pool or a channel joined to one never runs dry. A flooded pit or trench with nothing feeding it loses what is lifted: its water falls a layer at a time until the pots can't reach it.",
+						"[b]Power.[/b] It lifts faster the more power it gets, up to a point, and stops with too little. A treadwheel works it slowly; a water mill or windmill properly. Water it has lifted stands still: a channel led from it never runs, so it can't turn a wheel that drives it.",
+						"Look at it to see what it draws from, how much it has lifted, or why it waits."
+					]
+				}
+			]
+		}
+	]
+}

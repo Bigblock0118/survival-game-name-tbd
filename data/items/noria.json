@@ -1,0 +1,9 @@
+{
+	"_about": "Automation slice 7's water lifter, a noria (Block, questions 100807, 101906, 101907 and 101914, and the card of 2027-01-01: \"Build it as planned\"; docs/roadmap/automation.md, docs/design/noria.md).",
+	"items": {
+		"noria": {"name": "Water lifter", "category": "part", "stage": "refined", "weight": 220.0, "stack": 1,
+			"_about": "A noria: a wheel of clay pots on a bronze axle, standing in a channel or stream one block wide between two A-frames on its banks, turned from a drive shaft joined to its axle. The pots dip full at the bottom and tip into a trough over the top, which carries the water over one bank to a spout two blocks above the water it lifts from (Block, questions 100807 and 101914; with bronze, question 101906; Norias). Put up piece by piece where it will stand.",
+			"parts": [{"role": "vessel_wall", "label": "Wheel and frame", "weight": 1.0, "default": "oak", "default_condition": "seasoned"}],
+			"look": {"shape": "box", "color": [0.52, 0.42, 0.3]}}
+	}
+}

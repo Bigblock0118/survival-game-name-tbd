@@ -59,7 +59,7 @@ extends RefCounted
 ## Host only; clients draw the replicated entity.
 
 const TYPE := "machine"
-const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk", "saw_mill": "saw", "mill_bellows": "bellows", "trip_hammer": "trip_hammer", "fan_blower": "fan", "iron_fan": "fan", "belt_conveyor": "conveyor", "bucket_elevator": "elevator", "powered_winch": "winch", "edge_runner": "edge_runner", "power_lathe": "lathe", "fulling_mill": "fulling"}
+const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk", "saw_mill": "saw", "mill_bellows": "bellows", "trip_hammer": "trip_hammer", "fan_blower": "fan", "iron_fan": "fan", "belt_conveyor": "conveyor", "bucket_elevator": "elevator", "powered_winch": "winch", "edge_runner": "edge_runner", "power_lathe": "lathe", "fulling_mill": "fulling", "noria": "noria"}
 const BLOWERS := ["bellows", "fan"]   # kinds that blow into the fire in front of them
 const CARRIERS := ["conveyor", "elevator"]   # kinds that move what they hold on (Chutes.carry; automation, Block, 2026-12-28)
 const CRANK_COAST_S := 1.5   # real seconds a hand cranked fan is seen turning after its last turn
@@ -79,7 +79,7 @@ static func is_machine(e: Dictionary) -> bool:
 
 
 static func kind_name(kind: String) -> String:
-	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope-making frame", "saw": "Saw mill", "bellows": "Mill bellows", "trip_hammer": "Trip hammer", "fan": "Wooden fan", "conveyor": "Belt conveyor", "elevator": "Bucket elevator", "winch": "Powered winch", "edge_runner": "Edge runner", "lathe": "Powered lathe", "fulling": "Fulling mill"}.get(kind, "Machine")
+	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope-making frame", "saw": "Saw mill", "bellows": "Mill bellows", "trip_hammer": "Trip hammer", "fan": "Wooden fan", "conveyor": "Belt conveyor", "elevator": "Bucket elevator", "winch": "Powered winch", "edge_runner": "Edge runner", "lathe": "Powered lathe", "fulling": "Fulling mill", "noria": "Water lifter"}.get(kind, "Machine")
 
 
 static func loaded(e: Dictionary) -> int:
@@ -117,6 +117,8 @@ static func walk_dir(e: Dictionary) -> Vector2i:
 static func demand(e: Dictionary) -> Array:
 	if str(e.get("kind", "")) == Winches.KIND:
 		return Winches.demand(e)
+	if str(e.get("kind", "")) == Norias.KIND:
+		return Norias.demand(e)
 	if str(e.get("kind", "")) in BLOWERS and bool(e.get("lit", false)):
 		var bc := cfg(str(e["kind"]))
 		return [float(bc.get("min_w", 20.0)), float(bc.get("max_w", 250.0))]
@@ -305,6 +307,8 @@ static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool
 		return Chutes.carry(a, id, e, hours)
 	if str(e.get("kind", "")) == Winches.KIND:
 		return Winches.step(a, id, e, hours)
+	if str(e.get("kind", "")) == Norias.KIND:
+		return Norias.step(a, id, e, hours)
 	if str(e.get("kind", "")) == "trip_hammer" and Bloomery.is_iron(e.get("load", {})) and Forge.blown_near(a, e["pos"], float(Forge.cfg()["trip_m"])).is_empty():
 		if float(e.get("w", 0.0)) != 0.0:
 			e["w"] = 0.0
@@ -568,6 +572,8 @@ static func plan_at(a: GameAuthority, pid: int, item: String, target: Dictionary
 	if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
 		return Systems.no("Set it down on top of the ground.")
 	var kind: String = ITEMS[item]
+	if kind == Norias.KIND:
+		return Norias.plan_at(a, pid, target)   # over a channel, its spout on a bank (automation slice 7)
 	var mc: Vector3i = target["micro"]
 	var top := float(mc.y + 1) * VoxelDefs.MICRO_SIZE
 	var c := Vector3i(mc.x >> 1, roundi(top), mc.z >> 1)
@@ -770,6 +776,8 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 
 ## The box the crosshair and reach use (a rope walk's walk is open ground).
 static func aabb_of(e: Dictionary) -> AABB:
+	if str(e.get("kind", "")) == Norias.KIND:
+		return Norias.aabb_of(e)
 	var p: Vector3 = e["pos"]
 	var h := float(cfg(str(e.get("kind", ""))).get("height_cells", 4)) * VoxelDefs.MICRO_SIZE
 	return AABB(p - Vector3(0.45, 0, 0.45), Vector3(0.9, h, 0.9))
@@ -791,6 +799,10 @@ static func describe(e: Dictionary) -> PackedStringArray:
 			out[1] = "blowing, cranked by hand"
 		elif kind == "fan":
 			out[1] = "still: hold E to crank it, or belt it to a mill shaft"
+		return out
+	if kind == Norias.KIND:
+		out.resize(1)
+		out.append_array(Norias.describe(e))
 		return out
 	if kind == "rope_walk":
 		out.append("%s walk, %d at a time" % [Units.length(float(e.get("walk", 0.0)), 0), lays_at_once(float(e.get("walk", 0.0)))])
