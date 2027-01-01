@@ -104,7 +104,7 @@ The top priorities for the next playtest, with who owns and drives each, are on 
 | M9 | Copper smelting (split from M8 by Block, 2026-12-18; question 284) | First draft on main | [m8-copper-bridge](docs/roadmap/m8-copper-bridge.md) |
 | Mills | Simple waterwheel mills and post windmills grinding grain (asked for by Block, 2026-12-21) | First draft on main | [mills](docs/roadmap/mills.md) |
 | Mechanical power | Shafts, gears and rope belts from the mills to a stamp mill, threshing drum and rope walk (asked for by Block, 2026-12-21) | First draft on main | [mechanical-power](docs/roadmap/mechanical-power.md) |
-| Automation | More machines and mechanical parts so lines of machines run by themselves (asked for by Block, 2026-12-28) | Step 1 first draft on main (pull request 1008); steps 2 and 3 planned | [automation](docs/roadmap/automation.md) |
+| Automation | More machines and mechanical parts so lines of machines run by themselves (asked for by Block, 2026-12-28) | Steps 1 and 2 and step 3's slices 1 to 6 first draft on main; slice 7 (water lifter) partly built (pull request 1356) | [automation](docs/roadmap/automation.md) |
 | Rope works | Rope ladders, rope bridges and hoist pulleys (Block, question 1560, 2026-12-21) | First drafts on main, every question (1740 to 1747) answered and built | [rope-works](docs/roadmap/rope-works.md) |
 | Later | Bronze, iron, kinetics, industry | Bronze and iron started (first drafts on main: bronze, the bloomery and first iron tools, the forge, anvils and fans); kinetics and industry not started | [later-ages](docs/roadmap/later-ages.md) |
 | Art | Block and item textures (decided by Block; see "Art and textures") | Ongoing: every current item textured | [art-and-textures](docs/roadmap/art-and-textures.md) |
