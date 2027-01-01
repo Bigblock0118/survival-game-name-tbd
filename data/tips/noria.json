@@ -1,0 +1,6 @@
+{
+	"_about": "First-time tip for the water lifter (FirstTips; form in data/tips.json). It brings up the guide page in data/guide/noria.json.",
+	"tips": {
+		"noria": {"page": "noria", "when": {"have": ["noria"]}, "text": "A water lifter in a channel lifts its water two blocks to a pit or channel you dig, or drains a flooded pit."}
+	}
+}

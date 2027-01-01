@@ -1,0 +1,13 @@
+{
+	"recipes": {
+		"noria": {"name": "Water lifter (a hewn beam, 6 poles, 8 planks, a bronze drive shaft, copper rivets, 12 fired clay pots, 2 cordage)", "input": "hewn_beam", "output": "noria", "count": 1, "kind": "steps", "tool": "",
+			"_about": "Block, questions 100807, 101907 and 101914, and the card of 2027-01-01 (\"Build it as planned\"): the water lifter, with bronze (question 101906; Machines kind noria, Norias). Put up piece by piece over the channel it lifts from (data/hand_moves/machines.json).",
+			"stages": [
+				{"verb": "Lay a sill on each bank and raise an A-frame of poles on it", "tool": "carve", "hits": 6, "seconds": 0.8, "uses": {"pole": 4}},
+				{"verb": "Fit the bronze axle in bearings on the A-frames, with the hub on it", "tool": "", "hits": 4, "seconds": 0.8, "uses": {"copper_rivets": 1, "bronze_shaft": 1, "plank": 1}},
+				{"verb": "Peg the two rims and their spokes to the hub", "tool": "carve", "hits": 8, "seconds": 0.8, "uses": {"plank": 4, "pole": 2}},
+				{"verb": "Lash the clay pots between the rims, their mouths forward", "tool": "", "hits": 4, "seconds": 0.8, "uses": {"clay_pot": 12, "cordage": 2}},
+				{"verb": "Plank the catch box and the trough out over the bank to the spout", "tool": "carve", "hits": 4, "seconds": 0.8, "uses": {"plank": 3}}],
+			"surfaces": {"wood": 1.0, "stone": 1.0, "ground": 1.0}, "parts": [{"from": "input"}]}
+	}
+}

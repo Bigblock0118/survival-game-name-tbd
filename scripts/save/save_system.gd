@@ -271,7 +271,7 @@ static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
 		world.mark_flow_changed(pool_rect)
 	if not mirror:
 		Workpieces.drop_unknown(authority)   # a recipe that was taken out (question 1485)
-		WaterFlow.drain_stranded(world, saved.keys())   # slabs a drained dam pool left (2026-12-23)
+		WaterFlow.drain_stranded(world, saved.keys(), Norias.spout_cols(entities))   # slabs a drained dam pool left (2026-12-23); not what a water lifter pours
 		world.take_edits()
 	world.edit_count += 1   # what is kept while no block changes (cellars, shelters, pens) looks again
 	if not unknown.is_empty():

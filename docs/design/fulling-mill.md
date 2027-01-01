@@ -21,7 +21,7 @@ Code: `FullingMills` (`scripts/gameplay/fulling_mills.gd`), as a `Machines` kind
   When water or a dug channel lies on any side of its block (`WaterPower.sample`), its surface within `below_m` under the foot and not above the rim, the trough fills by itself every step (`fed`).
   Anywhere else, right-click a container of water on it to pour in (`pour_in`, action `fill_fulling`); only water goes in.
   Each batch splashes `splash_l` out, and while less than that is left the machine stops, asks nothing of the drive and says so in the target box.
-  The water lifter's feed comes with slice 7.
+  A channel or pit a water lifter fills beside it feeds it the same way (slice 7, [`noria.md`](noria.md)).
 - E takes what it made, then what waits in it, then the machine; taking it up empties its trough.
 
 ## The clothes

@@ -348,8 +348,10 @@ const STRANDED_MAX_BLOCKS := 512
 ## banks (Block's report, 2026-12-23; `Dams._drain_fed` now takes them as
 ## it drains); this clears those in worlds played before. A patch reaching
 ## a chunk column not filled, or past STRANDED_MAX_BLOCKS, is left as it is.
+## A patch reaching a column in `fed` (Vector2i -> true: where water
+## lifters pour, Norias.spout_cols) is kept: it has something feeding it.
 ## Returns the number of blocks changed.
-static func drain_stranded(world: VoxelWorld, chunk_coords: Array) -> int:
+static func drain_stranded(world: VoxelWorld, chunk_coords: Array, fed: Dictionary = {}) -> int:
 	if not world.has_column_data():
 		return 0
 	var done := {}
@@ -380,7 +382,7 @@ static func drain_stranded(world: VoxelWorld, chunk_coords: Array) -> int:
 			while k < patch.size():
 				var p: Vector3i = patch[k]
 				k += 1
-				if _natural(world, p) or patch.size() > STRANDED_MAX_BLOCKS:
+				if _natural(world, p) or patch.size() > STRANDED_MAX_BLOCKS or fed.has(Vector2i(p.x, p.z)):
 					keep = true
 					break
 				for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(0, 1, 0), Vector3i(0, -1, 0)]:

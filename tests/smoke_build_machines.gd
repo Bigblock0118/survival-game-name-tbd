@@ -8,6 +8,7 @@ extends RefCounted
 const B := preload("res://tests/smoke_build_sites.gd")
 const F := preload("res://tests/smoke_no_free_items.gd")
 const Mill := preload("res://tests/smoke_mills.gd")
+const Noria := preload("res://tests/smoke_noria.gd")
 ## Set down like any item, not by a system of its own.
 const FREE := ["spinning_wheel"]
 
@@ -38,6 +39,8 @@ static func run(t) -> void:
 			_bench(t, a, site, rid)
 		elif rid == Mills.WATER_ITEM:
 			_water(t, a)
+		elif rid == Norias.ITEM:
+			_noria(t, a, site)
 		else:
 			_standing(t, a, site, rid)
 	_refused(t, a, site)
@@ -187,6 +190,20 @@ static func _water(t, a: GameAuthority) -> void:
 					a.entities.remove(int(n["id"]))
 			return
 	t.check(false, "found a bank for the water mill")
+
+
+## The water lifter stands over a channel: one dug at the site (smoke_noria).
+static func _noria(t, a: GameAuthority, site: Vector3i) -> void:
+	B._clear(t, a, site)
+	var was: Dictionary = Noria.dig(a.world, site)
+	t._stand(Vector3(site.x + 2.5, site.y + 1, site.z + 1.5))
+	var id := _started(t, a, Vector3i.ZERO, Norias.ITEM, t._top_target(Vector3i(site.x + 4, site.y, site.z)))
+	if id >= 0:
+		_finished(t, a, Norias.ITEM, id)
+	for n: Dictionary in a.entities.entities.values().duplicate():
+		if not F._kept.has(int(n["id"])):
+			a.entities.remove(int(n["id"]))
+	Noria.undig(a.world, was)
 
 
 ## What the machine's own system refuses can't be started either.
