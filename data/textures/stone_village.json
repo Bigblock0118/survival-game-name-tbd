@@ -1,0 +1,9 @@
+{
+	"_about": "Faces and icons of the stone village's pieces: dark stone, cobble paving and iron bars (Block, 2026-12-30). The faces are drawn in Material Maker (tools/materials/), the icons by tools/items/stone_village_art.py.",
+	"blocks": {
+		"DARK_STONE_BLOCK": {"all": ["dark_stone_block"]},
+		"COBBLE_PAVING": {"all": ["cobble_paving"]},
+		"IRON_BARS": {"all": ["wrought_iron"]}
+	},
+	"items": {"dark_stone_block": "dark_stone_block", "cobble_paving": "cobble_paving", "iron_bars": "iron_bars"}
+}

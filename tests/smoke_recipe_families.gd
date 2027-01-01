@@ -27,7 +27,10 @@ const STEPS_CASES := [
 	{"id": "bowstring_cord", "input": "cordage", "output": "bowstring", "count": 1, "extras": {"cordage": 2}},
 	{"id": "gorge_line_twine", "input": "twine", "output": "gorge_line", "count": 1, "extras": {"stick": 1}},
 	{"id": "crushing_stone_granite", "input": "granite_slab", "output": "crushing_stone", "count": 1, "extras": {}},
-	{"id": "stone_block_basalt", "input": "basalt_rubble", "output": "stone_block", "count": 1, "extras": {"basalt_rubble": 7}},
+	{"id": "dark_stone_block", "input": "basalt_rubble", "output": "dark_stone_block", "count": 1, "extras": {"basalt_rubble": 7}},
+	{"id": "dark_stone_block_slate", "input": "slate_rubble", "output": "dark_stone_block", "count": 1, "extras": {"slate_rubble": 7}},
+	{"id": "cobble_paving", "input": "basalt_rubble", "output": "cobble_paving", "count": 4, "extras": {"basalt_rubble": 7, "gravel": 2}},
+	{"id": "cobble_paving_slate", "input": "slate_rubble", "output": "cobble_paving", "count": 4, "extras": {"slate_rubble": 7, "gravel": 2}},
 	{"id": "break_clay_bowl", "input": "clay_bowl", "output": "potsherd", "count": 2, "extras": {}},
 	{"id": "unfired_sickle_mould", "input": "clay", "output": "unfired_sickle_mould", "count": 1, "extras": {}},
 ]

@@ -694,7 +694,7 @@
 	"building": {
 		"_about": "How far a crafted wall, roof or floor block reaches past what holds it (Block, 2026-12-28, after the varied-house test: realism is the goal but building stays free). A block with solid ground, a wall or a post under it stands as always. Over a gap it also hangs from a block that does stand, along a row of blocks at its own height, up to this many blocks away: so a lid, a lintel over a doorway, a short overhang or a stepped-in dome goes up without beams, while a wider room still needs a hewn beam or a post. Stone and brick hold little out; timber holds more; a block type not listed holds none. Earth blocks (sod, dirt) reach two blocks too (Block, question 105602, 2026-12-29), but only when they are placed: once laid they stay where they are put and never settle, so old earth roofs and dug ground are not affected. Tuning numbers: as built until a playtest.",
 		"hang_reach": {
-			"stone_block": 1, "brick_block": 1, "mud_brick_block": 1, "wattle_daub_block": 1,
+			"stone_block": 1, "dark_stone_block": 1, "brick_block": 1, "mud_brick_block": 1, "wattle_daub_block": 1,
 			"framed_wall": 1, "framed_braced_wall": 1, "framed_plank_wall": 1,
 			"log_block": 2, "rough_log_block": 2, "plank_block": 2, "plank_floor": 2, "bough_flat": 1, "cut_sod": 2, "cut_dirt": 2
 		}

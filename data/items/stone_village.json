@@ -1,0 +1,15 @@
+{
+	"_about": "Dark stone, cobble paving and iron bars: the stone village's pieces, which players make too (Block, 2026-12-30). Art: tools/items/stone_village_art.py and the graphs in tools/materials/.",
+	"items": {
+		"dark_stone_block": {"name": "Dark stone block", "place_hint": "stack two high for a wall, then roof it; a wide gap needs a beam", "category": "material", "stage": "basic", "weight": 6.0, "stack": 32, "places_shape": "DARK_STONE_BLOCK",
+			"_about": "The cut-stone block in basalt or slate: eight dark stones squared with a hammerstone and laid dry in four courses. Holds, seals and keeps heat as the pale one does.",
+			"look": {"shape": "box", "color": [0.3, 0.3, 0.33]}},
+		"cobble_paving": {"name": "Cobble paving", "place_hint": "lay it on firm ground for a street or a yard", "category": "material", "stage": "basic", "weight": 1.6, "stack": 32, "places_shape": "COBBLE_PAVING",
+			"_about": "Round stones bedded close in gravel. A road surface for the ox cart, and a hearth under a fire, like the other pavings.",
+			"look": {"shape": "flake", "color": [0.33, 0.33, 0.34]}},
+		"iron_bars": {"name": "Iron bars", "place_hint": "set it in a window or a gateway; it runs across the way you face", "category": "material", "stage": "refined", "weight": 1.5, "stack": 16, "places_shape": "IRON_BARS",
+			"_about": "Five upright bars driven through two punched cross bars: keeps people and animals out and lets light, air and smoke through, so it never closes a room.",
+			"parts": [{"role": "metal_stock", "weight": 1.0, "default": "wrought_iron", "default_condition": "annealed"}],
+			"look": {"shape": "sheet", "color": [0.3, 0.3, 0.33]}}
+	}
+}

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cybi6je6w1tdd"
+path="res://.godot/imported/cobble_paving.png-d6dcba70419f420c0656cc6e7396cc29.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/cobble_paving.png"
+dest_files=["res://.godot/imported/cobble_paving.png-d6dcba70419f420c0656cc6e7396cc29.image"]
+
+[params]
+

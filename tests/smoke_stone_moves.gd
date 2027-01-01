@@ -11,7 +11,7 @@ const CRAFTS := ["axe_mould", "chisel_mould", "knife_mould", "hoe_mould", "pick_
 	"socket_axe_mould", "adze_mould", "tong_jaws_mould", "spear_mould", "dagger_mould", "halberd_mould", "sword_mould",
 	"crushing_stone", "crushing_stone_granite", "crushing_stone_basalt", "whetstone", "roofing_slate", "saddle_quern", "saddle_quern_granite",
 	"saddle_quern_basalt", "rubbing_stone", "mortar_stone", "stone_anvil_granite", "stone_anvil_basalt", "millstones", "map_stone", "fat_lamp",
-	"stone_maul", "stone_block_limestone", "stone_block_sandstone", "stone_block_granite", "stone_block_basalt",
+	"stone_maul", "stone_block_limestone", "stone_block_sandstone", "stone_block_granite", "dark_stone_block", "dark_stone_block_slate", "cobble_paving", "cobble_paving_slate",
 	"grind_axe_head", "grind_adze_head", "sharp_flakes", "scraper", "spear_point", "arrowhead", "burin", "core_flakes", "strike_hammerstone",
 	"reedge_stone_knife", "retouch_sickle", "retouch_sickle_flaker", "reedge_flake", "reedge_hand_axe", "reedge_hafted_axe",
 	"bone_awl", "bone_needle", "bone_point", "pressure_flaker", "antler_pick", "antler_hammer", "antler_flaker", "barbed_point", "antler_blanks",
@@ -73,7 +73,7 @@ static func _listed(t) -> void:
 			var lk := HandMoves.look_of(rid, i)
 			if bool(lk.get("order", false)) or bool(lk.get("wears", false)):
 				free.append("%s stage %d" % [rid, i])
-	t.check(missing.is_empty() and CRAFTS.size() == 71, "all 71 crafts are worked by hand (missing: %s)" % ", ".join(missing))
+	t.check(missing.is_empty() and CRAFTS.size() == 74, "all 74 crafts are worked by hand (missing: %s)" % ", ".join(missing))
 	t.check(free.is_empty(), "a craft with no quality has nothing to get wrong (%s)" % ", ".join(free))
 	var worst := Vector2.ZERO
 	for rid: String in CRAFTS:

@@ -1,0 +1,6 @@
+{
+	"_about": "First-time tip for dark stone, cobbles and iron bars (FirstTips; form in data/tips.json).",
+	"tips": {
+		"dark_stone": {"page": "dark_stone", "when": {"have": ["dark_stone_block", "cobble_paving", "iron_bars"]}, "text": "Basalt and slate square into dark stone. Iron bars let light and wind through, but nobody in."}
+	}
+}

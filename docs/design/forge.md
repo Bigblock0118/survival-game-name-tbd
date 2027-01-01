@@ -5,7 +5,7 @@ Numbers are in `data/metal.json` ("forge", "iron_heat") and `data/survival.json`
 
 ## The forge hearth (`Forge`, `ForgeModels`)
 
-- Built on a cold fire pit (not burning, not embers, nothing on it), like the bloomery: right-click whole stone blocks (`stone_block`) or fired brick blocks (`brick_block`) onto it, one block a course, three courses (Block, question 99801 (b): a raised, waist-high hearth worked standing).
+- Built on a cold fire pit (not burning, not embers, nothing on it), like the bloomery: right-click whole stone blocks (`stone_block`, or `dark_stone_block` of basalt or slate) or fired brick blocks (`brick_block`) onto it, one block a course, three courses (Block, question 99801 (b): a raised, waist-high hearth worked standing).
   The first block sets the hearth's material; the other kind is refused.
 - Then a fired tuyere (`tuyere`) through its side, then the hood and chimney (two more blocks of the same kind at once).
   Done when all three are in (`Forge.complete`).

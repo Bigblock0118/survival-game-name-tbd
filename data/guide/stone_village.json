@@ -1,0 +1,20 @@
+{
+	"_about": "Field guide page for dark stone, cobble paving and iron bars (Block, 2026-12-30). Keep it in step with data/items/stone_village.json and data/recipes/stone_village.json.",
+	"chapters": [
+		{
+			"id": "building_chapter",
+			"entries": [
+				{
+					"id": "dark_stone",
+					"title": "Dark stone, cobbles and iron bars",
+					"text": [
+						"The pieces of an iron age stone village, and you can build with them as well.",
+						"[b]Dark stone block.[/b] Eight stones of {item:basalt_rubble|basalt} or {item:slate_rubble|slate}, squared with a hammerstone and laid dry in four courses, make a {recipe:dark_stone_block}. It stands, seals and holds warmth exactly like the paler {item:stone_block|cut-stone block}, and builds a forge hearth as well. Leave every other block out along the top of a wall for battlements.",
+						"[b]Cobble paving.[/b] Eight stones with their corners knocked off, bedded in gravel, make four pieces of {recipe:cobble_paving}. Lay it on firm ground for a street or a yard: an ox cart rolls well on it, and a fire laid on it is a hearth.",
+						"[b]Iron bars.[/b] Three iron bars from the bloomery, drawn out and punched at the anvil beside a blown forge, make one grille of {recipe:forge_iron_bars|iron bars}. Set them in a window or stack them across a gateway. They stop people and animals, but wind, light and smoke go straight through, so a barred window lets a room's warmth out: hang a {item:plank_shutter|shutter} where you need to keep warm."
+					]
+				}
+			]
+		}
+	]
+}

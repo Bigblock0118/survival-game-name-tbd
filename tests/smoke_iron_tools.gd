@@ -18,6 +18,7 @@ const HEADS := [
 	["forge_iron_spade_shoe", "copper_bar", "iron_spade_shoe", 1, "Iron spade shoe"],
 	["forge_iron_brackets", "copper_bar", "iron_bracket", 2, "Iron bracket"],
 	["forge_iron_straps", "copper_sheet", "iron_straps", 1, "Iron strap fittings"],
+	["forge_iron_bars", "copper_bar", "iron_bars", 1, "Iron bars"],
 	["iron_saw", "copper_sheet", "bronze_saw", 1, "Iron saw"],
 ]
 
@@ -101,6 +102,9 @@ static func _forge(t, a: GameAuthority) -> void:
 		blown["blast_until"] = a.clock.hours + 50.0
 		blown["burn_h"] = 6.0
 		a.give_stack(1, _iron(h[1]))
+		if h[0] == "forge_iron_bars":
+			for k in 2:
+				a.give_stack(1, _iron("copper_bar"))
 		if h[0] == "iron_saw":
 			a.give_stack(1, Quality.make_stack("haft", 1))
 			a.give(1, "copper_rivets", 2)

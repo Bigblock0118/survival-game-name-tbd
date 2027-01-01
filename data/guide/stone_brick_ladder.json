@@ -9,7 +9,7 @@
 					"title": "Stone blocks, brick blocks and the wooden ladder",
 					"text": [
 						"Two more whole wall blocks go up in one click, like the plank block: no facing to set, a roof sits on them, and taking one down gives it back whole.",
-						"[b]Cut-stone block.[/b] Eight rubble stones of one rock (limestone, sandstone, granite or basalt), squared with a hammerstone and laid dry in four courses, make a {recipe:stone_block_limestone|cut-stone block}. It is the quick way to a stone wall: dry stone cell by cell is still there for fitting round odd shapes. Stone holds warmth in less well than brick or logs.",
+						"[b]Cut-stone block.[/b] Eight rubble stones of one rock (limestone, sandstone or granite; basalt and slate make {recipe:dark_stone_block|dark stone}), squared with a hammerstone and laid dry in four courses, make a {recipe:stone_block_limestone|cut-stone block}. It is the quick way to a stone wall: dry stone cell by cell is still there for fitting round odd shapes. Stone holds warmth in less well than brick or logs.",
 						"[b]Fired-brick block.[/b] Four {item:fireclay_brick|fireclay bricks} bedded in {item:lime_mortar} make a {recipe:brick_block}, a whole block of the same brick wall you can lay cell by cell.",
 						"[b]Wooden ladder.[/b] Two poles, eight sticks and two cordage make a {recipe:wooden_ladder}. It needs no rope. Right-click it onto the top of a floor or firm ground at an edge and it is pegged there and reaches down the drop; walk into it to climb, W up and S down, Space lets go. E at the top takes it up again. Put one at a loft's edge and you can climb up to a second storey."
 					]

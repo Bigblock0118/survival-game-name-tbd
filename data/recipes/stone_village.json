@@ -1,0 +1,27 @@
+{
+	"_about": "Dark stone, cobble paving and iron bars, the stone village's pieces that players make too (Block, 2026-12-30). Basalt and slate square into dark stone; the paler rocks make the cut-stone block (building.json).",
+	"recipes": {
+		"dark_stone_block": {"name": "Dark stone block (8 basalt rubble)", "input": "basalt_rubble", "output": "dark_stone_block", "count": 1, "kind": "steps", "tool": "",
+			"stages": [{"verb": "Square the faces of eight stones with a hammerstone", "tool": "hammer", "hits": 8, "seconds": 0.9, "uses": {"basalt_rubble": 7}},
+				{"verb": "Lay them dry in four courses, joints crossed", "tool": "", "hits": 4, "seconds": 0.8}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0}, "parts": []},
+		"dark_stone_block_slate": {"name": "Dark stone block (8 slate rubble)", "input": "slate_rubble", "output": "dark_stone_block", "count": 1, "kind": "steps", "tool": "",
+			"stages": [{"verb": "Square the faces of eight stones with a hammerstone", "tool": "hammer", "hits": 8, "seconds": 0.9, "uses": {"slate_rubble": 7}},
+				{"verb": "Lay them dry in four courses, joints crossed", "tool": "", "hits": 4, "seconds": 0.8}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0}, "parts": []},
+		"cobble_paving": {"name": "Cobble paving (8 basalt rubble, 2 gravel make 4)", "input": "basalt_rubble", "output": "cobble_paving", "count": 4, "kind": "steps", "tool": "",
+			"stages": [{"verb": "Knock the sharp corners off eight stones", "tool": "hammer", "hits": 8, "seconds": 0.8, "uses": {"basalt_rubble": 7}},
+				{"verb": "Bed them close together in gravel", "tool": "", "hits": 4, "seconds": 0.8, "uses": {"gravel": 2}}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0}, "parts": []},
+		"cobble_paving_slate": {"name": "Cobble paving (8 slate rubble, 2 gravel make 4)", "input": "slate_rubble", "output": "cobble_paving", "count": 4, "kind": "steps", "tool": "",
+			"stages": [{"verb": "Knock the sharp corners off eight stones", "tool": "hammer", "hits": 8, "seconds": 0.8, "uses": {"slate_rubble": 7}},
+				{"verb": "Bed them close together in gravel", "tool": "", "hits": 4, "seconds": 0.8, "uses": {"gravel": 2}}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0}, "parts": []},
+		"forge_iron_bars": {"name": "Iron bars, forged hot (3 iron bars)", "input": "copper_bar", "output": "iron_bars", "count": 1, "kind": "steps", "tool": "", "skill": "hammer", "metals": ["wrought_iron"], "refuse": "Use iron bars.",
+			"stages": [{"verb": "Heat the bars glowing in the fire beside the anvil stone", "tool": "", "hits": 3, "seconds": 1.0, "fire": true, "uses": {"copper_bar": 2}},
+				{"verb": "Draw them out long and square", "tool": "forge", "hits": 8, "seconds": 0.8, "fire": true},
+				{"verb": "Punch the cross bars for the uprights while they glow", "tool": "hammer", "hits": 5, "seconds": 0.8, "fire": true},
+				{"verb": "Drive the uprights through and burr them over", "tool": "forge", "hits": 5, "seconds": 0.8, "fire": true}],
+			"surfaces": {"stone_anvil": 1.0, "iron_anvil": 1.1}, "parts": [{"from": "input", "condition": "annealed"}]}
+	}
+}

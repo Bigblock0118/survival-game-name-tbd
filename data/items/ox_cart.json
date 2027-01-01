@@ -13,7 +13,7 @@
 					"ox": {"_about": "What a yoked ox pulls on it, its pace empty and full on a road, and the distance from the middle of the ox to the axle.", "max_kg": 1200.0, "rope_m": 2.35, "empty_mult": 1.0, "full_mult": 0.8, "over_mult": 0.2},
 					"cart": {"_about": "wheels it needs; step_m: the highest step it rolls over without slowing, up or down (half blocks); climb_m: the highest the ox heaves it over, at ground's full_step pace (one whole block; Block, 2026-12-28); road: ground it rolls well on, besides a path worn to packed earth; mud: ground it bogs down in; wet_from: how wet rain must leave open ground (0 to 1) before it drags.",
 						"wheels": 2, "step_m": 0.6, "climb_m": 1.1, "wet_from": 0.5,
-						"road": ["packed_earth", "packed_gravel", "shale_paving", "slate_paving", "fireclay_paving", "sandstone_slab", "granite_slab", "basalt_slab", "plank_floor", "plank_block", "brick_block"],
+						"road": ["packed_earth", "packed_gravel", "shale_paving", "slate_paving", "cobble_paving", "fireclay_paving", "sandstone_slab", "granite_slab", "basalt_slab", "plank_floor", "plank_block", "brick_block"],
 						"mud": ["mud", "loose_mud", "peat", "bog_moss", "cut_peat"]},
 					"ground": {"road": 1.0, "trail": 0.8, "open": 0.5, "tall_grass": 0.4, "rough": 0.35, "wet": 0.3, "mud": 0.2, "snow": 0.4, "ice": 0.6, "frozen": 0.7, "full_step": 0.06}}},
 			"look": {"shape": "box", "color": [0.6, 0.48, 0.33]}}
