@@ -181,7 +181,8 @@
       "cave_camp": "Came upon an old camp in a cave",
       "carving": "Copied a rock drawing: %s",
       "first_winter": "I lived through my first winter",
-      "village": "Found a farming village"
+      "village": "Found a farming village",
+      "stone_village": "Found a village of dark stone"
     },
     "drawings": "Rock drawings copied"
   },

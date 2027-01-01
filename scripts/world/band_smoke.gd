@@ -17,6 +17,9 @@ extends Node3D
 ## taller, seen from about 2 km and through the haze, from two days before it
 ## opens until it ends. Numbers in data/trade.json "autumn_gathering" "smoke".
 ##
+## A stone village's fires (a site with "show_m") send up the same tall dark
+## column, seen from as far as the site says.
+##
 ## And the great cavern's breath (GreatCavern): low white mist at its mouth on
 ## cold mornings, numbers in data/caves.json "great_cavern" "mist".
 
@@ -59,8 +62,8 @@ static func columns_for(world: VoxelWorld, at: Vector3, villages: Array = []) ->
 	for s in SettlementSites.sites_of(world) + villages:
 		var p: Vector3 = s["pos"]
 		var d := Vector2(p.x - at.x, p.z - at.z).length()
-		if d <= show:
-			found.append({"id": str(s["id"]), "pos": p, "d": d, "near": d < hide})
+		if d <= maxf(show, float(s.get("show_m", 0.0))):
+			found.append({"id": str(s["id"]), "pos": p, "d": d, "near": d < hide, "tall": s.has("show_m")})
 	found.sort_custom(func(x, y): return float(x["d"]) < float(y["d"]))
 	return found.slice(0, int(c.get("max_shown", 4)))
 
@@ -89,9 +92,7 @@ func _process(delta: float) -> void:
 				(_cols[id] as CPUParticles3D).emitting = false
 			continue
 		if not _cols.has(id):
-			if _mesh == null:
-				_mesh = puff_mesh()
-			var p := column(hash(id), _mesh)
+			var p := _tall_smoke() if bool(col["tall"]) else _smoke(id)
 			add_child(p)
 			WorldOrigin.place(p, (col["pos"] as Vector3) + Vector3(0, 1.2, 0))
 			_cols[id] = p
@@ -103,6 +104,20 @@ func _process(delta: float) -> void:
 		for mesh: QuadMesh in [_mesh, _tall_mesh, _mist_mesh]:
 			if mesh != null:
 				(mesh.material as StandardMaterial3D).albedo_color = shade
+
+
+func _smoke(id: String) -> CPUParticles3D:
+	if _mesh == null:
+		_mesh = puff_mesh()
+	return column(hash(id), _mesh)
+
+
+## The tall dark kind: the gathering's fire and a stone village's.
+func _tall_smoke() -> CPUParticles3D:
+	if _tall_mesh == null:
+		_tall_mesh = puff_mesh(TALL_PUFF_M)
+		(_tall_mesh.material as StandardMaterial3D).disable_fog = true
+	return tall_column(_tall_mesh)
 
 
 ## Where the gathering's column shows from `at` at `hours`: {"pos", "near"}, or
@@ -130,10 +145,7 @@ func _gathering_column(drift: Vector3) -> void:
 			_tall = null
 		return
 	if _tall == null:
-		if _tall_mesh == null:
-			_tall_mesh = puff_mesh(TALL_PUFF_M)
-			(_tall_mesh.material as StandardMaterial3D).disable_fog = true
-		_tall = tall_column(_tall_mesh)
+		_tall = _tall_smoke()
 		add_child(_tall)
 		WorldOrigin.place(_tall, (col["pos"] as Vector3) + Vector3(0, 2.0, 0))
 	_tall.emitting = not bool(col["near"])

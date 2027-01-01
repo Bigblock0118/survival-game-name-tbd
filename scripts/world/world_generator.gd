@@ -804,6 +804,11 @@ func step_job(budget_ms: float) -> Variant:
 			_job["tin_camp"] = TinCamps.find_begin(self, _job["r"])
 		if not TinCamps.find_some(self, _job["tin_camp"], _job["trees"], budget_ms):
 			return null
+		# So does a stone village's.
+		if not _job.has("stone_village"):
+			_job["stone_village"] = VillageSites.stone_begin(self, _job["r"])
+		if not VillageSites.stone_some(self, _job["stone_village"], budget_ms):
+			return null
 	return _finish_job()
 
 
@@ -989,7 +994,7 @@ func _finish_job() -> Array:
 		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
 		if by_col.has(cc):
 			(by_col[cc] as Array).append(e)
-	VillageSites.place_region(self, r)   # where a farming village can stand, once farming begins (Villages)
+	VillageSites.place_region(self, r, _job.get("stone_village", {}))   # where villages can stand, once their age has come (Villages)
 	var out: Array = []
 	var base := world.generated_entities.size()
 	for cc in order:

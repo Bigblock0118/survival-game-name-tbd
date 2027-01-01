@@ -327,6 +327,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool
 	var shown := (w > 0.0) != (old > 0.0) or absf(w - old) > float(Mills.cfg().get("redraw_share", 0.2)) * maxf(old, 1.0)
 	if joules <= 0.0:
 		return shown
+	StoneVillages.machine_ran(a)
 	e["work"] = float(e.get("work", 0.0)) + joules
 	var made := 0
 	for _i in 4096:

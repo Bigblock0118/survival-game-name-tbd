@@ -1,5 +1,5 @@
 {
-  "_doc": "Farming villages (Block, 2026-12-29 and 30; docs/roadmap/settlements-and-trade.md, docs/design/villages.md). They appear once a player first sows a field (question 2260). 'sites': where one can stand (VillageSites; world generation). 'village': when it is built and who lives there (Villages); goods as data/trade.json 'band' goods. Numbers as built until a playtest.",
+  "_doc": "Farming villages (Block, 2026-12-29 and 30; docs/roadmap/settlements-and-trade.md, docs/design/villages.md). They appear once a player first sows a field (question 2260). 'sites': where one can stand (VillageSites; world generation). 'village': when it is built and who lives there (Villages); 'stone_sites' and 'stone_village': the same for the iron age ones; goods as data/trade.json 'band' goods. Numbers as built until a playtest.",
   "sites": {
     "_doc": "At most one per 512 m region (chance); the start region's always tries, first_m from the spawn search centre. radius: half the village's width in blocks. rough_blocks: how far the ground may lie above or below its middle before levelling. from_water_m: the middle stays this far from water. spacing_m: from camps, old sites and ruins.",
     "chance": 0.5,
@@ -39,5 +39,44 @@
     "news_m": 1500.0,
     "goats": 2,
     "sheep": 3
+  },
+  "stone_sites": {
+    "_doc": "Where an iron age stone village can stand (VillageSites), as 'sites'. min_m: never nearer than this to where a new game starts. choices: how many level places are looked at for one apart from every camp. smoke_m: how far off its tall dark smoke is seen (BandSmoke).",
+    "chance": 0.6,
+    "min_m": 1000.0,
+    "radius": 24,
+    "rough_blocks": 3,
+    "from_water_m": 32.0,
+    "spacing_m": 90.0,
+    "tries": 400,
+    "choices": 6,
+    "smoke_m": 1500.0
+  },
+  "stone_village": {
+    "_doc": "Iron age stone villages (Block, 2026-12-30): what differs from 'village' above. They come once someone has pulled their first iron bloom and run a machine on power (StoneVillages). clear_m: none is built this near a player's camp. gate: open_m, how near someone they don't mind opens it at night; shut_out_m, how near someone they are angry with shuts it by day; angry_h, the hours of work of ill will that counts as angry.",
+    "build_m": 200.0,
+    "clear_m": 500.0,
+    "max_near": 12,
+    "people": [10, 14],
+    "name_parts": [["Black", "Cold", "Crow", "Dark", "Grim", "Iron", "Raven", "Slate", "Stone", "Wolf"], ["burgh", "castle", "crag", "gate", "hold", "keep", "mere", "stone", "wall", "wick"]],
+    "roles": ["reeve", "mason", "smith", "miller", "gatekeeper", "farmer", "farmer", "herder", "weaver", "carter"],
+    "wear": {"all": {"shirt": "cloth_tunic", "pants": "cloth_leggings"}, "cold": {"jacket": "cloth_cloak"}},
+    "goods": [
+      {"item": "emmer_grain", "count": [40, 80]},
+      {"item": "grain_flour", "count": [15, 30]},
+      {"item": "hard_cheese", "count": [4, 8]},
+      {"item": "salt", "count": [4, 10]},
+      {"item": "cloth", "count": [3, 8]},
+      {"item": "leather", "count": [2, 6]},
+      {"item": "charcoal", "count": [10, 30]},
+      {"item": "copper_bar", "count": [3, 8], "material": "wrought_iron", "condition": "annealed"},
+      {"item": "iron_bars", "count": [1, 4], "chance": 0.7},
+      {"item": "dark_stone_block", "count": [16, 40]},
+      {"item": "cobble_paving", "count": [16, 40]}
+    ],
+    "goats": 4,
+    "sheep": 4,
+    "news_m": 2500.0,
+    "gate": {"open_m": 6.0, "shut_out_m": 30.0, "angry_h": 8.0}
   }
 }

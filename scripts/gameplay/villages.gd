@@ -8,6 +8,9 @@ extends RefCounted
 ## a little each frame, on ground no one has built on, and from then on it is
 ## part of the save.
 ##
+## Stone villages (StoneVillageLayout, StoneVillages) are the same system with
+## another shape, other numbers and a gate, and come with iron and machines.
+##
 ## Each village keeps a record like a band's (`a.settlements["villages"][id]`),
 ## so the trade window, prices and standing are Settlements'. Its people are
 ## entities of type "person" with "village" set, drawn only near players.
@@ -30,8 +33,19 @@ static func data() -> Dictionary:
 	return Engine.get_meta(META)
 
 
-static func cfg() -> Dictionary:
-	return data().get("village", {})
+## The numbers of the timber villages, or with "stone" those of the stone ones:
+## "stone_village" in the file, over what both share.
+static func cfg(kind := "timber") -> Dictionary:
+	if kind != "stone":
+		return data().get("village", {})
+	if not data().has("_stone"):
+		data()["_stone"] = (data().get("village", {}) as Dictionary).merged(data().get("stone_village", {}), true)
+	return data()["_stone"]
+
+
+## The numbers for village `vid`.
+static func cfg_of(vid: String) -> Dictionary:
+	return cfg(VillageSites.kind_of(vid))
 
 
 ## Checked at startup (Settlements.validate).
@@ -42,7 +56,7 @@ static func validate(errors: Array[String]) -> void:
 	if c.is_empty() or VillageSites.cfg().is_empty():
 		errors.append("villages.json: needs village and sites")
 		return
-	for g in c.get("goods", []):
+	for g in (c.get("goods", []) as Array) + (cfg("stone").get("goods", []) as Array):
 		var gid := str((g as Dictionary).get("item", ""))
 		if Settlements.entry(gid).is_empty():
 			errors.append("villages.json goods: '%s' has no worth in trade.json items" % gid)
@@ -53,10 +67,17 @@ static func validate(errors: Array[String]) -> void:
 			errors.append("villages.json crops: '%s' is no seed" % crop)
 	if (c.get("people", []) as Array).size() != 2 or (c.get("roles", []) as Array).is_empty():
 		errors.append("villages.json: village needs people [lo, hi] and roles")
+	StoneVillages.validate(errors)
 
 
 static func farming_known(settlements: Dictionary) -> bool:
 	return bool(settlements.get(FARMING, false))
+
+
+## Whether villages of site `s`'s kind have come: timber ones with farming, stone
+## ones with iron and machines.
+static func come(settlements: Dictionary, s: Dictionary) -> bool:
+	return StoneVillages.known(settlements) if VillageSites.is_stone(s) else farming_known(settlements)
 
 
 ## A player has sown a field (Farming.sow): villages may appear.
@@ -91,7 +112,7 @@ static func record(a: GameAuthority, vid: String) -> Dictionary:
 
 
 static func make_record(world_seed: int, vid: String) -> Dictionary:
-	var c := cfg()
+	var c := cfg_of(vid)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([world_seed, vid, SALT])
 	var pr: Array = c.get("people", [8, 10])
@@ -116,7 +137,7 @@ static func catch_up(a: GameAuthority, rec: Dictionary) -> void:
 	TradeWorth.restart(a, rec)
 	var kept := Settlements.kept_at_turn(rec)
 	rec["season"] = sn
-	rec["stores"] = Settlements.goods_from(cfg().get("goods", []), hash([a.world.world_seed, str(rec["sid"]), sn, SALT]), Calendar.season(a.clock.hours))
+	rec["stores"] = Settlements.goods_from(cfg_of(str(rec["sid"])).get("goods", []), hash([a.world.world_seed, str(rec["sid"]), sn, SALT]), Calendar.season(a.clock.hours))
 	var brought := {}
 	for st in kept:
 		Settlements._store_add(rec["stores"], st)
@@ -130,6 +151,7 @@ static func catch_up(a: GameAuthority, rec: Dictionary) -> void:
 ## up, its people come out or go in. Returns village id -> its people out.
 static func step(a: GameAuthority) -> Dictionary:
 	_check_old_fields(a)
+	StoneVillages.check_old_iron(a)
 	var out := {}
 	for e in a.entities.typed(Settlements.TYPE):
 		if e.has("village"):
@@ -137,11 +159,11 @@ static func step(a: GameAuthority) -> Dictionary:
 			if not out.has(vid):
 				out[vid] = []
 			(out[vid] as Array).append(e)
-	if not farming_known(a.settlements):
-		return out
-	var c := cfg()
 	for s in VillageSites.sites_of(a.world):
+		if not come(a.settlements, s):
+			continue
 		var vid := str(s["id"])
+		var c := cfg_of(vid)
 		var pos: Vector3 = s["pos"]
 		var near := Settlements._nearest_player_m(a, pos)
 		if near > float(c.get("despawn_m", 140.0)) and out.has(vid):
@@ -153,10 +175,12 @@ static func step(a: GameAuthority) -> Dictionary:
 			continue
 		var rec: Dictionary = records(a).get(vid, {})
 		if not bool(rec.get("built", false)):
-			if not bool(rec.get("refused", false)) and not a.has_meta(BUILDING) and land_ready(a.world, s) and not _camp_near(a, pos):
+			if not bool(rec.get("refused", false)) and not a.has_meta(BUILDING) and land_ready(a.world, s) and not _camp_near(a, pos, float(c.get("clear_m", 90.0))):
 				record(a, vid)
 				a.set_meta(BUILDING, [vid, ops(s)])
 			continue
+		if VillageSites.is_stone(s) and land_ready(a.world, s):
+			StoneVillages.work_gate(a, s, rec)
 		var pid := Settlements._nearest_player(a, pos, float(c.get("spawn_m", 96.0)))
 		if pid >= 0 and not out.has(vid) and land_ready(a.world, s):
 			catch_up(a, rec)
@@ -172,8 +196,7 @@ static func step(a: GameAuthority) -> Dictionary:
 	return out
 
 
-static func _camp_near(a: GameAuthority, pos: Vector3) -> bool:
-	var clear := float(cfg().get("clear_m", 90.0))
+static func _camp_near(a: GameAuthority, pos: Vector3, clear: float) -> bool:
 	for pid in a.players:
 		var camp: Variant = a.players[pid].get("camp")
 		if camp is Dictionary and Vector2((camp as Dictionary)["pos"].x - pos.x, (camp as Dictionary)["pos"].z - pos.z).length() < clear:
@@ -182,7 +205,7 @@ static func _camp_near(a: GameAuthority, pos: Vector3) -> bool:
 
 
 static func land_ready(w: VoxelWorld, s: Dictionary) -> bool:
-	var reach := VillageLayout.R + VillageLayout.EDGE + 1
+	var reach := VillageSites.reach(s) + 1
 	var p: Vector3 = s["pos"]
 	for cz in range((floori(p.z) - reach) >> 4, ((floori(p.z) + reach) >> 4) + 1):
 		for cx in range((floori(p.x) - reach) >> 4, ((floori(p.x) + reach) >> 4) + 1):
@@ -197,20 +220,21 @@ static func land_ready(w: VoxelWorld, s: Dictionary) -> bool:
 ## levelled, then the floors, the pieces and at last what lives there.
 static func ops(s: Dictionary) -> Array:
 	var out: Array = []
-	var ground := VillageLayout.ground()
+	var plan = VillageSites.layout(s)
+	var ground: Array = plan.ground()
 	for q: Vector2i in ground:
 		out.append(["look", VillageLayout.cell(s, q.x, q.y)])
 	for q: Vector2i in ground:
 		out.append(["level", VillageLayout.cell(s, q.x, q.y)])
-	for q: Vector2i in VillageLayout.felled():
+	for q: Vector2i in plan.felled():
 		out.append(["fell", VillageLayout.cell(s, q.x, q.y)])
-	for f: Array in VillageLayout.floors(s):
+	for f: Array in plan.floors(s):
 		out.append(["floor", f[0], f[1]])
-	for g in VillageLayout.GROUPS:
+	for g in int(plan.GROUPS):
 		out.append(["group", g])   # its pieces are made when the work gets there
 	out.append(["hearth"])
 	out.append(["beds"])
-	for r in VillageLayout.FIELD.size.x:
+	for r in int(plan.strips()):
 		out.append(["strip", r])
 	out.append(["herd"])
 	out.reverse()   # taken off the end
@@ -235,7 +259,8 @@ static func build_some(a: GameAuthority, budget_us := -1) -> void:
 	while not todo.is_empty():
 		var op: Array = todo.pop_back()
 		if str(op[0]) == "group":
-			var made := VillageLayout.pieces_of(s, int(op[1]), VillageLayout._loot())
+			var plan = VillageSites.layout(s)
+			var made: Array = plan.pieces_of(s, int(op[1]), plan.loot_table())
 			made.reverse()   # taken off the end
 			for p: Array in made:
 				todo.append(["piece", p[0], p[1], p[2]])
@@ -254,14 +279,14 @@ static func _do(a: GameAuthority, s: Dictionary, rec: Dictionary, op: Array) -> 
 	match str(op[0]):
 		"look":
 			var b: Vector3i = op[1]
-			for up in range(-1, VillageLayout.CLEAR_UP):
+			for up in range(-1, int(VillageSites.layout(s).CLEAR_UP)):
 				if VoxelDefs.is_shape(w.get_block(b.x, b.y + up, b.z)):
 					return bool(rec.get("started", false))   # ours, from a build left half done
 			if not bool(rec.get("started", false)) and not PlacedThings.is_free(a, Vector3(b) + Vector3(0.5, 0.0, 0.5), 0.5):
 				return false
 		"level":
 			rec["started"] = true
-			_level(a, op[1])
+			_level(a, op[1], int(VillageSites.layout(s).CLEAR_UP))
 		"fell":
 			var b: Vector3i = op[1]
 			for e in a.entities.within_xz(Vector3(b) + Vector3(0.5, 0.0, 0.5), 0.71, ["tree", "stump"]):
@@ -287,12 +312,12 @@ static func _do(a: GameAuthority, s: Dictionary, rec: Dictionary, op: Array) -> 
 
 
 ## One column made level: air above, grass on top, earth filled in beneath.
-static func _level(a: GameAuthority, b: Vector3i) -> void:
+static func _level(a: GameAuthority, b: Vector3i, clear_up: int) -> void:
 	var w := a.world
 	for e in a.entities.within_xz(Vector3(b) + Vector3(0.5, 0.0, 0.5), 0.71, ["tree", "stump", "boulder", "log", "plant"]):
 		if not e.has("village"):
 			a.entities.remove(int(e["id"]))
-	for up in range(VillageLayout.CLEAR_UP - 1, -1, -1):
+	for up in range(clear_up - 1, -1, -1):
 		if w.get_block(b.x, b.y + up, b.z) != VoxelDefs.AIR:
 			w.set_block(b.x, b.y + up, b.z, VoxelDefs.AIR)
 	var earth := BlockRegistry.state_of("dirt")
@@ -306,7 +331,7 @@ static func _level(a: GameAuthority, b: Vector3i) -> void:
 ## The well's water and the fire on the green.
 static func _light(a: GameAuthority, s: Dictionary) -> void:
 	var vid := str(s["id"])
-	var well := VillageLayout.well(s)
+	var well: Vector3i = VillageSites.layout(s).well(s)
 	a.world.set_block(well.x, well.y, well.z, VoxelDefs.WATER)
 	var fire_e := Fires.make_fire(s["pos"])
 	fire_e["ash"] = 0.3
@@ -317,14 +342,14 @@ static func _light(a: GameAuthority, s: Dictionary) -> void:
 
 static func _bed_down(a: GameAuthority, s: Dictionary) -> void:
 	var bed := str(((Camps.cfg().get("lean_to_pieces", {}) as Dictionary).get("bed", {}) as Dictionary).get("item", "leaf_litter"))
-	for bd: Array in VillageLayout.beds(s):
+	for bd: Array in VillageSites.layout(s).beds(s):
 		Shapes.stamp_generated(a.world, bd[0], bed, Vector3(bd[1]), [])
 
 
 ## One strip of the fields, each strip a crop.
 static func _sow_strip(a: GameAuthority, s: Dictionary, strip: int) -> void:
-	var crops: Array = cfg().get("crops", [])
-	for plot: Array in VillageLayout.plots(s):
+	var crops: Array = cfg_of(str(s["id"])).get("crops", [])
+	for plot: Array in VillageSites.layout(s).plots(s):
 		if int(plot[1]) == strip:
 			_sow(a, plot[0], str(crops[strip % crops.size()]), str(s["id"]))
 
@@ -332,8 +357,8 @@ static func _sow_strip(a: GameAuthority, s: Dictionary, strip: int) -> void:
 static func _pen_up(a: GameAuthority, s: Dictionary) -> void:
 	var i := 0
 	for species in ["goat", "sheep"]:
-		for n in int(cfg().get("goats" if species == "goat" else "sheep", 2)):
-			var p := VillageLayout.pen_spot(s, i)
+		for n in int(cfg_of(str(s["id"])).get("goats" if species == "goat" else "sheep", 2)):
+			var p: Vector3 = VillageSites.layout(s).pen_spot(s, i)
 			var e := Animals.make(species, p)
 			e["kept"] = true   # penned, and never a wild animal to hunt for stocks
 			e["owner"] = 0
@@ -366,7 +391,7 @@ static func _sow(a: GameAuthority, b: Vector3i, seed_item: String, vid: String) 
 
 ## The villagers weed their plots whenever they come out.
 static func _tend(a: GameAuthority, s: Dictionary) -> void:
-	for plot: Array in VillageLayout.plots(s):
+	for plot: Array in VillageSites.layout(s).plots(s):
 		var b: Vector3i = plot[0]
 		if BlockRegistry.type_name(a.world.get_block(b.x, b.y, b.z)) == "tilled_soil":
 			var p := Farming.plot(a, b)
@@ -393,13 +418,13 @@ static func wear(pd: Dictionary, cold: bool) -> Dictionary:
 
 static func _come_out(a: GameAuthority, s: Dictionary, rec: Dictionary) -> Array:
 	var out: Array = []
-	var spots := VillageLayout.spots(s)
+	var spots: Array = VillageSites.layout(s).spots(s)
 	var people: Array = rec["people"]
 	var cold := Calendar.season(a.clock.hours) in ["autumn", "winter"]
 	var h := a.clock.hours
 	for i in people.size():
 		var pd: Dictionary = people[i]
-		if out.size() >= int(cfg().get("max_near", 9)):
+		if out.size() >= int(cfg_of(str(s["id"])).get("max_near", 9)):
 			break
 		if bool(pd.get("dead", false)):
 			continue
@@ -419,6 +444,9 @@ static func _greet(a: GameAuthority, rec: Dictionary, pid: int) -> void:
 	if (rec["met"] as Dictionary).has(str(pid)):
 		return
 	rec["met"][str(pid)] = true
+	if VillageSites.kind_of(str(rec["sid"])) == "stone":
+		StoneVillages.greet(a, rec, pid)
+		return
 	Journal.note(a, pid, "village")
 	a.feedback.emit(pid, "Thatched roofs, fields and goat voices: this is %s. Press E by one of its people to trade." % str(rec["name"]))
 
@@ -435,44 +463,53 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	return {"ok": true, "action": "open_trade", "id": id}
 
 
-## What a band's people say of the nearest village, or "".
+## What a band's people say of the nearest village of each kind, or "".
 static func news(a: GameAuthority, sid: String) -> String:
-	if not farming_known(a.settlements):
-		return ""
 	var band := SettlementSites.site(a.world, sid)
 	if band.is_empty():
 		return ""
 	var from: Vector3 = band["pos"]
+	var lines := PackedStringArray()
+	if farming_known(a.settlements):
+		var to := nearest_site(a, from, "timber")
+		if not to.is_empty():
+			lines.append("People who grow grain live %s of here: watch for their smoke." % ProgressHints.direction_word(from, Vector2(to["pos"].x, to["pos"].z)))
+	var stone := StoneVillages.news(a, from)
+	if stone != "":
+		lines.append(stone)
+	return " ".join(lines)
+
+
+## The nearest place of that kind within its news_m that isn't refused, or {}.
+static func nearest_site(a: GameAuthority, from: Vector3, kind: String) -> Dictionary:
 	var best := {}
-	var least := float(cfg().get("news_m", 1500.0))
+	var least := float(cfg(kind).get("news_m", 1500.0))
+	var all: Dictionary = a.settlements.get("villages", {})
 	for s in VillageSites.sites_of(a.world):
+		if VillageSites.kind_of(str(s["id"])) != kind:
+			continue
 		var p: Vector3 = s["pos"]
 		var d := Vector2(p.x - from.x, p.z - from.z).length()
-		if d < least and not bool((records(a).get(str(s["id"]), {}) as Dictionary).get("refused", false)):
+		if d < least and not bool((all.get(str(s["id"]), {}) as Dictionary).get("refused", false)):
 			least = d
 			best = s
-	if best.is_empty():
-		return ""
-	var to: Vector3 = best["pos"]
-	return "People who grow grain live %s of here: watch for their smoke." % ProgressHints.direction_word(from, Vector2(to.x, to.z))
+	return best
 
 
-## Village sites that show a column of smoke (BandSmoke), for any machine.
+## Village sites that show a column of smoke (BandSmoke), for any machine. A
+## stone village's has "show_m": its forges send up a tall dark one.
 static func smoke_sites(world: VoxelWorld, settlements: Dictionary) -> Array:
-	if not farming_known(settlements):
-		return []
 	var all: Dictionary = settlements.get("villages", {})
-	return VillageSites.sites_of(world).filter(func(s): return not bool((all.get(str(s["id"]), {}) as Dictionary).get("refused", false)))
+	return VillageSites.sites_of(world).filter(func(s): return come(settlements, s) and not bool((all.get(str(s["id"]), {}) as Dictionary).get("refused", false)))
 
 
 # --- theft and mending -------------------------------------------------------------
 
 ## The built village within reach of `p`: [site, record], or [].
 static func _at(a: GameAuthority, p: Vector3) -> Array:
-	var reach := float(VillageLayout.R + VillageLayout.EDGE) * 1.5
 	for s in VillageSites.sites_of(a.world):
 		var q: Vector3 = s["pos"]
-		if Vector2(q.x - p.x, q.z - p.z).length() <= reach:
+		if Vector2(q.x - p.x, q.z - p.z).length() <= float(VillageSites.reach(s)) * 1.5:
 			var rec: Dictionary = records(a).get(str(s["id"]), {})
 			if bool(rec.get("built", false)):
 				return [s, rec]
@@ -487,7 +524,7 @@ static func _theft(a: GameAuthority, pid: int, rec: Dictionary, worth: float, wh
 ## A piece taken down (Settlements.took_piece): theft when it was a village's.
 static func took_piece(a: GameAuthority, pid: int, b: Vector3i, res: Dictionary) -> Dictionary:
 	var found := _at(a, Vector3(b) + Vector3(0.5, 0, 0.5))
-	if found.is_empty() or not VillageLayout.is_piece(found[0], [b, res.get("block", b)]):
+	if found.is_empty() or not VillageSites.is_piece(found[0], [b, res.get("block", b)]):
 		return {}
 	var item := str(res.get("item", ""))
 	var worth := 0.0
@@ -513,7 +550,7 @@ static func mend(a: GameAuthority, s: Dictionary, rec: Dictionary) -> void:
 	if int(rec.get("mend_season", -1)) == sn:
 		return
 	var n := 0
-	for p: Array in VillageLayout.pieces(s):
+	for p: Array in VillageSites.layout(s).pieces(s):
 		var b: Vector3i = p[0]
 		if a.world.get_block(b.x, b.y, b.z) != VoxelDefs.AIR:
 			continue
@@ -521,5 +558,7 @@ static func mend(a: GameAuthority, s: Dictionary, rec: Dictionary) -> void:
 		if p[2] != null:
 			a.world.set_block_data(b, Shapes.DATA_KEY, (p[2] as Dictionary).duplicate(true), 0.0)
 		n += 1
+	if VillageSites.is_stone(s):
+		n += StoneVillages.mend_gate(a, s, rec)
 	if n > 0:
 		rec["mend_season"] = sn

@@ -1189,13 +1189,14 @@ static func turned_by_fence(species: String) -> bool:
 
 
 ## Does a fence stop this species stepping to p? Drive fences turn the
-## species listed in "drive_fences" "turns"; pen hurdles stop every land animal.
+## species listed in "drive_fences" "turns"; pen hurdles and iron bars
+## stop every land animal.
 static func fenced_off(a: GameAuthority, species: String, p: Vector3) -> bool:
 	var s := a.world.get_block(floori(p.x), floori(p.y + 0.1), floori(p.z))
 	if not VoxelDefs.is_shape(s):
 		return false
 	match BlockRegistry.type_name(s):
-		"pen_hurdle":
+		"pen_hurdle", "iron_bars":
 			return true
 		"drive_fence":
 			return turned_by_fence(species)

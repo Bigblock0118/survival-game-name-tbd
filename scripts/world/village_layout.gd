@@ -39,23 +39,23 @@ static func _way(s: Dictionary, d: Vector2i) -> Vector3i:
 
 ## Every (r, f) of the ground the village levels.
 static func ground() -> Array:
+	return square(R + EDGE, -1)
+
+
+## Every (r, f) within `far` of the middle each way and more than `inner` from it.
+static func square(far: int, inner: int) -> Array:
 	var out: Array = []
-	for f in range(-R - EDGE, R + EDGE + 1):
-		for r in range(-R - EDGE, R + EDGE + 1):
-			out.append(Vector2i(r, f))
+	for f in range(-far, far + 1):
+		for r in range(-far, far + 1):
+			if maxi(absi(r), absi(f)) > inner:
+				out.append(Vector2i(r, f))
 	return out
 
 
 ## The (r, f) just outside the levelled ground where trees are felled, so the
 ## wall and the gate can be seen.
 static func felled() -> Array:
-	var out: Array = []
-	var far := R + EDGE + 4
-	for f in range(-far, far + 1):
-		for r in range(-far, far + 1):
-			if maxi(absi(r), absi(f)) > R + EDGE:
-				out.append(Vector2i(r, f))
-	return out
+	return square(R + EDGE + 4, R + EDGE)
 
 
 ## Blocks set in the ground (one below the air): [[block, block name]].
@@ -99,15 +99,15 @@ static func pieces(s: Dictionary) -> Array:
 	var key := [s["pos"], s["fwd"]]
 	if _kept_of != key:
 		var out: Array = []
-		var loot := _loot()
+		var l := loot_table()
 		for g in GROUPS:
-			out.append_array(pieces_of(s, g, loot))
+			out.append_array(pieces_of(s, g, l))
 		_kept = out
 		_kept_of = key
 	return _kept
 
 
-## Group `g` (0 to GROUPS - 1) of them; `loot` is _loot().
+## Group `g` (0 to GROUPS - 1) of them; `loot` is loot_table().
 static func pieces_of(s: Dictionary, g: int, loot: Dictionary) -> Array:
 	var out: Array = []
 	if g < HOUSES.size():
@@ -143,18 +143,21 @@ static func _posts(out: Array, s: Dictionary, loot: Dictionary) -> void:
 			loot["hewn_beam"]])
 
 
+## The way out over the side of `pen` that (r, f) is on, or zero inside it.
+static func edge_of(pen: Rect2i, q: Vector2i) -> Vector2i:
+	if q.y == pen.position.y:
+		return Vector2i(0, -1)
+	if q.y == pen.end.y - 1:
+		return Vector2i(0, 1)
+	if q.x == pen.position.x:
+		return Vector2i(-1, 0)
+	return Vector2i(1, 0) if q.x == pen.end.x - 1 else Vector2i.ZERO
+
+
 static func _pen(out: Array, s: Dictionary, loot: Dictionary) -> void:
 	for f in range(PEN.position.y, PEN.end.y):
 		for r in range(PEN.position.x, PEN.end.x):
-			var edge := Vector2i.ZERO
-			if f == PEN.position.y:
-				edge = Vector2i(0, -1)
-			elif f == PEN.end.y - 1:
-				edge = Vector2i(0, 1)
-			elif r == PEN.position.x:
-				edge = Vector2i(-1, 0)
-			elif r == PEN.end.x - 1:
-				edge = Vector2i(1, 0)
+			var edge := edge_of(PEN, Vector2i(r, f))
 			if edge != Vector2i.ZERO:
 				_item(out, loot, "pen_hurdle", cell(s, r, f), _way(s, edge))
 	for f in range(-1, 2):   # a paved rim round the well
@@ -201,7 +204,7 @@ static func _house(out: Array, s: Dictionary, h: Array, loot: Dictionary) -> voi
 ## What taking each kind of piece gives, made once and shared by every piece of
 ## that kind (copied when set), with the shape each item is placed as. Both are
 ## slow to look up: once a piece, they cost 0.1 s for the whole village.
-static func _loot() -> Dictionary:
+static func loot_table() -> Dictionary:
 	var kinds: Dictionary = Camps.cfg().get("lean_to_pieces", {})
 	var out := {"post": Camps._loot(kinds["post"]), "roof": Camps._loot(kinds["roof"])}
 	for item in ["wall_log", "framed_wall", "plank_door", "pen_hurdle", "hewn_beam", "shale_slab"]:
@@ -229,11 +232,19 @@ static func beds(s: Dictionary) -> Array:
 
 ## The field's plots: [block the plot is, which crop strip (0 to 6)].
 static func plots(s: Dictionary) -> Array:
+	return plots_in(s, FIELD)
+
+
+static func plots_in(s: Dictionary, field: Rect2i) -> Array:
 	var out: Array = []
-	for f in range(FIELD.position.y, FIELD.end.y):
-		for r in range(FIELD.position.x, FIELD.end.x):
-			out.append([cell(s, r, f, -1), r - FIELD.position.x])
+	for f in range(field.position.y, field.end.y):
+		for r in range(field.position.x, field.end.x):
+			out.append([cell(s, r, f, -1), r - field.position.x])
 	return out
+
+
+static func strips() -> int:
+	return FIELD.size.x
 
 
 ## Where the pen's animals start, spread inside it.
@@ -250,13 +261,3 @@ static func spots(s: Dictionary) -> Array:
 			[0.0, 6.0, 0.0, 15.0], [5.0, 0.5, 9.0, 0.0], [-5.0, 0.5, -9.0, 0.0], [0.5, -5.0, 0.0, -9.0]]:
 		out.append([at(s, p[0], p[1]), at(s, p[2], p[3])])
 	return out
-
-
-static func is_piece(s: Dictionary, blocks: Array) -> bool:
-	for piece in pieces(s):
-		if piece[0] in blocks:
-			return true
-	for bed in beds(s):
-		if (bed[0] as Vector3i) in blocks or (bed[0] as Vector3i) + (bed[1] as Vector3i) in blocks:
-			return true
-	return false

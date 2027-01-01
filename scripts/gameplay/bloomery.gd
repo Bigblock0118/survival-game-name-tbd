@@ -464,6 +464,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		Smelting._give(a, pid, Quality.make_stack(str(ch["item"]), 1), e["pos"])   # unsmelted ore falls out with it
 	b["charge"] = []
 	Journal.note(a, pid, "iron_bloom")
+	StoneVillages.iron_made(a)   # stone villages come with iron and machines
 	a.inventory_changed.emit(pid)
 	a.entities.changed(id)
 	var how := "with the tongs, glowing and spitting slag" if hot else "cold and black"

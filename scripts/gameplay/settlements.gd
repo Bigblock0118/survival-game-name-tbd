@@ -438,7 +438,7 @@ static func goods_from(list: Array, rng_seed: int, season: String) -> Array:
 			continue
 		var st: Dictionary
 		if gd.has("material"):
-			st = Quality.make_stack(str(gd["item"]), n, [{"material": str(gd["material"]), "condition": "sound"}])
+			st = Quality.make_stack(str(gd["item"]), n, [{"material": str(gd["material"]), "condition": str(gd.get("condition", "sound"))}])
 		else:
 			st = Quality.make_stack(str(gd["item"]), n)
 		_store_add(out, st)
