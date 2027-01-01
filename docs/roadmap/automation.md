@@ -121,8 +121,8 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
    Block looked at its video and test build 29: "Good" (2026-12-31).
 7. **Water lifter (noria):** real water lifted in pulses, no perpetual loops.
    **Decided:** built as the spec and picture show: driven from a shaft, it lifts real water two blocks into a dug channel or pit and drains a flooded pit; turning by the current it stands in is left out (Block, 2027-01-01, on a card: "Build it as planned").
-   Partly built on branch `claude/project-thread-vi83i7` (pull request 1356; `docs/design/noria.md`, smoke step `smoke_noria`): put up piece by piece over a one-block channel; the spout's dug ground fills a whole layer at a time and a pit it stands in drains a layer at a time, so it agrees with `WaterFlow`; tuning numbers are questions 135601 to 135606, as built until a playtest.
-   Next: the full smoke run, a video and a test build for Block's look.
+   First draft on main (pull request 1356; `docs/design/noria.md`, smoke step `smoke_noria`): put up piece by piece over a one-block channel; the spout's dug ground fills a whole layer at a time and a pit it stands in drains a layer at a time, so it agrees with `WaterFlow`; tuning numbers are questions 135601 to 135606, as built until a playtest.
+   Block looked at its video and test build 33: "looks good" (2027-01-01).
 8. **Deep mines flood:** groundwater seeps into deep mine workings (decided by Block, 2026-12-28: "yes deep mines"); how deep a working must be, how fast it fills, keeping it off the frame (event-driven, not ticking every cell) and what happens to mines already dug in old saves are worked out in this slice.
 9. **Wells and mine air (iron age):** a dug, stone-lined well with a bucket and windlass, and air shafts so deep tunnels stay workable.
    **Decided:** both come with iron, after deep mines flood (Block, 2026-12-28, on a card: "Both with iron, after flooding").
