@@ -53,7 +53,7 @@
     "smoke_m": 1500.0
   },
   "stone_village": {
-    "_doc": "Iron age stone villages (Block, 2026-12-30): what differs from 'village' above. They come once someone has pulled their first iron bloom and run a machine on power (StoneVillages). clear_m: none is built this near a player's camp. gate: open_m, how near someone they don't mind opens it at night; shut_out_m, how near someone they are angry with shuts it by day; angry_h, the hours of work of ill will that counts as angry.",
+    "_doc": "Iron age stone villages (Block, 2026-12-30): what differs from 'village' above. They come once someone has pulled their first iron bloom and run a machine on power (StoneVillages). clear_m: none is built this near a player's camp. gate: slide_s, whole seconds it takes to slide down or up; open_m, how near someone they don't mind opens it at night; shut_out_m, how near someone they are angry with shuts it by day; angry_h, the hours of work of ill will that counts as angry.",
     "build_m": 200.0,
     "clear_m": 500.0,
     "max_near": 12,
@@ -77,6 +77,6 @@
     "goats": 4,
     "sheep": 4,
     "news_m": 2500.0,
-    "gate": {"open_m": 6.0, "shut_out_m": 30.0, "angry_h": 8.0}
+    "gate": {"slide_s": 4, "open_m": 6.0, "shut_out_m": 30.0, "angry_h": 8.0}
   }
 }

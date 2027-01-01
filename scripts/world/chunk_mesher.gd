@@ -748,6 +748,28 @@ static func _shape_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 			ii.append(base + 3)
 
 
+## Mesh arrays of shape blocks standing in the open, each [corner, state], as a
+## chunk would draw them: for a piece that moves (VillageGateViews).
+static func shape_arrays(blocks: Array) -> Array:
+	var t := BlockRegistry.tables()
+	var op: PackedByteArray = t["solid"]
+	var tex := BlockTextures.mesh_table()
+	if tex.size() < op.size() * BlockTextures.STRIDE:
+		tex.resize(op.size() * BlockTextures.STRIDE)
+	var vv := PackedVector3Array()
+	var nn := PackedVector3Array()
+	var cc := PackedColorArray()
+	var uu := PackedVector2Array()
+	var ii := PackedInt32Array()
+	var air := PackedInt32Array([AIR])
+	var none := PackedInt32Array([0, 0, 0, 0, 0, 0])
+	for b: Array in blocks:
+		var m: int = b[1]
+		_shape_faces(vv, nn, cc, uu, ii, PackedVector3Array(CORNERS), PackedVector3Array(NORMALS), air, op, none, 0, m, b[0],
+			t["boxes"], t["box_first"][m], t["box_count"][m], t["colors"], t["side_as"], PackedFloat32Array(SHADE), tex, 1.0, 0)
+	return _arrays(vv, nn, cc, uu, ii)
+
+
 ## Faces of a built piece that fills its block (a plank, log or brick wall),
 ## shaded at the corners like ground. `reach`: it stands on a half-height step
 ## and its foot fills the half metre down to it (`_step_mode`).

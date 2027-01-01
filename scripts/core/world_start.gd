@@ -190,6 +190,9 @@ static func surroundings(m: Node) -> void:
 	band_smoke.setup(authority, player)
 	band_smoke.lighting = m.lighting
 	pausable(m, band_smoke)
+	var gates := VillageGateViews.new()   # a stone village's barred gate on its way down or up (StoneVillages)
+	gates.setup(authority, player, renderer.opaque_material)
+	pausable(m, gates)
 	var steam := SteamViews.new()   # steam over hot springs and their vents, seen from far off (HotSprings)
 	steam.setup(authority, player)
 	pausable(m, steam)

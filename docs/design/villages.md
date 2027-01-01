@@ -43,9 +43,10 @@ A message says so, bands tell the way, and a tall dark column of smoke shows fro
 **What is in it** (`StoneVillageLayout`): a dark stone wall with battlements, four corner towers and a gatehouse; a great hall, three houses and an open grain barn under slate, with barred windows; a cobbled square and streets, a fire, a well, a field and a pen of iron bars.
 Two plots are left green for the mill and the smithy.
 
-**The gate:** nine iron bars that move a row a second (`StoneVillages.work_gate`).
+**The gate:** one grille of nine iron bars that slides down in `slide_s` seconds, and up again (Block, 2026-12-31: "the gate need to close smoothley").
+`StoneVillages.work_gate` decides, `VillageGateViews` draws it sliding, and the bars are blocks only once it is down.
 It is down at night unless someone they don't mind is within `open_m`, and down by day while someone they are angry with is within `shut_out_m`.
-It never comes down on anyone.
+It never comes down on anyone: with someone in the gateway it goes back up until they are through.
 A bar someone takes is not put back until the village mends itself, so the gate gives no free iron.
 
 **Trade:** as the farming villages, with flour, salt, leather, charcoal, wrought iron bars and the village's own stone, cobbles and iron bars.

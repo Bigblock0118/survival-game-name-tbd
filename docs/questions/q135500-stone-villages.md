@@ -16,7 +16,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Built at 45 m across its wall, walls 4 m and towers 6 m high, a hall 13 by 9 m and three houses of 7 by 7 m, with 10 to 14 people.
       **As built until a playtest (Block's rule, 2026-12-24).**
 135504. **When the gate shuts:** `gate` in `data/villages.json`.
-      Built at night, opening within 6 m for anyone they don't mind, and by day for anyone within 30 m whose ill will is 8 hours of work or more.
+      Built at 4 seconds to slide down or up, shut at night, opening within 6 m for anyone they don't mind, and by day for anyone within 30 m whose ill will is 8 hours of work or more.
       **As built until a playtest (Block's rule, 2026-12-24).**
 135505. **What it has to trade:** `stone_village` `goods` in `data/villages.json`, against `data/trade.json`.
       Built with 3 to 8 wrought iron bars, 1 to 4 grilles of iron bars, and 16 to 40 each of dark stone blocks and cobble paving a season, besides food, cloth, leather, salt and charcoal.

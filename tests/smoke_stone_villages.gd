@@ -159,15 +159,22 @@ static func _gate(t, a: GameAuthority, s: Dictionary) -> void:
 	var bars := StoneVillageLayout.gate(s, StoneVillageLayout.loot_table())
 	var up := func() -> int: return bars.filter(func(p): return a.world.get_block(p[0].x, p[0].y, p[0].z) == int(p[1])).size()
 	var work := func() -> void:
-		for i in StoneVillageLayout.GATE_H + 2:
+		for i in StoneVillages.slide_s() + 2:
 			StoneVillages.work_gate(a, s, rec)
 	work.call()
 	t.check(up.call() == 0, "by day the gate is up")
 	a.clock.hours = 24.0 * 3 + 23.0
 	StoneVillages.work_gate(a, s, rec)
-	t.check(up.call() == 3, "at night it comes down a row at a time")
+	t.check(up.call() == 0 and StoneVillages.coming_down(rec), "at night it starts on its way down")
+	a.players[1]["pos"] = Vector3(bars[1][0]) + Vector3(0.5, 0, 0.5)
+	rec["goodwill"] = {"1": -20.0}
 	work.call()
-	t.check(up.call() == 9, "until it is shut")
+	t.check(up.call() == 0 and not StoneVillages.coming_down(rec), "but never on someone in the gateway")
+	a.players[1]["pos"] = s["pos"]
+	rec["goodwill"] = {}
+	work.call()
+	t.check(up.call() == 9, "and is shut %d s after the way is clear" % StoneVillages.slide_s())
+	_slides(t, a, s, rec)
 	a.players[1]["pos"] = gate + Vector3(s["fwd"]) * 3.0
 	work.call()
 	t.check(up.call() == 0, "but opens for someone they don't mind")
@@ -191,6 +198,46 @@ static func _gate(t, a: GameAuthority, s: Dictionary) -> void:
 	a.clock.hours = 24.0 * 5 + 23.5
 	work.call()
 	t.check(up.call() == 9, "until they mend it")
+
+
+## The grille drawn on the way: one steady movement, then the blocks take over.
+static func _slides(t, a: GameAuthority, s: Dictionary, rec: Dictionary) -> void:
+	var v := VillageGateViews.new()
+	v.authority = a
+	t.root.add_child(v)
+	v.set_process(false)
+	var was: int = rec["gate"]
+	rec["gate"] = 0
+	v.look(s["pos"])
+	var vid := str(s["id"])
+	var node: MeshInstance3D = v._gates[vid]["node"]
+	v.move(vid, 0.1)
+	t.check(not node.visible, "a gate at rest draws nothing")
+	rec["gate_in"] = 1
+	var last := 1000.0
+	var step := 0.0
+	var back := 0
+	var frames := 0
+	while float(v._gates[vid]["down"]) < 1.0 and frames < 1000:
+		v.move(vid, 1.0 / 60.0)
+		var y := WorldOrigin.world_of(node).y
+		if last < 1000.0:
+			step = maxf(step, last - y)
+			back += 1 if y > last + 0.0001 else 0
+		last = y
+		frames += 1
+	t.check(node.visible and back == 0 and step < 0.03 and absi(frames - StoneVillages.slide_s() * 60) <= 2,
+		"it slides down over %d frames, never more than %.1f cm in one" % [frames, step * 100.0])
+	t.check(absf(last - StoneVillageLayout.gate(s, StoneVillageLayout.loot_table())[0][0].y) < 0.001 and node.mesh.get_surface_count() == 1, "and ends where its bars stand")
+	rec.erase("gate_in")
+	rec["gate"] = 1
+	v.move(vid, 0.1)
+	t.check(node.visible, "it stays until the bars are drawn")
+	v.move(vid, 1.0)
+	v.move(vid, 1.0)
+	t.check(not node.visible, "then leaves the gateway to them")
+	rec["gate"] = was
+	v.queue_free()
 
 
 static func _save(t, a: GameAuthority, s: Dictionary) -> void:

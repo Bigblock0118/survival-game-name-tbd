@@ -108,51 +108,83 @@ static func wants_down(a: GameAuthority, s: Dictionary, rec: Dictionary) -> bool
 	return night and not friend
 
 
-## Once a second (host, from Villages.step): the gate moves a row of bars down
-## or up toward where it should be. A record's "gate" is how many rows are down,
-## "gate_gone" the bars someone took, not put back until the village is mended.
+## Once a second (host, from Villages.step): the gate goes toward where it should
+## be. A record's "gate" is 1 while its bars stand in the gateway; "gate_in" is
+## the seconds left while it is on its way down. VillageGateViews draws the whole
+## grille sliding, on every machine; the bars are blocks only once it is down.
+## "gate_gone" are the bars someone took, not put back until the village is
+## mended.
 static func work_gate(a: GameAuthority, s: Dictionary, rec: Dictionary) -> void:
-	var rows := int(rec.get("gate", 0))
-	var down := wants_down(a, s, rec)
-	if rows == (StoneVillageLayout.GATE_H if down else 0):
+	var shut := int(rec.get("gate", 0)) == 1
+	if not wants_down(a, s, rec):
+		rec.erase("gate_in")
+		if shut:
+			_lift(a, s, rec)
 		return
-	var w := a.world
+	if shut:
+		return
+	var bars := StoneVillageLayout.gate(s, StoneVillageLayout.loot_table())
+	var way := AABB(Vector3(bars[0][0]), Vector3.ONE)
+	for p: Array in bars:
+		way = way.merge(AABB(Vector3(p[0]), Vector3.ONE))
+	if Digging.blocked_by_bodies(a, way) != "":
+		rec.erase("gate_in")   # never on anyone: it goes back up until they are through
+		return
+	var left := int(rec.get("gate_in", slide_s() + 1)) - 1
+	if left > 0:
+		rec["gate_in"] = left
+		return
+	rec.erase("gate_in")
+	rec["gate"] = 1
+	var gone: Array = rec.get("gate_gone", [])
+	for k in bars.size():
+		if not k in gone:
+			_put_bar(a, bars[k])
+
+
+## Whole seconds the gate takes to come down.
+static func slide_s() -> int:
+	return maxi(1, int(_gate_cfg().get("slide_s", 4)))
+
+
+## Whether the gate is down or on its way down, for the view.
+static func coming_down(rec: Dictionary) -> bool:
+	return int(rec.get("gate", 0)) == 1 or rec.has("gate_in")
+
+
+static func _put_bar(a: GameAuthority, p: Array) -> bool:
+	var b: Vector3i = p[0]
+	if a.world.get_block(b.x, b.y, b.z) != VoxelDefs.AIR:
+		return false
+	a.world.set_block(b.x, b.y, b.z, int(p[1]))
+	a.world.set_block_data(b, Shapes.DATA_KEY, (p[2] as Dictionary).duplicate(true), 0.0)
+	return true
+
+
+## The bars leave the gateway; any that are missing were taken.
+static func _lift(a: GameAuthority, s: Dictionary, rec: Dictionary) -> void:
 	var gone: Array = rec.get("gate_gone", [])
 	var bars := StoneVillageLayout.gate(s, StoneVillageLayout.loot_table())
-	var per := bars.size() / StoneVillageLayout.GATE_H
-	var y := StoneVillageLayout.GATE_H - rows - (1 if down else 0)   # the row that moves: down from the arch, up from the ground
-	var row := bars.slice(y * per, (y + 1) * per)
-	if down:
-		for p: Array in row:
-			if Digging.blocked_by_bodies(a, AABB(Vector3(p[0]), Vector3.ONE)) != "":
-				return   # never on someone's head
-	for i in row.size():
-		var b: Vector3i = row[i][0]
-		var k := y * per + i
-		if down:
-			if not k in gone and w.get_block(b.x, b.y, b.z) == VoxelDefs.AIR:
-				w.set_block(b.x, b.y, b.z, int(row[i][1]))
-				w.set_block_data(b, Shapes.DATA_KEY, (row[i][2] as Dictionary).duplicate(true), 0.0)
-		elif w.get_block(b.x, b.y, b.z) == int(row[i][1]):
-			w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+	for k in bars.size():
+		var b: Vector3i = bars[k][0]
+		if a.world.get_block(b.x, b.y, b.z) == int(bars[k][1]):
+			a.world.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
 		elif not k in gone:
 			gone.append(k)
-			rec["gate_gone"] = gone
-	rec["gate"] = rows + (1 if down else -1)
+	if not gone.is_empty():
+		rec["gate_gone"] = gone
+	rec["gate"] = 0
 
 
-## The bars someone took are made again (Villages.mend): how many. Those of the
-## rows that are down go back in now, the rest when the gate next comes down.
+## The bars someone took are made again (Villages.mend): how many. They go back
+## in now if the gate is down, else when it next comes down.
 static func mend_gate(a: GameAuthority, s: Dictionary, rec: Dictionary) -> int:
 	var gone: Array = rec.get("gate_gone", [])
 	rec.erase("gate_gone")
-	var bars := StoneVillageLayout.gate(s, StoneVillageLayout.loot_table())
-	var first := bars.size() - int(rec.get("gate", 0)) * bars.size() / StoneVillageLayout.GATE_H
 	var n := gone.size()
-	for k in range(first, bars.size()):
-		var b: Vector3i = bars[k][0]
-		if a.world.get_block(b.x, b.y, b.z) == VoxelDefs.AIR:
-			a.world.set_block(b.x, b.y, b.z, int(bars[k][1]))
-			a.world.set_block_data(b, Shapes.DATA_KEY, (bars[k][2] as Dictionary).duplicate(true), 0.0)
-			n += 0 if k in gone else 1
+	if int(rec.get("gate", 0)) == 1:
+		var bars := StoneVillageLayout.gate(s, StoneVillageLayout.loot_table())
+		for k in bars.size():
+			if _put_bar(a, bars[k]) and not k in gone:
+				n += 1
 	return n
